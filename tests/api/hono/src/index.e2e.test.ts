@@ -57,6 +57,14 @@ describe.skipIf(!enabled)("api/hono/src/index.ts", () => {
     expect(normalize(body)).toMatchSnapshot()
   })
 
+  test("the OpenAPI document is sent as cacheable JSON, the same text each time", async () => {
+    const first = await anonymous.fetch("/api/openapi.json")
+    const second = await anonymous.fetch("/api/openapi.json")
+    expect(first.headers.get("cache-control")).toBe("public, max-age=300")
+    expect(first.headers.get("content-type")).toContain("application/json")
+    expect(await second.text()).toBe(await first.text())
+  })
+
   test("the API reference renders", async () => {
     const response = await anonymous.fetch("/api/docs")
     expect(response.status).toBe(200)

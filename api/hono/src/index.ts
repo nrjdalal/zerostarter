@@ -2,7 +2,7 @@ import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env"
 import { env } from "@packages/env/api-hono"
 import { Hono } from "hono"
-import { describeRoute, openAPIRouteHandler, resolver } from "hono-openapi"
+import { describeRoute, generateSpecs, resolver } from "hono-openapi"
 import { cors } from "hono/cors"
 import { HTTPException } from "hono/http-exception"
 import { logger } from "hono/logger"
@@ -34,6 +34,9 @@ app.use(
 
 app.onError(errorHandler)
 app.notFound((c) => jsonError(c, 404, "NOT_FOUND", "Not Found"))
+
+// The spec is the same for every caller and changes only on deploy, so it is serialized once, on its first request.
+let openApiSpec: string | undefined
 
 const routes = app
   .get("/", (c) => {
@@ -141,26 +144,35 @@ socket.addEventListener("message", (event) => {
   .route("/waitlist", waitlistRouter)
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.
   .use("/openapi.json", requireFeature("apiDocs"))
-  .get(
-    "/openapi.json",
-    openAPIRouteHandler(app, {
-      documentation: {
-        info: {
-          version: BUILD_VERSION,
-          title: site.name,
-          description: site.apiReferenceDescription,
+  .get("/openapi.json", async (c) => {
+    openApiSpec ??= JSON.stringify(
+      await generateSpecs(
+        app,
+        {
+          documentation: {
+            info: {
+              version: BUILD_VERSION,
+              title: site.name,
+              description: site.apiReferenceDescription,
+            },
+          },
+          // Always-reachable errors (429/500) on every method the API serves; routes add 400/401 in their own responses. Add a method here the day a route starts using it, or its responses ship undocumented.
+          defaultOptions: {
+            DELETE: { responses: globalErrorResponses },
+            GET: { responses: globalErrorResponses },
+            PATCH: { responses: globalErrorResponses },
+            POST: { responses: globalErrorResponses },
+            PUT: { responses: globalErrorResponses },
+          },
         },
-      },
-      // Always-reachable errors (429/500) on every method the API serves; routes add 400/401 in their own responses. Add a method here the day a route starts using it, or its responses ship undocumented.
-      defaultOptions: {
-        DELETE: { responses: globalErrorResponses },
-        GET: { responses: globalErrorResponses },
-        PATCH: { responses: globalErrorResponses },
-        POST: { responses: globalErrorResponses },
-        PUT: { responses: globalErrorResponses },
-      },
-    }),
-  )
+        c,
+      ),
+    )
+    return c.body(openApiSpec, 200, {
+      "Cache-Control": "public, max-age=300",
+      "Content-Type": "application/json",
+    })
+  })
   .use("/docs", requireFeature("apiDocs"))
   .get("/docs", apiReference)
 
