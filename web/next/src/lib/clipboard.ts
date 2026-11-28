@@ -9,3 +9,5 @@ export async function copyToClipboard(value: string, message: string) {
     toast.add({ title: "Copy failed", type: "error" })
   }
 }
+
+export const cacheProof = 1
