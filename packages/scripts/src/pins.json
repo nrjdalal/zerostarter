@@ -22,5 +22,13 @@
     "package": "@scalar/hono-api-reference",
     "recopy": "copy the dark theme from the new release's source into darkTheme and update the comment above it",
     "version": "0.12.26"
+  },
+  {
+    "file": "web/next/src/app/shadcn.css",
+    "id": "shadcn-tailwind-css",
+    "marker": "Vendored from shadcn@4.23.1,",
+    "package": "shadcn",
+    "recopy": "run `bun run sync:shadcn`, then set the version here",
+    "version": "4.23.1"
   }
 ]

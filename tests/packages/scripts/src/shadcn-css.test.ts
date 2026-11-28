@@ -53,7 +53,7 @@ test("vendors the installed tailwind.css with its version, licence and copyright
   file("src/app/globals.css", `@import "tailwindcss";\n${LOCAL_IMPORT}\n`)
   await vendorShadcnCss(web)
   expect(read("src/app/shadcn.css")).toBe(
-    "/* Vendored from shadcn@9.9.9, https://github.com/shadcn-ui/ui/blob/shadcn@9.9.9/packages/shadcn/src/tailwind.css. MIT License, Copyright (c) 2023 shadcn. bun run sync:shadcn rewrites this file. */\n@custom-variant data-open {}\n",
+    "/* Vendored from shadcn@9.9.9, https://github.com/shadcn-ui/ui/blob/shadcn@9.9.9/packages/shadcn/src/tailwind.css. MIT License, Copyright (c) 2023 shadcn. bun run sync:shadcn rewrites this file; listed in packages/scripts/src/pins.json. */\n@custom-variant data-open {}\n",
   )
   expect(read("src/app/globals.css")).toBe(`@import "tailwindcss";\n${LOCAL_IMPORT}\n`)
 })
