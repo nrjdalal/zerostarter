@@ -6,7 +6,9 @@ on:
   # which surfaces on the PR as a cancelled check
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: ["canary", "main"]
+    branches: ["canary", "main", "scratch/cache-proof-base"]
+  push:
+    branches: ["scratch/cache-proof-base"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
