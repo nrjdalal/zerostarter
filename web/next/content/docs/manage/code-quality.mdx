@@ -106,6 +106,8 @@ pre-push:
 
 **On a pull request**, the `auto-check-build` workflow re-runs the full gate on GitHub: `bun audit`, `bun run format:check`, `bun run lint`, `bun run check-types`, `bun run test`, and `bun run build`. A failing type error or test blocks the merge, so the checks that are cheap to skip locally (the pre-commit build tolerates type errors that `check-types` would reject) still cannot reach `canary`. It runs once per commit, on the pull-request events only: a review cannot change the result for a commit that is already built, and a second run on the same commit would cancel the first through the workflow's concurrency group, which shows on the pull request as a cancelled check.
 
+**On canary and weekly**, the `auto-check-pins` workflow runs `bun run check:pins`, which compares each code copy the repo took from an outside package (listed in `packages/scripts/src/pins.json`) with that package's newest npm version at least 3 days old, and names each stale one and what to re-copy. It runs apart from the pull-request gate, so an upstream ship or a registry outage never turns an unrelated pull request red; an unreachable registry reads "could not check", a different result from "stale".
+
 <Callout type="warn" title="The local build sees your real .env">
 
 Unlike CI (which sets `SKIP_ENV_VALIDATION=true`), the pre-commit build validates your actual `.env`. A missing or invalid required variable fails the commit locally even though the same build passes in CI.
