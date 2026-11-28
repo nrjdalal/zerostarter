@@ -22,6 +22,7 @@
     "build": "turbo run build --summarize && bun packages/scripts/src/build-sizes.ts",
     "check-types": "turbo run check-types --summarize && bun run check-types:tests",
     "check-types:tests": "if [ -d tests ]; then find tests -name tsconfig.json -print0 | xargs -0 -n1 bun check -p; fi",
+    "check:pins": "bun packages/scripts/src/check-pins.ts",
     "clean": "bun packages/scripts/src/clean.ts",
     "console:roles": "bun packages/scripts/src/console-roles.ts",
     "db:generate": "turbo run build --filter=@packages/env && bun --cwd packages/db drizzle-kit generate",

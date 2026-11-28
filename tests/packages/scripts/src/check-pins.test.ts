@@ -1,0 +1,119 @@
+import { describe, expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import {
+  checkPins,
+  latestEligible,
+  type Packument,
+  type Pin,
+  report,
+} from "../../../../packages/scripts/src/check-pins"
+
+const NOW = Date.parse("2026-11-28T00:00:00Z")
+const DAY = 86_400_000
+const ago = (days: number) => new Date(NOW - days * DAY).toISOString()
+
+const pin: Pin = {
+  file: "src/page.ts",
+  id: "scalar",
+  marker: "@scalar/api-reference@1.85.0",
+  package: "@scalar/api-reference",
+  recopy: "bump SCALAR_ESM_URL",
+  version: "1.85.0",
+}
+
+const packument = (times: Record<string, number>): Packument => ({
+  time: Object.fromEntries(Object.entries(times).map(([v, days]) => [v, ago(days)])),
+})
+
+const withTree = async (text: string, run: (root: string) => Promise<void>) => {
+  const root = mkdtempSync(join(tmpdir(), "check-pins-"))
+  try {
+    mkdirSync(join(root, "src"))
+    writeFileSync(join(root, "src/page.ts"), text)
+    await run(root)
+  } finally {
+    rmSync(root, { force: true, recursive: true })
+  }
+}
+
+const registry = (doc: Packument | Error) => async () => {
+  if (doc instanceof Error) throw doc
+  return doc
+}
+
+describe("latestEligible", () => {
+  test("takes the newest stable version at least 3 days old", () => {
+    const doc = packument({ "1.85.0": 90, "1.86.0": 10, "1.87.0": 4, "1.88.0": 1 })
+    expect(latestEligible(doc, NOW)).toBe("1.87.0")
+  })
+
+  test("does not count a version under 3 days old", () => {
+    const doc = packument({ "1.85.0": 90, "1.86.0": 2.9 })
+    expect(latestEligible(doc, NOW)).toBe("1.85.0")
+  })
+
+  test("counts a version exactly 3 days old", () => {
+    expect(latestEligible(packument({ "1.85.0": 90, "1.86.0": 3 }), NOW)).toBe("1.86.0")
+  })
+
+  test("skips prereleases and the created and modified keys", () => {
+    const doc = packument({ "1.85.0": 90, "2.0.0-beta.1": 30 })
+    doc.time.created = ago(400)
+    doc.time.modified = ago(1)
+    expect(latestEligible(doc, NOW)).toBe("1.85.0")
+  })
+})
+
+describe("checkPins", () => {
+  test("a pin older than the registry's latest is stale and names the item", async () => {
+    await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
+      const doc = packument({ "1.85.0": 90, "1.90.2": 10 })
+      const results = await checkPins([pin], { fetchPackument: registry(doc), now: NOW, root })
+      expect(results).toEqual([{ id: "scalar", kind: "stale", latest: "1.90.2", pin }])
+      expect(report(results).join("\n")).toContain(
+        "stale scalar: @scalar/api-reference pinned 1.85.0, latest 1.90.2: bump SCALAR_ESM_URL",
+      )
+    })
+  })
+
+  test("the current pin passes", async () => {
+    await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
+      const doc = packument({ "1.84.0": 100, "1.85.0": 90 })
+      const results = await checkPins([pin], { fetchPackument: registry(doc), now: NOW, root })
+      expect(results).toEqual([{ id: "scalar", kind: "current", pin }])
+      expect(report(results)).toEqual(["current scalar: @scalar/api-reference 1.85.0"])
+    })
+  })
+
+  test("a version under 3 days old does not make the pin stale", async () => {
+    await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
+      const doc = packument({ "1.85.0": 90, "1.86.0": 1 })
+      const [result] = await checkPins([pin], { fetchPackument: registry(doc), now: NOW, root })
+      expect(result.kind).toBe("current")
+    })
+  })
+
+  test("a file that no longer holds the marker is drift", async () => {
+    await withTree("import x from '@scalar/api-reference@1.90.2'", async (root) => {
+      const doc = packument({ "1.85.0": 90 })
+      const [result] = await checkPins([pin], { fetchPackument: registry(doc), now: NOW, root })
+      expect(result).toEqual({ id: "scalar", kind: "drift", pin })
+      expect(report([result]).join("\n")).toContain("drift scalar: src/page.ts no longer holds")
+    })
+  })
+
+  test("a registry error is could-not-check, not stale", async () => {
+    await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
+      const [result] = await checkPins([pin], {
+        fetchPackument: registry(new Error("HTTP 503")),
+        now: NOW,
+        root,
+      })
+      expect(result).toEqual({ error: "HTTP 503", id: "scalar", kind: "unchecked", pin })
+      expect(report([result]).join("\n")).toContain("could not check scalar: HTTP 503")
+    })
+  })
+})

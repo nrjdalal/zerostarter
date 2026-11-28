@@ -1,0 +1,18 @@
+[
+  {
+    "file": "api/hono/src/lib/api-reference.ts",
+    "id": "scalar-api-reference",
+    "marker": "@scalar/api-reference@1.85.0",
+    "package": "@scalar/api-reference",
+    "recopy": "set the version in SCALAR_ESM_URL",
+    "version": "1.85.0"
+  },
+  {
+    "file": "api/hono/src/lib/api-reference.ts",
+    "id": "scalar-dark-theme",
+    "marker": "@scalar/hono-api-reference 0.12.26",
+    "package": "@scalar/hono-api-reference",
+    "recopy": "copy the dark theme from the new release's source into darkTheme and update the comment above it",
+    "version": "0.12.26"
+  }
+]
