@@ -59,3 +59,4 @@ web/next/content/docs/meta.json
 
 # docker overrides
 !.env.example
+.git
