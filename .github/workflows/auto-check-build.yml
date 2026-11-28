@@ -25,6 +25,15 @@ jobs:
         with:
           bun-version: 1.4.5
 
+      # keyed as Next's CI Build Caching guide gives it; a pull_request run's cache serves only that PR's later runs
+      - name: Cache Next.js build
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/web/next/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('bun.lock') }}-${{ hashFiles('**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('bun.lock') }}-
+
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
