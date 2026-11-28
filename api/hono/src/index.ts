@@ -16,6 +16,8 @@ import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
 
+const health = { data: { message: "ok", version: BUILD_VERSION, environment: env.NODE_ENV } }
+
 const app = new Hono()
 
 app.use(
@@ -85,10 +87,7 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
         },
       },
     }),
-    (c) => {
-      const data = { message: "ok", version: BUILD_VERSION, environment: env.NODE_ENV }
-      return c.json({ data })
-    },
+    (c) => c.json(health),
   )
   .get(
     "/health/ws",
@@ -168,5 +167,9 @@ export type AppType = typeof routes
 export type { BatchAnswer, BatchOutcome, BatchRefusalCode } from "@/lib/batch"
 export type { ErrorCode } from "@/lib/error"
 
-// Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server.
-export default createServer(app)
+// Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server. Bun answers GET and HEAD /api/health from a fixed Response, its body set at start and readable from any origin without credentials, skipping cors(), the log line and the rate limiter; OPTIONS and other methods still reach Hono.
+export default createServer(app, {
+  "/api/health": {
+    GET: Response.json(health, { headers: { "access-control-allow-origin": "*" } }),
+  },
+})

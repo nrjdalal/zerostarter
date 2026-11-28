@@ -29,7 +29,10 @@ export function ApiStatus() {
   const rest = useQuery({
     queryKey: ["api-health"],
     queryFn: async () => {
-      const { data, error } = await unwrap(apiClient.health.$get())
+      // No cookies: on Bun the api answers health from a fixed Response that allows any origin, which a credentialed request may not read.
+      const { data, error } = await unwrap(
+        apiClient.health.$get(undefined, { init: { credentials: "omit" } }),
+      )
       if (error) throw new Error(error.message)
       return data
     },
