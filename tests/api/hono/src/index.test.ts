@@ -55,6 +55,8 @@ test("Bun answers GET /api/health from any origin, and the preflight and other m
   // public and fixed, so any origin reads it, but not with credentials, which a wildcard origin refuses
   expect(get.headers["access-control-allow-origin"]).toBe("*")
   expect(get.headers["access-control-allow-credentials"]).toBeUndefined()
+  // answered before the rate limiter, so it carries none of its headers
+  expect(get.headers["ratelimit-limit"]).toBeUndefined()
   expect(head.status).toBe(200)
   expect(head.headers["access-control-allow-origin"]).toBe("*")
 
