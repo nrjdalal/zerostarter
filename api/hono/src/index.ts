@@ -167,9 +167,27 @@ export type AppType = typeof routes
 export type { BatchAnswer, BatchOutcome, BatchRefusalCode } from "@/lib/batch"
 export type { ErrorCode } from "@/lib/error"
 
-// Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server. Bun answers GET and HEAD /api/health from a fixed Response, its body set at start and readable from any origin without credentials, skipping cors(), the log line and the rate limiter; OPTIONS and other methods still reach Hono.
+// Bun answers GET and HEAD /api/health before Hono runs, skipping the log line and the rate limiter, from a body and headers built once at start; it answers a trusted Origin as cors() does, and OPTIONS and other methods still reach Hono.
+const healthJson = JSON.stringify(health)
+const healthHeaders = { "content-type": "application/json", vary: "Origin" }
+const trustedHealthHeaders = new Map(
+  env.HONO_TRUSTED_ORIGINS.map((origin) => [
+    origin,
+    {
+      ...healthHeaders,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-origin": origin,
+      "access-control-expose-headers": "content-length",
+    },
+  ]),
+)
+
+// Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server.
 export default createServer(app, {
   "/api/health": {
-    GET: Response.json(health, { headers: { "access-control-allow-origin": "*" } }),
+    GET: (req) =>
+      new Response(healthJson, {
+        headers: trustedHealthHeaders.get(req.headers.get("origin") ?? "") ?? healthHeaders,
+      }),
   },
 })

@@ -14,8 +14,10 @@ const ask = async (method: string, headers: Record<string, string> = {}) => {
   return { status: res.status, body: await res.text(), headers: Object.fromEntries(res.headers) }
 }
 const out = {
-  get: await ask("GET", { origin: "https://elsewhere.example" }),
-  head: await ask("HEAD"),
+  trusted: await ask("GET", { origin: "https://admin.example" }),
+  untrusted: await ask("GET", { origin: "https://elsewhere.example" }),
+  none: await ask("GET"),
+  head: await ask("HEAD", { origin: "https://app.example" }),
   preflight: await ask("OPTIONS", { origin: "https://app.example", "access-control-request-method": "GET" }),
   post: await ask("POST"),
 }
@@ -23,13 +25,13 @@ server.stop(true)
 console.log(JSON.stringify(out))
 `
 
-test("Bun answers GET /api/health from any origin, and the preflight and other methods still reach Hono", async () => {
+test("Bun answers GET /api/health before Hono, as cors() would, and the preflight and other methods still reach Hono", async () => {
   const proc = Bun.spawn([process.execPath, "-e", PROBE], {
     cwd: API,
     env: {
       ...process.env,
       BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      HONO_TRUSTED_ORIGINS: "https://app.example",
+      HONO_TRUSTED_ORIGINS: "https://app.example,https://admin.example",
       NODE_ENV: "test",
       PORT: "0",
       SKIP_ENV_VALIDATION: "true",
@@ -46,26 +48,38 @@ test("Bun answers GET /api/health from any origin, and the preflight and other m
   expect(err).toBe("")
   expect(code).toBe(0)
   // logger() prints each request Hono sees to stdout, so the probe's answer is the last line
-  const { get, head, preflight, post } = JSON.parse(out.trim().split("\n").at(-1)!)
+  const { trusted, untrusted, none, head, preflight, post } = JSON.parse(
+    out.trim().split("\n").at(-1)!,
+  )
 
-  expect(get.status).toBe(200)
-  expect(JSON.parse(get.body)).toEqual({
-    data: { message: "ok", version: expect.any(String), environment: "test" },
-  })
-  // public and fixed, so any origin reads it, but not with credentials, which a wildcard origin refuses
-  expect(get.headers["access-control-allow-origin"]).toBe("*")
-  expect(get.headers["access-control-allow-credentials"]).toBeUndefined()
-  // answered before the rate limiter, so it carries none of its headers
-  expect(get.headers["ratelimit-limit"]).toBeUndefined()
+  for (const res of [trusted, untrusted, none]) {
+    expect(res.status).toBe(200)
+    expect(JSON.parse(res.body)).toEqual({
+      data: { message: "ok", version: expect.any(String), environment: "test" },
+    })
+    expect(res.headers["content-type"]).toBe("application/json")
+    expect(res.headers.vary).toBe("Origin")
+    // answered before the rate limiter, so it carries none of its headers
+    expect(res.headers["ratelimit-limit"]).toBeUndefined()
+  }
+
+  // a trusted origin reads it with credentials, its own origin echoed, as cors() answers
+  expect(trusted.headers["access-control-allow-origin"]).toBe("https://admin.example")
+  expect(trusted.headers["access-control-allow-credentials"]).toBe("true")
+  expect(trusted.headers["access-control-expose-headers"]).toBe("content-length")
+  // any other origin, or none, gets no allow-origin, so a browser on another site cannot read it
+  expect(untrusted.headers["access-control-allow-origin"]).toBeUndefined()
+  expect(none.headers["access-control-allow-origin"]).toBeUndefined()
+
   expect(head.status).toBe(200)
-  expect(head.headers["access-control-allow-origin"]).toBe("*")
+  expect(head.headers["access-control-allow-origin"]).toBe("https://app.example")
 
   // cors() still answers the preflight with the trusted origin
   expect(preflight.status).toBe(204)
   expect(preflight.headers["access-control-allow-origin"]).toBe("https://app.example")
   expect(preflight.headers["access-control-allow-credentials"]).toBe("true")
 
-  // a method the static route does not hold falls through to Hono: its 404 envelope, behind the rate limiter
+  // a method the route does not hold falls through to Hono: its 404 envelope, behind the rate limiter
   expect(post.status).toBe(404)
   expect(JSON.parse(post.body)).toEqual({ error: { code: "NOT_FOUND", message: "Not Found" } })
   expect(post.headers["ratelimit-limit"]).toBeDefined()
