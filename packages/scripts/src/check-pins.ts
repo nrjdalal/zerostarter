@@ -10,6 +10,7 @@ export type Pin = {
   marker: string
   package: string
   recopy: string
+  starterOnly?: boolean
   version: string
 }
 
@@ -18,6 +19,7 @@ export type Packument = { time: Record<string, string> }
 export type Result =
   | { id: string; kind: "current"; pin: Pin }
   | { id: string; kind: "drift"; pin: Pin }
+  | { id: string; kind: "skipped"; pin: Pin }
   | { id: string; kind: "stale"; latest: string; pin: Pin }
   | { error: string; id: string; kind: "unchecked"; pin: Pin }
 
@@ -54,8 +56,9 @@ export const checkPins = async (
     list.map(async (pin): Promise<Result> => {
       const text = await Bun.file(join(root, pin.file))
         .text()
-        .catch(() => "")
-      if (!text.includes(pin.marker)) return { id: pin.id, kind: "drift", pin }
+        .catch(() => null)
+      if (text === null && pin.starterOnly) return { id: pin.id, kind: "skipped", pin }
+      if (text === null || !text.includes(pin.marker)) return { id: pin.id, kind: "drift", pin }
       try {
         const latest = latestEligible(await fetchPackument(pin.package), now)
         if (latest !== undefined && Bun.semver.order(latest, pin.version) === 1) {
@@ -76,6 +79,8 @@ export const report = (results: Result[]): string[] =>
         return `current ${pin.id}: ${pin.package} ${pin.version}`
       case "drift":
         return `drift ${pin.id}: ${pin.file} no longer holds "${pin.marker}"; update pins.json with the file`
+      case "skipped":
+        return `skipped ${pin.id}: ${pin.file} is not in this tree (a file the starter keeps and forks do not take)`
       case "stale":
         return `stale ${pin.id}: ${pin.package} pinned ${pin.version}, latest ${result.latest}: ${pin.recopy}`
       case "unchecked":

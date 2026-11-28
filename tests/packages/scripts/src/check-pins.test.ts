@@ -122,6 +122,30 @@ describe("checkPins", () => {
     })
   })
 
+  test("a starter-only pin whose file a fork does not take is skipped, not drift", async () => {
+    await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
+      const gone: Pin = { ...pin, file: "packages/cli/gone.ts", id: "gone", starterOnly: true }
+      const doc = packument({ "1.85.0": 90, "1.90.2": 10 })
+      const results = await checkPins([gone], { fetchPackument: registry(doc), now: NOW, root })
+      expect(results).toEqual([{ id: "gone", kind: "skipped", pin: gone }])
+      expect(report(results).join("\n")).toContain(
+        "skipped gone: packages/cli/gone.ts is not in this tree",
+      )
+    })
+  })
+
+  test("a pin that is not starter-only stays drift when its file is gone", async () => {
+    await withTree("x", async (root) => {
+      const gone: Pin = { ...pin, file: "src/none.ts", id: "gone" }
+      const [result] = await checkPins([gone], {
+        fetchPackument: registry(packument({})),
+        now: NOW,
+        root,
+      })
+      expect(result.kind).toBe("drift")
+    })
+  })
+
   test("a registry error is could-not-check, not stale", async () => {
     await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
       const [result] = await checkPins([pin], {

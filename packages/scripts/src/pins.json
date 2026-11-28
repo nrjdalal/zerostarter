@@ -13,6 +13,7 @@
     "marker": "nano-spawn@2.1.0",
     "package": "nano-spawn",
     "recopy": "re-condense the new release's spawn and its Windows shim handling into the file, then update the version in its first line",
+    "starterOnly": true,
     "version": "2.1.0"
   },
   {
