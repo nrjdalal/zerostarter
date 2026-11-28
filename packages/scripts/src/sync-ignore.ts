@@ -18,7 +18,8 @@ const toDocker = (line: string): string => {
 }
 
 const root = process.cwd()
-const lines = (await Bun.file(join(root, ".gitignore")).text()).split("\n")
+// A Windows checkout may hold either file with CRLF endings, so lines split on either and the check ignores CR; the output is LF.
+const lines = (await Bun.file(join(root, ".gitignore")).text()).split(/\r?\n/)
 const tail = lines.indexOf(GIT_TAIL)
 if (tail === -1) {
   console.error(
@@ -30,7 +31,7 @@ const want = [...lines.slice(0, tail).map(toDocker), ...DOCKER_TAIL, ""].join("\
 
 const path = join(root, ".dockerignore")
 const file = Bun.file(path)
-const have = (await file.exists()) ? await file.text() : undefined
+const have = (await file.exists()) ? (await file.text()).replaceAll("\r\n", "\n") : undefined
 
 if (process.argv.includes("--check")) {
   if (have !== want) {

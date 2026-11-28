@@ -69,6 +69,11 @@ describe("sync-ignore writes .dockerignore from .gitignore", () => {
     )
   })
 
+  test("a CRLF .gitignore, as a Windows checkout writes it, gives the same LF output", async () => {
+    const crlf = `node_modules/\n.env*\n${gitTail}`.replaceAll("\n", "\r\n")
+    expect((await sync(crlf)).written).toBe(`**/node_modules/\n.env*\n${dockerTail}`)
+  })
+
   test("a .gitignore with no git tail fails and writes nothing", async () => {
     const out = await sync("dist/\n")
     expect(out.code).toBe(1)
@@ -86,6 +91,12 @@ describe("sync-ignore --check", () => {
       stderr: "",
       written: dockerignore,
     })
+  })
+
+  test("passes on a CRLF pair, as a Windows checkout holds it", async () => {
+    const crlf = (text: string) => text.replaceAll("\n", "\r\n")
+    const out = await sync(crlf(`dist/\n${gitTail}`), crlf(`**/dist/\n${dockerTail}`), "--check")
+    expect(out.code).toBe(0)
   })
 
   test("fails on drift and writes nothing", async () => {
