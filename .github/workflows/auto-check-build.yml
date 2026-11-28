@@ -7,6 +7,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     branches: ["canary", "main"]
+  # a push to canary saves Next's build cache, which a pull request into canary restores on its first run
+  push:
+    branches: ["canary"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
