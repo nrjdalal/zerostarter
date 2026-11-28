@@ -4,7 +4,7 @@ title: Rate Limiting
 description: Layered rate limits keyed by user, API key, or IP, with a higher tier for authenticated requests.
 ---
 
-Every request to the API passes a rate limiter, built on [`hono-rate-limiter`](https://github.com/rhinobase/hono-rate-limiter) in `api/hono/src/middlewares/rate-limiter.ts`. It runs in two tiers from one factory: a global limit on every request keyed by client, and a higher per-user limit on the authenticated `/api/v1/*` routes. An authenticated request passes through both, so a signed-in user is bounded by their own budget and still counts against the shared IP budget.
+Every request to the API passes a rate limiter, except `GET` and `HEAD /api/health` on Bun, a fixed answer sent before Hono runs ([Middleware](/docs/manage/api-conventions#middleware)). The limiter is built on [`hono-rate-limiter`](https://github.com/rhinobase/hono-rate-limiter) in `api/hono/src/middlewares/rate-limiter.ts`. It runs in two tiers from one factory: a global limit on every request keyed by client, and a higher per-user limit on the authenticated `/api/v1/*` routes. An authenticated request passes through both, so a signed-in user is bounded by their own budget and still counts against the shared IP budget.
 
 ## How a request is keyed
 
@@ -36,7 +36,7 @@ Exceeding a limit returns `429` in the standard [error envelope](/docs/manage/ap
 { "error": { "code": "TOO_MANY_REQUESTS", "message": "Too Many Requests" } }
 ```
 
-Every response also carries the `draft-6` standard headers (`RateLimit-Limit`, `RateLimit-Policy`, `RateLimit-Remaining`, and `RateLimit-Reset`), the limiter's default, and a throttled one adds `Retry-After`, so a client can back off without guessing. The `429` is documented on every route in the OpenAPI spec, so it shows up in the [Scalar reference](/docs/getting-started/type-safe-api) too.
+Every response the limiter sees also carries the `draft-6` standard headers (`RateLimit-Limit`, `RateLimit-Policy`, `RateLimit-Remaining`, and `RateLimit-Reset`), the limiter's default, and a throttled one adds `Retry-After`, so a client can back off without guessing. The `429` is documented on every route in the OpenAPI spec, so it shows up in the [Scalar reference](/docs/getting-started/type-safe-api) too.
 
 <Callout type="info" title="Arcjet here is just IP detection">
 
