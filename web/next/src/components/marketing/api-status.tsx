@@ -31,7 +31,7 @@ export function ApiStatus() {
     queryFn: async () => {
       // No cookies: on Bun the api answers health from a fixed Response that allows any origin, which a credentialed request may not read.
       const { data, error } = await unwrap(
-        apiClient.health.$get(undefined, { init: { credentials: "omit" } }),
+        apiClient.health.$get({}, { init: { credentials: "omit" } }),
       )
       if (error) throw new Error(error.message)
       return data
