@@ -1,4 +1,4 @@
-// Vendored/condensed from nano-spawn@3.0.0 (MIT License, Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com), https://github.com/sindresorhus/nano-spawn): the async spawn plus its Windows shim handling. On Windows a non-`.exe`/`.com` file (e.g. a package-manager-installed `bunx.cmd`) is run with `shell: true` and cmd.exe-escaped file+args (escaping itself lifted from cross-spawn), which raw `child_process` cannot launch. Vendored (not a dependency) so nothing lands in the workspace catalog, which forks inherit. Condensed to what the CLI needs: iteration, piping, and template-literal helpers are omitted.
+// Vendored/condensed from nano-spawn@3.0.0 (MIT License, Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com), https://github.com/sindresorhus/nano-spawn): the async spawn plus its Windows shim handling. On Windows a non-`.exe`/`.com` file (e.g. a package-manager-installed `bunx.cmd`) is run with `shell: true` and cmd.exe-escaped file+args (the file escaped as cross-spawn does, the arguments quoted as Rust does), which raw `child_process` cannot launch. Vendored (not a dependency) so nothing lands in the workspace catalog, which forks inherit. Condensed to what the CLI needs: iteration, piping, and template-literal helpers are omitted.
 
 import { spawn } from "node:child_process"
 import type { SpawnOptions } from "node:child_process"
@@ -29,7 +29,7 @@ export const escapeArgument = (argument: string): string => {
   if (!shouldQuoteArgument(argument)) return argument
   const escaped = argument
     .replaceAll(/\\+/gu, (backslashes, offset: number) =>
-      [`"`, undefined].includes(argument[offset + backslashes.length])
+      ['"', undefined].includes(argument[offset + backslashes.length])
         ? backslashes.repeat(2)
         : backslashes,
     )
@@ -65,7 +65,7 @@ export const applyForceShell = async (
   options: SpawnOptions,
   isWin: boolean = process.platform === "win32",
 ): Promise<[string, string[], SpawnOptions]> => {
-  const cwd = options.cwd ? String(options.cwd) : "."
+  const cwd = resolve(options.cwd ? String(options.cwd) : ".")
   const env = (options.env as NodeJS.ProcessEnv) || process.env
   if (isWin && !options.shell && !(await isExe(file, cwd, env))) {
     return [

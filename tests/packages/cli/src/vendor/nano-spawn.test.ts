@@ -105,6 +105,27 @@ test("applyForceShell resolves a relative PATH entry from the subprocess's cwd",
   }
 })
 
+test("applyForceShell reads a relative cwd once, not twice", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "nano-spawn-"))
+  const previous = process.cwd()
+  try {
+    mkdirSync(join(dir, "sub"))
+    writeFileSync(join(dir, "sub", "tool.exe"), "")
+    process.chdir(dir)
+    const [file, , options] = await applyForceShell(
+      "tool",
+      [],
+      { cwd: "sub", env: { PATH: "" } },
+      true,
+    )
+    expect(file).toBe("tool")
+    expect(options.shell).toBeUndefined()
+  } finally {
+    process.chdir(previous)
+    rmSync(dir, { force: true, recursive: true })
+  }
+})
+
 test("applyForceShell hands a shell its options without an inherited prototype", async () => {
   const [, , options] = await applyForceShell("some.cmd", [], {}, true)
   expect(options.shell).toBe(true)
