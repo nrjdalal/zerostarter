@@ -1,5 +1,13 @@
 [
   {
+    "file": "packages/scripts/src/commit-msg.ts",
+    "id": "commitlint-conventional-rules",
+    "marker": "@commitlint/config-conventional 21.2.4",
+    "package": "@commitlint/config-conventional",
+    "recopy": "read the new release's rules into commit-msg.ts and the table in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment on line 1",
+    "version": "21.2.4"
+  },
+  {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-api-reference",
     "marker": "@scalar/api-reference@1.85.0",

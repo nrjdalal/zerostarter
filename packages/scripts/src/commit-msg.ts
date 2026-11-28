@@ -1,4 +1,4 @@
-// The commit-msg hook: @commitlint/config-conventional 21.2.4's rules, read with commitlint's own parser settings and default ignores (rule set from config-conventional, MIT, Copyright (c) 2016 - present Mario Nebl)
+// The commit-msg hook: @commitlint/config-conventional 21.2.4's rules, read with commitlint's own parser settings and default ignores (rule set from config-conventional, MIT, Copyright (c) 2016 - present Mario Nebl); pinned in packages/scripts/src/pins.json
 const TYPES = [
   "build",
   "chore",
