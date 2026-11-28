@@ -4,8 +4,24 @@
     "id": "commitlint-conventional-rules",
     "marker": "@commitlint/config-conventional 21.2.4",
     "package": "@commitlint/config-conventional",
-    "recopy": "read the new release's rules into commit-msg.ts and the table in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment on line 1",
+    "recopy": "read the new release's rules into commit-msg.ts and the table in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment at the top of the file",
     "version": "21.2.4"
+  },
+  {
+    "file": "packages/cli/src/vendor/nano-spawn.ts",
+    "id": "nano-spawn",
+    "marker": "nano-spawn@2.1.0",
+    "package": "nano-spawn",
+    "recopy": "re-condense the new release's spawn and its Windows shim handling into the file, then update the version in its first line",
+    "version": "2.1.0"
+  },
+  {
+    "file": ".oxfmtrc.jsonc",
+    "id": "oxfmt-schema",
+    "marker": "oxfmt@0.80.0",
+    "package": "oxfmt",
+    "recopy": "set the version in the $schema URL",
+    "version": "0.80.0"
   },
   {
     "file": "api/hono/src/lib/api-reference.ts",
@@ -28,7 +44,7 @@
     "id": "shadcn-tailwind-css",
     "marker": "Vendored from shadcn@4.23.1,",
     "package": "shadcn",
-    "recopy": "run `bun run sync:shadcn`, then set the version here",
+    "recopy": "run `bun run sync:shadcn`, then set both the version and the marker here",
     "version": "4.23.1"
   }
 ]

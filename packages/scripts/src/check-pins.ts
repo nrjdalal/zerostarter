@@ -2,7 +2,6 @@ import { join } from "node:path"
 
 import pins from "./pins.json"
 
-// Names every pin whose upstream has a newer version, for code this repo copied from an outside package; `pins.json` is the one list of those pins, and `bun run check:pins` runs it read-only against the npm registry.
 // "Latest" is the newest stable version at least 3 days old, the same gate as bunfig's minimumReleaseAge, so it never asks for a re-copy the install gate would refuse.
 
 export type Pin = {
@@ -35,7 +34,7 @@ const STABLE = /^\d+\.\d+\.\d+$/
 export const latestEligible = (doc: Packument, now: number): string | undefined => {
   let latest: string | undefined
   for (const [version, published] of Object.entries(doc.time)) {
-    if (!STABLE.test(version) || now - Date.parse(published) < MIN_AGE_MS) continue
+    if (!STABLE.test(version) || !(now - Date.parse(published) >= MIN_AGE_MS)) continue
     if (latest === undefined || Bun.semver.order(version, latest) === 1) latest = version
   }
   return latest
@@ -53,7 +52,9 @@ export const checkPins = async (
 ): Promise<Result[]> =>
   Promise.all(
     list.map(async (pin): Promise<Result> => {
-      const text = await Bun.file(join(root, pin.file)).text()
+      const text = await Bun.file(join(root, pin.file))
+        .text()
+        .catch(() => "")
       if (!text.includes(pin.marker)) return { id: pin.id, kind: "drift", pin }
       try {
         const latest = latestEligible(await fetchPackument(pin.package), now)

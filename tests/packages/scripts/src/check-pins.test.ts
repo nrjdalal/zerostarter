@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -10,6 +10,7 @@ import {
   type Pin,
   report,
 } from "../../../../packages/scripts/src/check-pins"
+import pins from "../../../../packages/scripts/src/pins.json"
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000
@@ -105,6 +106,22 @@ describe("checkPins", () => {
     })
   })
 
+  test("a pinned file that is gone is drift, and the other pins still report", async () => {
+    await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
+      const gone: Pin = { ...pin, file: "src/renamed.ts", id: "gone" }
+      const doc = packument({ "1.85.0": 90 })
+      const results = await checkPins([gone, pin], {
+        fetchPackument: registry(doc),
+        now: NOW,
+        root,
+      })
+      expect(results.map((result) => [result.id, result.kind])).toEqual([
+        ["gone", "drift"],
+        ["scalar", "current"],
+      ])
+    })
+  })
+
   test("a registry error is could-not-check, not stale", async () => {
     await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
       const [result] = await checkPins([pin], {
@@ -116,4 +133,15 @@ describe("checkPins", () => {
       expect(report([result]).join("\n")).toContain("could not check scalar: HTTP 503")
     })
   })
+})
+
+describe("pins.json", () => {
+  const root = join(import.meta.dir, "../../../..")
+
+  for (const entry of pins as Pin[]) {
+    test(`${entry.id}: its file holds its marker, and the marker carries its version`, () => {
+      expect(readFileSync(join(root, entry.file), "utf8")).toContain(entry.marker)
+      expect(entry.marker).toContain(entry.version)
+    })
+  }
 })
