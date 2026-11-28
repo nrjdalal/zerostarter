@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -139,8 +139,8 @@ describe("pins.json", () => {
   const root = join(import.meta.dir, "../../../..")
 
   for (const entry of pins as Pin[]) {
-    test(`${entry.id}: its file holds its marker, and the marker carries its version`, () => {
-      expect(readFileSync(join(root, entry.file), "utf8")).toContain(entry.marker)
+    test(`${entry.id}: its file holds its marker, and the marker carries its version`, async () => {
+      expect(await Bun.file(join(root, entry.file)).text()).toContain(entry.marker)
       expect(entry.marker).toContain(entry.version)
     })
   }
