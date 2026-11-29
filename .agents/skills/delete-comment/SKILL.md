@@ -12,7 +12,7 @@ source: local
 
 1. List the comments under the path. Done when each one has a category below.
 2. Categorise each comment:
-   - **Tautology**: repeats what the code already shows.
+   - **Tautology**: repeats what the code already shows: deleting it loses no fact the code in this file does not show. A line that states another module's behaviour (an API's shape, a library's contract, a cleanup guarantee) fails that test, so it is a local why.
    - **Stale**: names code or behaviour that no longer exists.
    - **Excuse**: explains away a hacky implementation, so the hack spreads.
    - **Decision**: records a non-obvious choice. A decision that spans files is cross-file; one that explains a single line is a local why.
