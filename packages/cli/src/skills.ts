@@ -8,10 +8,9 @@ import { agentsTemplate, type Brand } from "@/templates"
 
 const UPSTREAM = "https://github.com/nrjdalal/zerostarter"
 
-// What the CLI last wrote into this fork, per skill: the hash of the upstream file it came from (so the fork can tell it is behind) and of the file as written (so sync can tell the fork has edited it since). It sits beside the skills rather than in frontmatter, so a SKILL.md still carries provenance and nothing else.
+// The sync ledger: see .github/notes/adr/0003-a-fork-sync-records-what-the-cli-wrote.md
 export const SKILL_LEDGER = ".agents/skills/.sync.json"
 
-// The branch a fork is scaffolded and synced from. Recorded per entry because --outdated must compare against the same ref: this repo's default branch is canary, so a fork synced from main would otherwise read every skill canary is ahead on as drifted, which is the false positive the ledger exists to remove.
 export const SKILL_REF = "main"
 
 export type SkillLedgerEntry = { ref: string; upstream: string; written: string }
@@ -176,7 +175,6 @@ export const reconcileForkSkills = (
           continue
         }
       } else {
-        // A fork last synced by a pre-ledger CLI has no entry, and an edit here is indistinguishable from upstream having moved. Preserving on that ambiguity would freeze every such fork's skills, so take the update (it lands in a diff the fork reviews before committing) and name the ones that were not already what we would write, in either shape that CLI could have produced.
         const recognized =
           digest(prev) === digest(written) ||
           digest(prev) === digest(renderForkSkill(upstream, slug, brand.name, name, true))

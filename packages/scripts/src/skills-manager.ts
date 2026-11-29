@@ -101,7 +101,6 @@ async function format(doc: string): Promise<string> {
   }
 }
 
-// The CLI records, per skill it synced into a fork, the hash of the upstream file it came from and of the file as written there. Comparing prose is not an option: sync rebrands the body to the fork's own name and prepends its note, so a synced skill can never match upstream byte for byte and every one would report as drifted.
 type LedgerEntry = { ref?: string; upstream: string; written: string }
 
 async function readLedger(): Promise<Record<string, LedgerEntry>> {
