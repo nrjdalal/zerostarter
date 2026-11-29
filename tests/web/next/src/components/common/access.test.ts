@@ -30,13 +30,16 @@ describe("the warm-up", () => {
     expect(shell.includes("warmAccess")).toBe(true)
   })
 
-  test("a touch device warms while the button is in the viewport", () => {
-    expect(shell.includes(`touchDeviceStrategy: "viewport"`)).toBe(true)
+  test("a touch device warms on a timer after load, not from a ForesightJS touch event", () => {
+    expect(shell.includes(`touchDeviceStrategy: "none"`)).toBe(true)
+    expect(shell.includes("(pointer: coarse)")).toBe(true)
+    expect(shell.includes("requestIdleCallback")).toBe(true)
+    expect(shell.includes("timeout: 1000")).toBe(true)
+    expect(shell.includes("setTimeout(warm, 1000)")).toBe(true)
   })
 
-  test("no idle timer or hover handler is left beside the prediction", () => {
-    for (const gone of ["requestIdleCallback", "onPointerEnter", "onFocus"])
-      expect(shell.includes(gone)).toBe(false)
+  test("a pointer device keeps its hover and focus warm-up to ForesightJS alone", () => {
+    for (const gone of ["onPointerEnter", "onFocus"]) expect(shell.includes(gone)).toBe(false)
   })
 
   test("the dialog and the warm-up share one providers query", async () => {
