@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { join } from "node:path"
 
 Object.assign(globalThis, { __BUILD_VERSION__: "1.2.3", __GIT_SHA__: "", __VERSION__: "1.2.3" })
 Object.assign(process.env, {
@@ -9,7 +10,7 @@ Object.assign(process.env, {
 })
 delete process.env.NEXT_PUBLIC_USERJOT_URL
 
-const root = new URL("../../../../", import.meta.url).pathname
+const root = join(import.meta.dir, "../../../..")
 
 describe("web-next-client", () => {
   test("reads each public value from process.env, and an empty one as undefined", async () => {
@@ -53,15 +54,17 @@ describe("web-next-client", () => {
     const imports = /from\s+"(zod|@packages\/env|@packages\/env\/web-next)"/
     const found: string[] = []
     for (const file of files) {
-      const match = (await Bun.file(root + file).text()).match(imports)
+      const match = (await Bun.file(join(root, file)).text()).match(imports)
       if (match) found.push(`${file}: ${match[1]}`)
     }
     expect(found).toEqual([])
   })
 
   test("the sign-in dialog, which imports zod, loads only on demand", async () => {
-    const access = await Bun.file(root + "web/next/src/components/common/access.tsx").text()
-    const dialog = await Bun.file(root + "web/next/src/components/common/access-dialog.tsx").text()
+    const access = await Bun.file(join(root, "web/next/src/components/common/access.tsx")).text()
+    const dialog = await Bun.file(
+      join(root, "web/next/src/components/common/access-dialog.tsx"),
+    ).text()
     expect(dialog).toMatch(/from\s+"zod"/)
     expect(access).toMatch(/import\("\.\/access-dialog"\)/)
     expect(access).not.toMatch(/from\s+"\.\/access-dialog"/)
