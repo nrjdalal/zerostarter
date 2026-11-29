@@ -59,8 +59,12 @@ describe("commentLines", () => {
       "// Why: capitalised",
       "//why: no space",
       "// why:",
+      "/* why: */",
+      "{/* why: */}",
+      "//  why: two spaces",
+      "//\twhy: a tab",
     ].join("\n")
-    expect(commentLines(text)).toBe(6)
+    expect(commentLines(text)).toBe(10)
   })
 })
 
