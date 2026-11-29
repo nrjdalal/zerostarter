@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test"
-import { mkdtempSync, writeFileSync } from "node:fs"
+import { afterAll, describe, expect, test } from "bun:test"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -7,6 +7,7 @@ import {
   baseCounts,
   checkCounts,
   commentLines,
+  renamedFiles,
   resolveBase,
   scanFiles,
 } from "../../../../packages/scripts/src/check-comments"
@@ -54,12 +55,17 @@ describe("checkCounts", () => {
 })
 
 describe("against a base commit", () => {
+  const roots: string[] = []
+  afterAll(() => {
+    for (const root of roots) rmSync(root, { force: true, recursive: true })
+  })
   const git = (root: string, ...args: string[]) => {
     const run = Bun.spawnSync(["git", "-C", root, ...args])
     if (run.exitCode !== 0) throw new Error(new TextDecoder().decode(run.stderr))
   }
   const scratch = () => {
     const root = mkdtempSync(join(tmpdir(), "check-comments-"))
+    roots.push(root)
     git(root, "init", "-q", "-b", "canary")
     git(root, "config", "user.email", "t@example.com")
     git(root, "config", "user.name", "t")
@@ -92,5 +98,23 @@ describe("against a base commit", () => {
 
   test("a repo with no origin/canary has no base, so the check skips", () => {
     expect(resolveBase(scratch())).toBeNull()
+  })
+
+  test("a file deleted from disk but still tracked is skipped", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "b.ts"), "// two\n")
+    expect(await scanFiles(root, ["a.ts", "gone.ts", "b.ts"])).toEqual({ "a.ts": 1, "b.ts": 1 })
+    rmSync(join(root, "a.ts"))
+    expect(await scanFiles(root, ["a.ts"])).toEqual({})
+  })
+
+  test("a renamed file is compared with its old path", async () => {
+    const root = scratch()
+    git(root, "mv", "a.ts", "c.ts")
+    const files = ["c.ts"]
+    const renames = renamedFiles(root, "canary")
+    expect(renames).toEqual({ "c.ts": "a.ts" })
+    const base = await baseCounts(root, files, "canary", renames)
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
   })
 })
