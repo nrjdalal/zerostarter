@@ -158,7 +158,7 @@ Wrap any call in `unwrap` to get `{ data, error }`. `error.code` is this same `E
 
 Every request passes the global middleware in order (from `api/hono/src/index.ts`): **CORS** (trusted origins from `HONO_TRUSTED_ORIGINS`, credentials on) → **logger** → **rate limiter**. Protected routes add auth on top.
 
-One route skips all three on Bun (local and Docker): `Bun.serve()` answers `GET` and `HEAD /api/health` with a fixed `Response`, built at start, before Hono runs. It carries `access-control-allow-origin: *`, so any page reads it without credentials. On Vercel, Hono answers it like any other route.
+One route skips all three on Bun (local and Docker): `Bun.serve()` answers `GET` and `HEAD /api/health` before Hono runs, from a body and headers built at start. It answers CORS as the middleware does: a trusted origin gets its own origin back with credentials, and any other origin gets no `access-control-allow-origin`. On Vercel, Hono answers it like any other route.
 
 ### Rate limiting
 
