@@ -15,7 +15,7 @@ The sign-in dialog renders itself from whatever is configured. It fetches the en
 - **GitHub**: `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET`
 - **Google**: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`
 
-`packages/auth/src/index.ts` builds `socialProviders` conditionally from those vars and exports the resulting `enabledSocialProviders`. Adding a brand-new provider is a small code change: register it conditionally there, then add a button in `web/next/src/components/common/access.tsx`.
+`packages/auth/src/index.ts` builds `socialProviders` conditionally from those vars and exports the resulting `enabledSocialProviders`. Adding a brand-new provider is a small code change: register it conditionally there, then add a button in `web/next/src/components/common/access-dialog.tsx`.
 
 **Magic link is off by default.** The client plugin is registered but the server `magicLink` plugin is not, so the email field stays hidden rather than showing a dead control. To turn it on, register the server plugin in the `plugins` array in `packages/auth/src/schema.ts` and implement `sendMagicLink` to deliver the email:
 
