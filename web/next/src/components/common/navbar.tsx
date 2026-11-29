@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { Access } from "@/components/common/access"
+import { ForesightLink } from "@/components/common/foresight-link"
 import { ModeToggle } from "@/components/common/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -87,11 +88,11 @@ export function Navbar() {
     label: string
     external?: boolean
     feature?: Feature
-    prefetch?: false
+    predict?: true
   }[] = [
-    { href: "/docs", label: "Documentation", feature: "docs", prefetch: false },
+    { href: "/docs", label: "Documentation", feature: "docs", predict: true },
     { href: "/api/docs", label: "API Docs", external: true, feature: "apiDocs" },
-    { href: "/blog", label: "Blog", feature: "blog", prefetch: false },
+    { href: "/blog", label: "Blog", feature: "blog", predict: true },
     { href: "/hire", label: "Hire" },
   ]
   const navLinks = allNavLinks.filter((link) => !link.feature || features[link.feature])
@@ -121,18 +122,18 @@ export function Navbar() {
                   </a>
                 )
               }
+              const NavLink = link.predict ? ForesightLink : Link
               return (
-                <Link
+                <NavLink
                   key={link.href}
                   href={link.href}
-                  prefetch={link.prefetch}
                   className={cn(
                     "font-medium transition-colors",
                     active ? "text-foreground" : "text-foreground/60 hover:text-foreground/80",
                   )}
                 >
                   {link.label}
-                </Link>
+                </NavLink>
               )
             })}
           </nav>
@@ -218,11 +219,11 @@ export function Navbar() {
                       </a>
                     )
                   }
+                  const NavLink = link.predict ? ForesightLink : Link
                   return (
-                    <Link
+                    <NavLink
                       key={link.href}
                       href={link.href}
-                      prefetch={link.prefetch}
                       className={cn(
                         "font-medium transition-colors",
                         active ? "text-foreground" : "text-foreground/60 hover:text-foreground/80",
@@ -230,7 +231,7 @@ export function Navbar() {
                       onClick={() => setIsOpen(false)}
                     >
                       {link.label}
-                    </Link>
+                    </NavLink>
                   )
                 })}
                 {site.social.github && (

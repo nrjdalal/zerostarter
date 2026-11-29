@@ -13,6 +13,7 @@
   "dependencies": {
     "@api/hono": "workspace:*",
     "@base-ui/react": "catalog:",
+    "@foresightjs/react": "catalog:",
     "@packages/auth": "workspace:*",
     "@packages/config": "workspace:*",
     "@packages/env": "workspace:*",
@@ -33,6 +34,7 @@
     "fumadocs-ui": "catalog:",
     "hono": "catalog:",
     "input-otp": "catalog:",
+    "js.foresight": "catalog:",
     "nanoid": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",

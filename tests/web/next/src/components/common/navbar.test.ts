@@ -8,16 +8,16 @@ const entry = (href: string) =>
   source.split("\n").find((l) => l.includes(`{ href: "${href}"`)) ?? ""
 
 describe("navbar links", () => {
-  test("/docs and /blog opt out of prefetch", () => {
-    expect(entry("/docs")).toContain("prefetch: false")
-    expect(entry("/blog")).toContain("prefetch: false")
+  test("/docs and /blog predict their prefetch from the pointer", () => {
+    expect(entry("/docs")).toContain("predict: true")
+    expect(entry("/blog")).toContain("predict: true")
   })
 
   test("/hire keeps the default prefetch", () => {
-    expect(entry("/hire")).not.toContain("prefetch")
+    expect(entry("/hire")).not.toContain("predict")
   })
 
-  test("both link lists pass each entry's prefetch to its Link", () => {
-    expect(source.match(/prefetch=\{link\.prefetch\}/g)?.length).toBe(2)
+  test("both link lists render a predicted entry as a ForesightLink", () => {
+    expect(source.match(/link\.predict \? ForesightLink : Link/g)?.length).toBe(2)
   })
 })
