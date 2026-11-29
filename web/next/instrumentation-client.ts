@@ -12,7 +12,7 @@ if (token) {
     )
   const idle = () =>
     "requestIdleCallback" in window
-      ? requestIdleCallback(start, { timeout: 2000 })
+      ? requestIdleCallback(start, { timeout: 1000 })
       : setTimeout(start)
   if (document.readyState === "complete") idle()
   else window.addEventListener("load", idle, { once: true })
