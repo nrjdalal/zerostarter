@@ -91,7 +91,7 @@ import options from "./src/index"
 const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
 const ask = async (path: string, method = "GET") => {
   const res = await fetch(server.url + path, { method })
-  return { status: res.status, headers: Object.fromEntries(res.headers) }
+  return { status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() }
 }
 const out = {
   root: await ask(""),
@@ -156,8 +156,11 @@ test("every route and the /api/health fast path send the same security headers, 
   const { "content-security-policy-report-only": docsPolicy, ...docsRest } = pick(docs.headers)
   const { "content-security-policy-report-only": _, ...rest } = SECURITY
   expect(docsRest).toEqual(rest)
-  expect(docsPolicy).toMatch(
-    /^default-src 'none'; script-src 'sha256-[A-Za-z0-9+/]+=*' https:\/\/cdn\.jsdelivr\.net; /,
+  const servedModule = docs.body.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1]
+  expect(servedModule).toContain("createApiReference")
+  const servedHash = new Bun.CryptoHasher("sha256").update(servedModule!).digest("base64")
+  expect(docsPolicy).toStartWith(
+    `default-src 'none'; script-src 'sha256-${servedHash}' https://cdn.jsdelivr.net; `,
   )
   expect(docsPolicy).toContain("connect-src 'self'")
   expect(docsPolicy).toContain("frame-ancestors 'none'")
