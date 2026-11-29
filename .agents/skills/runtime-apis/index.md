@@ -26,7 +26,6 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/env/src/load-dotenv.ts` | Both | `node:path` (path) |
 | `packages/env/tsdown.config.ts` | Build | `node:child_process` (execSync) |
 | `packages/scripts/src/auth-schema.ts` | Bun | `node:path` (join, resolve) |
-| `packages/scripts/src/check-pins.ts` | Bun | `node:path` (join) |
 | `packages/scripts/src/clean.ts` | Bun | `node:fs/promises` (readdir, rm); `node:path` (join) |
 | `packages/scripts/src/compress-images.ts` | Bun | `node:path` (path) |
 | `packages/scripts/src/data-table-metrics.ts` | Bun | `node:path` (join, resolve) |
@@ -35,6 +34,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/scripts/src/release-version.ts` | Bun | `node:path` (join) |
 | `packages/scripts/src/shadcn-css.ts` | Bun | `node:fs/promises` (rm); `node:path` (dirname, join, resolve) |
 | `packages/scripts/src/skills-manager.ts` | Bun | `node:crypto` (createHash); `node:path` (path) |
+| `packages/scripts/src/sync-deps.ts` | Bun | `node:path` (join) |
 | `packages/scripts/src/sync-shadcn.ts` | Bun | `node:fs/promises` (rm); `node:path` (join) |
 | `tests/github/workflows/auto-labeler.test.ts` | Bun | `node:module` (createRequire); `node:path` (dirname, join) |
 | `tests/packages/cli/bin/commands/init.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:path` (join) |
@@ -49,11 +49,11 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `tests/packages/cli/src/skills.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir); `node:path` (join) |
 | `tests/packages/cli/src/vendor/nano-spawn.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:path` (join) |
 | `tests/packages/db/src/schema/auth.test.ts` | Bun | `node:path` (join) |
-| `tests/packages/scripts/src/check-pins.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:path` (join) |
 | `tests/packages/scripts/src/deps-manager.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:path` (dirname, join) |
 | `tests/packages/scripts/src/ensure-remote-branches.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir); `node:path` (join) |
 | `tests/packages/scripts/src/release-version.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir); `node:path` (join) |
 | `tests/packages/scripts/src/shadcn-css.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:path` (dirname, join) |
+| `tests/packages/scripts/src/sync-deps.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:path` (join) |
 | `web/next/next.config.ts` | Both | `node:fs` (readFileSync); `node:path` (resolve) |
 | `web/next/src/app/layout.tsx` | Both | `node:fs` (existsSync); `node:path` (join) |
 

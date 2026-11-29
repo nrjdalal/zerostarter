@@ -15,10 +15,10 @@ A refresh moves the npm tree, then the pins outside it, which `bun update` never
 ### 1. Update the npm tree
 
 ```bash
-bun update -r --latest
-bun install        # once more: postinstall rewrote ranges, so bun.lock is one install behind
-bun outdated -r    # expect only held groups and age-held (*) rows
+bun run sync:deps
 ```
+
+It runs `bun update -r --latest`, then `bun install` once more (postinstall rewrote ranges, so `bun.lock` is one install behind), then step 2's report of each copy of outside code that has a newer version and what to re-copy, then `bun outdated -r`, where only held groups and age-held (`*`) rows are expected. It exits 1 for a stale or drifted copy, 2 when only the registry or `bun outdated` could not be read, and 0 otherwise; a failed update or install stops it there with that command's exit code.
 
 `--latest` crosses majors and rewrites the catalog; `postinstall` rewrites exact and tilde specs back to carets and reports the rest for a manual fix. For each package that crossed a major, read its current release notes or migration guide and grep the code for what it removed or renamed. Transitive copies stay wherever their parents' ranges hold them: a fresh lockfile barely moves them and only an override could lift them, so leave them. In the canonical starter, read `## Held versions` in `.github/notes/dependencies.md` first: the update moves each held group past its hold, so put that group's catalog entries and `bun.lock` back to its held versions after it, unless step 4 proves the break fixed. A patch in root `patchedDependencies` is keyed to one exact version, so when the update moves a patched package, drop its patch if the new version carries the fix, else redo it with `bun patch` on the new version, committing it with `--patches-dir .github/patches`; in the canonical starter, `## Patched dependencies` in the same `.github/notes/dependencies.md` names each one. Done when `bun outdated -r` prints no rows but the held groups' and the versions the release age keeps back, which it marks `*` (`## Release age` in `.github/notes/dependencies.md`).
 
@@ -32,7 +32,7 @@ These name a version no `package.json` range covers:
 | CLI-executed packages (canonical starter only) | `GITPICK` in `packages/cli/src/git.ts`, `PGLAUNCH` in `packages/cli/src/db.ts` | `npm view <name> version` |
 | GitHub Actions | every `uses:` in `.github/workflows/` | `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name` |
 | Node (canonical starter only) | `node-version:` in `.github/workflows/cli-release.yml` | the newest LTS line at https://nodejs.org/en/about/previous-releases |
-| Inlined code from outside packages | each entry of `packages/scripts/src/pins.json`, and the file it names | `bun run check:pins`, which names every stale entry and what to re-copy |
+| Inlined code from outside packages | each entry of `packages/scripts/src/pins.json`, and the file it names; a new copy gets its entry there, which `bun run test` enforces | `bun run sync:deps` prints it: every stale entry and what to re-copy |
 | Vercel's Bun runtime | `bunVersion` in `api/hono/vercel.json` and `web/next/vercel.json` | the values https://vercel.com/docs/functions/runtimes/bun lists |
 
 After each move, `git grep -nF '<old value>' -- ':!bun.lock' ':!CHANGELOG.md'` lists every copy left: the docs that quote it, and in the canonical starter the notes under `.github/notes/`. A hit that belongs to something else (a test fixture sharing the number) stays.
