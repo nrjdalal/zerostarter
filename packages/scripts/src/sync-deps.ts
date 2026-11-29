@@ -2,6 +2,7 @@ import { join } from "node:path"
 
 import pins from "./pins.json"
 
+// The mechanical part of a dependency refresh: update the npm tree, install again, then name each copy of outside code that has a newer version.
 // "Latest" is the newest stable version at least 3 days old, the same gate as bunfig's minimumReleaseAge, so it never asks for a re-copy the install gate would refuse.
 
 export type Pin = {
@@ -27,6 +28,12 @@ type Options = {
   fetchPackument?: (name: string) => Promise<Packument>
   now?: number
   root?: string
+}
+
+type Sync = Options & {
+  exec?: (command: string[]) => Promise<number>
+  list?: Pin[]
+  log?: (line: string) => void
 }
 
 const MIN_AGE_MS = 3 * 86_400_000
@@ -88,9 +95,33 @@ export const report = (results: Result[]): string[] =>
     }
   })
 
-if (import.meta.main) {
-  const results = await checkPins(pins)
-  for (const line of report(results)) console.log(line)
+const inherit = (command: string[]) =>
+  Bun.spawn(command, { stderr: "inherit", stdin: "inherit", stdout: "inherit" }).exited
+
+const UPDATE = [
+  ["bun", "update", "-r", "--latest"],
+  ["bun", "install"],
+]
+
+export const syncDeps = async ({
+  exec = inherit,
+  list = pins,
+  log = console.log,
+  ...options
+}: Sync = {}): Promise<number> => {
+  for (const command of UPDATE) {
+    const code = await exec(command)
+    if (code !== 0) {
+      log(`${command.join(" ")} exited ${code}, so the pins were not checked`)
+      return code
+    }
+  }
+  const results = await checkPins(list, options)
+  for (const line of report(results)) log(line)
+  const outdated = await exec(["bun", "outdated", "-r"])
   const kinds = new Set(results.map((result) => result.kind))
-  process.exit(kinds.has("stale") || kinds.has("drift") ? 1 : kinds.has("unchecked") ? 2 : 0)
+  if (kinds.has("stale") || kinds.has("drift")) return 1
+  return kinds.has("unchecked") || outdated !== 0 ? 2 : 0
 }
+
+if (import.meta.main) process.exit(await syncDeps())

@@ -3,14 +3,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
+import pins from "../../../../packages/scripts/src/pins.json"
 import {
   checkPins,
   latestEligible,
   type Packument,
   type Pin,
   report,
-} from "../../../../packages/scripts/src/check-pins"
-import pins from "../../../../packages/scripts/src/pins.json"
+  syncDeps,
+} from "../../../../packages/scripts/src/sync-deps"
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000
@@ -30,7 +31,7 @@ const packument = (times: Record<string, number>): Packument => ({
 })
 
 const withTree = async (text: string, run: (root: string) => Promise<void>) => {
-  const root = mkdtempSync(join(tmpdir(), "check-pins-"))
+  const root = mkdtempSync(join(tmpdir(), "sync-deps-"))
   try {
     mkdirSync(join(root, "src"))
     writeFileSync(join(root, "src/page.ts"), text)
@@ -156,6 +157,81 @@ describe("checkPins", () => {
       expect(result).toEqual({ error: "HTTP 503", id: "scalar", kind: "unchecked", pin })
       expect(report([result]).join("\n")).toContain("could not check scalar: HTTP 503")
     })
+  })
+})
+
+describe("syncDeps", () => {
+  const stale = packument({ "1.85.0": 90, "1.90.2": 10 })
+  const current = packument({ "1.85.0": 90 })
+
+  const run = async (
+    text: string,
+    doc: Packument | Error,
+    outdated = 0,
+    failing: string[] = [],
+  ) => {
+    const commands: string[] = []
+    const lines: string[] = []
+    let code = -1
+    await withTree(text, async (root) => {
+      code = await syncDeps({
+        exec: async (command) => {
+          commands.push(command.join(" "))
+          return failing.includes(command.join(" ")) ? 1 : command[1] === "outdated" ? outdated : 0
+        },
+        fetchPackument: registry(doc),
+        list: [pin],
+        log: (line) => lines.push(line),
+        now: NOW,
+        root,
+      })
+    })
+    return { code, commands, lines }
+  }
+
+  const held = "import x from '@scalar/api-reference@1.85.0'"
+
+  test("updates, installs again, reports the pins, then lists what is outdated", async () => {
+    const { code, commands, lines } = await run(held, current)
+    expect(commands).toEqual(["bun update -r --latest", "bun install", "bun outdated -r"])
+    expect(lines).toEqual(["current scalar: @scalar/api-reference 1.85.0"])
+    expect(code).toBe(0)
+  })
+
+  test("a failed update stops before install and the pins report", async () => {
+    const { code, commands, lines } = await run(held, stale, 0, ["bun update -r --latest"])
+    expect(commands).toEqual(["bun update -r --latest"])
+    expect(lines).toEqual(["bun update -r --latest exited 1, so the pins were not checked"])
+    expect(code).toBe(1)
+  })
+
+  test("a failed install stops before the pins report", async () => {
+    const { code, commands } = await run(held, stale, 0, ["bun install"])
+    expect(commands).toEqual(["bun update -r --latest", "bun install"])
+    expect(code).toBe(1)
+  })
+
+  test("a stale pin exits 1 and names what to re-copy", async () => {
+    const { code, lines } = await run(held, stale)
+    expect(lines.join("\n")).toContain("stale scalar: @scalar/api-reference pinned 1.85.0")
+    expect(code).toBe(1)
+  })
+
+  test("a file that lost its marker exits 1", async () => {
+    const { code, lines } = await run("x", current)
+    expect(lines.join("\n")).toContain("drift scalar")
+    expect(code).toBe(1)
+  })
+
+  test("a registry error alone exits 2", async () => {
+    const { code, lines } = await run(held, new Error("HTTP 503"))
+    expect(lines.join("\n")).toContain("could not check scalar: HTTP 503")
+    expect(code).toBe(2)
+  })
+
+  test("a failed outdated listing alone exits 2, and a stale pin still exits 1", async () => {
+    expect((await run(held, current, 1)).code).toBe(2)
+    expect((await run(held, stale, 1)).code).toBe(1)
   })
 })
 
