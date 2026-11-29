@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test"
+import { mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import {
+  baseCounts,
   checkCounts,
   commentLines,
+  resolveBase,
   scanFiles,
 } from "../../../../packages/scripts/src/check-comments"
-import counts from "../../../../packages/scripts/src/comment-counts.json"
 
 describe("commentLines", () => {
   test("counts a line comment, a trailing one and each line of a block", () => {
@@ -38,38 +41,56 @@ describe("commentLines", () => {
 })
 
 describe("checkCounts", () => {
-  test("a file above its entry fails, a new file has none allowed", () => {
-    const problems = checkCounts({ "a.ts": 3, "b.ts": 1 }, { "a.ts": 2 })
-    expect(problems).toEqual([
-      "a.ts: 3 comment lines, 2 allowed",
-      "b.ts: 1 comment line, 0 allowed",
+  test("a file above its base count fails, a file new to the base has none allowed", () => {
+    expect(checkCounts({ "a.ts": 3, "b.ts": 1 }, { "a.ts": 2 })).toEqual([
+      "a.ts: 3 comment lines, 2 on canary",
+      "b.ts: 1 comment line, 0 on canary",
     ])
   })
 
-  test("a file below its entry fails until the entry is lowered", () => {
-    expect(checkCounts({ "a.ts": 1 }, { "a.ts": 2 })).toEqual([
-      "a.ts: 1 comment line, 2 allowed: lower its entry in comment-counts.json",
-    ])
-  })
-
-  test("a file that is gone fails until its entry is dropped", () => {
-    expect(checkCounts({}, { "gone.ts": 2 })).toEqual([
-      "gone.ts: has no comment lines left: drop its entry from comment-counts.json",
-    ])
-  })
-
-  test("equal counts pass", () => {
-    expect(checkCounts({ "a.ts": 2 }, { "a.ts": 2 })).toEqual([])
+  test("equal and lower counts pass", () => {
+    expect(checkCounts({ "a.ts": 2, "b.ts": 0 }, { "a.ts": 2, "b.ts": 5 })).toEqual([])
   })
 })
 
-describe("the repo", () => {
-  test("every tracked source file holds the comment lines its entry allows", async () => {
-    const root = join(import.meta.dir, "../../../..")
-    const tracked = new TextDecoder()
-      .decode(Bun.spawnSync(["git", "ls-files"], { cwd: root }).stdout)
-      .split("\n")
-      .filter(Boolean)
-    expect(checkCounts(await scanFiles(root, tracked), counts)).toEqual([])
+describe("against a base commit", () => {
+  const git = (root: string, ...args: string[]) => {
+    const run = Bun.spawnSync(["git", "-C", root, ...args])
+    if (run.exitCode !== 0) throw new Error(new TextDecoder().decode(run.stderr))
+  }
+  const scratch = () => {
+    const root = mkdtempSync(join(tmpdir(), "check-comments-"))
+    git(root, "init", "-q", "-b", "canary")
+    git(root, "config", "user.email", "t@example.com")
+    git(root, "config", "user.name", "t")
+    writeFileSync(join(root, "a.ts"), "// one\nconst a = 1\n")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "base")
+    return root
+  }
+
+  test("the base itself passes, since it compares with itself", async () => {
+    const root = scratch()
+    const base = await baseCounts(root, ["a.ts"], "canary")
+    expect(base).toEqual({ "a.ts": 1 })
+    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
+  })
+
+  test("a rise in a file and a new file with a comment fail, a fall passes", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "a.ts"), "// one\n// two\nconst a = 1\n")
+    writeFileSync(join(root, "b.ts"), "// new\n")
+    const files = ["a.ts", "b.ts"]
+    const base = await baseCounts(root, files, "canary")
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([
+      "a.ts: 2 comment lines, 1 on canary",
+      "b.ts: 1 comment line, 0 on canary",
+    ])
+    writeFileSync(join(root, "a.ts"), "const a = 1\n")
+    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
+  })
+
+  test("a repo with no origin/canary has no base, so the check skips", () => {
+    expect(resolveBase(scratch())).toBeNull()
   })
 })

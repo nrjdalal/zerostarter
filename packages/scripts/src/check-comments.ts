@@ -1,7 +1,5 @@
 import { join } from "node:path"
 
-import counts from "./comment-counts.json"
-
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
 const SKIPPED = ["web/next/src/components/ui/"]
@@ -80,49 +78,57 @@ const lines = (count: number) => `${count} comment line${count === 1 ? "" : "s"}
 
 export const checkCounts = (
   found: Record<string, number>,
-  allowed: Record<string, number>,
-): string[] => {
-  const problems: string[] = []
-  for (const [file, count] of Object.entries(found)) {
-    const limit = allowed[file] ?? 0
-    if (count > limit) problems.push(`${file}: ${lines(count)}, ${limit} allowed`)
-    else if (count < limit) {
-      problems.push(
-        `${file}: ${lines(count)}, ${limit} allowed: lower its entry in comment-counts.json`,
-      )
-    }
+  base: Record<string, number>,
+): string[] =>
+  Object.entries(found)
+    .filter(([file, count]) => count > (base[file] ?? 0))
+    .map(([file, count]) => `${file}: ${lines(count)}, ${base[file] ?? 0} on canary`)
+    .toSorted()
+
+const git = (root: string, args: string[]) => {
+  const run = Bun.spawnSync(["git", "-C", root, ...args], { stderr: "ignore" })
+  return run.exitCode === 0 ? new TextDecoder().decode(run.stdout).trim() : null
+}
+
+export const resolveBase = (root: string): string | null => {
+  if (git(root, ["rev-parse", "--verify", "-q", "origin/canary"]) === null) {
+    git(root, ["fetch", "-q", "origin", "canary"])
   }
-  for (const file of Object.keys(allowed)) {
-    if (!(file in found)) {
-      problems.push(`${file}: has no comment lines left: drop its entry from comment-counts.json`)
-    }
+  const tip = git(root, ["rev-parse", "--verify", "-q", "origin/canary"])
+  if (tip === null) return null
+  return git(root, ["merge-base", "HEAD", "origin/canary"]) ?? tip
+}
+
+export const baseCounts = async (
+  root: string,
+  files: string[],
+  ref: string,
+): Promise<Record<string, number>> => {
+  const sha = git(root, ["rev-parse", ref]) ?? ref
+  const cache = join(root, ".generated", `comment-counts-${sha}.json`)
+  const known: Record<string, number> = (await Bun.file(cache).exists())
+    ? await Bun.file(cache).json()
+    : {}
+  let added = false
+  for (const file of files) {
+    if (file in known) continue
+    known[file] = commentLines(git(root, ["show", `${sha}:${file}`]) ?? "")
+    added = true
   }
-  return problems.toSorted()
+  if (added) await Bun.write(cache, JSON.stringify(known))
+  return known
 }
 
 if (import.meta.main) {
-  const tracked = new TextDecoder()
-    .decode(Bun.spawnSync(["git", "ls-files"]).stdout)
-    .split("\n")
-    .filter(Boolean)
-  const found = await scanFiles(process.cwd(), tracked)
-  if (process.argv.includes("--write")) {
-    const raised = Object.entries(found).filter(
-      ([file, count]) => count > ((counts as Record<string, number>)[file] ?? 0),
-    )
-    if (raised.length > 0) {
-      console.error(
-        `comments: ${raised.map(([file]) => file).join(", ")} rose; a count only goes down`,
-      )
-      process.exit(1)
-    }
-    await Bun.write(
-      join(process.cwd(), "packages/scripts/src/comment-counts.json"),
-      `${JSON.stringify(found, null, 2)}\n`,
-    )
+  const root = process.cwd()
+  const base = resolveBase(root)
+  if (base === null) {
+    console.log("check-comments: no origin/canary to compare with, skipped")
     process.exit(0)
   }
-  const problems = checkCounts(found, counts)
+  const tracked = (git(root, ["ls-files"]) ?? "").split("\n").filter(Boolean)
+  const found = await scanFiles(root, tracked)
+  const problems = checkCounts(found, await baseCounts(root, Object.keys(found), base))
   for (const problem of problems) console.error(problem)
   process.exit(problems.length > 0 ? 1 : 0)
 }
