@@ -25,14 +25,13 @@ export const allowlistRemoveSummary = (value: string) => `Removed ${value} from 
 
 export const waitlistRemoveSummary = (email: string) => `Removed ${email} from the waitlist`
 
-// Takes the caller's transaction, not a database handle, so the record shares the fate of the change it describes: an event always means the change happened, and a change cannot happen unrecorded. Passing the connection instead would make that a convention; this makes it the only thing that compiles.
+// Takes the caller's transaction, so the record commits or rolls back with the change it describes.
 export type ActivityEvent = { action: ActivityAction; actor: ActivityActor; summary: string }
 
 export async function recordActivity(tx: Transaction, event: ActivityEvent | ActivityEvent[]) {
   const events = Array.isArray(event) ? event : [event]
   // Nothing to say is not an insert. A set route can end with every row refused, and an empty VALUES list is a syntax error rather than a no-op.
   if (events.length === 0) return
-  // One statement for a set: a hundred-row ban would otherwise spend a hundred round trips inside the transaction that holds the owner lock, and every other console write waits on that window.
   await tx.insert(activity).values(
     events.map((entry) => ({
       action: entry.action,

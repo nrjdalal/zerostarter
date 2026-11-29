@@ -22,7 +22,6 @@ export const getSafeEnv = (env: Record<string, unknown>, appName?: string) => {
       return [key, value]
     }),
   )
-  // Only log in local environment
   if (isLocal(process.env.NODE_ENV)) {
     console.log(`${appName ?? "@packages/env"}:getSafeEnv:`, result)
   }

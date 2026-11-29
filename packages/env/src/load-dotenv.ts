@@ -7,11 +7,9 @@ import { NODE_ENV } from "@/lib/constants"
 
 if (typeof window === "undefined") {
   try {
-    // Load base .env file
     const envPath = path.resolve(process.cwd(), "../../.env")
     config({ path: envPath, quiet: true })
 
-    // Load environment-specific .env file if NODE_ENV is set
     const nodeEnv = process.env.NODE_ENV
     if (nodeEnv && NODE_ENV.safeParse(nodeEnv).success) {
       const envSpecificPath = path.resolve(process.cwd(), `../../.env.${nodeEnv}`)

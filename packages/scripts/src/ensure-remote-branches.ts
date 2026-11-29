@@ -13,13 +13,11 @@ const git = (args: string[]): string => {
   return proc.stdout.toString().trim()
 }
 
-// The repo's Actions settings URL from a GitHub remote URL (SSH or HTTPS); "" when not GitHub.
 export const settingsUrl = (remoteUrl: string): string => {
   const m = remoteUrl.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/)
   return m ? `https://github.com/${m[1]}/${m[2]}/settings/actions` : ""
 }
 
-// "owner/repo" from a GitHub remote URL; "" when not GitHub. Used to detect GitHub remotes.
 export const repoSlug = (remoteUrl: string): string => {
   const m = remoteUrl.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/)
   return m ? `${m[1]}/${m[2]}` : ""
@@ -67,7 +65,6 @@ const remoteHasBranch = (remote: string, branch: string): boolean | null => {
   }
 }
 
-// Orange + OSC 8 hyperlink for the settings URL, matching the CLI palette; plain text when stderr is not a TTY.
 const orange = (s: string): string => (process.stderr.isTTY ? `\x1b[38;5;208m${s}\x1b[0m` : s)
 const link = (url: string): string =>
   process.stderr.isTTY ? `\x1b]8;;${url}\x07${orange(url)}\x1b]8;;\x07` : url
@@ -90,7 +87,6 @@ const RELEASE_BRANCHES = ["main"]
 const ensureRemoteBranches = (remote: string): void => {
   if (!repoSlug(remoteUrl(remote))) return // not a GitHub remote: the release flow does not apply, so do not interfere
 
-  // Declared branches that exist locally and are not yet marked seeded for this remote.
   const pending = RELEASE_BRANCHES.filter(
     (branch) => hasLocalBranch(branch) && !done(branch, remote),
   )

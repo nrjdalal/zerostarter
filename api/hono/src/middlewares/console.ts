@@ -20,7 +20,6 @@ export function requireConsoleRole(minimum: ConsoleRole) {
     if (!reachesConsole(session.user, minimum)) {
       throw new ApiError(403, "FORBIDDEN", "Console access required")
     }
-    // Hand the uncached session to downstream handlers.
     c.set("session", session.session)
     c.set("user", session.user)
     return next()

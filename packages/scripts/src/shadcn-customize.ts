@@ -5,7 +5,7 @@ import { vendorShadcnCss } from "@/shadcn-css"
 // Re-applies every local override after `sync-shadcn.ts` wipes ui/ and re-scaffolds the app.
 // Three strategies:
 //   restore, files we own outright; shadcn's version carries nothing we want, so reset to HEAD.
-//   patch  , registry components we extend; ts-morph locates the TSX nodes by shape (not text) so attribute/param reordering can't break them; the lone globals.css value is a guarded string swap (a single stable line isn't worth a CSS parser).
+//   patch  , registry components we extend; ts-morph locates the TSX nodes by shape (not text) so attribute/param reordering can't break them.
 //   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (shadcn-css.ts).
 // Each patch is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
 
@@ -178,7 +178,7 @@ function patchSidebar() {
   log(`patched: ${SIDEBAR}`)
 }
 
-// globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566). Both are stable, uniquely-anchored lines, so guarded string swaps suffice; no CSS parser warranted.
+// globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566).
 async function patchGlobals() {
   let css = await Bun.file(GLOBALS).text()
 

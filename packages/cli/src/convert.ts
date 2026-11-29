@@ -54,7 +54,6 @@ const removeForkExcludes = (root: string): void => {
 // The /hire nav entry to strip from the shared navbar, matched by regex (not exact literal) so an upstream reformat (quotes, indent, commas) does not break a synced fork. Newline is \r?\n: a Windows/WSL checkout (gitpick under core.autocrlf) yields CRLF, and a \n-only anchor would miss the trailing comma/newline. The author-only marketing fonts need no such surgery: they live in their own wholesale fork-excluded module (web/next/src/lib/marketing/), not the shared fonts.ts.
 const HIRE_NAV = /[ \t]*\{[^}\r\n]*href:[ \t]*["']\/hire["'][^}\r\n]*\},?[ \t]*\r?\n/
 
-// Write the generic stubs so the app builds clean and reads as a fresh product.
 const scaffoldContent = (root: string, brand: Brand): void => {
   // Stamp the earlier of the local and UTC date: its UTC midnight is always <= now (never hidden), and it matches the author's own calendar day when their timezone is behind UTC.
   const now = new Date()
@@ -129,7 +128,6 @@ export const rebrandPortlessFromRoot = (root: string): void => {
   if (name) rebrandPortless(root, slugify(name))
 }
 
-// Regenerate the centralized brand file (brand + chosen feature flags), rename the root package, and rebrand the app portless dev-URL names.
 const rebrand = (root: string, b: Brand, features: FeatureFlags): void => {
   write(p(root, "packages/config/src/site.ts"), siteTemplate(b, features))
   const slug = slugify(b.name)
@@ -151,7 +149,6 @@ export const convertRepo = (
   scaffoldContent(root, brand)
   fixDangling(root)
   rebrand(root, brand, features)
-  // Reconcile the inherited skills to the fork: rename the upstream identity, point source at it, and stamp the sync note.
   reconcileForkSkills(root, brand)
   // The guide ships whole like the skills, so it takes the same rebrand; after the skills, whose pass rebuilds the ledger this one adds to.
   reconcileForkGuide(root, brand)

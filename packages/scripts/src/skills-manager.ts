@@ -43,7 +43,6 @@ function frontmatter(text: string): Record<string, string> {
   return fm
 }
 
-// The description is "<summary>. Use when <triggers>"; the table wants only the summary.
 const summaryOf = (description: string) =>
   description.split(/\.\s+(?=Use\b|Triggers\b|Prefer\b)/)[0]!.replace(/\.?$/, ".")
 
@@ -77,7 +76,6 @@ const table = (skills: Skill[]) =>
     ...skills.map((s) => `| [${s.name}](.agents/skills/${s.dir}/SKILL.md) | ${s.summary} |`),
   ].join("\n")
 
-// Replace the body between `<!-- skills:<id> -->` and `<!-- /skills:<id> -->`.
 function replaceRegion(doc: string, id: string, body: string): string {
   const re = new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
   if (!re.test(doc)) throw new Error(`AGENTS.md is missing the skills:${id} markers`)
@@ -104,7 +102,6 @@ async function format(doc: string): Promise<string> {
   }
 }
 
-// The CLI records, per skill it synced into a fork, the hash of the upstream file it came from and of the file as written there. Comparing prose is not an option: sync rebrands the body to the fork's own name and prepends its note, so a synced skill can never match upstream byte for byte and every one would report as drifted.
 type LedgerEntry = { ref?: string; upstream: string; written: string }
 
 async function readLedger(): Promise<Record<string, LedgerEntry>> {
