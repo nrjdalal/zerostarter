@@ -3,7 +3,6 @@ import { join } from "node:path"
 
 const API = join(import.meta.dir, "../../../../../api/hono")
 
-// Run with bun -e from api/hono, which holds hono, since the limiter reads VERCEL once as it loads. Each case gets a limiter of its own with a limit of 2, so a third counted request from one client is refused. A peer is the address Bun.serve() reports for the connection; Vercel's case has none, since the function sees only Vercel's proxy. Each answer is its status, and "skipped" when the limiter set no RateLimit-Limit header, which it sets only once it has stored the request's key.
 const PROBE = `
 import { Hono } from "hono"
 
@@ -13,7 +12,6 @@ type Ask = { headers?: Record<string, string>; peer?: string }
 
 const ok = (app: Hono) => app.get("/", (c) => c.text("ok"))
 const single = () => ok(new Hono().use(createRateLimiter({ limit: 2, windowMs: 60_000 })))
-// The global limiter, then the per-user one, as index.ts and auth.ts stack them.
 const stacked = () =>
   ok(
     new Hono()
@@ -23,7 +21,6 @@ const stacked = () =>
       ),
   )
 
-// A stub of the server Bun.serve() passes fetch as env, whose requestIP reports the peer.
 const env = (peer?: string) =>
   peer
     ? {
@@ -50,7 +47,6 @@ const answers = async (asks: Ask[], make: () => Hono) => {
   return out
 }
 
-// Three requests from 127.0.0.1 over a real socket, on Bun's default dual-stack listener and on one bound to 127.0.0.1.
 const overSocket = async (hostname?: string) => {
   const server = Bun.serve({ fetch: single().fetch, hostname, port: 0 })
   const out: string[] = []
@@ -126,7 +122,6 @@ test("off Vercel, a private peer that forwards a public client address is keyed 
     ),
   ).toEqual({
     "one public client behind a private proxy": limited,
-    // each client keeps a bucket of its own, so one cannot spend another's
     "two public clients behind one private proxy": ["200", "200", "200"],
   })
 })
@@ -253,7 +248,6 @@ test("off Vercel, with HONO_TRUST_CLOUDFLARE on, a Cloudflare edge peer is a pro
       { HONO_TRUST_CLOUDFLARE: "true" },
     ),
   ).toEqual({
-    // each client keeps a bucket of its own, though all share one edge address
     "three clients through one Cloudflare edge": ["200", "200", "200"],
     "one client through two Cloudflare edges": limited,
     "a public peer outside Cloudflare that rotates cf-connecting-ip": limited,

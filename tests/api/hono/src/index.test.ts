@@ -10,7 +10,7 @@ import options from "./src/index"
 const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
 const url = server.url + "api/health"
 const ask = async (method: string, headers: Record<string, string> = {}) => {
-  const res = await fetch(url, { method, headers })
+  const res = await fetch(url, { method, headers: { "x-forwarded-for": "1.2.3.4", ...headers } })
   return { status: res.status, body: await res.text(), headers: Object.fromEntries(res.headers) }
 }
 const out = {
