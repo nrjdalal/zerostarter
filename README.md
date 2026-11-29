@@ -126,6 +126,7 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 | `bun run db:studio`               | Open Drizzle Studio                         |
 | `bun run console:roles`           | Grant, revoke, or list console access       |
 | `bun run sync:config`             | Sync every tsconfig and type-check setup    |
+| `bun run sync:deps`               | Update every dependency to its latest       |
 | `bun run sync:ignore`             | Write .dockerignore from .gitignore         |
 | `bun run sync:shadcn`             | Update shadcn/ui components                 |
 

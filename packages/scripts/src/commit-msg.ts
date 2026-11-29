@@ -1,4 +1,4 @@
-// The commit-msg hook: @commitlint/config-conventional 21.2.4's rules, read with commitlint's own parser settings and default ignores (rule set from config-conventional, MIT, Copyright (c) 2016 - present Mario Nebl)
+// The commit-msg hook. Copied from @commitlint/config-conventional 21.2.4: its rules, read with commitlint's own parser settings (MIT, Copyright (c) 2016 - present Mario Nebl); listed in packages/scripts/src/pins.json
 const TYPES = [
   "build",
   "chore",
@@ -20,7 +20,7 @@ const FOOTER_TOKEN = /^(?:BREAKING CHANGE|[\w-]+)(?::\s+|\s+(?:#)).+/i
 const SEMVER =
   /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][a-zA-Z0-9-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][a-zA-Z0-9-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/
 
-// commitlint's default ignores (@commitlint/is-ignored): merges, reverts, fixups and a bare version
+// Copied from @commitlint/is-ignored 21.2.3: commitlint's default ignores for merges, reverts, fixups and a bare version (MIT); listed in packages/scripts/src/pins.json
 const IGNORES: ((message: string) => boolean)[] = [
   (m) =>
     /^((Merge pull request)|(Merge (.*?) into (.*?)|(Merge branch (.*?)))(?:\r?\n)*$)/m.test(m),

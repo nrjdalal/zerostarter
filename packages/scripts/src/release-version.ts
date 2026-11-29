@@ -43,7 +43,7 @@ export const compare = (a: string, b: string): number => {
 
 type SemverStep = Extract<SemverBumpType, "major" | "minor" | "patch">
 
-// The version one change up from another, as changelogen's bumpVersion moves it: below 1.0 a major counts as a minor and a minor as a patch.
+// Ported from changelogen 0.6.2's bumpVersion (MIT), listed in packages/scripts/src/pins.json: the version one change up from another, where below 1.0 a major counts as a minor and a minor as a patch.
 export const bump = (version: string, change: SemverStep): string => {
   const [major, minor, patch] = parse(version)
   const step = major > 0 ? change : change === "major" ? "minor" : "patch"

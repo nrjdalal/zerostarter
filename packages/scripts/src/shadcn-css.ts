@@ -24,7 +24,7 @@ export async function vendorShadcnCss(web: string) {
       `shadcn-css: shadcn@${version}'s LICENSE.md is not the MIT License it was; check it before vendoring`,
     )
   const body = await Bun.file(source).text()
-  const header = `/* Vendored from shadcn@${version}, https://github.com/shadcn-ui/ui/blob/shadcn@${version}/packages/shadcn/src/tailwind.css. ${name}, ${copyright}. bun run sync:shadcn rewrites this file. */\n`
+  const header = `/* Vendored from shadcn@${version}, https://github.com/shadcn-ui/ui/blob/shadcn@${version}/packages/shadcn/src/tailwind.css. ${name}, ${copyright}. bun run sync:shadcn rewrites this file; listed in packages/scripts/src/pins.json. */\n`
 
   const globals = join(web, "src/app/globals.css")
   const lines = (await Bun.file(globals).text()).split("\n")

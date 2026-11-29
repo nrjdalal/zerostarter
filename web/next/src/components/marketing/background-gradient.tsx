@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { useTheme } from "next-themes"
 import { useEffect, useRef } from "react"
 
-// A subtle, animated grain gradient for the landing backdrop, ported from paper.design's grain-gradient shader (simplex + value-noise FBM) with its noise texture swapped for a procedural hash, so nothing is fetched and no runtime dependency is added.
+// A subtle, animated grain gradient for the landing backdrop, ported from paper.design's grain-gradient shader in @paper-design/shaders 0.0.82 (Apache-2.0, licenses/paper-shaders.txt; Paper Shaders, Copyright 2026 Paper, Powered by Paper Shaders: https://shaders.paper.design). Changed by ZeroStarter: the noise texture is a procedural hash, so nothing is fetched and no runtime dependency is added; listed in packages/scripts/src/pins.json.
 
 // Color stops read live from the app's --chart-* oklch tokens (globals.css), resolved to sRGB by the browser so the grain matches them exactly.
 const STOP_TOKENS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"]

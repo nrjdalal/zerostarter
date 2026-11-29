@@ -1,4 +1,5 @@
 {
+  // Inlined from oxfmt@0.80.0: the schema URL below, listed in packages/scripts/src/pins.json.
   "$schema": "https://unpkg.com/oxfmt@0.80.0/configuration_schema.json",
   "ignorePatterns": [".agents/**", ".claude/skills/**", ".github/skills/**"],
   "semi": false,
