@@ -159,6 +159,6 @@ test("every route and the /api/health fast path send the same security headers, 
   expect(docsPolicy).toMatch(
     /^default-src 'none'; script-src 'sha256-[A-Za-z0-9+/]+=*' https:\/\/cdn\.jsdelivr\.net; /,
   )
-  expect(docsPolicy).toContain("font-src https://fonts.scalar.com")
+  expect(docsPolicy).toContain("connect-src 'self'")
   expect(docsPolicy).toContain("frame-ancestors 'none'")
 }, 15_000)

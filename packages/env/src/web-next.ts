@@ -4,6 +4,8 @@ import { z } from "zod"
 import { NODE_ENV } from "@/lib/node-env"
 import { env as clientEnv } from "@/web-next-client"
 
+z.config({ jitless: true })
+
 export const env = createEnv({
   server: {
     NODE_ENV,
