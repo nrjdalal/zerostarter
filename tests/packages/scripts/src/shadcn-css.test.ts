@@ -91,6 +91,7 @@ test("two syncs in a row leave one import line and one copy, and remove the inst
   for (const round of [1, 2]) {
     shadcn()
     file("node_modules/shadcn/dist/tailwind.css", keyframes)
+    // what init does each round: puts its package import back above the theme
     const css =
       round === 1 ? `@import "tailwindcss";\n${PACKAGE_IMPORT}\n` : read("src/app/globals.css")
     file(

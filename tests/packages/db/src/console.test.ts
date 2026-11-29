@@ -60,6 +60,7 @@ describe("activity summaries", () => {
       waitlistRemoveSummary("ada@example.com"),
     ]
     for (const summary of all) {
+      // A verb and the thing it happened to: the test of "informational" is that the sentence answers what happened without a header.
       expect(summary).toMatch(/^[A-Z]\w+ \S/)
       expect(summary).toContain("example.com")
     }

@@ -22,6 +22,7 @@ const formSchema = z.object({
 })
 
 function WaitlistCount() {
+  // the API returns a display-ready count (floored and rounded server-side)
   const { data } = useQuery({
     queryKey: ["waitlist-count"],
     queryFn: async () => {

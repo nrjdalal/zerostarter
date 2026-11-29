@@ -22,6 +22,7 @@ export const actionOptions = ACTIVITY_ACTIONS.map((value) => ({
   value,
 }))
 
+// What a copy hands over: the rows as JSON.
 // Not tab separated, because that only means anything if you also know the column order, and the column order is a presentation choice that moves. Field names travel with the data.
 // The action stays its stored code rather than its label for the same reason: a copy carries the fact, and ACTION_LABELS is how the fact is displayed.
 // Always an array, even for one row, so anything reading it never has to branch on the shape.

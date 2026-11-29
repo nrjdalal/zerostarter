@@ -1,6 +1,7 @@
 import { BUILD_VERSION } from "@packages/env"
 import { env } from "@packages/env/web-next"
 
+// Server-only env vars
 const getInternalApiUrl = () => {
   if (typeof window === "undefined") {
     return env.INTERNAL_API_URL

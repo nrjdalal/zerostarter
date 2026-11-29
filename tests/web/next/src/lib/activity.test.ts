@@ -76,6 +76,7 @@ describe("activityJson", () => {
   })
 
   test("keeps the stored action code rather than its display label", () => {
+    // A copy carries the fact; ACTION_LABELS is how the fact is shown.
     expect(activityJson([event])).toContain("role.change")
     expect(activityJson([event])).not.toContain("Set role")
   })

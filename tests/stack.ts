@@ -82,6 +82,7 @@ export const signInAsAgent = async (): Promise<Client> => {
   return client
 }
 
+// End the session a sign-in minted, so a run leaves no session rows behind.
 export const signOut = async (client: Client): Promise<void> => {
   const { status } = await client.send("POST", "/api/auth/sign-out")
   if (status !== 200) throw new Error(`sign-out answered ${status}`)
@@ -112,6 +113,7 @@ const VOLATILE_KEYS = new Set([
   "version",
 ])
 
+// Replace every run-dependent value with a placeholder so a snapshot captures the shape and the stable content, and nothing else.
 export const normalize = (value: unknown, key = ""): unknown => {
   if (Array.isArray(value)) return value.map((item) => normalize(item))
   if (value !== null && typeof value === "object") {

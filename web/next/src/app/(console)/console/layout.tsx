@@ -18,6 +18,7 @@ export const metadata: Metadata = {
 }
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
+  // Single server-side gate for the entire /console area (every nested route).
   const session = await assertConsoleAccess()
 
   return (

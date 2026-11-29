@@ -39,11 +39,13 @@ test("cookieConfig is host-only for an apex, a bare host, an IP, and the null-ho
       isPrivate: false,
     },
   )
+  // Bare localhost: tldts leaves domain null.
   expect(cookieConfig(host({ publicSuffix: "localhost" }))).toEqual({
     cookieDomain: undefined,
     cookiePrefix: undefined,
     isPrivate: false,
   })
+  // IP: tldts passes isPrivate through as null.
   expect(cookieConfig(host({ isIp: true, isPrivate: null }))).toEqual({
     cookieDomain: undefined,
     cookiePrefix: undefined,
@@ -74,6 +76,7 @@ test("localhostHost re-derives portless .localhost hosts, feeding cookieConfig a
     publicSuffix: "localhost",
     subdomain: "api",
   })
+  // A worktree prefixes each host with the branch label; the Domain still collapses to the base.
   expect(localhostHost("http://feat.api.zerostarter.localhost:1355")).toEqual({
     domain: "zerostarter.localhost",
     isIp: false,
@@ -95,6 +98,7 @@ test("localhostHost returns null for bare localhost, real hosts, and unparseable
   // Docker and PORTLESS=0 serve bare localhost across ports: host-only is correct, so fall through to the baked breakdown.
   expect(localhostHost("http://localhost:4000")).toBeNull()
   expect(localhostHost("http://localhost")).toBeNull()
+  // Real deploys keep the build-time PSL breakdown.
   expect(localhostHost("https://api.example.com")).toBeNull()
   expect(localhostHost("https://myapp-api.vercel.app")).toBeNull()
   expect(localhostHost("not a url")).toBeNull()

@@ -122,6 +122,7 @@ export function resolveSort<TFields extends Record<string, string>>(
   return Object.hasOwn(fields, id) ? fields[id as keyof TFields] : fallback
 }
 
+// Facet options from the values an endpoint accepts, so a filter cannot offer a value the API would reject or miss one it would take.
 // The values of a facet the endpoint would accept, dropping the rest, so a hand-written ?role=bogus degrades to an unfiltered list instead of 400ing the table into its error state. Written once here now that all three console tables want it.
 export function acceptedFacet<T extends string>(
   selected: string[] | undefined,

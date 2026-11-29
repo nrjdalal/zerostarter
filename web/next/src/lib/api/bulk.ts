@@ -35,6 +35,7 @@ export function foldBatch(attempted: number, result: BatchAnswer): BulkOutcome {
   return outcome
 }
 
+// Runs a selection through a set route, splitting it at the cap the route enforces.
 // The tables load more as you scroll and select-all takes every loaded row, so a selection can outgrow one request. Splitting here keeps that working: without it the whole action is rejected as invalid input, which reads as nothing happening for the exact selections the set routes exist to serve.
 // Sequential, not concurrent: the point of a set route is that one intent costs one request at a time, and a chunked selection should not spend the rate limit or the lock window any faster than one.
 export async function runBatched(

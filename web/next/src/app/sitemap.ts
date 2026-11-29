@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ]
 
+  // Docs pages (empty when the docs feature is off)
   const docsRoutes: MetadataRoute.Sitemap = docs.pages().map((page) => ({
     url: `${baseUrl}${page.url}`,
     lastModified: new Date(),

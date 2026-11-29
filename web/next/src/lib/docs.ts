@@ -2,6 +2,7 @@ import docsConfig from "../../docs.config"
 
 // Single source of truth for docs structure + metadata; the sidebar, meta.json, MDX frontmatter, and existence checks all derive from web/next/docs.config.ts.
 
+// Per-page metadata, stored under the page's URL key (e.g. "/docs/getting-started/architecture"); title/description are synced into the MDX frontmatter.
 export type DocsMeta = {
   title: string
   description?: string

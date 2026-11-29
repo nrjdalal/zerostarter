@@ -205,6 +205,7 @@ export function DocsSearch() {
 
   const handleClick = useCallback(() => {
     handleSearchTrigger()
+    // Dispatch keyboard event for fumadocs to catch
     const isMac = isMacPlatform()
     const event = new KeyboardEvent("keydown", {
       key: "k",

@@ -66,6 +66,7 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
   expect(trusted.headers["access-control-allow-origin"]).toBe("https://admin.example")
   expect(trusted.headers["access-control-allow-credentials"]).toBe("true")
   expect(trusted.headers["access-control-expose-headers"]).toBe("content-length")
+  // any other origin, or none, gets no allow-origin, so a browser on another site cannot read it
   expect(untrusted.headers["access-control-allow-origin"]).toBeUndefined()
   expect(none.headers["access-control-allow-origin"]).toBeUndefined()
 
