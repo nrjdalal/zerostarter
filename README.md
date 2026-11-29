@@ -129,6 +129,7 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 | `bun run sync:deps`               | Update every dependency to its latest       |
 | `bun run sync:ignore`             | Write .dockerignore from .gitignore         |
 | `bun run sync:shadcn`             | Update shadcn/ui components                 |
+| `bun run sync:skills`             | Write the AGENTS.md skills tables           |
 
 📖 **[All scripts →](https://zerostarter.dev/docs/getting-started/scripts)**
 
