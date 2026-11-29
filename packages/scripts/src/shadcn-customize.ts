@@ -181,9 +181,7 @@ function patchSidebar() {
   log(`patched: ${SIDEBAR}`)
 }
 
-// globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable;
-// --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566). Both
-// are stable, uniquely-anchored lines, so guarded string swaps suffice; no CSS parser warranted.
+// globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566). Both are stable, uniquely-anchored lines, so guarded string swaps suffice; no CSS parser warranted.
 async function patchGlobals() {
   let css = await Bun.file(GLOBALS).text()
 

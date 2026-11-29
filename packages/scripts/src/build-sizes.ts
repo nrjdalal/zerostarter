@@ -66,8 +66,7 @@ for (let i = 2; i < rows.length; i++) {
 }
 console.log(line("└", "┴", "┘"))
 
-// Build graph with sizes in node labels: opt-in via --graph so the svg stops
-// regenerating (and churning diffs) on every commit; run manually to refresh it
+// Build graph with sizes in node labels: opt-in via --graph so the svg stops regenerating (and churning diffs) on every commit; run manually to refresh it
 if (!process.argv.includes("--graph")) process.exit(0)
 
 const OUTPUT = ".github/assets/graph-build.svg"
@@ -83,9 +82,7 @@ const nodeSizes: Record<string, number> = {
   "@packages/config": 0,
 }
 
-// turbo 2.x renders --graph=*.svg with its own renderer, so emit DOT and render via
-// viz.js (graphviz compiled to wasm, same engine turbo's --graph=*.html embeds);
-// imported lazily so runs without --graph never load the wasm
+// turbo 2.x renders --graph=*.svg with its own renderer, so emit DOT and render via viz.js (graphviz compiled to wasm, same engine turbo's --graph=*.html embeds); imported lazily so runs without --graph never load the wasm
 const { instance } = await import("@viz-js/viz")
 let dotSrc = ""
 try {
