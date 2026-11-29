@@ -20,6 +20,7 @@ export type Decision = {
   tag: string | null
 }
 
+// Every "version" field in a manifest, spacing after the colon captured so a rewrite keeps the file's shape.
 const VERSION_FIELD = /"version":(\s*)"([^"]+)"/g
 
 const parse = (version: string): Version => {
@@ -33,6 +34,7 @@ const parse = (version: string): Version => {
 export const baseOf = (tag: string | null): string =>
   tag === null ? "0.0.0" : tag.replace(/^v/, "")
 
+// Negative when a is behind b, zero when equal, positive when ahead; plain numeric semver, which is all this repo tags.
 export const compare = (a: string, b: string): number => {
   const [x, y] = [parse(a), parse(b)]
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
@@ -67,6 +69,7 @@ const run = (cmd: string[], cwd: string): { err: string; ok: boolean; out: strin
   }
 }
 
+// How many objects and arrays enclose the character at index, strings skipped, so a field can be told apart from a same-named one nested deeper.
 const depthAt = (text: string, index: number): number => {
   let depth = 0
   let quoted = false
@@ -82,6 +85,7 @@ const depthAt = (text: string, index: number): number => {
   return depth
 }
 
+// The package's own version field: the first one at the top level of the object, so one inside a nested object is never read or rewritten in its place.
 const ownVersionField = (file: string, text: string): RegExpExecArray => {
   for (const match of text.matchAll(VERSION_FIELD)) {
     if (depthAt(text, match.index) === 1) return match

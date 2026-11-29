@@ -64,6 +64,7 @@ export const gitRestore = async (dir: string, paths: string[]): Promise<void> =>
   for (const path of paths) {
     try {
       await run("git", ["checkout", "--", path], dir)
+      // drop overlay-added files the fork does not track (e.g. a starter migration under a preserved dir)
       await run("git", ["clean", "-fd", "--", path], dir)
     } catch {
       // not tracked in the fork; keep the overlaid version

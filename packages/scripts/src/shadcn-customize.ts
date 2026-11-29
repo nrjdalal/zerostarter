@@ -188,6 +188,7 @@ async function patchGlobals() {
   else if (!css.includes(FONT_TO))
     throw new Error("shadcn-customize: --font-sans anchor not found in globals.css; shape changed")
 
+  // one --sidebar line in :root, one in .dark; both flush to --background regardless of the default
   const SIDEBAR_LINE = /^(\s*)--sidebar: .+;$/gm
   const sidebarLines = css.match(SIDEBAR_LINE)
   if (!sidebarLines || sidebarLines.length !== 2)

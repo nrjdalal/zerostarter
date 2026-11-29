@@ -46,6 +46,7 @@ function frontmatter(text: string): Record<string, string> {
 const summaryOf = (description: string) =>
   description.split(/\.\s+(?=Use\b|Triggers\b|Prefer\b)/)[0]!.replace(/\.?$/, ".")
 
+// Vendored skills carry a bare tool name as their source; everything else (an owner/repo or `local`) is maintained here.
 const isVendored = (source: string) => !source.includes("/") && source !== "local"
 
 async function readSkills(): Promise<Skill[]> {
@@ -121,6 +122,7 @@ async function outdated(): Promise<void> {
   const skills = await readSkills()
   const ledger = await readLedger()
   for (const s of skills) {
+    // `source` is a full github link on a fork, an `owner/repo` shorthand, a tool name, or `local`.
     const repo = s.source.replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, "")
     if (!repo.includes("/")) {
       console.log(

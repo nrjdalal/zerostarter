@@ -52,6 +52,7 @@ export class ApiError extends HTTPException {
   }
 }
 
+// Code for an HTTPException, by status; Hono throws these for client errors (e.g. 400 on malformed JSON).
 const httpExceptionCodes: Record<number, ErrorCode> = {
   400: "BAD_REQUEST",
   401: "UNAUTHORIZED",

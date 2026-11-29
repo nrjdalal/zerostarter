@@ -11,6 +11,7 @@ export type FeatureFlags = {
   waitlist: boolean
 }
 
+// A fresh fork's default surfaces: the API reference, blog, docs, and internal docs on; the waitlist off, so the home is a plain landing page, and the allowlist off, so console access is granted per person. Any can be flipped later in the config.
 export const DEFAULT_FEATURES: FeatureFlags = {
   allowlist: false,
   apiDocs: true,
@@ -132,6 +133,7 @@ This serves named \`.localhost\` dev URLs via portless (\`bunx portless list\` s
 `
 }
 
+// web/next/content/docs/index.mdx: docs anchor. The description must match docs.config.ts.
 export const docsIndexTemplate = (): string => `---
 slug: /docs
 title: Introduction

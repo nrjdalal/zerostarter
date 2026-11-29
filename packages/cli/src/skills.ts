@@ -170,6 +170,7 @@ export const reconcileForkSkills = (
         continue
       }
       if (carry) {
+        // Edited since the CLI last wrote it, so the fork owns it now.
         if (carry.written !== digest(prev)) {
           keep(result.customized)
           continue

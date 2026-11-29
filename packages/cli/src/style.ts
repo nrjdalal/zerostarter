@@ -17,6 +17,7 @@ export const red = paint("31", "39", process.stderr)
 export const dimErr = paint("2", "22", process.stderr)
 export const orange = paint("38;5;208", "39")
 
+// Spinner pulse: blink from the hollow glyph (◇) to the filled one (◆) while work runs, so a step starts unfilled and fills in as it settles to the completed ◆.
 export const PULSE = ["◇", "◆"] as const
 
 export const pulseLabel = (frame: number, label: string): string => {

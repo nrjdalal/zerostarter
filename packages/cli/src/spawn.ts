@@ -132,6 +132,7 @@ export const runTail = async (
   erase()
   setWrap(true)
   out.write(`${P}${cyan(S.active)}  ${opts.done ?? label}\n`)
+  // Keep the tail of the output visible under the completed step as a trace, rather than erasing it.
   for (const line of window.slice(-max)) {
     out.write(`${P}${gray(S.bar)}  ${dim(line.slice(0, Math.max(0, width() - 5)))}\n`)
   }

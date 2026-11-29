@@ -55,6 +55,7 @@ async function existingSlugs(dir: string): Promise<Set<string>> {
   return slugs
 }
 
+// Block-style YAML scalar; double-quotes (JSON-escaped, a subset of YAML) only when the plain form would be ambiguous.
 function yamlScalar(value: string): string {
   const needsQuote =
     value === "" ||

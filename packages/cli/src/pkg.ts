@@ -9,6 +9,7 @@ export interface Pkg {
   [key: string]: unknown
 }
 
+// package.json author fields the starter carries that a fork does not inherit (convert.ts rebrand deletes these).
 export const AUTHOR_FIELDS = ["homepage", "bugs", "license", "author", "repository", "funding"]
 
 const IDENTITY_FIELDS = ["name", "version", ...AUTHOR_FIELDS]

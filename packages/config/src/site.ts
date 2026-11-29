@@ -13,6 +13,7 @@ export const site = {
     name: "LocalAgent",
     email: "agent@local.host",
   },
+  // Injectable long-form text blocks. These are starter defaults; a fork overrides them to inject its own.
   apiReferenceDescription: `API Reference for your instance.
 - [Dashboard](/dashboard) - Client-side dashboard application
 - [Better Auth Instance](/api/auth/reference) - Better Auth API reference

@@ -49,6 +49,7 @@ export const seedEnv = (dir: string): void => {
   }
 }
 
+// True when .env already has a non-empty POSTGRES_URL, so init must not clobber a configured database.
 export const hasPostgresUrl = (dir: string): boolean => {
   const envPath = join(dir, ".env")
   return exists(envPath) && getEnvVar(envPath, "POSTGRES_URL") !== ""

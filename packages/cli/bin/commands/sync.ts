@@ -130,6 +130,7 @@ export const sync = async (argv: string[]) => {
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
       await overlayZerostarter(target)
+      // Reconcile files the overlay re-added that mix shared + author-only code (fonts.ts, navbar).
       fixDangling(target, forkOwnsMarketingFonts)
       // gitpick never copies the ignore file, but drop any that slipped through.
       remove(join(target, ".gitpickignore"))
@@ -152,6 +153,7 @@ export const sync = async (argv: string[]) => {
 
   await bunInstall(target)
 
+  // The skills tables list what this reconcile left in place, so regenerate them from the fork's own skills.
   await regenerateSkillTables(target)
 
   if (missingSkillTableMarkers(target)) {

@@ -3,6 +3,7 @@ import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
 import { user } from "@/schema/auth"
 
+// Both tables exist only for the console, so they share a file the way the Better Auth tables share auth.ts.
 // They also share a shape: actorId links to the person, actor is the text to fall back on. The list resolves actorId to a current email, so a rename shows the new address, and the text only surfaces when there is nobody left to ask: a deleted account, or something that was never a person at all.
 // Not userId and user, however generic that reads. "user" is reserved in Postgres: the column cannot be declared unquoted, and `select user from t` silently returns the database role instead of the column, which is a trap for the raw SQL in console-roles.ts.
 

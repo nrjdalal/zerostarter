@@ -86,6 +86,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "
         ...validationErrorResponses,
       },
     }),
+    // validation failures throw so onError shapes the 400 in one place
     sValidator("json", joinSchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid email address", {
@@ -95,6 +96,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "
     }),
     async (c) => {
       const { email, subject } = c.req.valid("json")
+      // honeypot filled => silently accept without storing (bot)
       if (!subject) {
         await db
           .insert(waitlist)
