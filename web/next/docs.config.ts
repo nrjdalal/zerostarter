@@ -72,6 +72,13 @@ const docsConfig = {
         },
       },
       {
+        "/docs/manage/security-headers": {
+          title: "Security Headers",
+          description:
+            "The security headers both hosts send, and a Content Security Policy in report-only mode.",
+        },
+      },
+      {
         "/docs/manage/database": {
           title: "Database",
           description: "PostgreSQL with Drizzle: the schema, and the generate-then-migrate loop.",
