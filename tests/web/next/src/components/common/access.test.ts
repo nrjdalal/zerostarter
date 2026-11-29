@@ -31,7 +31,8 @@ describe("the warm-up", () => {
   })
 
   test("a touch device warms on a timer after load, not from a ForesightJS touch event", () => {
-    expect(shell.includes(`touchDeviceStrategy: "none"`)).toBe(true)
+    expect(shell.includes("enabled: !touch")).toBe(true)
+    expect(shell.includes("ForesightManager")).toBe(false)
     expect(shell.includes("(pointer: coarse)")).toBe(true)
     expect(shell.includes("requestIdleCallback")).toBe(true)
     expect(shell.includes("timeout: 1000")).toBe(true)

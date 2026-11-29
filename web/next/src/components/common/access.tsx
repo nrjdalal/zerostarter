@@ -1,14 +1,12 @@
 "use client"
 
-import { ForesightManager, useForesight } from "@foresightjs/react"
+import { useForesight } from "@foresightjs/react"
 import { useQueryClient } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-
-if (typeof window !== "undefined") ForesightManager.initialize({ touchDeviceStrategy: "none" })
 
 const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
   ssr: false,
@@ -25,10 +23,18 @@ export function Access({ labelClassName }: { labelClassName?: string }) {
     void import("./access-dialog").then((m) => m.warmAccess(queryClient))
   }, [queryClient])
 
-  const { elementRef } = useForesight<HTMLButtonElement>({ callback: warm, name: "login" })
+  const [touch] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
+  )
+
+  const { elementRef } = useForesight<HTMLButtonElement>({
+    callback: warm,
+    enabled: !touch,
+    name: "login",
+  })
 
   useEffect(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches) return
+    if (!touch) return
     let cancel = () => {}
     const schedule = () => {
       const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined
@@ -46,7 +52,7 @@ export function Access({ labelClassName }: { labelClassName?: string }) {
       window.removeEventListener("load", schedule)
       cancel()
     }
-  }, [warm])
+  }, [touch, warm])
 
   useEffect(() => {
     setOpen(false)
