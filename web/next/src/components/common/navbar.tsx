@@ -93,7 +93,7 @@ export function Navbar() {
     { href: "/docs", label: "Documentation", feature: "docs", predict: true },
     { href: "/api/docs", label: "API Docs", external: true, feature: "apiDocs" },
     { href: "/blog", label: "Blog", feature: "blog", predict: true },
-    { href: "/hire", label: "Hire" },
+    { href: "/hire", label: "Hire", predict: true },
   ]
   const navLinks = allNavLinks.filter((link) => !link.feature || features[link.feature])
 
