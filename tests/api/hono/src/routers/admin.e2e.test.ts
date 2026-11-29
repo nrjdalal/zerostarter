@@ -15,7 +15,7 @@ import {
   signOut,
 } from "../../../../stack"
 
-// The console routes in api/hono/src/routers/admin.ts on a running stack, as the owner: the users list, the refusal to change one's own role, a seeded account promoted then banned and unbanned (only when E2E_POSTGRES_URL names the database, since no route creates a user), the activity those writes leave, and the allowlist and waitlist as the console sees them. Golden after normalize(). The users list assumes a fresh database where LocalAgent is the only account. Re-runnable: rows a dead run left are removed first.
+// The console routes in api/hono/src/routers/admin.ts on a running stack, as the owner: the users list, the refusal to change one's own role, a seeded account promoted then banned and unbanned (only when E2E_POSTGRES_URL names the database, since no route creates a user), the activity those writes leave, and the allowlist and waitlist as the console sees them. Golden after normalize(). Re-runnable: rows a dead run left are removed first.
 
 type Outcome = { id: string; ok: boolean; code?: string; message?: string }
 type Batch = { data: { results: Outcome[] } }
