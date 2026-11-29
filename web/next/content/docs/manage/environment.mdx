@@ -75,7 +75,7 @@ To branch on the stage, `@packages/env` also exports checkers (`isLocal`, `isPro
 ## Adding a variable
 
 1. Add it to the root `.env`.
-2. Declare it in the right slice under `packages/env/src/*.ts`, in the `server` or `client` schema with a Zod type, and map it in that file's `runtimeEnv` object.
+2. Declare it in the right slice under `packages/env/src/*.ts`, in the `server` or `client` schema with a Zod type, and map it in that file's `runtimeEnv` object. A `NEXT_PUBLIC_*` variable is declared in `web-next.ts`'s `client` schema and mapped in `web-next-client.ts`'s `env` as a literal `process.env.NEXT_PUBLIC_*` read, which `web-next.ts` spreads into its `runtimeEnv`.
 3. Add it to `globalEnv` in `turbo.json` so Turbo's cache invalidates when it changes.
 
 <Callout type="warn" title="runtimeEnv is mandatory">
