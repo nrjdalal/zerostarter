@@ -25,11 +25,18 @@ describe("the sign-in shell in the layout", () => {
 })
 
 describe("the warm-up", () => {
-  test("the shell warms the chunk and the providers query when idle and on hover or focus", () => {
-    expect(shell.includes("requestIdleCallback")).toBe(true)
-    expect(shell.includes("onPointerEnter")).toBe(true)
-    expect(shell.includes("onFocus")).toBe(true)
+  test("the shell warms the chunk and the providers query when ForesightJS predicts a click", () => {
+    expect(shell.includes("useForesight")).toBe(true)
     expect(shell.includes("warmAccess")).toBe(true)
+  })
+
+  test("a touch device warms while the button is in the viewport", () => {
+    expect(shell.includes(`touchDeviceStrategy: "viewport"`)).toBe(true)
+  })
+
+  test("no idle timer or hover handler is left beside the prediction", () => {
+    for (const gone of ["requestIdleCallback", "onPointerEnter", "onFocus"])
+      expect(shell.includes(gone)).toBe(false)
   })
 
   test("the dialog and the warm-up share one providers query", async () => {
