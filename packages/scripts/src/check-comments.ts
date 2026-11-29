@@ -91,6 +91,9 @@ const git = (root: string, args: string[]) => {
   return run.exitCode === 0 ? new TextDecoder().decode(run.stdout).trim() : null
 }
 
+export const isStarter = (root: string): Promise<boolean> =>
+  Bun.file(join(root, ".gitpickignore")).exists()
+
 export const resolveBase = (root: string): string | null => {
   if (git(root, ["rev-parse", "--verify", "-q", "origin/canary"]) === null) {
     git(root, ["fetch", "-q", "origin", "canary"])
@@ -137,6 +140,10 @@ export const baseCounts = async (
 
 if (import.meta.main) {
   const root = process.cwd()
+  if (!(await isStarter(root))) {
+    console.log("check-comments: no .gitpickignore, so this is a fork, skipped")
+    process.exit(0)
+  }
   const base = resolveBase(root)
   if (base === null) {
     console.log("check-comments: no origin/canary to compare with, skipped")

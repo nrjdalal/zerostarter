@@ -7,6 +7,7 @@ import {
   baseCounts,
   checkCounts,
   commentLines,
+  isStarter,
   renamedFiles,
   resolveBase,
   scanFiles,
@@ -116,5 +117,12 @@ describe("against a base commit", () => {
     expect(renames).toEqual({ "c.ts": "a.ts" })
     const base = await baseCounts(root, files, "canary", renames)
     expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+  })
+
+  test("only a tree holding .gitpickignore is the starter, since gitpick never copies it into a fork", async () => {
+    const root = scratch()
+    expect(await isStarter(root)).toBe(false)
+    writeFileSync(join(root, ".gitpickignore"), "tests/\n")
+    expect(await isStarter(root)).toBe(true)
   })
 })
