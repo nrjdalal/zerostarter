@@ -1,7 +1,6 @@
 "use client"
 
-import { isProduction } from "@packages/env"
-import { env } from "@packages/env/web-next"
+import { env, isProduction } from "@packages/env/web-next-client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider as NextThemesProvider } from "next-themes"
 import dynamic from "next/dynamic"

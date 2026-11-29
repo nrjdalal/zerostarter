@@ -3,7 +3,7 @@ import path from "node:path"
 
 import { config } from "dotenv"
 
-import { NODE_ENV } from "@/lib/constants"
+import { NODE_ENV } from "@/lib/node-env"
 
 if (typeof window === "undefined") {
   try {

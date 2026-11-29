@@ -1,4 +1,4 @@
-import { z } from "zod"
+import type { NodeEnv } from "@/lib/node-env"
 
 // Version info - injected at build time via tsdown define
 declare const __VERSION__: string
@@ -17,10 +17,6 @@ export const getBuildVersion = (): string => {
       : (process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? process.env.GIT_SHA ?? "")
   return sha ? `${VERSION}-${sha}` : BUILD_VERSION
 }
-
-export const NODE_ENV = z.enum(["local", "development", "test", "staging", "production"])
-
-export type NodeEnv = z.infer<typeof NODE_ENV>
 
 const createEnvChecker =
   (env: NodeEnv) =>
