@@ -12,7 +12,7 @@ const config = {
   url: "/api/openapi.json",
 }
 
-// Copied from @scalar/hono-api-reference 0.12.26: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), the base zerostarterDark overrides; listed in packages/scripts/src/pins.json.
+// Copied from @scalar/hono-api-reference 0.12.26: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), listed in packages/scripts/src/pins.json; zerostarterDark sets its backgrounds, borders and text to web/next's dark tokens in globals.css (--background, --card, --muted, --border, --foreground, --muted-foreground, --ring), and Scalar's accent and method colours stay.
 const darkTheme = `
 .dark-mode {
   --scalar-color-1: rgba(255, 255, 245, .86);
@@ -57,7 +57,6 @@ const darkTheme = `
 }
 `
 
-// The page's backgrounds, borders and text take web/next's dark tokens in globals.css (--background, --card, --muted, --border, --foreground, --muted-foreground, --ring), so the docs read like the site; the sidebar follows --scalar-background-1, and Scalar's accent and method colours stay.
 const zerostarterDark = `
 .dark-mode {
   --scalar-background-1: oklch(0.145 0 0);
