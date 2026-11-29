@@ -16,6 +16,8 @@ import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
 
+const health = { data: { message: "ok", version: BUILD_VERSION, environment: env.NODE_ENV } }
+
 const app = new Hono()
 
 app.use(
@@ -88,10 +90,7 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
         },
       },
     }),
-    (c) => {
-      const data = { message: "ok", version: BUILD_VERSION, environment: env.NODE_ENV }
-      return c.json({ data })
-    },
+    (c) => c.json(health),
   )
   .get(
     "/health/ws",
@@ -177,5 +176,27 @@ export type AppType = typeof routes
 export type { BatchAnswer, BatchOutcome, BatchRefusalCode } from "@/lib/batch"
 export type { ErrorCode } from "@/lib/error"
 
+// Bun answers GET and HEAD /api/health before Hono runs, skipping the log line and the rate limiter, from a body and headers built once at start; it answers a trusted Origin as cors() does, and OPTIONS and other methods still reach Hono.
+const healthJson = JSON.stringify(health)
+const healthHeaders = { "content-type": "application/json", vary: "Origin" }
+const trustedHealthHeaders = new Map(
+  env.HONO_TRUSTED_ORIGINS.map((origin) => [
+    origin,
+    {
+      ...healthHeaders,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-origin": origin,
+      "access-control-expose-headers": "content-length",
+    },
+  ]),
+)
+
 // Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server.
-export default createServer(app)
+export default createServer(app, {
+  "/api/health": {
+    GET: (req) =>
+      new Response(healthJson, {
+        headers: trustedHealthHeaders.get(req.headers.get("origin") ?? "") ?? healthHeaders,
+      }),
+  },
+})
