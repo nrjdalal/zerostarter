@@ -246,10 +246,13 @@ describe("pins.json", () => {
     })
   }
 
-  test("a licence kept for a starter-only copy stays out of a fork", async () => {
+  test("a licence carried in a starter-only copy stays out of a fork with it", async () => {
     const { excludes } = parseForkLayout(await Bun.file(join(root, ".gitpickignore")).text())
-    expect(excludes).toContain(".github/licenses/")
-    expect(excludes).toContain("web/next/src/components/marketing/")
+    const file = "web/next/src/components/marketing/background-gradient.tsx"
+    expect(excludes.some((path) => file.startsWith(path))).toBe(true)
+    expect(await Bun.file(join(root, file)).text()).toContain(
+      "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
+    )
   })
 
   test("an entry whose file a fork does not take is starterOnly", async () => {
