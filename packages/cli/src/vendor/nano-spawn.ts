@@ -1,4 +1,4 @@
-// Vendored/condensed from nano-spawn@2.1.0 (MIT, https://github.com/sindresorhus/nano-spawn): the async spawn plus its Windows shim handling. On Windows a non-`.exe`/`.com` file (e.g. a package-manager-installed `bunx.cmd`) is run with `shell: true` and cmd.exe-escaped file+args (escaping itself lifted from cross-spawn), which raw `child_process` cannot launch. Vendored (not a dependency) so nothing lands in the workspace catalog, which forks inherit. Condensed to what the CLI needs: iteration, piping, and template-literal helpers are omitted.
+// Vendored/condensed from nano-spawn@3.0.0 (MIT License, Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com), https://github.com/sindresorhus/nano-spawn): the async spawn plus its Windows shim handling. On Windows a non-`.exe`/`.com` file (e.g. a package-manager-installed `bunx.cmd`) is run with `shell: true` and cmd.exe-escaped file+args (the file escaped as cross-spawn does, the arguments quoted as Rust does), which raw `child_process` cannot launch. Vendored (not a dependency) so nothing lands in the workspace catalog, which forks inherit. Condensed to what the CLI needs: iteration, piping, and template-literal helpers are omitted.
 
 import { spawn } from "node:child_process"
 import type { SpawnOptions } from "node:child_process"
@@ -14,11 +14,29 @@ export class SubprocessError extends Error {
 
 const exeExtensions = [".exe", ".com"]
 
-// cmd.exe escaping (nano-spawn windows.js, taken from cross-spawn). Exported for tests since the win32 branch never runs on CI.
+// cmd.exe escaping (nano-spawn windows.js). Exported for tests since the win32 branch never runs on CI.
 export const escapeFile = (file: string): string =>
   file.replaceAll(/([()\][%!^"`<>&|;, *?])/g, "^$1")
-export const escapeArgument = (argument: string): string =>
-  escapeFile(escapeFile(`"${argument.replaceAll(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, "$1$1")}"`))
+
+// An empty argument or one ending in a backslash is quoted, else only one with a character cmd.exe might read (the v flag of upstream's class is spelled as an alternation, since the CLI does not state Node 22).
+const shouldQuoteArgument = (argument: string): boolean =>
+  argument === "" ||
+  argument.endsWith("\\") ||
+  /[\p{Control}]|[^\w#$*+\-./:?@\\\u{80}-\u{10FFFF}]/u.test(argument)
+
+// Quoted the way Rust's std::process::Command does for batch files (BatBadBut, CVE-2024-24576): backslashes before a quote or the end are doubled, a quote becomes two, and a percent sign becomes a literal one.
+export const escapeArgument = (argument: string): string => {
+  if (!shouldQuoteArgument(argument)) return argument
+  const escaped = argument
+    .replaceAll(/\\+/gu, (backslashes, offset: number) =>
+      ['"', undefined].includes(argument[offset + backslashes.length])
+        ? backslashes.repeat(2)
+        : backslashes,
+    )
+    .replaceAll('"', '""')
+    .replaceAll("%", "%%cd:~,%")
+  return `"${escaped}"`
+}
 
 // Whether `file` is a .exe/.com directly, or resolvable to one via PATH x those extensions.
 const isExe = async (file: string, cwd: string, env: NodeJS.ProcessEnv): Promise<boolean> => {
@@ -31,7 +49,7 @@ const isExe = async (file: string, cwd: string, env: NodeJS.ProcessEnv): Promise
   try {
     await Promise.any(
       [cwd, ...parts].flatMap((part) =>
-        exeExtensions.map((ext) => access(`${resolve(part, file)}${ext}`)),
+        exeExtensions.map((ext) => access(`${resolve(cwd, part, file)}${ext}`)),
       ),
     )
     return true
@@ -47,10 +65,14 @@ export const applyForceShell = async (
   options: SpawnOptions,
   isWin: boolean = process.platform === "win32",
 ): Promise<[string, string[], SpawnOptions]> => {
-  const cwd = options.cwd ? String(options.cwd) : "."
+  const cwd = resolve(options.cwd ? String(options.cwd) : ".")
   const env = (options.env as NodeJS.ProcessEnv) || process.env
   if (isWin && !options.shell && !(await isExe(file, cwd, env))) {
-    return [escapeFile(file), args.map(escapeArgument), { ...options, shell: true }]
+    return [
+      escapeFile(file),
+      args.map(escapeArgument),
+      Object.assign(Object.create(null), options, { shell: true }),
+    ]
   }
   return [file, args, options]
 }
