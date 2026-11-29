@@ -173,6 +173,10 @@ const compile = (gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
   return shader
 }
 
+// A software renderer draws each grain frame on the CPU, which blocks the main thread; a hidden renderer string (null) keeps the grain on.
+export const skipsGrain = (renderer: string | null) =>
+  renderer !== null && /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer)
+
 // Compile the shader on an off-DOM WebGL context and set the static uniforms.
 function setupGrainGL(off: HTMLCanvasElement) {
   const gl = off.getContext("webgl2", {
@@ -181,6 +185,12 @@ function setupGrainGL(off: HTMLCanvasElement) {
     preserveDrawingBuffer: true,
   })
   if (!gl) return null
+  // On a software renderer, skip the shader and the loop and free the context; the page shows without the grain.
+  const info = gl.getExtension("WEBGL_debug_renderer_info")
+  if (info && skipsGrain(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) {
+    gl.getExtension("WEBGL_lose_context")?.loseContext()
+    return null
+  }
 
   const vert = compile(gl, gl.VERTEX_SHADER, VERT)
   const frag = compile(gl, gl.FRAGMENT_SHADER, FRAG)

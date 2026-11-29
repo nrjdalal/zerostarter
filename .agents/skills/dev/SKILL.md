@@ -10,7 +10,7 @@ source: local
 
 ## Start
 
-Start it from a shell that has not exported `NODE_ENV`. The worktree commit recipe exports `NODE_ENV=production`, and a stack started under it boots in the production stage: `/api/health` still answers ok, but the agent sign-in route is gone and the end-to-end suite fails wholesale. `unset NODE_ENV SKIP_ENV_VALIDATION` first; the stage then comes from `.env`, and `/api/health` names it in `environment`.
+Start it from a shell that has not exported `NODE_ENV`. A shell that exported `NODE_ENV=production` (a local build and the suite run under it) boots a stack in the production stage: `/api/health` still answers ok, but the agent sign-in route is gone and the end-to-end suite fails wholesale. `unset NODE_ENV SKIP_ENV_VALIDATION` first; the stage then comes from `.env`, and `/api/health` names it in `environment`.
 
 ```bash
 (bun run dev --ui stream > /tmp/zerostarter-dev.log 2>&1 &)
