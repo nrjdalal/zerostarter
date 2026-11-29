@@ -219,7 +219,7 @@ const docsConfig = {
         "/docs/manage/code-quality": {
           title: "Code Quality",
           description:
-            "Oxlint, bun fmt, bun check, and the git hooks that keep every commit formatted, linted, and building.",
+            "Oxlint, bun fmt, bun check, the git hooks that keep every commit formatted and linted, and the CI run that builds every pull request.",
         },
       },
       {

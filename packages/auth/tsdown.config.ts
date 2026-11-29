@@ -21,7 +21,7 @@ let breakdown: ParsedHost = fallback
 if (existsSync(generatedPath)) {
   breakdown = { ...fallback, ...JSON.parse(readFileSync(generatedPath, "utf-8")) }
 } else if (process.env.SKIP_ENV_VALIDATION === "true") {
-  // Only the skip-validation flow (worktree pre-commit, bare tsdown) tolerates a missing artifact; it bakes host-only cookies.
+  // Only the skip-validation flow (a worktree's own build, bare tsdown) tolerates a missing artifact; it bakes host-only cookies.
   console.warn(`@packages/auth: ${generatedPath} missing; baking the host-only fallback.`)
 } else {
   throw new Error(
