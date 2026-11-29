@@ -65,7 +65,9 @@ export const gitRestore = async (dir: string, paths: string[]): Promise<void> =>
     try {
       await run("git", ["checkout", "--", path], dir)
       await run("git", ["clean", "-fd", "--", path], dir)
-    } catch {}
+    } catch {
+      // not tracked in the fork; keep the overlaid version
+    }
   }
 }
 
@@ -109,5 +111,7 @@ export const gitCommitAll = async (dir: string, message: string): Promise<void> 
   await run("git", ["add", "-A"], dir)
   try {
     await run("git", ["commit", "--no-verify", "-q", "-m", message], dir)
-  } catch {}
+  } catch {
+    // nothing to commit
+  }
 }

@@ -98,7 +98,9 @@ const insideExistingProject = (dir: string): string | null => {
     if (existsSync(pkg)) {
       try {
         if (JSON.parse(readFileSync(pkg, "utf8")).workspaces) return cur
-      } catch {}
+      } catch {
+        // unreadable manifest; keep walking up
+      }
     }
     if (cur === root) return null
     cur = dirname(cur)
