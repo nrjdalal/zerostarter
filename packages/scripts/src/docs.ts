@@ -21,7 +21,6 @@ const BASE: Record<string, string> = { docs: "/docs", console: "/console/docs" }
 
 type Page = { slug: string; meta: DocsMeta }
 
-// Collect page entries in reading order; an item keyed to an array is a subgroup, one keyed to an object is a page (key = URL). Warns on malformed multi-key items.
 function pagesOf(items: DocsItem[], onWarn: (msg: string) => void): Page[] {
   const out: Page[] = []
   for (const item of items) {
@@ -40,7 +39,6 @@ function pagesOf(items: DocsItem[], onWarn: (msg: string) => void): Page[] {
 const collectionPages = (collection: DocsCollection, onWarn: (msg: string) => void): Page[] =>
   Object.values(collection).flatMap((items) => pagesOf(items, onWarn))
 
-// Map a page URL to its content file (relative, no extension); null if it is not under the base.
 function toFile(base: string | undefined, slug: string): string | null {
   if (!base) return null
   if (slug === base) return "index"
@@ -76,7 +74,6 @@ const toFrontmatter = (fields: Record<string, string>): string =>
     .map(([key, value]) => `${key}: ${yamlScalar(value)}`)
     .join("\n") + "\n"
 
-// Full managed frontmatter for a page; label is written only when it differs from title.
 function frontmatterFields(slug: string, meta: DocsMeta): Record<string, string> {
   const fields: Record<string, string> = { slug }
   if (meta.label && meta.label !== meta.title) fields.label = meta.label
@@ -198,7 +195,6 @@ async function run() {
 
   for (const [name, collection] of Object.entries(docsConfig)) {
     const base = BASE[name]
-    // Content dir mirrors the URL base: /console/docs -> content/console/docs (the on-disk path matches the route).
     const dir = base ? base.slice(1) : name
     const onWarn = (msg: string) => warnings.push(`[${name}] ${msg}`)
     const seen = new Set<string>()

@@ -41,7 +41,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }))
     : []
 
-  // Combine all pages and sort
   const allPages = [...staticRoutes, ...docsRoutes, ...blogRoutes]
   return allPages.sort((a, b) => a.url.localeCompare(b.url))
 }

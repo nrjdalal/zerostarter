@@ -285,7 +285,6 @@ const { data, error } = await unwrap(
       const search = q
         ? or(ilike(user.name, `%${escapeLike(q)}%`), ilike(user.email, `%${escapeLike(q)}%`))
         : undefined
-      // An unanchored ILIKE across two columns scans sequentially, on every batch as well as the count below; pg_trgm indexes are the fix once a table is large enough to feel it.
       // "user" collects null and anything unrecognized as well, because that is the rung consoleRole displays them as; otherwise a legacy value would render as user and be reachable from no filter.
       const roleConditions = role.map((value) =>
         value === "user"
@@ -322,7 +321,6 @@ const { data, error } = await unwrap(
           )
           .limit(perPage)
           .offset((page - 1) * perPage),
-        // Runs per batch, cheap at starter scale; for large tables return it only on page 1 or back the ILIKE with a pg_trgm index.
         db.$count(user, where),
       ])
 
@@ -544,7 +542,6 @@ const { data, error } = await unwrap(
           }
           if (banned) {
             swept.push(id)
-            // target.banned comes from the read above the lock, so a ban landing in between could drift this count. It cannot matter today: the actor is refused their own account, so a signed-in owner always remains, which is the same reason the zero-owner case is unreachable at all.
             if (target.role === "owner" && !target.banned) active -= 1
           }
           records.push({

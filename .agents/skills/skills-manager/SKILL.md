@@ -23,8 +23,8 @@ Provenance is never rewritten by a sync: a `local` or vendored skill in a fork s
 The hook handles this on commit, but to run it by hand:
 
 ```bash
-bun packages/scripts/src/skills-manager.ts          # rewrite the tables from the skills
-bun packages/scripts/src/skills-manager.ts --check  # fail on drift instead of writing (the gate)
+bun run sync:skills          # rewrite the tables from the skills
+bun run sync:skills --check  # fail on drift instead of writing (the gate)
 ```
 
 Each cell is the description's summary, the sentence before `Use ...`, so keep every description in the `<summary>. Use when <triggers>` shape and edit the description, not the table. Done when `--check` passes.

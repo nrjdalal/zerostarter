@@ -17,7 +17,6 @@ export function baseOptions(): BaseLayoutProps {
   }
 }
 
-// A blog article is any published post, i.e. a blog page that is not the /blog index.
 function blogArticle<K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) {
   if (cs.kind !== "blog" || page.url === "/blog") return null
   return page as PageOf<"blog">

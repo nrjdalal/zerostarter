@@ -5,7 +5,6 @@ import type { Features } from "@/lib/data-table-features"
 
 // The data table's layout math: pure arithmetic over the column config and the build-time font metrics, with no React and no DOM. It lives beside the module rather than inside it so it can be exercised directly (tests/web/next/src/lib); components/data-table.tsx re-exports the parts consumers use, so a table still imports everything from one place.
 
-// Column meta carried from the column config: labels for the view-options menu, plus the layout and overflow flags the renderer reads.
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
     align?: "center" | "left" | "right"

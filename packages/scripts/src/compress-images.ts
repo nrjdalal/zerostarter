@@ -4,6 +4,8 @@ import { Glob } from "bun"
 import sharp from "sharp"
 import { optimize } from "svgo"
 
+import { svgoConfig } from "./svgo-config"
+
 // resolve from script location to support being called from any cwd
 const scriptDir = path.dirname(Bun.main)
 const publicDir = path.resolve(scriptDir, "../../../web/next/public")
@@ -73,14 +75,7 @@ async function compressSvg(file: string): Promise<Result | null> {
     const content = await Bun.file(filePath).text()
     const originalSize = Buffer.byteLength(content)
 
-    const result = optimize(content, {
-      plugins: [
-        {
-          name: "preset-default",
-          params: { overrides: { cleanupIds: false } },
-        },
-      ],
-    })
+    const result = optimize(content, svgoConfig)
     const optimizedSize = Buffer.byteLength(result.data)
 
     if (optimizedSize < originalSize) {
@@ -93,7 +88,6 @@ async function compressSvg(file: string): Promise<Result | null> {
   return null
 }
 
-// collect all files first
 const rasterFiles: string[] = []
 const svgFiles: string[] = []
 
@@ -108,7 +102,6 @@ total = rasterFiles.length + svgFiles.length
 
 if (!isCI) process.stdout.write(`compressing ${total} images...`)
 
-// process raster images in parallel batches
 for (let i = 0; i < rasterFiles.length; i += CONCURRENCY) {
   const batch = rasterFiles.slice(i, i + CONCURRENCY)
   const batchResults = await Promise.all(batch.map(compressRaster))
@@ -117,7 +110,6 @@ for (let i = 0; i < rasterFiles.length; i += CONCURRENCY) {
   }
 }
 
-// process SVGs in parallel batches
 for (let i = 0; i < svgFiles.length; i += CONCURRENCY) {
   const batch = svgFiles.slice(i, i + CONCURRENCY)
   const batchResults = await Promise.all(batch.map(compressSvg))

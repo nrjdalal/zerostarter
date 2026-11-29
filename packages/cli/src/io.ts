@@ -14,7 +14,6 @@ export const remove = (path: string): void => {
   rmSync(path, { force: true, recursive: true })
 }
 
-// Build output and vendored deps: wiped or skipped wholesale by emptyDir/findPackageJsons.
 const HEAVY_DIRS = new Set(["node_modules", ".next", ".turbo", "dist"])
 
 // Remove everything except the repo's top-level .git and .env* files (any depth) outside the heavy build dirs, which are wiped wholesale. Only the top-level .git is kept: a nested .git is an embedded git repo (e.g. a gitignored test fixture) and is wiped like any other directory, so a later `git add -A` does not choke on it.
@@ -39,7 +38,6 @@ export const emptyDir = (dir: string, isRoot = true): void => {
   }
 }
 
-// List every package.json under `dir`, skipping .git and heavy build/vendor dirs.
 export const findPackageJsons = (dir: string): string[] => {
   const out: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -58,7 +56,6 @@ export const writeJson = (path: string, value: unknown): void => {
   write(path, `${JSON.stringify(value, null, 2)}\n`)
 }
 
-// Remove the first match of `pattern` from a file in place. Returns true if anything was removed.
 export const removeMatch = (path: string, pattern: RegExp): boolean => {
   if (!existsSync(path)) return false
   const before = read(path)

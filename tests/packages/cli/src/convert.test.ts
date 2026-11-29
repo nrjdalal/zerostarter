@@ -19,7 +19,6 @@ afterEach(() => {
   rmSync(dir, { force: true, recursive: true })
 })
 
-// The shared fonts.ts that ships to forks: generic fonts only, no fonts/marketing/ refs.
 const FONTS = `import localFont from "next/font/local"
 
 export const dmSans = localFont({ src: "../fonts/dm-sans.woff2" })

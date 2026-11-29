@@ -58,7 +58,6 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
   describe("preserves what the fork owns", () => {
     const forkPkg = () => write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
 
-    // Upstream's copy, as the overlay leaves it on disk just before reconcile runs.
     const overlaid = (name: string, source = "local", body = "# Body\n") =>
       write(
         join(dir, `.agents/skills/${name}/SKILL.md`),
@@ -83,8 +82,7 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
       expect(JSON.parse(read(join(dir, SKILL_LEDGER))).vendor).toBeUndefined()
     })
 
-    // #750 asks sync to skip any skill whose source is not this repo. A tool name is not this repo,
-    // so a vendored skill is the fork's to re-vendor: its body must survive, not only its source line.
+    // #750 asks sync to skip any skill whose source is not this repo. A tool name is not this repo, so a vendored skill is the fork's to re-vendor: its body must survive, not only its source line.
     test("leaves a tool-vendored skill alone, body and all", () => {
       forkPkg()
       const file = join(dir, ".agents/skills/portless/SKILL.md")
@@ -225,8 +223,7 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
   })
 })
 
-// #751's other half: the CLI syncs a fork from main, but this repo's default branch is canary, so
-// comparing --outdated against canary would report every skill canary is ahead on as drifted.
+// #751's other half: the CLI syncs a fork from main, but this repo's default branch is canary, so comparing --outdated against canary would report every skill canary is ahead on as drifted.
 describe("the sync ledger", () => {
   const overlaid = (name: string, source: string, body: string) =>
     write(
@@ -243,10 +240,8 @@ describe("the sync ledger", () => {
     expect(SKILL_REF).toBe("main")
   })
 
-  // The CLI and packages/scripts/src/skills-manager.ts hash the ledger independently (a fork ships no
-  // packages/cli to import), so a one-sided edit would make every skill silently read as untracked.
-  // Whitespace is stripped rather than matched, which keeps this insensitive to how either file is
-  // formatted and to the CRLF a Windows checkout brings, the very thing the hash normalizes away.
+  // The CLI and packages/scripts/src/skills-manager.ts hash the ledger independently (a fork ships no packages/cli to import), so a one-sided edit would make every skill silently read as untracked.
+  // Whitespace is stripped rather than matched, which keeps this insensitive to how either file is formatted and to the CRLF a Windows checkout brings, the very thing the hash normalizes away.
   test("hashes identically to the maintainer script", async () => {
     const strip = (s: string) => s.replace(/\s+/g, "")
     const pipeline = strip(

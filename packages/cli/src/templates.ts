@@ -35,7 +35,6 @@ export const features = {
 
 export type Feature = keyof typeof features`
 
-// packages/config/src/site.ts: regenerated with the product name, repo URL, and placeholders.
 export const siteTemplate = (
   { name }: Brand,
   features: FeatureFlags = DEFAULT_FEATURES,
@@ -118,7 +117,6 @@ These tables are generated from each skill's own description by \`bun .github/sc
 <!-- /skills:vendored -->
 `
 
-// README.md: a minimal readme for the fork; the author replaces it with their product's.
 export const readmeTemplate = ({ name }: Brand): string => {
   const display = name.charAt(0).toUpperCase() + name.slice(1)
   return `# ${display}
@@ -147,7 +145,6 @@ description: Documentation.
 This is your documentation home. Start writing, this page is yours.
 `
 
-// web/next/content/console/docs/index.mdx: generic console docs anchor.
 export const consoleIndexTemplate = (): string => `---
 slug: /console/docs
 title: Introduction
@@ -159,7 +156,6 @@ description: Internal documentation.
 Your team's internal docs live here.
 `
 
-// web/next/content/blog/index.mdx: generic blog landing.
 export const blogIndexTemplate = (date: string): string => `---
 title: Blog
 description: Latest articles and updates
@@ -171,7 +167,6 @@ createdAt: ${date}
 <BlogPostList />
 `
 
-// web/next/content/blog/hello-world.mdx: a generic sample post so the blog is not empty.
 export const sampleBlogPostTemplate = (date: string): string => `---
 title: Hello World
 description: The first post on your new blog.
@@ -184,7 +179,6 @@ publishedAt: ${date}
 Your very first post. Replace it with something worth reading.
 `
 
-// web/next/docs.config.ts: regenerated to the stub doc set (one public anchor + the console anchor).
 export const docsConfigTemplate = (): string => `import type { DocsConfig } from "./src/lib/docs"
 
 const docsConfig = {

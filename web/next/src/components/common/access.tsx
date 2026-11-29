@@ -32,8 +32,7 @@ export function Access({ labelClassName }: { labelClassName?: string }) {
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
   const [open, setOpen] = useState(false)
-  // Next inlines NODE_ENV at build time: "development" only under `next dev`,
-  // "production" for any `next build`. Auto-hides in deployments.
+  // Next inlines NODE_ENV at build time: "development" only under `next dev`, "production" for any `next build`. Auto-hides in deployments.
   const isDev = process.env.NODE_ENV === "development"
 
   // Render only the sign-in providers the API reports as enabled (GET /api/auth/providers); deploy-static so cached for the session and prefetched on mount, so the dialog (whose content mounts on open) paints the final state with no flash.
