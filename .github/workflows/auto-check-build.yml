@@ -42,7 +42,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Audit, Format, Lint, Sync-config, Sync-ignore, Check-types, Test, and Build
+      - name: Audit, Format, Lint, Sync-skills, Sync-config, Sync-ignore, Check-types, Test, and Build
         run: |
           bun audit --audit-level high
           bun run format:check
