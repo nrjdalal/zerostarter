@@ -30,9 +30,13 @@ const gitTail = "\n# git overrides\n!.env.example\n"
 const dockerTail = "\n# docker overrides\n.git\n!.env.example\n"
 
 describe("sync-ignore writes .dockerignore from .gitignore", () => {
-  test("the checkout's .gitignore gives its .dockerignore, byte for byte", async () => {
+  test("the checkout's .gitignore gives its .dockerignore, line for line", async () => {
     const gitignore = await Bun.file(join(root, ".gitignore")).text()
-    const dockerignore = await Bun.file(join(root, ".dockerignore")).text()
+    // A Windows checkout holds .dockerignore with CRLF while the script writes LF, so the compare ignores CR as --check does.
+    const dockerignore = (await Bun.file(join(root, ".dockerignore")).text()).replaceAll(
+      "\r\n",
+      "\n",
+    )
     expect((await sync(gitignore)).written).toBe(dockerignore)
   })
 
