@@ -13,7 +13,6 @@ export type DocsMeta = {
 // One ordered entry in a group: a single-key record keyed by a page URL (value = metadata) or a subgroup label (value = nested items), nestable to any depth.
 export type DocsItem = Record<string, DocsMeta | DocsItem[]>
 
-// A collection maps group labels to their ordered items.
 export type DocsCollection = Record<string, DocsItem[]>
 
 // Each collection's content dir mirrors its URL base: docs -> content/docs, console -> content/console/docs.
@@ -22,7 +21,6 @@ export type DocsConfig = {
   console: DocsCollection
 }
 
-// Resolved sidebar shape (output of resolveDocsNav): a page is a leaf with a url, a group is a label with nested nodes.
 export type NavItem = { title: string; url: string }
 export type NavGroup = { label: string; items: NavNode[] }
 export type NavNode = NavItem | NavGroup
@@ -43,7 +41,6 @@ function resolveItems(items: DocsItem[]): NavNode[] {
   return nodes
 }
 
-// Builds the sidebar nav for a collection from docs.config: a page is keyed by its URL (used directly as the link), a subgroup by its label; titles come from the config (label ?? title).
 export function resolveDocsNav(collection: keyof typeof docsConfig): NavGroup[] {
   return Object.entries(docsConfig[collection]).map(([label, items]) => ({
     label,

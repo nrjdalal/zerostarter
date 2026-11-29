@@ -24,7 +24,6 @@ export const config = {
     version: BUILD_VERSION,
   },
 
-  // API configuration
   api: {
     url: getClientApiUrl(),
     internalUrl: getInternalApiUrl(),

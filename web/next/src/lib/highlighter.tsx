@@ -57,7 +57,6 @@ function getLanguage(language: string) {
   return aliases[name] ?? null
 }
 
-// Loads a language and returns a highlighter for it, or null for a language that is not listed.
 export async function loadHighlighter(language: string) {
   const lang = getLanguage(language)
 
@@ -104,7 +103,6 @@ export async function loadHighlighter(language: string) {
   }
 }
 
-// Returns one React node per line, or null for a language that is not listed.
 export async function highlightCode(code: string, language: string) {
   const highlighter = await loadHighlighter(language)
 

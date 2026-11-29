@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test"
 
 import { Client, enabled, WEB } from "../../../../../../stack"
 
-// The resume page in web/next/src/app/(marketing)/resume/page.tsx on a running stack: it renders, with a Download PDF button whose file is served.
-
 describe.skipIf(!enabled)("web/next/src/app/(marketing)/resume/page.tsx", () => {
   test("the resume page renders", async () => {
     const response = await new Client(WEB).fetch("/resume")

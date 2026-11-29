@@ -58,7 +58,6 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
   describe("preserves what the fork owns", () => {
     const forkPkg = () => write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
 
-    // Upstream's copy, as the overlay leaves it on disk just before reconcile runs.
     const overlaid = (name: string, source = "local", body = "# Body\n") =>
       write(
         join(dir, `.agents/skills/${name}/SKILL.md`),

@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test"
 
 import { Client, enabled, WEB } from "../../../../../../../stack"
 
-// The blog Open Graph image in web/next/src/app/og/blog/[[...slug]]/route.tsx on a running stack: a PNG for the index and for the first post the index links.
-
 describe.skipIf(!enabled)("web/next/src/app/og/blog/[[...slug]]/route.tsx", () => {
   test("the blog images render", async () => {
     const visitor = new Client(WEB)

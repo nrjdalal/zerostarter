@@ -97,7 +97,6 @@ async function fetchRules({
   return { rows: data.rules, hasNextPage: data.hasNextPage, page: data.page, total: data.total }
 }
 
-// Says who a rule lets in, in the same words the add dialog previews.
 function describeRule(rule: AllowlistRule) {
   return rule.kind === "domain"
     ? `Anyone at ${rule.value.slice(1)} gets console access`
