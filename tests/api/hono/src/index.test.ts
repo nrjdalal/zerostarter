@@ -84,3 +84,81 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
   expect(JSON.parse(post.body)).toEqual({ error: { code: "NOT_FOUND", message: "Not Found" } })
   expect(post.headers["ratelimit-limit"]).toBeDefined()
 }, 15_000)
+
+const SECURITY_PROBE = `
+import options from "./src/index"
+
+const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
+const ask = async (path: string, method = "GET") => {
+  const res = await fetch(server.url + path, { method })
+  return { status: res.status, headers: Object.fromEntries(res.headers) }
+}
+const out = {
+  root: await ask(""),
+  health: await ask("api/health"),
+  healthHead: await ask("api/health", "HEAD"),
+  docs: await ask("api/docs"),
+}
+server.stop(true)
+console.log(JSON.stringify(out))
+`
+
+const SECURITY = {
+  "content-security-policy-report-only": "default-src 'none'; frame-ancestors 'none'",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-resource-policy": "same-origin",
+  "origin-agent-cluster": "?1",
+  "permissions-policy": "camera=(), geolocation=(), microphone=()",
+  "referrer-policy": "no-referrer",
+  "x-content-type-options": "nosniff",
+  "x-dns-prefetch-control": "off",
+  "x-download-options": "noopen",
+  "x-frame-options": "DENY",
+  "x-permitted-cross-domain-policies": "none",
+  "x-xss-protection": "0",
+}
+
+const pick = (headers: Record<string, string>) =>
+  Object.fromEntries(Object.keys(SECURITY).map((key) => [key, headers[key]]))
+
+test("every route and the /api/health fast path send the same security headers, and the Scalar page its own policy", async () => {
+  const proc = Bun.spawn([process.execPath, "-e", SECURITY_PROBE], {
+    cwd: API,
+    env: {
+      ...process.env,
+      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
+      HONO_TRUSTED_ORIGINS: "https://app.example",
+      NODE_ENV: "test",
+      PORT: "0",
+      SKIP_ENV_VALIDATION: "true",
+      VERCEL: "",
+    },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [out, err, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ])
+  expect(err).toBe("")
+  expect(code).toBe(0)
+  const { root, health, healthHead, docs } = JSON.parse(out.trim().split("\n").at(-1)!)
+
+  for (const res of [root, health, healthHead]) {
+    expect(res.status).toBe(200)
+    expect(pick(res.headers)).toEqual(SECURITY)
+    expect(res.headers["strict-transport-security"]).toBeUndefined()
+    expect(res.headers["x-powered-by"]).toBeUndefined()
+  }
+
+  expect(docs.status).toBe(200)
+  const { "content-security-policy-report-only": docsPolicy, ...docsRest } = pick(docs.headers)
+  const { "content-security-policy-report-only": _, ...rest } = SECURITY
+  expect(docsRest).toEqual(rest)
+  expect(docsPolicy).toMatch(
+    /^default-src 'none'; script-src 'sha256-[A-Za-z0-9+/]+=*' https:\/\/cdn\.jsdelivr\.net; /,
+  )
+  expect(docsPolicy).toContain("font-src https://fonts.scalar.com")
+  expect(docsPolicy).toContain("frame-ancestors 'none'")
+}, 15_000)
