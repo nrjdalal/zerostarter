@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
+import { parseForkLayout } from "../../../../packages/cli/src/fork-layout"
 import pins from "../../../../packages/scripts/src/pins.json"
 import {
   checkPins,
@@ -244,6 +245,15 @@ describe("pins.json", () => {
       expect(entry.marker).toContain(entry.version)
     })
   }
+
+  test("a licence carried in a starter-only copy stays out of a fork with it", async () => {
+    const { excludes } = parseForkLayout(await Bun.file(join(root, ".gitpickignore")).text())
+    const file = "web/next/src/components/marketing/background-gradient.tsx"
+    expect(excludes.some((path) => file.startsWith(path))).toBe(true)
+    expect(await Bun.file(join(root, file)).text()).toContain(
+      "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
+    )
+  })
 
   test("an entry whose file a fork does not take is starterOnly", async () => {
     const ignored = (await Bun.file(join(root, ".gitpickignore")).text())
