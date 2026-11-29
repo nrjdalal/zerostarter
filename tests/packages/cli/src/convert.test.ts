@@ -32,6 +32,7 @@ export const dmSans = localFont({ src: "../fonts/dm-sans.woff2" })
 export const caveat = localFont({ src: "../fonts/marketing/caveat.woff2" })
 `
 
+// The author-only marketing font module (web/next/src/lib/marketing/fonts.ts), wholesale fork-excluded.
 const MARKETING_FONTS = `import localFont from "next/font/local"
 
 export const caveat = localFont({ src: "../../fonts/marketing/caveat.woff2" })
