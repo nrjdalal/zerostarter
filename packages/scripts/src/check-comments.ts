@@ -9,7 +9,7 @@ const DIRECTIVE =
 
 const LICENCE = /Apache License/
 
-const WHY = /^\s+why: \S/
+const WHY = /^ why: \S/
 
 const skipString = (text: string, from: number): number => {
   const quote = text[from]
@@ -58,7 +58,7 @@ export const commentLines = (text: string): number => {
       if (
         !LICENCE.test(body) &&
         !DIRECTIVE.test(body.slice(2)) &&
-        !(WHY.test(body.slice(2)) && !body.includes("\n"))
+        !(WHY.test(body.slice(2, close === -1 ? undefined : -2)) && !body.includes("\n"))
       ) {
         const first = lineAt(text, at)
         for (let line = first; line < first + body.split("\n").length; line++) lines.add(line)
