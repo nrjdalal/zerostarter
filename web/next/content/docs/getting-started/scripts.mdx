@@ -45,6 +45,8 @@ See [Database](/docs/manage/database) for the loop these belong to.
 | `bun run format:check`   | `bun fmt --check`, report only                                                                              | yes               |
 | `bun run lint`           | Oxlint over the whole tree                                                                                  | yes               |
 | `bun run sync:config`    | Write every `tsconfig.json` and each package's type-check setup from one template (`--check` only compares) | yes, as `--check` |
+| `bun run sync:deps`      | Update every dependency to its latest, then name each copy of outside code that has a newer version         | no                |
+| `bun run sync:ignore`    | Write `.dockerignore` from `.gitignore` (`--check` only compares)                                           | yes, as `--check` |
 | `bun run test`           | Build the shared packages, then run the whole suite from the repo-root `tests/` mirror                      | yes               |
 | `bun run test:e2e`       | Run every `*.e2e.test.ts` against a stack that is already running                                           | no                |
 
@@ -52,6 +54,7 @@ A failing test or type error blocks the merge. The details worth knowing:
 
 - **`check-types`** runs [`bun check`](/docs/manage/code-quality#bun-check-not-tsc) in passes: every workspace through Turbo, then `check-types:tests` (one `bun check` run per `tests/**/tsconfig.json`).
 - **`sync:config`** writes every package's `tsconfig.json`, its type-check devDependencies (`@packages/config`, `@types/bun`, `@types/node`, `typescript`) and its `check-types` script, plus the `tests/**` configs, from `packages/scripts/src/sync-config/template.json`. A package that must differ keeps the difference in its own patch beside the template, named by its path (`web-next.json`), so a hand edit to a generated file fails CI's `--check`.
+- **`sync:ignore`** writes `.dockerignore` from `.gitignore`: each folder pattern git matches at any depth gains a `**/` prefix, since Docker matches each pattern from the build context's root, and the git-only tail gives way to the docker-only one. The pre-commit hook runs it when `.gitignore` is staged, so a hand edit to `.dockerignore` fails CI's `--check`.
 - **`test`** builds `packages/*` and regenerates the data-table font metrics first. The build comes first because a test reaches a shared package the way the apps do, through its published `exports`, which point at `dist`; without it a fresh checkout fails to resolve the import rather than failing an assertion. Turbo caches the build, so a repeat run costs milliseconds.
 
 ### The end-to-end suite
@@ -69,7 +72,7 @@ It skips itself when no stack is named, so `bun run test` stays green without on
 
 | Script                    | What it does                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `bun run build`           | Build every app with Turbo, then print each workspace's size. The same build the pre-commit hook runs   |
+| `bun run build`           | Build every app with Turbo, then print each workspace's size. The same build CI runs on pull requests   |
 | `bun run release:version` | Print the version decision for the current release window as JSON; `--write` moves `package.json` to it |
 | `bun run start`           | Serve the production build                                                                              |
 
@@ -85,7 +88,7 @@ The changelog, version bump, tag, and GitHub release are automated: you don't ru
 
 <Callout type="warn">
 
-`bun run sync:shadcn` deletes `web/next/src/components/ui/` and writes it again from shadcn. It also writes shadcn's own files into `web/next/src/hooks/` and `web/next/src/lib/`. Your edits to those files are lost. To keep an edit, put it in `packages/scripts/src/shadcn-customize.ts`, which applies it again after each sync. The `sync-shadcn` skill has the steps.
+`bun run sync:shadcn` deletes `web/next/src/components/ui/` and writes it again from shadcn. It also writes shadcn's own files into `web/next/src/hooks/` and `web/next/src/lib/`, and refreshes `web/next/src/app/shadcn.css`, the app's copy of shadcn's Tailwind CSS. Your edits to those files are lost. To keep an edit, put it in `packages/scripts/src/shadcn-customize.ts`, which applies it again after each sync. The `sync-shadcn` skill has the steps.
 
 </Callout>
 
@@ -110,5 +113,5 @@ The changelog, version bump, tag, and GitHub release are automated: you don't ru
 
 ## Next
 
-- [Code Quality](/docs/manage/code-quality): what `lint`, `format`, and `build` enforce on every commit.
+- [Code Quality](/docs/manage/code-quality): what `lint` and `format` enforce on every commit, and what CI checks on every pull request.
 - [Architecture](/docs/getting-started/architecture): the two apps and the packages these scripts drive.

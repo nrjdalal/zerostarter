@@ -7,6 +7,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     branches: ["canary", "main"]
+  # a push to canary saves Next's build cache, which a pull request into canary restores on its first run
+  push:
+    branches: ["canary"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -25,15 +28,25 @@ jobs:
         with:
           bun-version: 1.4.5
 
-      - name: Install dependencies
-        run: bun install --ignore-scripts
+      # keyed as Next's CI Build Caching guide gives it; a pull_request run's cache serves only that PR's later runs
+      - name: Cache Next.js build
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/web/next/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('bun.lock') }}-${{ hashFiles('**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('bun.lock') }}-
 
-      - name: Audit, Format, Lint, Sync-config, Check-types, Test, and Build
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Audit, Format, Lint, Sync-config, Sync-ignore, Check-types, Test, and Build
         run: |
           bun audit --audit-level high
           bun run format:check
           bun run lint
           bun run sync:config --check
+          bun run sync:ignore --check
           bun run check-types
           bun run test
           bun run build
