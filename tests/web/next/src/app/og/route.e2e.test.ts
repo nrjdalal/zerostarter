@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test"
 
 import { Client, enabled, WEB } from "../../../../../stack"
 
-// The Open Graph image in web/next/src/app/og/route.tsx on a running stack: a PNG, with or without a title.
-
 describe.skipIf(!enabled)("web/next/src/app/og/route.tsx", () => {
   test("the image renders with and without a title", async () => {
     const visitor = new Client(WEB)

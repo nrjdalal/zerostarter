@@ -13,7 +13,6 @@ describe("waitlistEmails", () => {
   })
 
   test("oldest first, whatever order the table is sorted in", () => {
-    // The table shows newest first; a mailing list reads forwards.
     expect(waitlistEmails([...signups].reverse())).toBe("first@example.com\nsecond@example.com")
   })
 

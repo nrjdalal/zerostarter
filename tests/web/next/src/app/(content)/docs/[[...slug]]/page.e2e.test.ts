@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test"
 
 import { Client, enabled, WEB } from "../../../../../../../stack"
 
-// The docs in web/next/src/app/(content)/docs/[[...slug]]/page.tsx on a running stack: the index and one page render, an unknown slug is not found.
-
 describe.skipIf(!enabled)("web/next/src/app/(content)/docs/[[...slug]]/page.tsx", () => {
   const visitor = new Client(WEB)
 

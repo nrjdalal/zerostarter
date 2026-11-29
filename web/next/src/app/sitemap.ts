@@ -23,7 +23,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ]
 
-  // Docs pages (empty when the docs feature is off)
   const docsRoutes: MetadataRoute.Sitemap = docs.pages().map((page) => ({
     url: `${baseUrl}${page.url}`,
     lastModified: new Date(),
@@ -41,7 +40,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }))
     : []
 
-  // Combine all pages and sort
   const allPages = [...staticRoutes, ...docsRoutes, ...blogRoutes]
   return allPages.sort((a, b) => a.url.localeCompare(b.url))
 }

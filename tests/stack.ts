@@ -70,7 +70,6 @@ export class Client {
   }
 }
 
-// Sign in as LocalAgent through the local-only route and answer with a client that carries the session.
 export const signInAsAgent = async (): Promise<Client> => {
   const client = new Client(API)
   const response = await client.fetch("/api/agents/sign-in-as", {
@@ -83,13 +82,11 @@ export const signInAsAgent = async (): Promise<Client> => {
   return client
 }
 
-// End the session a sign-in minted, so a run leaves no session rows behind.
 export const signOut = async (client: Client): Promise<void> => {
   const { status } = await client.send("POST", "/api/auth/sign-out")
   if (status !== 200) throw new Error(`sign-out answered ${status}`)
 }
 
-// Run one step as the signed-in agent and end the session whatever the step does.
 export const withAgent = async (step: (agent: Client) => Promise<void>): Promise<void> => {
   const agent = await signInAsAgent()
   try {
@@ -115,7 +112,6 @@ const VOLATILE_KEYS = new Set([
   "version",
 ])
 
-// Replace every run-dependent value with a placeholder so a snapshot captures the shape and the stable content, and nothing else.
 export const normalize = (value: unknown, key = ""): unknown => {
   if (Array.isArray(value)) return value.map((item) => normalize(item))
   if (value !== null && typeof value === "object") {

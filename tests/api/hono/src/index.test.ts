@@ -63,18 +63,15 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
     expect(res.headers["ratelimit-limit"]).toBeUndefined()
   }
 
-  // a trusted origin reads it with credentials, its own origin echoed, as cors() answers
   expect(trusted.headers["access-control-allow-origin"]).toBe("https://admin.example")
   expect(trusted.headers["access-control-allow-credentials"]).toBe("true")
   expect(trusted.headers["access-control-expose-headers"]).toBe("content-length")
-  // any other origin, or none, gets no allow-origin, so a browser on another site cannot read it
   expect(untrusted.headers["access-control-allow-origin"]).toBeUndefined()
   expect(none.headers["access-control-allow-origin"]).toBeUndefined()
 
   expect(head.status).toBe(200)
   expect(head.headers["access-control-allow-origin"]).toBe("https://app.example")
 
-  // cors() still answers the preflight with the trusted origin
   expect(preflight.status).toBe(204)
   expect(preflight.headers["access-control-allow-origin"]).toBe("https://app.example")
   expect(preflight.headers["access-control-allow-credentials"]).toBe("true")

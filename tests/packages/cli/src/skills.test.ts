@@ -58,7 +58,6 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
   describe("preserves what the fork owns", () => {
     const forkPkg = () => write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
 
-    // Upstream's copy, as the overlay leaves it on disk just before reconcile runs.
     const overlaid = (name: string, source = "local", body = "# Body\n") =>
       write(
         join(dir, `.agents/skills/${name}/SKILL.md`),
@@ -69,7 +68,6 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
       forkPkg()
       overlaid("vendor", "local", "# Vendor\n\nAcme wrote this.\n")
       const before = snapshotSkills(dir)
-      // the fork authored it, so its committed copy says source: local and carries no sync note
       write(
         join(dir, ".agents/skills/vendor/SKILL.md"),
         "---\nname: vendor\ndescription: A skill.\nsource: local\n---\n\n# Vendor\n\nAcme wrote this.\n",
@@ -165,7 +163,6 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
     test("adopts an untouched skill from a fork that predates the ledger, silently", () => {
       forkPkg()
       const file = join(dir, ".agents/skills/portless/SKILL.md")
-      // the fork as the older CLI left it: stamped as synced from upstream even though it is vendored
       write(
         file,
         "---\nname: portless\ndescription: A skill.\nsource: https://github.com/nrjdalal/zerostarter\n---\n\n" +
@@ -173,7 +170,6 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
           "# Portless\n\nOriginal.\n",
       )
       const before = snapshotSkills(dir)
-      // then the overlay drops upstream's own copy on top, unchanged since that sync
       overlaid("portless", "portless", "# Portless\n\nOriginal.\n")
       const result = reconcileForkSkillsFromRoot(dir, before)
       expect(read(file)).toContain("source: portless")
@@ -300,7 +296,6 @@ describe("the agent guide", () => {
     expect(guide()).toContain("bunx portless get acme-app")
     expect(guide()).toContain("bunx portless get api.acme-app")
     expect(guide()).toContain("Start the Acme App dev stack")
-    // the CLI a fork still runs keeps its upstream name
     expect(guide()).toContain("bunx zerostarter sync")
     expect(ledger()[GUIDE].ref).toBe(SKILL_REF)
   })

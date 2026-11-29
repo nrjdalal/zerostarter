@@ -75,7 +75,6 @@ test("gitRestore drops overlay-added untracked files under a preserved dir", asy
   mkdirSync(join(dir, "db"))
   writeFileSync(join(dir, "db/0000.sql"), "base")
   await gitCommitAll(dir, "init")
-  // simulate the overlay: overwrite the tracked migration and add a starter one the fork never had
   writeFileSync(join(dir, "db/0000.sql"), "overlaid")
   writeFileSync(join(dir, "db/0001_orphan.sql"), "starter")
   await gitRestore(dir, ["db"])
@@ -88,7 +87,6 @@ const fail = () => {
 }
 
 test("bunAvailable is true when the probe succeeds, false when it fails", async () => {
-  // no runtime signal, no bun user-agent → only the probe decides
   expect(await bunAvailable(() => {}, false, "")).toBe(true)
   expect(await bunAvailable(fail, false, "")).toBe(false)
 })
@@ -97,7 +95,6 @@ test("bunAvailable trusts the Bun runtime and the bunx user-agent without probin
   // a failing probe must not matter once a trustworthy signal is present
   expect(await bunAvailable(fail, true, "")).toBe(true)
   expect(await bunAvailable(fail, false, "bun/1.3.14 npm/? node/v24")).toBe(true)
-  // a non-bun user-agent does not count
   expect(await bunAvailable(fail, false, "npm/10.8.0 node/v22")).toBe(false)
 })
 

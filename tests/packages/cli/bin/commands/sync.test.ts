@@ -15,7 +15,6 @@ import {
 let dir: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
 
-// A repo with one committed file, the state sync accepts.
 const committedRepo = (): void => {
   git("init", "-q", "-b", "canary")
   git("config", "user.email", "t@t")

@@ -34,7 +34,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 type RpcResponse = { ok: boolean; json: () => Promise<unknown> }
 
-// Turn a Hono RPC call into a { data, error } result (exactly one is non-null); never throws.
 export async function unwrap<R extends RpcResponse>(
   call: Promise<R>,
 ): Promise<ApiResult<Awaited<ReturnType<R["json"]>>>> {

@@ -52,7 +52,6 @@ async function fetchActivity({
   return { rows: data.events, hasNextPage: data.hasNextPage, page: data.page, total: data.total }
 }
 
-// Server-driven activity list: search and the action filter resolve on the API, batches stream in on scroll.
 export function ActivityDataTable() {
   const { selected, table, tableProps } = useDataTable({
     columnConfig: activityColumnConfig,
