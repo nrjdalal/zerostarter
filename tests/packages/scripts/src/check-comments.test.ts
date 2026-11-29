@@ -40,6 +40,28 @@ describe("commentLines", () => {
     ].join("\n")
     expect(commentLines(text)).toBe(1)
   })
+
+  test("leaves out a one-line why marker, in a line comment, after code and in JSX", () => {
+    const text = [
+      "// why: the API sends dates as strings",
+      "const a = 1 // why: zero breaks the retry",
+      "const b = <div>{/* why: the label is read aloud */}</div>",
+    ].join("\n")
+    expect(commentLines(text)).toBe(0)
+  })
+
+  test("counts a why marker's second line, a two-line block and any other spelling", () => {
+    const text = [
+      "// why: the first line is free",
+      "// but this second line counts",
+      "/* why: a block",
+      "on two lines */",
+      "// Why: capitalised",
+      "//why: no space",
+      "// why:",
+    ].join("\n")
+    expect(commentLines(text)).toBe(6)
+  })
 })
 
 describe("checkCounts", () => {
@@ -95,6 +117,19 @@ describe("against a base commit", () => {
     ])
     writeFileSync(join(root, "a.ts"), "const a = 1\n")
     expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
+  })
+
+  test("a new why marker passes in a file and in a file new to the base, a new plain comment still fails", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "a.ts"), "// one\n// why: the base rounds down\nconst a = 1\n")
+    writeFileSync(join(root, "b.ts"), "const b = 2 // why: two is the floor\n")
+    const files = ["a.ts", "b.ts"]
+    const base = await baseCounts(root, files, "canary")
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+    writeFileSync(join(root, "a.ts"), "// one\n// two\nconst a = 1\n")
+    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([
+      "a.ts: 2 comment lines, 1 on canary",
+    ])
   })
 
   test("a repo with no origin/canary has no base, so the check skips", () => {
