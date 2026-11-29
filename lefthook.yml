@@ -28,7 +28,7 @@ pre-commit:
       priority: 5
       run: bunx oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
     images:
-      priority: 5
+      priority: 6
       glob:
         - "web/next/public/*.{png,jpg,jpeg,webp,avif,svg}"
         - "web/next/public/**/*.{png,jpg,jpeg,webp,avif,svg}"
