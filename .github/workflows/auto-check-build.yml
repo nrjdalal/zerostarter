@@ -47,7 +47,7 @@ jobs:
           bun audit --audit-level high
           bun run format:check
           bun run lint
-          bun packages/scripts/src/skills-manager.ts --check
+          bun run sync:skills --check
           bun run sync:config --check
           bun run sync:ignore --check
           bun run check-types

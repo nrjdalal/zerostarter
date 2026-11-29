@@ -6,7 +6,7 @@ pre-commit:
       glob:
         - ".agents/skills/**/*.md"
         - "packages/scripts/src/skills-manager.ts"
-      run: bun packages/scripts/src/skills-manager.ts && git add AGENTS.md
+      run: bun run sync:skills && git add AGENTS.md
     deps-manager:
       priority: 2
       glob:
