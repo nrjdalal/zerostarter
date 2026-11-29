@@ -35,12 +35,10 @@ export const bunAvailable = async (
   }
 }
 
-// Fetch the latest zerostarter scaffold into `dir` (a gitpick subtree overlay, no .git history). --bun runs gitpick under the Bun runtime, not Node.
 export const fetchZerostarter = async (dir: string, ref = "main"): Promise<void> => {
   await run("bunx", ["--bun", GITPICK, `https://github.com/nrjdalal/zerostarter/tree/${ref}`, dir])
 }
 
-// Overlay the latest zerostarter onto a fork (gitpick -o); .gitpickignore paths and fork-added files are kept.
 export const overlayZerostarter = async (dir: string, ref = "main"): Promise<void> => {
   await run("bunx", [
     "--bun",
@@ -59,30 +57,23 @@ export const fetchGitpickignore = async (ref = "main"): Promise<string> => {
   return res.text()
 }
 
-// True when `dir`'s git working tree has no uncommitted changes.
 export const gitIsClean = async (dir: string): Promise<boolean> =>
   (await run("git", ["status", "--porcelain"], dir)).trim() === ""
 
-// Restore each path in `dir` to its committed state (binary-safe) and remove any untracked files under it; skips a path the fork does not track.
 export const gitRestore = async (dir: string, paths: string[]): Promise<void> => {
   for (const path of paths) {
     try {
       await run("git", ["checkout", "--", path], dir)
-      // drop overlay-added files the fork does not track (e.g. a starter migration under a preserved dir)
       await run("git", ["clean", "-fd", "--", path], dir)
-    } catch {
-      // not tracked in the fork; keep the overlaid version
-    }
+    } catch {}
   }
 }
 
-// Discard all working-tree changes and untracked files in `dir`, returning it to its last commit.
 export const gitResetHard = async (dir: string): Promise<void> => {
   await run("git", ["reset", "--hard", "HEAD"], dir)
   await run("git", ["clean", "-fd"], dir)
 }
 
-// Guard a destructive command: throw if `dir` is not a git repo, or if its tree has uncommitted changes.
 export const requireCleanRepo = async (
   dir: string,
   notGitMsg: string,
@@ -92,7 +83,6 @@ export const requireCleanRepo = async (
   if (!(await gitIsClean(dir))) throw new Error(dirtyMsg)
 }
 
-// Run `fn`; on any failure roll `dir` back to its pre-run commit, print `onFail`, and rethrow.
 export const withRollback = async (
   dir: string,
   onFail: string,
@@ -107,22 +97,17 @@ export const withRollback = async (
   }
 }
 
-// Start a fresh git repo in `dir` on the `canary` working branch (no commit yet).
 export const gitInit = async (dir: string): Promise<void> => {
   await run("git", ["init", "-q", "-b", "canary"], dir)
 }
 
-// Create a branch at the current HEAD without checking it out (used to seed `main` from the scaffold commit).
 export const gitBranch = async (dir: string, name: string): Promise<void> => {
   await run("git", ["branch", name], dir)
 }
 
-// Stage everything and commit, bypassing hooks; no-op if there is nothing to commit.
 export const gitCommitAll = async (dir: string, message: string): Promise<void> => {
   await run("git", ["add", "-A"], dir)
   try {
     await run("git", ["commit", "--no-verify", "-q", "-m", message], dir)
-  } catch {
-    // nothing to commit
-  }
+  } catch {}
 }

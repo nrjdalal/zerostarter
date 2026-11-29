@@ -38,7 +38,6 @@ export const escapeArgument = (argument: string): string => {
   return `"${escaped}"`
 }
 
-// Whether `file` is a .exe/.com directly, or resolvable to one via PATH x those extensions.
 const isExe = async (file: string, cwd: string, env: NodeJS.ProcessEnv): Promise<boolean> => {
   if (exeExtensions.some((ext) => file.toLowerCase().endsWith(ext))) return true
   const rawPath = env.PATH || (env as { Path?: string }).Path || ""
@@ -79,7 +78,6 @@ export const applyForceShell = async (
 
 export type SpawnResult = { stdout: string; stderr: string }
 
-// Async spawn: applies the Windows shim handling, captures piped stdout/stderr (inherit/ignore forward instead), resolves on exit 0, and throws a SubprocessError carrying stdout/stderr on a spawn error or non-zero exit.
 export const nanoSpawn = async (
   file: string,
   args: string[],

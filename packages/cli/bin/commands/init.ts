@@ -98,9 +98,7 @@ const insideExistingProject = (dir: string): string | null => {
     if (existsSync(pkg)) {
       try {
         if (JSON.parse(readFileSync(pkg, "utf8")).workspaces) return cur
-      } catch {
-        // unreadable manifest; keep walking up
-      }
+      } catch {}
     }
     if (cur === root) return null
     cur = dirname(cur)
@@ -130,7 +128,6 @@ export const init = async (argv: string[]) => {
   if (!values["dry-run"]) await ensureBun(Boolean(values.yes))
 
   const interactive = isInteractive() && !values.yes
-  // Which starter branch to scaffold from: main (stable) by default, canary for testing unreleased changes.
   const ref = values.canary ? "canary" : "main"
 
   // Resolve the feature set from flags over the fork defaults: --no-<flag> wins, then --<flag>, else the default. Passing any feature flag (or --yes) skips the interactive picker.
@@ -210,7 +207,6 @@ export const init = async (argv: string[]) => {
     }
   }
 
-  // Interactive picker only when no feature flag steered the choice; skipping it keeps the defaults.
   if (interactive && !anyFeatureFlag) {
     const selected = new Set(
       await promptMultiselect(
@@ -266,10 +262,8 @@ export const init = async (argv: string[]) => {
   } else if (values.db) {
     wantDb = true
   } else if (interactive) {
-    // Always ask; default to yes when Docker is up (we can provision now), no when it isn't.
     wantDb = await promptConfirm("Provision a local Postgres database?", dockerUp)
   } else {
-    // Non-interactive (--yes / non-TTY): take the prompt's default, provision when Docker is up.
     wantDb = dockerUp
   }
   if (wantDb && dockerUp) {

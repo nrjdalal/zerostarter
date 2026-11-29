@@ -14,7 +14,6 @@ export const runLive = async (cmd: string, args: string[], cwd?: string): Promis
   await nanoSpawn(cmd, args, { cwd, stdio: "inherit" })
 }
 
-// Resolves true when the command runs and exits 0; silent, never rejects. Probes bun / docker.
 export const ok = async (cmd: string, args: string[]): Promise<boolean> => {
   try {
     await nanoSpawn(cmd, args, { stdio: "ignore" })
@@ -81,7 +80,6 @@ export const runTail = async (
       rendered = 0
     }
   }
-  // Redraw the whole active block (pulsing label + rolling window) from its top; called on each new output line and on every pulse tick.
   const render = (): void => {
     erase()
     let n = 0
@@ -134,7 +132,6 @@ export const runTail = async (
   erase()
   setWrap(true)
   out.write(`${P}${cyan(S.active)}  ${opts.done ?? label}\n`)
-  // Keep the tail of the output visible under the completed step as a trace, rather than erasing it.
   for (const line of window.slice(-max)) {
     out.write(`${P}${gray(S.bar)}  ${dim(line.slice(0, Math.max(0, width() - 5)))}\n`)
   }

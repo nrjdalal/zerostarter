@@ -93,7 +93,6 @@ async function compressSvg(file: string): Promise<Result | null> {
   return null
 }
 
-// collect all files first
 const rasterFiles: string[] = []
 const svgFiles: string[] = []
 
@@ -108,7 +107,6 @@ total = rasterFiles.length + svgFiles.length
 
 if (!isCI) process.stdout.write(`compressing ${total} images...`)
 
-// process raster images in parallel batches
 for (let i = 0; i < rasterFiles.length; i += CONCURRENCY) {
   const batch = rasterFiles.slice(i, i + CONCURRENCY)
   const batchResults = await Promise.all(batch.map(compressRaster))
@@ -117,7 +115,6 @@ for (let i = 0; i < rasterFiles.length; i += CONCURRENCY) {
   }
 }
 
-// process SVGs in parallel batches
 for (let i = 0; i < svgFiles.length; i += CONCURRENCY) {
   const batch = svgFiles.slice(i, i + CONCURRENCY)
   const batchResults = await Promise.all(batch.map(compressSvg))

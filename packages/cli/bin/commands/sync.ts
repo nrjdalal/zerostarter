@@ -83,7 +83,6 @@ export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): 
   }
 }
 
-// Re-baseline a fork on the latest ZeroStarter, preserving its content, branding, and package.json.
 export const sync = async (argv: string[]) => {
   const { positionals, values } = parseArgsOrExit(helpMessage, {
     allowPositionals: true,
@@ -126,17 +125,14 @@ export const sync = async (argv: string[]) => {
   // Asserted, not annotated: the assignment happens inside the rollback callback, which control-flow narrowing cannot see, so an annotation would pin this to "absent".
   let guide = "absent" as GuideReconcile
 
-  // Run overlay + reconcile atomically; withRollback resets to the pre-sync commit on any failure.
   await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
       await overlayZerostarter(target)
-      // Reconcile files the overlay re-added that mix shared + author-only code (fonts.ts, navbar).
       fixDangling(target, forkOwnsMarketingFonts)
       // gitpick never copies the ignore file, but drop any that slipped through.
       remove(join(target, ".gitpickignore"))
-      // Re-merge every fork manifest: starter's latest + the fork's extra deps, and the root's identity.
       for (const [path, forkPkg] of forkPkgs) {
         if (!exists(path)) continue
         writeJson(path, mergePkg(forkPkg, readJson<Pkg>(path), path === rootPkg))
@@ -147,9 +143,7 @@ export const sync = async (argv: string[]) => {
       skills = reconcileForkSkillsFromRoot(target, skillsBefore)
       // The guide the overlay just supplied, read now because the restore below puts the fork's own back: AGENTS.md is a PRESERVE_ON_SYNC path so that a CLI older than this one never overwrites a fork's guide.
       const guideUpstream = readGuide(target)
-      // Restore the fork-owned local files the .gitpickignore directive names (favicon, audit record).
       await gitRestore(target, preserve)
-      // Then take the starter's guide only where the fork has not made its own.
       guide = reconcileForkGuideFromRoot(target, { before: guideBefore, upstream: guideUpstream })
     },
   )
@@ -158,7 +152,6 @@ export const sync = async (argv: string[]) => {
 
   await bunInstall(target)
 
-  // The skills tables list what this reconcile left in place, so regenerate them from the fork's own skills.
   await regenerateSkillTables(target)
 
   if (missingSkillTableMarkers(target)) {

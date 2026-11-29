@@ -35,7 +35,6 @@ function outranks(actor: ConsoleRole, target: ConsoleRole): boolean {
   return actor === "owner" || RANK[actor] > RANK[target]
 }
 
-// Who is acting and on whom, the pair every guard below needs.
 export type ActorTarget = {
   actorRole: string | null | undefined
   isSelf: boolean
@@ -68,7 +67,6 @@ export function grantableRoles(input: ActorTarget): ConsoleRole[] {
   )
 }
 
-// Why a role change was refused, so the API can say it rather than returning a bare failure.
 export type RoleChangeRefusal = "last-owner" | "outranked" | "owner-only" | "self" | "unknown-role"
 
 // The rules that keep an install from locking itself out. Whether the target is the last owner is decided by the caller, which is the only part that needs the database, so this stays pure.

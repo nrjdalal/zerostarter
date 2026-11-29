@@ -43,11 +43,9 @@ function frontmatter(text: string): Record<string, string> {
   return fm
 }
 
-// The description is "<summary>. Use when <triggers>"; the table wants only the summary.
 const summaryOf = (description: string) =>
   description.split(/\.\s+(?=Use\b|Triggers\b|Prefer\b)/)[0]!.replace(/\.?$/, ".")
 
-// Vendored skills carry a bare tool name as their source; everything else (an owner/repo or `local`) is maintained here.
 const isVendored = (source: string) => !source.includes("/") && source !== "local"
 
 async function readSkills(): Promise<Skill[]> {
@@ -77,7 +75,6 @@ const table = (skills: Skill[]) =>
     ...skills.map((s) => `| [${s.name}](.agents/skills/${s.dir}/SKILL.md) | ${s.summary} |`),
   ].join("\n")
 
-// Replace the body between `<!-- skills:<id> -->` and `<!-- /skills:<id> -->`.
 function replaceRegion(doc: string, id: string, body: string): string {
   const re = new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
   if (!re.test(doc)) throw new Error(`AGENTS.md is missing the skills:${id} markers`)
@@ -125,7 +122,6 @@ async function outdated(): Promise<void> {
   const skills = await readSkills()
   const ledger = await readLedger()
   for (const s of skills) {
-    // `source` is a full github link on a fork, an `owner/repo` shorthand, a tool name, or `local`.
     const repo = s.source.replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, "")
     if (!repo.includes("/")) {
       console.log(

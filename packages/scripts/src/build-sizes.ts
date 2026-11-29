@@ -98,7 +98,6 @@ try {
     .catch(() => {})
 }
 
-// label nodes before rendering so graphviz sizes shapes to fit
 const labels = Object.entries(nodeSizes).map(
   ([pkg, size]) =>
     `\t"[root] ${pkg}#build" [label="${size ? `${pkg} (${formatSize(size)})` : pkg}"]`,

@@ -1,6 +1,5 @@
 import { z } from "zod"
 
-// Version info - injected at build time via tsdown define
 declare const __VERSION__: string
 declare const __GIT_SHA__: string
 declare const __BUILD_VERSION__: string

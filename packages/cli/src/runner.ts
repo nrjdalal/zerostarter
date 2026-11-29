@@ -19,6 +19,5 @@ export const bunInstallCommand = (
   return { cmd: "bash", args: ["-c", "curl -fsSL https://bun.sh/install | bash"] }
 }
 
-// Reconstruct the zerostarter command the user ran (e.g. "zerostarter init -y"), for the "re-run under bun" hint.
 export const zerostarterCommand = (args: string[] = process.argv.slice(2)): string =>
   ["zerostarter", ...args].join(" ")

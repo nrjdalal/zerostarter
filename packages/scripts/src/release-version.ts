@@ -20,7 +20,6 @@ export type Decision = {
   tag: string | null
 }
 
-// Every "version" field in a manifest, spacing after the colon captured so a rewrite keeps the file's shape.
 const VERSION_FIELD = /"version":(\s*)"([^"]+)"/g
 
 const parse = (version: string): Version => {
@@ -31,11 +30,9 @@ const parse = (version: string): Version => {
   return [parts[0], parts[1], parts[2]]
 }
 
-// The version a tag names, or the baseline a repository with no tag yet starts from.
 export const baseOf = (tag: string | null): string =>
   tag === null ? "0.0.0" : tag.replace(/^v/, "")
 
-// Negative when a is behind b, zero when equal, positive when ahead; plain numeric semver, which is all this repo tags.
 export const compare = (a: string, b: string): number => {
   const [x, y] = [parse(a), parse(b)]
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
@@ -52,7 +49,6 @@ export const bump = (version: string, change: SemverStep): string => {
   return `${major}.${minor}.${patch + 1}`
 }
 
-// The decision, pure: current is the tree, earned is what the window's commits add to the tag's version.
 export const decide = (current: string, earned: string, tag: string | null): Decision => {
   const base = baseOf(tag)
   if (compare(current, base) < 0) {
@@ -71,7 +67,6 @@ const run = (cmd: string[], cwd: string): { err: string; ok: boolean; out: strin
   }
 }
 
-// How many objects and arrays enclose the character at index, strings skipped, so a field can be told apart from a same-named one nested deeper.
 const depthAt = (text: string, index: number): number => {
   let depth = 0
   let quoted = false
@@ -87,7 +82,6 @@ const depthAt = (text: string, index: number): number => {
   return depth
 }
 
-// The package's own version field: the first one at the top level of the object, so one inside a nested object is never read or rewritten in its place.
 const ownVersionField = (file: string, text: string): RegExpExecArray => {
   for (const match of text.matchAll(VERSION_FIELD)) {
     if (depthAt(text, match.index) === 1) return match
@@ -98,7 +92,6 @@ const ownVersionField = (file: string, text: string): RegExpExecArray => {
 export const readVersion = async (file: string): Promise<string> =>
   ownVersionField(file, await Bun.file(file).text())[2]
 
-// Rewrites the version field in place, keeping the rest of the file byte for byte.
 export const writeVersion = async (file: string, version: string): Promise<void> => {
   const text = await Bun.file(file).text()
   const match = ownVersionField(file, text)
@@ -142,7 +135,6 @@ const lastTag = (root: string): string | null => {
   return null
 }
 
-// The decision for the repository at root: its last tag, its tree, and what its window has earned.
 export const decideIn = async (root: string): Promise<Decision> => {
   const tag = lastTag(root)
   const current = await readVersion(join(root, "package.json"))

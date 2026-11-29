@@ -6,7 +6,6 @@ export { cyan, dim, gray, green, orange, PAD, red, yellow } from "@/style"
 
 export const isInteractive = (): boolean => Boolean(process.stdin.isTTY && process.stdout.isTTY)
 
-// Render a clickable terminal hyperlink (OSC 8) when stdout is a TTY; falls back to the raw URL when piped.
 export const hyperlink = (url: string, text = url): string =>
   process.stdout.isTTY ? `\x1b]8;;${url}\x07${text}\x1b]8;;\x07` : url
 
@@ -22,7 +21,6 @@ export const outro = (message: string): void => {
   process.stdout.write(`${P}${gray(S.bar)}\n${P}${gray(S.barEnd)}  ${message}\n`)
 }
 
-// Close the flow as cancelled (red end); used on Ctrl-C or a declined prompt.
 export const cancel = (message = "Cancelled"): void => {
   process.stdout.write(`${P}${gray(S.barEnd)}  ${red(message)}\n`)
 }
@@ -38,7 +36,6 @@ export const note = (message: string, title = "", last = false): void => {
   const lines = `\n${message}\n`.split("\n")
   const titleLen = noteVisibleLen(title)
   const content = lines.reduce((m, ln) => Math.max(m, noteVisibleLen(ln)), titleLen)
-  // Floor the box at 60 columns wide (├…╯) so short notes aren't cramped; grow past that for longer content.
   const len = Math.max(content, 54) + 2
   const body = lines
     .map((ln) => `${P}${gray(S.bar)}  ${ln}${" ".repeat(len - noteVisibleLen(ln))}${gray(S.bar)}`)
@@ -49,23 +46,19 @@ export const note = (message: string, title = "", last = false): void => {
   )
 }
 
-// A completed step (cyan ◆); `detail` lines sit under it.
 export const logStep = (message: string, detail: string[] = []): void => {
   process.stdout.write(`${P}${cyan(S.active)}  ${message}\n`)
   for (const line of detail) process.stdout.write(`${P}${gray(S.bar)}  ${line}\n`)
 }
 
-// A success line (green ◆ and green message) for a completed milestone.
 export const logSuccess = (message: string): void => {
   process.stdout.write(`${P}${green(S.active)}  ${green(message)}\n`)
 }
 
-// An informational line (cyan ◆) in the flow.
 export const logInfo = (message: string): void => {
   process.stdout.write(`${P}${cyan(S.active)}  ${message}\n`)
 }
 
-// A warning (yellow ▲) with optional detail lines.
 export const logWarn = (message: string, detail: string[] = []): void => {
   process.stdout.write(`${P}${yellow(S.warn)}  ${yellow(message)}\n`)
   for (const line of detail) process.stdout.write(`${P}${gray(S.bar)}  ${yellow(line)}\n`)
@@ -101,7 +94,6 @@ export const withSpinner = async <T>(
   }
 }
 
-// The selected option gets a green ● bullet with a bright label; the other is dimmed.
 const renderOptions = (value: boolean): string => {
   const yes = value ? `${green(S.radioOn)} Yes` : dim(`${S.radioOff} Yes`)
   const no = value ? dim(`${S.radioOff} No`) : `${green(S.radioOn)} No`
@@ -249,7 +241,6 @@ export const promptMultiselect = async (
   })
 }
 
-// A single-line text prompt in the gutter; the entered value stays under the bar.
 export const promptText = async (question: string, def = ""): Promise<string> => {
   process.stdout.write(`${P}${cyan(S.submit)}  ${question}${def ? ` ${dim(`(${def})`)}` : ""}\n`)
   const rl = createInterface({ input: process.stdin, output: process.stdout })

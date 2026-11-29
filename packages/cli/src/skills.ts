@@ -42,7 +42,6 @@ export const emptyReconcile = (): SkillReconcile => ({
 const digest = (text: string): string =>
   createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
 
-// npm-safe slug derived from the project name (shared with convert.ts's rebrand).
 export const slugify = (value: string): string =>
   value
     .toLowerCase()
@@ -67,7 +66,6 @@ const repoOf = (source: string): string =>
 
 const UPSTREAM_REPO = repoOf(UPSTREAM)
 
-// The frontmatter `source` value, or "" when the file carries no frontmatter.
 const sourceOf = (text: string): string => {
   const lines = text.split("\n")
   if (lines[0] === undefined || lines[0].trim() !== "---") return ""
@@ -173,7 +171,6 @@ export const reconcileForkSkills = (
         continue
       }
       if (carry) {
-        // Edited since the CLI last wrote it, so the fork owns it now.
         if (carry.written !== digest(prev)) {
           keep(result.customized)
           continue
@@ -277,7 +274,6 @@ export const reconcileForkSkillsFromRoot = (
   return reconcileForkSkills(root, { name }, before)
 }
 
-// The guide counterpart of reconcileForkSkillsFromRoot: sync has no brand prompt, so the fork's name comes from its preserved root package.json.
 export const reconcileForkGuideFromRoot = (
   root: string,
   sync: { before: string | undefined; upstream: string | undefined },
