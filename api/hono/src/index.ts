@@ -168,10 +168,7 @@ socket.addEventListener("message", (event) => {
         c,
       ),
     )
-    return c.body(openApiSpec, 200, {
-      "Cache-Control": "public, max-age=300",
-      "Content-Type": "application/json",
-    })
+    return c.body(openApiSpec, 200, { "Content-Type": "application/json" })
   })
   .use("/docs", requireFeature("apiDocs"))
   .get("/docs", apiReference)
