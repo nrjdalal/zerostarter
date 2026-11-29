@@ -43,6 +43,8 @@ describe("web-next-client", () => {
       "web/next/instrumentation-client.ts",
       "web/next/src/app/providers.tsx",
       "web/next/src/components/common/access.tsx",
+      "web/next/src/components/docs/sidebar.tsx",
+      "web/next/src/components/shell/sidebar-user-menu.tsx",
       "web/next/src/lib/config.ts",
       "web/next/src/lib/utils.ts",
     ]
