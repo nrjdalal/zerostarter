@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { skipsGrain } from "../../../../../../web/next/src/lib/marketing/grain"
+import { skipsGrain } from "../../../../../../web/next/src/components/marketing/background-gradient"
 
 // Renderer strings as UNMASKED_RENDERER_WEBGL reports them.
 describe("skipsGrain", () => {

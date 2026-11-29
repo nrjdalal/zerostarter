@@ -4,8 +4,6 @@ import { cn } from "cn"
 import { useTheme } from "next-themes"
 import { useEffect, useRef } from "react"
 
-import { skipsGrain } from "@/lib/marketing/grain"
-
 // A subtle, animated grain gradient for the landing backdrop, ported from paper.design's grain-gradient shader (simplex + value-noise FBM) with its noise texture swapped for a procedural hash, so nothing is fetched and no runtime dependency is added.
 
 // Color stops read live from the app's --chart-* oklch tokens (globals.css), resolved to sRGB by the browser so the grain matches them exactly.
@@ -174,6 +172,10 @@ const compile = (gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
   }
   return shader
 }
+
+// A software renderer draws each grain frame on the CPU, which blocks the main thread; a hidden renderer string (null) keeps the grain on.
+export const skipsGrain = (renderer: string | null) =>
+  renderer !== null && /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer)
 
 // Compile the shader on an off-DOM WebGL context and set the static uniforms.
 function setupGrainGL(off: HTMLCanvasElement) {
