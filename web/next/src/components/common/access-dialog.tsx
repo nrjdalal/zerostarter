@@ -3,7 +3,7 @@
 import { site } from "@packages/config/site"
 import { RiGithubFill, RiGoogleFill, RiLayoutGridFill } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
-import { useQuery } from "@tanstack/react-query"
+import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
 import { type RefObject, useEffect, useState } from "react"
 import { z } from "zod"
@@ -22,6 +22,18 @@ const formSchema = z.object({
   email: z.email({ error: "Please enter a valid email address." }),
 })
 
+export const providersQuery = queryOptions({
+  queryKey: ["auth-providers"],
+  staleTime: Infinity,
+  queryFn: async () => {
+    const { data, error } = await unwrap(apiClient.auth.providers.$get())
+    if (error) throw new Error(error.message)
+    return data
+  },
+})
+
+export const warmAccess = (queryClient: QueryClient) => queryClient.prefetchQuery(providersQuery)
+
 export function AccessDialog({
   onOpenChange,
   open,
@@ -35,15 +47,7 @@ export function AccessDialog({
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
   const isDev = process.env.NODE_ENV === "development"
 
-  const { data, isError, isPending } = useQuery({
-    queryKey: ["auth-providers"],
-    staleTime: Infinity,
-    queryFn: async () => {
-      const { data, error } = await unwrap(apiClient.auth.providers.$get())
-      if (error) throw new Error(error.message)
-      return data
-    },
-  })
+  const { data, isError, isPending } = useQuery(providersQuery)
   const agentEnabled = isDev && (data?.providers.includes("agent") ?? false)
   const githubEnabled = data?.providers.includes("github") ?? false
   const googleEnabled = data?.providers.includes("google") ?? false
