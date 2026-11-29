@@ -5,11 +5,11 @@ title: Environment Variables
 description: One validated .env, read per-consumer so client code can never touch server secrets.
 ---
 
-There is one `.env` at the repo root, and no package reads `process.env` directly, with one exception: a variable the hosting platform injects rather than you configuring (`PORT`, `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_*`) is read at the point of use and belongs in neither the schema nor `.env.example`. Each consumer imports a validated, typed slice of the environment from `@packages/env/<name>`, so there is one place to set a variable, every variable is checked at boot instead of surfacing as `undefined` mid-request, and server secrets are structurally unable to reach the browser.
+There is one `.env` at the repo root, and no code outside `packages/env` reads `process.env` directly, with two exceptions. A variable the hosting platform injects rather than you configuring (`PORT`, `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_*`) is read at the point of use and belongs in neither the schema nor `.env.example`. The server-only `INTERNAL_API_URL` is read in `web/next/src/lib/config.ts`, since the browser loads that file too. Each consumer imports a validated, typed slice of the environment from `@packages/env/<name>`, so there is one place to set a variable, every variable is checked at boot instead of surfacing as `undefined` mid-request, and server secrets are structurally unable to reach the browser.
 
 ## One file, read per consumer
 
-`@packages/env` loads the root `.env` once, via `dotenv` in `packages/env/src/load-dotenv.ts`. The server slices (`api-hono`, `auth`, `db`) import that loader; `web-next` does not, because client components import it and `dotenv`'s browserified node graph would follow them onto every page, so a build-time consumer that reaches env only through `web-next` (`next.config.ts`, `generate-env.ts`) imports `@packages/env/load-dotenv` itself. Each app then imports only the slice it declared:
+`@packages/env` loads the root `.env` once, via `dotenv` in `packages/env/src/load-dotenv.ts`. The server slices (`api-hono`, `auth`, `db`) import that loader; `web-next` and `web-next-client` do not, because client components import `web-next-client`, which `web-next` builds on, and `dotenv`'s browserified node graph would follow them onto every page, so a build-time consumer that reaches env only through `web-next` (`next.config.ts`, `generate-env.ts`) imports `@packages/env/load-dotenv` itself. Each app then imports only the slice it declared:
 
 ```ts
 // in api/hono, never process.env
@@ -26,6 +26,8 @@ The four slices, each a Zod schema that validates only what that consumer needs:
 - **`@packages/env/auth`**: `BETTER_AUTH_SECRET`, `HONO_APP_URL`, `HONO_TRUSTED_ORIGINS`, the optional OAuth pairs, and the optional `HONO_WEB_URL` (names the web origin on a public hosting suffix when `HONO_TRUSTED_ORIGINS` holds more than one; otherwise inferred)
 - **`@packages/env/db`**: `POSTGRES_URL`
 - **`@packages/env/web-next`**: the server-only `INTERNAL_API_URL` plus the client `NEXT_PUBLIC_*` vars
+
+Code the browser loads imports **`@packages/env/web-next-client`** instead: the same `NEXT_PUBLIC_*` values read from `process.env` with no Zod, so no page ships Zod to check values Next inlines at build time. `web-next` spreads them into its schema, and `next.config.ts` imports it, so `next build` and `next start` still check each one. The browser does not.
 
 A variable that is missing or malformed at startup fails validation with a message naming it, so a bad deploy dies at boot rather than halfway through a request.
 
