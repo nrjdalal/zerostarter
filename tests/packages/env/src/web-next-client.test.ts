@@ -14,7 +14,7 @@ const root = new URL("../../../../", import.meta.url).pathname
 describe("web-next-client", () => {
   test("reads each public value from process.env, and an empty one as undefined", async () => {
     const { env } = await import("../../../../packages/env/src/web-next-client")
-    expect(env).toEqual({
+    expect(env as Record<string, unknown>).toEqual({
       NEXT_PUBLIC_API_URL: "https://api.example.com",
       NEXT_PUBLIC_APP_URL: "https://example.com",
       NEXT_PUBLIC_NODE_ENV: process.env.NODE_ENV,

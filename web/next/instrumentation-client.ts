@@ -1,4 +1,4 @@
-import { env } from "@packages/env/web-next"
+import { env } from "@packages/env/web-next-client"
 import posthog from "posthog-js"
 
 if (env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) {

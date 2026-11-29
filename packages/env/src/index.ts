@@ -4,11 +4,10 @@ export {
   GIT_SHA,
   BUILD_VERSION,
   getBuildVersion,
-  NODE_ENV,
   isLocal,
   isDevelopment,
   isTest,
   isStaging,
   isProduction,
-  type NodeEnv,
 } from "@/lib/constants"
+export { NODE_ENV, type NodeEnv } from "@/lib/node-env"
