@@ -92,7 +92,7 @@ jobs:
           # so also require at least one entry in the new section before releasing
           SECTION=$(awk '/^## v/ { n++ } n == 1' CHANGELOG.md | sed '/^### ❤️ Contributors/,$d')
           if [ -n "$(git status --porcelain CHANGELOG.md package.json)" ] && echo "$SECTION" | grep -q '^- '; then
-            git add CHANGELOG.md package.json .github/assets/graph-build.svg
+            git add CHANGELOG.md package.json .github/assets/graph-build.svg web/next/public/marketing/graph-build.svg
             git commit -m "ci(changelog): update changelog and bump version"
             NEW_VERSION=$(bun -e 'console.log(JSON.parse(await Bun.file("package.json").text()).version)')
             # fail loudly on tag collision: proceeding would mislabel this changelog section
