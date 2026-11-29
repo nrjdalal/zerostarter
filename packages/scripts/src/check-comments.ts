@@ -2,7 +2,6 @@ import { join } from "node:path"
 
 import counts from "./comment-counts.json"
 
-// A ratchet on comments: comment-counts.json holds each file's comment lines, and a count may only go down.
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
 const SKIPPED = ["web/next/src/components/ui/"]
