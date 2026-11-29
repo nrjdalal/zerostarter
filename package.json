@@ -59,6 +59,7 @@
   "catalog": {
     "@arcjet/ip": "^1.16.0",
     "@base-ui/react": "^1.9.0",
+    "@foresightjs/react": "^1.0.0",
     "@hono/node-server": "^2.1.11",
     "@hono/standard-validator": "^0.4.1",
     "@remixicon/react": "^4.9.0",
@@ -106,6 +107,7 @@
     "hono-openapi": "^1.6.0",
     "hono-rate-limiter": "^0.5.4",
     "input-otp": "^1.5.0",
+    "js.foresight": "^4.2.1",
     "lefthook": "^2.2.4",
     "nanoid": "^6.0.2",
     "next": "^16.4.6",
