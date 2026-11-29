@@ -33,10 +33,8 @@ export function AccessDialog({
 }) {
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
-  // Next inlines NODE_ENV at build time: "development" only under `next dev`, "production" for any `next build`. Auto-hides in deployments.
   const isDev = process.env.NODE_ENV === "development"
 
-  // Render only the sign-in providers the API reports as enabled (GET /api/auth/providers); deploy-static so cached for the session; it is fetched on the first open, so that open shows the spinner below until it answers.
   const { data, isError, isPending } = useQuery({
     queryKey: ["auth-providers"],
     staleTime: Infinity,
@@ -46,7 +44,6 @@ export function AccessDialog({
       return data
     },
   })
-  // The extra isDev keeps this dev-only admin control out of any production bundle.
   const agentEnabled = isDev && (data?.providers.includes("agent") ?? false)
   const githubEnabled = data?.providers.includes("github") ?? false
   const googleEnabled = data?.providers.includes("google") ?? false
