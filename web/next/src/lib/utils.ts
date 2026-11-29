@@ -1,5 +1,4 @@
 import { customAlphabet } from "nanoid"
-import z from "zod"
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 
@@ -9,7 +8,12 @@ const generateId = (size: number) => {
 }
 
 export function slugify(value: string, id = 0) {
-  const base = z.string().slugify().parse(value.trim())
+  const base = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
   const suffix = generateId(id)
   return suffix ? base + "-" + suffix : base
 }

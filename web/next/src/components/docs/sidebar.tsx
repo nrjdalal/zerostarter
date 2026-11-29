@@ -1,6 +1,6 @@
 "use client"
 
-import { env } from "@packages/env/web-next"
+import { env } from "@packages/env/web-next-client"
 import { RiArrowRightSLine, RiSearchLine } from "@remixicon/react"
 import { cn } from "cn"
 import Link from "next/link"

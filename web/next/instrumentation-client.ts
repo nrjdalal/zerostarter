@@ -1,4 +1,4 @@
-import { env } from "@packages/env/web-next"
+import { env } from "@packages/env/web-next-client"
 
 const token = env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
 
