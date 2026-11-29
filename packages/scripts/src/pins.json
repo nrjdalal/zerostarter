@@ -46,6 +46,7 @@
     "marker": "@paper-design/shaders 0.0.82",
     "package": "@paper-design/shaders",
     "recopy": "compare the new release's grain-gradient fragment shader with FRAG in the file, then update the version in the comment at the top",
+    "starterOnly": true,
     "version": "0.0.82"
   },
   {

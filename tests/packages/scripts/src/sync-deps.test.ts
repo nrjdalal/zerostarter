@@ -244,6 +244,21 @@ describe("pins.json", () => {
       expect(entry.marker).toContain(entry.version)
     })
   }
+
+  test("an entry whose file a fork does not take is starterOnly", async () => {
+    const ignored = (await Bun.file(join(root, ".gitpickignore")).text())
+      .split("\n")
+      .filter((line) => line !== "" && !line.startsWith("#"))
+    const missing = (pins as Pin[])
+      .filter((entry) =>
+        ignored.some((path) =>
+          path.endsWith("/") ? entry.file.startsWith(path) : entry.file === path,
+        ),
+      )
+      .filter((entry) => !entry.starterOnly)
+      .map((entry) => entry.id)
+    expect(missing).toEqual([])
+  })
 })
 
 const COPY = /\b(?:vendored|ported|condensed|copied|inlined)(?:\/\w+)? from\b/i
