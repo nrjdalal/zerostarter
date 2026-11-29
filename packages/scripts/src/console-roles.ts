@@ -73,7 +73,7 @@ if (action === "revoke" && owners === 1) {
 }
 
 const role = action === "grant" ? granted : "user"
-// The read is inside it too, and locks the row, so the from-rung the line reports is the one the update actually replaced.
+// The read is inside the transaction and locks the row, so the from-rung the line reports is the one the update actually replaced.
 const rows = await sql.begin(async (tx) => {
   const [before] = (await tx`SELECT role FROM "user"
       WHERE lower(email) = ${email} FOR UPDATE`) as [{ role: string | null }?]
