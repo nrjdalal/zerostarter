@@ -1,10 +1,12 @@
-const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+import { env } from "@packages/env/web-next"
+
+const token = env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
 
 if (token) {
   const start = () =>
     import("posthog-js").then(({ default: posthog }) =>
       posthog.init(token, {
-        api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com",
+        api_host: env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com",
         defaults: "2026-05-30",
       }),
     )
