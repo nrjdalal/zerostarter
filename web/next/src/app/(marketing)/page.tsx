@@ -166,7 +166,11 @@ function PrimaryActions({ className }: { className?: string }) {
         <RiGithubFill className="size-5" />
         GitHub
       </Button>
-      <Button size="lg" className="group h-11 px-4 md:px-6" render={<Link href="/docs" />}>
+      <Button
+        size="lg"
+        className="group h-11 px-4 md:px-6"
+        render={<Link href="/docs" prefetch={false} />}
+      >
         Get Started
         <RiArrowRightSLine className="size-4 transition-transform group-hover:translate-x-0.5" />
       </Button>
@@ -240,6 +244,7 @@ docker compose up --build`
             <div>
               <Link
                 href="/docs"
+                prefetch={false}
                 className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted"
               >
                 <span className="size-1.5 rounded-full bg-success" aria-hidden />
