@@ -19,10 +19,10 @@ import {
 } from "@remixicon/react"
 import { cn } from "cn"
 import Image from "next/image"
-import Link from "next/link"
 import { Fragment, type ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
+import { ForesightLink } from "@/components/common/foresight-link"
 import { ApiStatus } from "@/components/marketing/api-status"
 import { AppShellDiagram } from "@/components/marketing/app-shell-diagram"
 import { MarketingBackdrops } from "@/components/marketing/backdrops"
@@ -166,11 +166,7 @@ function PrimaryActions({ className }: { className?: string }) {
         <RiGithubFill className="size-5" />
         GitHub
       </Button>
-      <Button
-        size="lg"
-        className="group h-11 px-4 md:px-6"
-        render={<Link href="/docs" prefetch={false} />}
-      >
+      <Button size="lg" className="group h-11 px-4 md:px-6" render={<ForesightLink href="/docs" />}>
         Get Started
         <RiArrowRightSLine className="size-4 transition-transform group-hover:translate-x-0.5" />
       </Button>
@@ -242,15 +238,14 @@ docker compose up --build`
         <section aria-labelledby="hero-title" className="flex min-h-svh flex-col">
           <div className="flex flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
             <div>
-              <Link
+              <ForesightLink
                 href="/docs"
-                prefetch={false}
                 className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted"
               >
                 <span className="size-1.5 rounded-full bg-success" aria-hidden />
                 Starter for Enterprise
                 <RiArrowRightSLine className="size-3.5" />
-              </Link>
+              </ForesightLink>
               {/* max-w-5xl is what lands the tagline on three lines at md and up */}
               <h1
                 id="hero-title"

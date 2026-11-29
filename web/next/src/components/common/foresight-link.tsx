@@ -7,6 +7,7 @@ import type { ComponentProps } from "react"
 
 export function ForesightLink({
   href,
+  ref,
   ...props
 }: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) {
   const router = useRouter()
@@ -15,5 +16,16 @@ export function ForesightLink({
     name: href,
   })
 
-  return <Link {...props} href={href} ref={elementRef} prefetch={false} />
+  return (
+    <Link
+      {...props}
+      href={href}
+      ref={(node) => {
+        elementRef(node)
+        if (typeof ref === "function") ref(node)
+        else if (ref) ref.current = node
+      }}
+      prefetch={false}
+    />
+  )
 }
