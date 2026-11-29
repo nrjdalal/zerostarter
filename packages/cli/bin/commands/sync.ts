@@ -122,7 +122,6 @@ export const sync = async (argv: string[]) => {
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
   let skills: SkillReconcile = emptyReconcile()
-  // Asserted, not annotated: the assignment happens inside the rollback callback, which control-flow narrowing cannot see, so an annotation would pin this to "absent".
   let guide = "absent" as GuideReconcile
 
   await withRollback(
