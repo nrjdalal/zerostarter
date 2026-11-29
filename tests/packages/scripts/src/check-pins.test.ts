@@ -169,3 +169,51 @@ describe("pins.json", () => {
     })
   }
 })
+
+const COPY = /\b(?:vendored|ported|condensed|copied|inlined)(?:\/\w+)? from\b/i
+
+const EXEMPT: Record<string, string> = {
+  "packages/cli/src/skills.ts":
+    "its comments say a skill is vendored, a word for skills and no copy",
+  "packages/scripts/src/shadcn-css.ts": "its header template writes shadcn.css, which is pinned",
+}
+
+const SCANNED = /\.(?:css|js|jsonc|mjs|sh|ts|tsx|yml)$/
+
+const unlisted = async (root: string, files: string[], list: Pin[]) => {
+  const listed = new Set(list.map((entry) => entry.file))
+  const found: string[] = []
+  for (const file of files) {
+    if (!SCANNED.test(file) || file.startsWith("tests/") || listed.has(file) || file in EXEMPT) {
+      continue
+    }
+    if (COPY.test(await Bun.file(join(root, file)).text())) found.push(file)
+  }
+  return found
+}
+
+describe("copy markers", () => {
+  const root = join(import.meta.dir, "../../../..")
+  const tracked = () =>
+    new TextDecoder()
+      .decode(Bun.spawnSync(["git", "ls-files"], { cwd: root }).stdout)
+      .split("\n")
+      .filter(Boolean)
+
+  test("every file that says it copies, ports, condenses or inlines outside code has a pins.json entry", async () => {
+    expect(await unlisted(root, tracked(), pins as Pin[])).toEqual([])
+  })
+
+  test("every pinned file carries a copy phrase the scan reads", async () => {
+    for (const entry of pins as Pin[]) {
+      expect(COPY.test(await Bun.file(join(root, entry.file)).text())).toBe(true)
+    }
+  })
+
+  test("a new copy with no entry is found", async () => {
+    await withTree("// Copied from left-pad 1.3.0, MIT", async (root) => {
+      expect(await unlisted(root, ["src/page.ts"], [])).toEqual(["src/page.ts"])
+      expect(await unlisted(root, ["src/page.ts"], [pin])).toEqual([])
+    })
+  })
+})

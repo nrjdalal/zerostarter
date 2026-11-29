@@ -1,5 +1,13 @@
 [
   {
+    "file": "packages/scripts/src/release-version.ts",
+    "id": "changelogen-bump-version",
+    "marker": "changelogen 0.6.2",
+    "package": "changelogen",
+    "recopy": "compare bumpVersion in the new release with bump in release-version.ts and its tests, then update the version in the comment above it",
+    "version": "0.6.2"
+  },
+  {
     "file": "packages/scripts/src/commit-msg.ts",
     "id": "commitlint-conventional-rules",
     "marker": "@commitlint/config-conventional 21.2.4",
@@ -8,13 +16,21 @@
     "version": "21.2.4"
   },
   {
+    "file": "packages/scripts/src/commit-msg.ts",
+    "id": "commitlint-default-ignores",
+    "marker": "@commitlint/is-ignored 21.2.3",
+    "package": "@commitlint/is-ignored",
+    "recopy": "read the new release's defaults.js into IGNORES in commit-msg.ts and the rows in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment above it",
+    "version": "21.2.3"
+  },
+  {
     "file": "packages/cli/src/vendor/nano-spawn.ts",
     "id": "nano-spawn",
-    "marker": "nano-spawn@2.1.0",
+    "marker": "nano-spawn@3.0.0",
     "package": "nano-spawn",
     "recopy": "re-condense the new release's spawn and its Windows shim handling into the file, then update the version in its first line",
     "starterOnly": true,
-    "version": "2.1.0"
+    "version": "3.0.0"
   },
   {
     "file": ".oxfmtrc.jsonc",
@@ -23,6 +39,14 @@
     "package": "oxfmt",
     "recopy": "set the version in the $schema URL",
     "version": "0.80.0"
+  },
+  {
+    "file": "web/next/src/components/marketing/background-gradient.tsx",
+    "id": "paper-grain-gradient",
+    "marker": "@paper-design/shaders 0.0.82",
+    "package": "@paper-design/shaders",
+    "recopy": "compare the new release's grain-gradient fragment shader with FRAG in the file, then update the version in the comment at the top",
+    "version": "0.0.82"
   },
   {
     "file": "api/hono/src/lib/api-reference.ts",
