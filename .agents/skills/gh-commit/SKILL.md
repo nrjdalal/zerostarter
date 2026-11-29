@@ -39,7 +39,7 @@ git commit -m "<type>(<scope>): <subject>"
 | **Subject** | Imperative, lowercase, no period. The commit-msg hook rejects a header over 100 chars or a capitalized subject (`subject-case`).                                                          |
 | **Body**    | Optional; explain "why", not "what". Wrap lines at 100 (the hook rejects longer).                                                                                                       |
 
-Never add `Co-authored-by` (repo rule). The commit-msg hook runs commitlint (`@commitlint/config-conventional`); pre-commit regenerates the AGENTS.md skills tables when a skill changed, then runs lint-staged, which formats the staged files with `bun fmt` and lints them with oxlint, then `bun run build`.
+Never add `Co-authored-by` (repo rule). The commit-msg hook runs `packages/scripts/src/commit-msg.ts`, which holds `@commitlint/config-conventional`'s 12 rules; pre-commit regenerates the AGENTS.md skills tables when a skill changed, writes `.dockerignore` from `.gitignore` when `.gitignore` is staged, then formats the staged files with `bun fmt` and lints them with oxlint, and compresses any staged image under `web/next/public`. The build runs in CI, not in the hook.
 
 **Examples**:
 
@@ -58,4 +58,4 @@ Stop after the commit. Push only when the user says "commit and push", "push the
 ## Notes
 
 - Never commit directly to canary (the default branch); branch first, then PR.
-- The pre-commit build prints the size table only. Refresh the graph svg manually: `bun packages/scripts/src/build-sizes.ts --graph`.
+- `bun run build` prints the size table only. Refresh the graph svg manually: `bun packages/scripts/src/build-sizes.ts --graph`.

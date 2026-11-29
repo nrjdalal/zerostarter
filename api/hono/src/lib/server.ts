@@ -13,7 +13,11 @@ export const upgradeWebSocket = onVercel
   : bunUpgradeWebSocket
 
 // On Vercel, return the Node http.Server, never listened (Vercel hangs a function whose server already listens), so the platform drives all traffic including the WebSocket upgrade; elsewhere return the Bun.serve() shape so Bun owns fetch + the socket. Off Vercel it honors process.env.PORT when set (portless assigning a dev port), else HONO_PORT.
-export const createServer = (app: Hono) => {
+// `routes` are GET handlers Bun.serve() runs before Hono, so no middleware sees them; on Vercel, Hono answers those paths itself.
+export const createServer = (
+  app: Hono,
+  routes: Record<string, { GET: (req: Request) => Response }> = {},
+) => {
   const port = process.env.PORT ? Number(process.env.PORT) : env.HONO_PORT
   return onVercel
     ? createAdaptorServer({
@@ -23,6 +27,7 @@ export const createServer = (app: Hono) => {
     : {
         fetch: app.fetch,
         port,
+        routes,
         websocket,
       }
 }

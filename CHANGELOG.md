@@ -1,3 +1,56 @@
+## v0.1.48
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.47...v0.1.48)
+
+### 🚀 Enhancements
+
+- **scripts:** Name copied outside code once its package has a newer version ([#947](https://github.com/nrjdalal/zerostarter/pull/947))
+
+### 🔥 Performance
+
+- **auth:** Build the auth instance from better-auth/minimal ([#931](https://github.com/nrjdalal/zerostarter/pull/931))
+- **api:** Serve the scalar reference from one inline route, pinned ([#938](https://github.com/nrjdalal/zerostarter/pull/938))
+- **web:** Load the query devtools on demand, out of the production first load ([#930](https://github.com/nrjdalal/zerostarter/pull/930))
+- **web:** Skip the grain's WebGL work on a software renderer ([#946](https://github.com/nrjdalal/zerostarter/pull/946))
+- **hooks:** Drop the full build from pre-commit ([#953](https://github.com/nrjdalal/zerostarter/pull/953))
+- **api:** Serve the openapi spec as one cached string ([#952](https://github.com/nrjdalal/zerostarter/pull/952))
+- **api:** Answer /api/health from a static Bun route ([#955](https://github.com/nrjdalal/zerostarter/pull/955))
+
+### 🩹 Fixes
+
+- **lint:** Fail on oxlint warnings ([#932](https://github.com/nrjdalal/zerostarter/pull/932))
+- **docker:** .dockerignore folder patterns match at any depth ([#949](https://github.com/nrjdalal/zerostarter/pull/949))
+
+### 💅 Refactors
+
+- **api:** Run the dev watcher and server with bun run --parallel ([#936](https://github.com/nrjdalal/zerostarter/pull/936))
+- **scripts:** Read the changelog contributors from github with fetch ([#937](https://github.com/nrjdalal/zerostarter/pull/937))
+- **web:** Decode the llms text with a hex-only replace in place of entities ([#941](https://github.com/nrjdalal/zerostarter/pull/941))
+- Replace commitlint with an in-repo commit-msg script ([#942](https://github.com/nrjdalal/zerostarter/pull/942))
+- **scripts:** Drop globby for Bun.Glob and git ls-files ([#939](https://github.com/nrjdalal/zerostarter/pull/939))
+
+### 📦 Build
+
+- **deps:** Drop the shadcn CLI dependency and vendor its tailwind.css ([#944](https://github.com/nrjdalal/zerostarter/pull/944))
+
+### 🏡 Chore
+
+- **hooks:** Run lint-staged's tasks as lefthook jobs ([#940](https://github.com/nrjdalal/zerostarter/pull/940))
+- **cli:** Re-vendor nano-spawn 3.0.0's windows quoting and lookup ([#954](https://github.com/nrjdalal/zerostarter/pull/954))
+- **web:** Carry the Paper Shaders licence in the file that uses it ([#956](https://github.com/nrjdalal/zerostarter/pull/956))
+
+### ✅ Tests
+
+- **scripts:** Sync-ignore's checkout row ignores CR, as a windows checkout holds CRLF ([#958](https://github.com/nrjdalal/zerostarter/pull/958))
+
+### 🎨 Styles
+
+- Join the comments split over several // lines into one line each ([#957](https://github.com/nrjdalal/zerostarter/pull/957))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.47
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.46...v0.1.47)

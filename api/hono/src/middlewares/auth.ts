@@ -19,8 +19,7 @@ export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c,
     returnHeaders: true,
   })
 
-  // forward the session_data cookie so the cookie cache actually primes;
-  // getSession without this silently drops better-auth's Set-Cookie
+  // forward the session_data cookie so the cookie cache actually primes; getSession without this silently drops better-auth's Set-Cookie
   for (const cookie of headers.getSetCookie()) {
     c.header("Set-Cookie", cookie, { append: true })
   }
