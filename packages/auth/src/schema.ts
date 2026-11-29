@@ -17,7 +17,7 @@ export const schemaOptions = {
     organizationPlugin({
       teams: { enabled: true },
     }),
-    // No statements on any rung: see .github/notes/adr/0001-console-rank-rules-live-in-access-ts.md
+    // No statements on any rung: the plugin authorizes on statements alone and knows no rank, so the console's own routes enforce the ladder.
     adminPlugin({
       // Derived, not restated: the rungs the plugin treats as admin are the rungs the ladder admits to Access, and every rung is declared so the plugin's own validation passes.
       adminRoles: CONSOLE_ROLES.filter((role) => roleAtLeast(role, ACCESS_ROLE)),

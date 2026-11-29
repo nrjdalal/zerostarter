@@ -8,7 +8,7 @@ import { agentsTemplate, type Brand } from "@/templates"
 
 const UPSTREAM = "https://github.com/nrjdalal/zerostarter"
 
-// The sync ledger: see .github/notes/adr/0003-a-fork-sync-records-what-the-cli-wrote.md
+// The sync ledger: per skill, the hash of the upstream file and of the file as written, so sync can tell a fork's edit from an upstream change.
 export const SKILL_LEDGER = ".agents/skills/.sync.json"
 
 export const SKILL_REF = "main"

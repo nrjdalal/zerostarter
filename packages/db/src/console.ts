@@ -25,7 +25,7 @@ export const allowlistRemoveSummary = (value: string) => `Removed ${value} from 
 
 export const waitlistRemoveSummary = (email: string) => `Removed ${email} from the waitlist`
 
-// Takes the transaction of the change it records: see .github/notes/adr/0002-an-activity-record-shares-its-changes-transaction.md
+// Takes the caller's transaction, so the record commits or rolls back with the change it describes.
 export type ActivityEvent = { action: ActivityAction; actor: ActivityActor; summary: string }
 
 export async function recordActivity(tx: Transaction, event: ActivityEvent | ActivityEvent[]) {

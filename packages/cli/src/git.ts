@@ -35,6 +35,7 @@ export const bunAvailable = async (
   }
 }
 
+// --bun runs gitpick under the Bun runtime, not Node.
 export const fetchZerostarter = async (dir: string, ref = "main"): Promise<void> => {
   await run("bunx", ["--bun", GITPICK, `https://github.com/nrjdalal/zerostarter/tree/${ref}`, dir])
 }
