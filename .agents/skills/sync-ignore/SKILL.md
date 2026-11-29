@@ -10,25 +10,23 @@ source: local
 
 ## The two files are mirrors
 
-`.gitignore` is the source of truth and `.dockerignore` follows it byte-for-byte. Every ignore rule and every shared `!` un-ignore (e.g. `!.yarn/patches`) lives in the shared body of both: same entry, same section, same order, same commit.
+`.gitignore` is the source of truth and `.dockerignore` follows it line for line, written by `bun run sync:ignore` (`packages/scripts/src/sync-ignore.ts`), so an edit goes to `.gitignore` alone. Every ignore rule and every shared `!` un-ignore (e.g. `!.yarn/patches`) lives in the shared body of both: same entry, same section, same order, same commit.
 
-The one sanctioned divergence is the labeled tail at the end of each file, for a git-only or docker-only override. There the label is all that differs, `# git overrides` versus `# docker overrides`, and today each tail carries only `!.env.example`.
+The script writes two sanctioned divergences:
+
+- **The `**/` prefix.** Docker matches each pattern from the build context's root, while git matches a pattern with no slash before its end at any depth ([Build context](https://docs.docker.com/build/concepts/context/)). So `.dockerignore` writes each folder pattern git matches at any depth with a `**/` prefix (`node_modules/` becomes `**/node_modules/`), which keeps every workspace's `.next`, `dist` and `node_modules` out of the context. A pattern git anchors to the root, one with a slash before its end (`web/next/content/docs/meta.json`), stays as written, and so does a file pattern (`.env*`, `next-env.d.ts`), on purpose: the prefix is for folders alone. A folder `.gitignore` writes with no trailing slash (`.vercel`) gets its prefix only when its name is in the script's `SLASHLESS_FOLDERS`.
+- **The labeled tail** at the end of each file, for a git-only or docker-only override. The script drops `.gitignore`'s tail, from its `# git overrides` line on, and writes its own `DOCKER_TAIL`: `# docker overrides`, `.git`, and `!.env.example`. `.git` stays out of the context since the images build from `turbo prune`'s output, which holds none. A docker-only override goes in `DOCKER_TAIL`.
 
 ## .env stays out of the context
 
 Real `.env*` files never enter the Docker context. Each build mounts the host file as a required BuildKit secret (`--mount=type=secret,id=dotenv,target=/app/.env,required=true`; compose supplies it via `secrets.dotenv.file: .env`), so it is validated in full during the build yet never lands in a layer. A diff that re-includes `.env*` to feed a builder-stage `COPY` is drift; sync it away.
 
-## Audit
+## Sync
+
+After any `.gitignore` edit, run:
 
 ```bash
-diff -u .gitignore .dockerignore
+bun run sync:ignore
 ```
 
-Done when the only difference is the tail label:
-
-```diff
--# git overrides
-+# docker overrides
-```
-
-Any other differing line is a missed sync.
+Done when `bun run sync:ignore --check` exits 0. The pre-commit hook runs the script whenever `.gitignore` or the script is staged, and stages `.dockerignore`; CI runs `--check`, so a hand edit to `.dockerignore` fails the pull request.

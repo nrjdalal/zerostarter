@@ -14,15 +14,21 @@ pre-commit:
         - "**/package.json"
       run: bun packages/scripts/src/deps-manager.ts
       stage_fixed: true
-    format:
+    sync-ignore:
       priority: 3
+      glob:
+        - ".gitignore"
+        - "packages/scripts/src/sync-ignore.ts"
+      run: bun packages/scripts/src/sync-ignore.ts && git add .dockerignore
+    format:
+      priority: 4
       run: bun fmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     lint:
-      priority: 4
+      priority: 5
       run: bunx oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
     images:
-      priority: 5
+      priority: 6
       glob:
         - "web/next/public/*.{png,jpg,jpeg,webp,avif,svg}"
         - "web/next/public/**/*.{png,jpg,jpeg,webp,avif,svg}"
