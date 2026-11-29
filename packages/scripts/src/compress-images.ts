@@ -4,6 +4,8 @@ import { Glob } from "bun"
 import sharp from "sharp"
 import { optimize } from "svgo"
 
+import { svgoConfig } from "./svgo-config"
+
 // resolve from script location to support being called from any cwd
 const scriptDir = path.dirname(Bun.main)
 const publicDir = path.resolve(scriptDir, "../../../web/next/public")
@@ -73,14 +75,7 @@ async function compressSvg(file: string): Promise<Result | null> {
     const content = await Bun.file(filePath).text()
     const originalSize = Buffer.byteLength(content)
 
-    const result = optimize(content, {
-      plugins: [
-        {
-          name: "preset-default",
-          params: { overrides: { cleanupIds: false } },
-        },
-      ],
-    })
+    const result = optimize(content, svgoConfig)
     const optimizedSize = Buffer.byteLength(result.data)
 
     if (optimizedSize < originalSize) {

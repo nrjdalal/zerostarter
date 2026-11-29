@@ -58,4 +58,4 @@ Stop after the commit. Push only when the user says "commit and push", "push the
 ## Notes
 
 - Never commit directly to canary (the default branch); branch first, then PR.
-- `bun run build` prints the size table only. Refresh the graph svg manually: `bun packages/scripts/src/build-sizes.ts --graph`.
+- `bun run build` prints the size table only. Refresh the graph svg manually: `bun packages/scripts/src/build-sizes.ts --graph` writes the README copy (`.github/assets/graph-build.svg`) and the site copy (`web/next/public/marketing/graph-build.svg`) from one render; commit both.

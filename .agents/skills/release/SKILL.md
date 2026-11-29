@@ -14,7 +14,7 @@ Releases ship by promoting `canary` to `main`. The release number is decided bef
 - Every push to `canary` runs `auto-canary-into-main.yml`, which opens (or reuses) a **draft** PR `canary -> main` titled `ci(release): 🚀 merge canary into main`, and then moves the root `package.json` version forward to what the window has earned so far (`bun run release:version --write`: changelogen's bump applied to the last tag's version, kept if the tree is already ahead), committing `ci(version): bump to vX.Y.Z` when it moves. It skips when `main` is missing or `canary` is not ahead of it.
 - Merging that PR into `main` with a **merge commit** fires `auto-release.yml` (trigger: a PR into `main` whose head branch is `canary`, merged). It then, working on `canary`:
   - takes the version from the tree (`bun run release:version` prints the decision: the larger of the tree and what the window earned from the last tag) and runs `changelogen` from the last `v*` tag for the changelog section,
-  - regenerates `.github/assets/graph-build.svg` from a fresh production build,
+  - regenerates `.github/assets/graph-build.svg` and `web/next/public/marketing/graph-build.svg` from one render of a fresh production build,
   - commits `ci(changelog): update changelog and bump version` directly to `canary`,
   - tags `vX.Y.Z` at the merge boundary and pushes branch + tag atomically,
   - publishes a GitHub release whose notes mirror the changelog section.
