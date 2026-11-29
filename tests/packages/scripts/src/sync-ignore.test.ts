@@ -27,7 +27,7 @@ const sync = async (gitignore: string, dockerignore?: string, ...args: string[])
 }
 
 const gitTail = "\n# git overrides\n!.env.example\n"
-const dockerTail = "\n# docker overrides\n!.env.example\n.git\n"
+const dockerTail = "\n# docker overrides\n.git\n!.env.example\n"
 
 describe("sync-ignore writes .dockerignore from .gitignore", () => {
   test("the checkout's .gitignore gives its .dockerignore, byte for byte", async () => {
