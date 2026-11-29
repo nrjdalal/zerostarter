@@ -10,6 +10,7 @@
 
 # custom directories
 .github/assets/
+.github/licenses/
 .github/notes/
 .github/rulesets/
 packages/cli/
