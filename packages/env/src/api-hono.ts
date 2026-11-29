@@ -2,7 +2,7 @@ import { createEnv } from "@t3-oss/env-core"
 import { z } from "zod"
 
 import "@/load-dotenv"
-import { NODE_ENV } from "@/lib/constants"
+import { NODE_ENV } from "@/lib/node-env"
 import { polyfillServer } from "@/lib/polyfill"
 
 export const env = createEnv({

@@ -1,10 +1,9 @@
-import { BUILD_VERSION } from "@packages/env"
-import { env } from "@packages/env/web-next"
+import { BUILD_VERSION, env } from "@packages/env/web-next-client"
 
 // Server-only env vars
 const getInternalApiUrl = () => {
   if (typeof window === "undefined") {
-    return env.INTERNAL_API_URL
+    return process.env.INTERNAL_API_URL || undefined
   }
   return undefined
 }
@@ -24,7 +23,6 @@ export const config = {
     version: BUILD_VERSION,
   },
 
-  // API configuration
   api: {
     url: getClientApiUrl(),
     internalUrl: getInternalApiUrl(),

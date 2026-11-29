@@ -31,7 +31,6 @@ const parse = (version: string): Version => {
   return [parts[0], parts[1], parts[2]]
 }
 
-// The version a tag names, or the baseline a repository with no tag yet starts from.
 export const baseOf = (tag: string | null): string =>
   tag === null ? "0.0.0" : tag.replace(/^v/, "")
 
@@ -52,7 +51,6 @@ export const bump = (version: string, change: SemverStep): string => {
   return `${major}.${minor}.${patch + 1}`
 }
 
-// The decision, pure: current is the tree, earned is what the window's commits add to the tag's version.
 export const decide = (current: string, earned: string, tag: string | null): Decision => {
   const base = baseOf(tag)
   if (compare(current, base) < 0) {
@@ -98,7 +96,6 @@ const ownVersionField = (file: string, text: string): RegExpExecArray => {
 export const readVersion = async (file: string): Promise<string> =>
   ownVersionField(file, await Bun.file(file).text())[2]
 
-// Rewrites the version field in place, keeping the rest of the file byte for byte.
 export const writeVersion = async (file: string, version: string): Promise<void> => {
   const text = await Bun.file(file).text()
   const match = ownVersionField(file, text)
@@ -142,7 +139,6 @@ const lastTag = (root: string): string | null => {
   return null
 }
 
-// The decision for the repository at root: its last tag, its tree, and what its window has earned.
 export const decideIn = async (root: string): Promise<Decision> => {
   const tag = lastTag(root)
   const current = await readVersion(join(root, "package.json"))

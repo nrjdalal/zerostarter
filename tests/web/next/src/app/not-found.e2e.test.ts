@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test"
 
 import { Client, enabled, WEB } from "../../../../stack"
 
-// The root not-found page in web/next/src/app/not-found.tsx on a running stack: a path that exists nowhere is a 404 that still renders as HTML.
-
 describe.skipIf(!enabled)("web/next/src/app/not-found.tsx", () => {
   test("an unknown path is not found, as a page", async () => {
     const response = await new Client(WEB).fetch("/nothing-here")

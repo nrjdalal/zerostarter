@@ -81,7 +81,6 @@ export const errorHandler = (err: Error, c: Context) => {
   return jsonError(c, 500, "INTERNAL_SERVER_ERROR", message)
 }
 
-// Shape of the error envelope jsonError emits; reused by the OpenAPI error responses below.
 export const errorEnvelope = z.object({
   error: z.object({ code: z.enum(ERROR_CODES), message: z.string() }),
 })
@@ -97,7 +96,6 @@ const validationErrorEnvelope = z.object({
   }),
 })
 
-// One OpenAPI error response, with its own code/message example.
 const errorResponse = (code: string, message: string) => ({
   description: message,
   content: {

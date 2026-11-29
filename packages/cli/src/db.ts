@@ -9,7 +9,6 @@ const PGLAUNCH = "pglaunch@5.5.7"
 // True when a Docker daemon is reachable (pglaunch needs it to start a Postgres container).
 export const dockerRunning = async (): Promise<boolean> => ok("docker", ["info"])
 
-// Ensure .env exists as a 1-to-1 copy of .env.example; returns its path.
 const ensureEnv = (dir: string): string => {
   const envPath = join(dir, ".env")
   if (!exists(envPath)) {
@@ -19,7 +18,6 @@ const ensureEnv = (dir: string): string => {
   return envPath
 }
 
-// Read a key's value from the env file ("" when unset or empty).
 const getEnvVar = (envPath: string, key: string): string => {
   const prefix = `${key}=`
   const line = read(envPath)
@@ -28,7 +26,6 @@ const getEnvVar = (envPath: string, key: string): string => {
   return line ? line.slice(prefix.length).trim() : ""
 }
 
-// Set key=value in the env file, replacing the existing line or appending a new one.
 const setEnvVar = (envPath: string, key: string, value: string): void => {
   const prefix = `${key}=`
   const lines = read(envPath).split("\n")
@@ -42,7 +39,6 @@ const setEnvVar = (envPath: string, key: string, value: string): void => {
   write(envPath, lines.join("\n"))
 }
 
-// Create .env from .env.example, filling a generated BETTER_AUTH_SECRET and enabling agent sign-in (AGENT_SIGNIN_ENABLED=true) when each is empty.
 export const seedEnv = (dir: string): void => {
   const envPath = ensureEnv(dir)
   if (!getEnvVar(envPath, "BETTER_AUTH_SECRET")) {
@@ -59,7 +55,6 @@ export const hasPostgresUrl = (dir: string): boolean => {
   return exists(envPath) && getEnvVar(envPath, "POSTGRES_URL") !== ""
 }
 
-// A launched (or reused) local Postgres: its connection URL and Docker container name.
 type Launch = { url: string; container: string }
 
 // Pull the connection URL and container name out of pglaunch's output. pglaunch prints both whether it just started a container (`... name "<name> :<port>" started ...`) or, on a name collision, reports an already-running one (`... similar name "<name>" running ...`); the URL line may be ANSI-colored. Returns null when no URL is present.
@@ -87,7 +82,6 @@ const runPglaunch = async (
   return { launch: parseLaunch(out), out }
 }
 
-// Resolve after `ms` milliseconds.
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Wait until the container's Postgres accepts connections. pglaunch returns as soon as `docker run` starts, but the server needs a moment to finish booting, so migrating immediately races and fails. pglaunch containers are postgres:alpine, which ships pg_isready. Best-effort: returns once ready or after the attempts are exhausted.

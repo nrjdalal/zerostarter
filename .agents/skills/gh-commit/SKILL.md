@@ -58,4 +58,5 @@ Stop after the commit. Push only when the user says "commit and push", "push the
 ## Notes
 
 - Never commit directly to canary (the default branch); branch first, then PR.
-- `bun run build` prints the size table only. Refresh the graph svg manually: `bun packages/scripts/src/build-sizes.ts --graph`.
+- `bun run build` prints the size table only. Refresh the graph svg manually: `bun packages/scripts/src/build-sizes.ts --graph` writes the README copy (`.github/assets/graph-build.svg`) and the site copy (`web/next/public/marketing/graph-build.svg`) from one render; commit both.
+- The pre-commit `images` step runs when any image under `web/next/public/` is staged and passes every svg there through svgo (`packages/scripts/src/compress-images.ts`, config in `packages/scripts/src/svgo-config.ts`), so a check that compares such a file with a copy outside `public/` runs the copy through that same config first.

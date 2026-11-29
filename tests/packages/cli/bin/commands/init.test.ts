@@ -5,7 +5,6 @@ import { join } from "node:path"
 
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
 
-// Run `init --dry-run` and capture the printed plan; `setup` can scaffold the dir first.
 const planFor = async (args: string[], setup?: (dir: string) => void): Promise<string> => {
   const dir = mkdtempSync(join(tmpdir(), "zs-init-"))
   if (setup) setup(dir)
@@ -23,7 +22,6 @@ const planFor = async (args: string[], setup?: (dir: string) => void): Promise<s
   return lines.join("\n")
 }
 
-// Scaffold an existing ZeroStarter checkout (init converts it in place).
 const scaffoldCheckout = (dir: string): void => {
   mkdirSync(join(dir, "packages/config/src"), { recursive: true })
   writeFileSync(join(dir, "packages/config/src/site.ts"), "// site")

@@ -15,7 +15,6 @@ import {
 } from "@remixicon/react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
-// The landing's feature icons, tiled across the page as a background that leans toward the cursor.
 const ICONS = [
   RiRobot2Line,
   RiRocketLine,

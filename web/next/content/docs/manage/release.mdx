@@ -57,7 +57,7 @@ Mark the draft ready, review it, and merge with a **merge commit**. That merge i
 
 - generates `CHANGELOG.md` from the last `v*` tag,
 - ships the version already in `package.json`: what the window earned, or the larger version you hand-set (see [Pinning a version](#pinning-a-version)),
-- refreshes the build-graph snapshot at `.github/assets/graph-build.svg`,
+- refreshes the build-graph snapshot at `.github/assets/graph-build.svg` and its site copy at `web/next/public/marketing/graph-build.svg`, from one render,
 - commits `ci(changelog): update changelog and bump version` directly onto `canary`,
 - tags `v<version>` and pushes branch and tag atomically,
 - publishes a GitHub release whose notes mirror the new `CHANGELOG.md` section.

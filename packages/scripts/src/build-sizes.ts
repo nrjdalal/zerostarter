@@ -69,7 +69,7 @@ console.log(line("└", "┴", "┘"))
 // Build graph with sizes in node labels: opt-in via --graph so the svg stops regenerating (and churning diffs) on every commit; run manually to refresh it
 if (!process.argv.includes("--graph")) process.exit(0)
 
-const OUTPUT = ".github/assets/graph-build.svg"
+const OUTPUTS = [".github/assets/graph-build.svg", "web/next/public/marketing/graph-build.svg"]
 const TMP_DOT = ".graph-build.tmp.dot"
 const rootName = JSON.parse(await Bun.file("package.json").text()).name
 
@@ -98,7 +98,6 @@ try {
     .catch(() => {})
 }
 
-// label nodes before rendering so graphviz sizes shapes to fit
 const labels = Object.entries(nodeSizes).map(
   ([pkg, size]) =>
     `\t"[root] ${pkg}#build" [label="${size ? `${pkg} (${formatSize(size)})` : pkg}"]`,
@@ -122,5 +121,10 @@ const svg = rendered
   .replace(/<text([^>]*)>/g, '<text$1 fill="#3b82f6">')
   .replaceAll('stroke="#3b82f6" points="-4,4', 'stroke="none" points="-4,4')
 
-await Bun.write(OUTPUT, svg)
-console.log(`graph-build: wrote ${OUTPUT} (${(svg.length / 1024).toFixed(1)} kB)`)
+const { optimize } = await import("svgo")
+const { svgoConfig } = await import("./svgo-config")
+const minified = optimize(svg, svgoConfig).data
+await Promise.all(OUTPUTS.map((output) => Bun.write(output, minified)))
+console.log(
+  `graph-build: wrote ${OUTPUTS.join(" and ")} (${(minified.length / 1024).toFixed(1)} kB)`,
+)

@@ -2,7 +2,6 @@ import { expect, test } from "bun:test"
 
 import { ok, printError, run, runTail } from "../../../../packages/cli/src/spawn"
 
-// Capture everything written to a stream while `fn` runs, restoring it (and TTY shape) afterward.
 const captureStream = async (
   stream: NodeJS.WriteStream,
   fn: () => void | Promise<void>,
@@ -83,7 +82,6 @@ test("runTail draws a rolling window on a TTY, then collapses to the summary", a
   expect(all).toContain("[?7l") // auto-wrap disabled so a wide/long line can't wrap and grow the window
   expect(all).toContain("[?7h") // and re-enabled afterwards
   expect(all).toContain("pkg 0") // intermediate lines were rendered
-  // On completion it collapses to the done label and keeps the tail (last `lines` output lines) beneath.
   const finalFrame = all.slice(all.lastIndexOf("[0J") + 3)
   expect(finalFrame).toContain("Installed dependencies") // the done label header
   expect(finalFrame).toContain("pkg 7") // tail retained, not erased

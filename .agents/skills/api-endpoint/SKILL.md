@@ -86,7 +86,7 @@ import { apiClient, unwrap } from "@/lib/api/client"
 const { data, error } = await unwrap(apiClient.<name>.$post({ json: { ... } }))
 ```
 
-A client component reading REST data uses TanStack Query (see `components/common/access.tsx`).
+A client component reading REST data uses TanStack Query (see `components/common/access-dialog.tsx`).
 
 ## A route that returns a list
 

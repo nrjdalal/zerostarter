@@ -1,9 +1,19 @@
-import { env } from "@packages/env/web-next"
-import posthog from "posthog-js"
+import { env } from "@packages/env/web-next-client"
 
-if (env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) {
-  posthog.init(env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN, {
-    api_host: env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com",
-    defaults: "2026-05-30",
-  })
+const token = env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+
+if (token) {
+  const start = () =>
+    import("posthog-js").then(({ default: posthog }) =>
+      posthog.init(token, {
+        api_host: env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com",
+        defaults: "2026-05-30",
+      }),
+    )
+  const idle = () =>
+    "requestIdleCallback" in window
+      ? requestIdleCallback(start, { timeout: 1000 })
+      : setTimeout(start)
+  if (document.readyState === "complete") idle()
+  else window.addEventListener("load", idle, { once: true })
 }

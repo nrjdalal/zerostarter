@@ -216,7 +216,6 @@ const STOP_ALPHA = 0.5
 const SOFTNESS = 0.9
 const INTENSITY = 0.35
 const GRAIN = 0.12
-// Container opacity per theme, the last subtlety knob.
 const OPACITY = { dark: 0.72, light: 0.5 }
 // The grain animates live in an off-DOM WebGL context and each frame is copied into a visible 2D canvas, so the page never composites a WebGL surface (which flashed white on its first swap).
 const FPS = 30
@@ -381,7 +380,6 @@ const compile = (gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
 export const skipsGrain = (renderer: string | null) =>
   renderer !== null && /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer)
 
-// Compile the shader on an off-DOM WebGL context and set the static uniforms.
 function setupGrainGL(off: HTMLCanvasElement) {
   const gl = off.getContext("webgl2", {
     alpha: true,
@@ -529,7 +527,6 @@ export function BackgroundGradient({ className }: { className?: string }) {
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       ctx.clearRect(0, 0, visible.width, visible.height)
       ctx.drawImage(off, 0, 0)
-      // Reveal only once a grain frame has been copied to the visible canvas.
       if (!shown && ++drawn >= 2) {
         shown = true
         visible.style.opacity = String(OPACITY[themeRef.current === "light" ? "light" : "dark"])

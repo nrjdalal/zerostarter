@@ -1,5 +1,3 @@
-// Platform access decisions as pure functions: no database, no request, no auth instance, so both apps import them and tests exercise them directly. Rank ordering lives here alone, because a second comparison written inline is how a lower rung quietly gains a power.
-
 // Ordered by rank, not alphabetically: the ladder is the meaning. Distinct from the organization plugin's per-membership roles, which share three of these words and govern nothing here.
 export const CONSOLE_ROLES = ["owner", "admin", "member", "user"] as const
 
@@ -30,12 +28,10 @@ export function reachesConsole(
 // The rung that may change who reaches the console, named once because six surfaces assert it.
 export const ACCESS_ROLE: ConsoleRole = "admin"
 
-// The comparison the header warns about, written once. Every rule asking whether an actor may act on a target asks here.
 function outranks(actor: ConsoleRole, target: ConsoleRole): boolean {
   return actor === "owner" || RANK[actor] > RANK[target]
 }
 
-// Who is acting and on whom, the pair every guard below needs.
 export type ActorTarget = {
   actorRole: string | null | undefined
   isSelf: boolean

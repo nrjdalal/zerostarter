@@ -70,7 +70,6 @@ export class Client {
   }
 }
 
-// Sign in as LocalAgent through the local-only route and answer with a client that carries the session.
 export const signInAsAgent = async (): Promise<Client> => {
   const client = new Client(API)
   const response = await client.fetch("/api/agents/sign-in-as", {
@@ -89,7 +88,6 @@ export const signOut = async (client: Client): Promise<void> => {
   if (status !== 200) throw new Error(`sign-out answered ${status}`)
 }
 
-// Run one step as the signed-in agent and end the session whatever the step does.
 export const withAgent = async (step: (agent: Client) => Promise<void>): Promise<void> => {
   const agent = await signInAsAgent()
   try {

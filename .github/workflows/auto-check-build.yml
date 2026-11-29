@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -40,11 +42,12 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Audit, Format, Lint, Sync-config, Sync-ignore, Check-types, Test, and Build
+      - name: Audit, Format, Lint, Sync-skills, Sync-config, Sync-ignore, Check-types, Test, and Build
         run: |
           bun audit --audit-level high
           bun run format:check
           bun run lint
+          bun run sync:skills --check
           bun run sync:config --check
           bun run sync:ignore --check
           bun run check-types

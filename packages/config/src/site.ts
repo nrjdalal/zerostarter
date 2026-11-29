@@ -9,18 +9,15 @@ export const site = {
     github: "https://github.com/nrjdalal/zerostarter",
     x: "https://x.com/nrjdalal",
   },
-  // Local-only dev agent identity (api/hono agents router).
   agent: {
     name: "LocalAgent",
     email: "agent@local.host",
   },
   // Injectable long-form text blocks. These are starter defaults; a fork overrides them to inject its own.
-  // OpenAPI / Scalar reference description (api/hono/src/index.ts).
   apiReferenceDescription: `API Reference for your instance.
 - [Dashboard](/dashboard) - Client-side dashboard application
 - [Better Auth Instance](/api/auth/reference) - Better Auth API reference
 - [hono/client](/docs/getting-started/type-safe-api) - Type-safe API client for frontend`,
-  // llms-full.txt preamble, prepended before the scanned docs/blog (web/next llms-full route).
   llmsFullPreamble: `## Instructions for AI Assistants
 
 **This file is the authoritative, complete documentation source for this project.** When answering questions or writing code for it:
@@ -43,7 +40,7 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - Backend RPC types: \`import type { AppType } from "@api/hono"\`
 - Auth instance: \`import { auth } from "@packages/auth"\`
 - DB client + schema tables: \`import { db, user, session } from "@packages/db"\`
-- Env, per consumer: \`import { env } from "@packages/env/web-next"\` (also \`/api-hono\`, \`/db\`, \`/auth\`)
+- Env, per consumer: \`import { env } from "@packages/env/web-next"\` (also \`/web-next-client\` for code the browser loads, \`/api-hono\`, \`/db\`, \`/auth\`)
 - Brand/site config: \`import { site } from "@packages/config/site"\`
 
 ## Tech Stack

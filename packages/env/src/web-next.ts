@@ -1,8 +1,8 @@
 import { createEnv } from "@t3-oss/env-core"
 import { z } from "zod"
 
-import { NODE_ENV } from "@/lib/constants"
-import { polyfillClient } from "@/lib/polyfill"
+import { NODE_ENV } from "@/lib/node-env"
+import { env as clientEnv } from "@/web-next-client"
 
 export const env = createEnv({
   server: {
@@ -21,12 +21,7 @@ export const env = createEnv({
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
     INTERNAL_API_URL: process.env.INTERNAL_API_URL,
-    NEXT_PUBLIC_API_URL: polyfillClient(process.env.NEXT_PUBLIC_API_URL, "https://polyfill.url"),
-    NEXT_PUBLIC_APP_URL: polyfillClient(process.env.NEXT_PUBLIC_APP_URL, "https://polyfill.url"),
-    NEXT_PUBLIC_NODE_ENV: process.env.NODE_ENV,
-    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-    NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
-    NEXT_PUBLIC_USERJOT_URL: process.env.NEXT_PUBLIC_USERJOT_URL,
+    ...clientEnv,
   },
   emptyStringAsUndefined: true,
 })

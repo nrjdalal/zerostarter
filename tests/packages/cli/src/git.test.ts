@@ -97,7 +97,6 @@ test("bunAvailable trusts the Bun runtime and the bunx user-agent without probin
   // a failing probe must not matter once a trustworthy signal is present
   expect(await bunAvailable(fail, true, "")).toBe(true)
   expect(await bunAvailable(fail, false, "bun/1.3.14 npm/? node/v24")).toBe(true)
-  // a non-bun user-agent does not count
   expect(await bunAvailable(fail, false, "npm/10.8.0 node/v22")).toBe(false)
 })
 

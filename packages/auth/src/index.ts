@@ -121,7 +121,6 @@ export const magicLinkEnabled = (auth.options.plugins ?? []).some(
   (p) => (p.id as string) === "magic-link",
 )
 
-// The unified list of enabled sign-in providers the UI reads: social providers plus magic link when its server plugin is registered.
 export const enabledProviders: AuthProvider[] = [
   ...enabledSocialProviders,
   ...(magicLinkEnabled ? (["magic-link"] as const) : []),

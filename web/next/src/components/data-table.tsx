@@ -77,7 +77,6 @@ import { applyColumnManager, type ColumnConfig, growingColumnIds } from "@/lib/d
 // The layout math it composes (the column config contract, the font-metric widths, the slack rule) is pure and lives in @/lib/data-table-layout, and the registered features every table type is generic over live in @/lib/data-table-features; both are re-exported here so a table still has one import site.
 export { applyColumnManager, features, type ColumnConfig, type Features }
 
-// ---------------------------------------------------------------------------
 // URL state: q, sort, and one array param per filter id. No page state; tables scroll infinitely and a queryKey change resets the list.
 
 // SortingState in the URL as "column.asc" or "column.desc". Tables sort by one column (enableMultiSort: false) and server fetchers read sorting[0], so a hand-written multi-sort URL clamps to its first entry instead of marking two columns aria-sort while only one reaches the server.
@@ -177,9 +176,6 @@ export function useDataTableState(
     sorting,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Server-driven wiring: URL state + infinite query + the manual-mode table instance.
 
 export type DataTablePageInput = {
   filters: Record<string, string[]>
@@ -362,9 +358,6 @@ export function useDataTable<TRow extends RowData>({
   }
 }
 
-// ---------------------------------------------------------------------------
-// The region.
-
 // Estimated data-row height for the virtualizer's scrollbar math; rows self-measure after render.
 const ROW_ESTIMATE_PX = 45
 
@@ -434,7 +427,6 @@ export function DataTable<TData extends RowData>({
     if (rowVirtualizer.getVirtualItems().length) rowVirtualizer.scrollToIndex(0)
   }, [columnFilters, globalFilter, sorting])
 
-  // Slack ownership, computed over the visible columns in order (see growingColumnIds).
   const growing = growingColumnIds(
     table.getVisibleLeafColumns().map((column) => ({
       auto: column.columnDef.meta && column.columnDef.meta.auto,
@@ -628,7 +620,6 @@ export function DataTable<TData extends RowData>({
   )
 }
 
-// ---------------------------------------------------------------------------
 // Column header: a plain title with a bare sort icon.
 
 // Sortable column header: the title stays text so it aligns with cell content natively; the only control is the icon, a native button for keyboard and screen readers with a focus ring as its only chrome, toggling asc and desc (hiding lives in the view options). A right-aligned header mirrors the icon to the left so the title stays flush with the cell text. Falls back to a plain label for non-sortable columns.
@@ -673,7 +664,6 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   )
 }
 
-// ---------------------------------------------------------------------------
 // Cell text: overflow behavior from the column config.
 
 // Text cells render through this so column widths never move with content. The mode comes from the column config's wrap flag through column meta: false truncates to one line with an ellipsis and reveals the full value in a tooltip only when actually cut (measured on hover); true flows onto multiple lines and lets the self-measured virtual row grow. Truncation is CSS-only, so the full value stays in the DOM and assistive tech reads it whether or not the tooltip ever opens; the tooltip is a sighted-pointer convenience, which is why the trigger takes no tab stop (one per text cell would bury the table's real controls).
@@ -714,9 +704,6 @@ export function DataTableCellText<TData extends RowData, TValue>({
     </Tooltip>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Toolbar.
 
 // Search box wired to the table's global filter, a children slot for faceted filters, a reset button once anything filters, and on the right the view-options toggle followed by an actions slot.
 export function DataTableToolbar<TData extends RowData>({
@@ -774,10 +761,6 @@ export function DataTableToolbar<TData extends RowData>({
   )
 }
 
-// ---------------------------------------------------------------------------
-// View options.
-
-// Column visibility toggle for every hideable accessor column, labeled from columnDef.meta.label when set.
 export function DataTableViewOptions<TData extends RowData>({
   table,
 }: {
@@ -815,9 +798,6 @@ export function DataTableViewOptions<TData extends RowData>({
     </DropdownMenu>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Faceted filter.
 
 // Multi-select filter over a column's values; renders nothing when the column is absent so call sites can pass table.getColumn(...) directly.
 export function DataTableFacetedFilter<TData extends RowData, TValue>({

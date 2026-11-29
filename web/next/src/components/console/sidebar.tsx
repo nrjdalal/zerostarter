@@ -98,7 +98,6 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
   },
 ]
 
-// Sidebar-header slot: the console home ("Dashboard") link, plus the docs search inside /console/docs (matching public /docs).
 export function ConsoleHeader() {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
@@ -142,12 +141,10 @@ export function ConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
     if (isMobile) setOpenMobile(false)
   }
 
-  // Docs section swaps to the grouped doc nav (search is in the header; the brand links back to /console).
   if (pathname?.startsWith("/console/docs")) {
     return <DocsNav groups={docsGroups} />
   }
 
-  // Drop items whose feature is off, and a whole group with them when nothing is left.
   const groups = navGroups
     .filter((group) => !group.minRole || roleAtLeast(role, group.minRole))
     .map((group) => ({

@@ -30,6 +30,10 @@
     "./web-next": {
       "types": "./dist/web-next.d.mts",
       "default": "./dist/web-next.mjs"
+    },
+    "./web-next-client": {
+      "types": "./dist/web-next-client.d.mts",
+      "default": "./dist/web-next-client.mjs"
     }
   },
   "scripts": {

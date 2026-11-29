@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { Access } from "@/components/common/access"
+import { ForesightLink } from "@/components/common/foresight-link"
 import { ModeToggle } from "@/components/common/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -82,11 +83,17 @@ export function Navbar() {
   if (pathname?.startsWith("/console") || pathname?.startsWith("/dashboard")) return null
 
   // A link with a `feature` is shown only when that feature is enabled; /hire has none, so it always shows (and is stripped from forks by the CLI).
-  const allNavLinks: { href: string; label: string; external?: boolean; feature?: Feature }[] = [
-    { href: "/docs", label: "Documentation", feature: "docs" },
+  const allNavLinks: {
+    href: string
+    label: string
+    external?: boolean
+    feature?: Feature
+    predict?: true
+  }[] = [
+    { href: "/docs", label: "Documentation", feature: "docs", predict: true },
     { href: "/api/docs", label: "API Docs", external: true, feature: "apiDocs" },
-    { href: "/blog", label: "Blog", feature: "blog" },
-    { href: "/hire", label: "Hire" },
+    { href: "/blog", label: "Blog", feature: "blog", predict: true },
+    { href: "/hire", label: "Hire", predict: true },
   ]
   const navLinks = allNavLinks.filter((link) => !link.feature || features[link.feature])
 
@@ -115,8 +122,9 @@ export function Navbar() {
                   </a>
                 )
               }
+              const NavLink = link.predict ? ForesightLink : Link
               return (
-                <Link
+                <NavLink
                   key={link.href}
                   href={link.href}
                   className={cn(
@@ -125,7 +133,7 @@ export function Navbar() {
                   )}
                 >
                   {link.label}
-                </Link>
+                </NavLink>
               )
             })}
           </nav>
@@ -211,8 +219,9 @@ export function Navbar() {
                       </a>
                     )
                   }
+                  const NavLink = link.predict ? ForesightLink : Link
                   return (
-                    <Link
+                    <NavLink
                       key={link.href}
                       href={link.href}
                       className={cn(
@@ -222,7 +231,7 @@ export function Navbar() {
                       onClick={() => setIsOpen(false)}
                     >
                       {link.label}
-                    </Link>
+                    </NavLink>
                   )
                 })}
                 {site.social.github && (

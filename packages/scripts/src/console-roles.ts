@@ -73,8 +73,7 @@ if (action === "revoke" && owners === 1) {
 }
 
 const role = action === "grant" ? granted : "user"
-// One transaction, like every other path that changes a rung: the rung and the line recording it commit together, so this script cannot be the one place a change happens unrecorded. Written by hand rather than through recordActivity because this runs from the repo root, where @packages/db does not resolve, so keep the shape in step with packages/db/src/console.ts.
-// The read is inside it too, and locks the row, so the from-rung the line reports is the one the update actually replaced.
+// The read is inside the transaction and locks the row, so the from-rung the line reports is the one the update actually replaced.
 const rows = await sql.begin(async (tx) => {
   const [before] = (await tx`SELECT role FROM "user"
       WHERE lower(email) = ${email} FOR UPDATE`) as [{ role: string | null }?]

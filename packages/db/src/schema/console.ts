@@ -34,7 +34,6 @@ export const activity = pgTable("activity", {
   actor: text("actor").notNull(),
   // A code, not a sentence, so the list can filter by it.
   action: text("action").notNull(),
-  // What the row is about once you know the action: an email, a rule, a rung change.
   summary: text("summary").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 })

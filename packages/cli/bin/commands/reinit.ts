@@ -34,7 +34,6 @@ Options:
   -y, --yes      Skip the confirmation prompt
   -h, --help     Display help`
 
-// What to run after a re-scaffold; the database URL step only while .env has none.
 export const nextSteps = (hasUrl: boolean): string[] => [
   ...(hasUrl ? [] : ["set POSTGRES_URL in .env"]),
   orange("bun run db:migrate"),
@@ -83,7 +82,6 @@ export const reinit = async (argv: string[]) => {
     }
   }
 
-  // Wipe + re-fetch + rebrand atomically; withRollback resets to the pre-reinit commit on any failure.
   await withRollback(
     target,
     yellow(

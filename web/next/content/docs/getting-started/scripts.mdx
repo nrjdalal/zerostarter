@@ -43,10 +43,11 @@ See [Database](/docs/manage/database) for the loop these belong to.
 | `bun run format`         | `bun fmt`, writing fixes                                                                                    | no                |
 | `bun run format:changed` | `bun fmt --check` on the files that differ from `origin/canary`                                             | no                |
 | `bun run format:check`   | `bun fmt --check`, report only                                                                              | yes               |
-| `bun run lint`           | Oxlint over the whole tree                                                                                  | yes               |
+| `bun run lint`           | Oxlint over the whole tree, then the comment ratchet                                                        | yes               |
 | `bun run sync:config`    | Write every `tsconfig.json` and each package's type-check setup from one template (`--check` only compares) | yes, as `--check` |
 | `bun run sync:deps`      | Update every dependency to its latest, then name each copy of outside code that has a newer version         | no                |
 | `bun run sync:ignore`    | Write `.dockerignore` from `.gitignore` (`--check` only compares)                                           | yes, as `--check` |
+| `bun run sync:skills`    | Write the AGENTS.md skills tables from each skill's description (`--check` only compares)                   | yes, as `--check` |
 | `bun run test`           | Build the shared packages, then run the whole suite from the repo-root `tests/` mirror                      | yes               |
 | `bun run test:e2e`       | Run every `*.e2e.test.ts` against a stack that is already running                                           | no                |
 
