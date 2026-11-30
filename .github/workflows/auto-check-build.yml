@@ -56,3 +56,50 @@ jobs:
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
+
+  # a job-level skip reports success, so a required Windows check passes on a pull request that touches no test; a paths filter on the workflow would leave it pending
+  changes:
+    name: Detect test changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tests: ${{ steps.detect.outputs.tests }}
+    steps:
+      # the merge commit and its two parents: the first parent is the base branch, so the diff is the pull request's own
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # a failed diff (exit 128) also reads true, so a broken detector runs the suite rather than skipping it
+      - name: Detect
+        id: detect
+        run: git diff --quiet HEAD^1 HEAD -- tests/ && echo "tests=false" >> "$GITHUB_OUTPUT" || echo "tests=true" >> "$GITHUB_OUTPUT"
+
+  # the CLI publish workflow runs this matrix only after a push to canary, so a Windows-only break reached canary green
+  test-windows:
+    name: Test on Windows
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Test
+        run: bun run test
+        env:
+          NODE_ENV: production
+          SKIP_ENV_VALIDATION: true
