@@ -44,10 +44,9 @@ describe("auto-check-build's Windows job", () => {
     expect(yml).not.toContain("secrets.")
   })
 
-  describe("the change detector, run against a pull request's merge commit", () => {
+  describe("the change detector, run against a pull request's merge commit, whose first parent is the base branch", () => {
     let dir = ""
     const git = (...args: string[]) => $`git ${args}`.cwd(dir).quiet()
-    // A pull_request checkout is the merge commit refs/pull/<n>/merge, whose first parent is the base branch.
     const merge = async (file: string): Promise<string> => {
       await git("checkout", "-q", "-B", "base", "start")
       await git("checkout", "-q", "-b", `pr-${file.replaceAll("/", "-")}`)
