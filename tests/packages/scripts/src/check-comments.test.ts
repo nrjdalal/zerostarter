@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -112,8 +112,7 @@ describe("against a base commit", () => {
   test("the generated route tree is skipped", async () => {
     const root = scratch()
     const file = "web/start/src/routeTree.gen.ts"
-    mkdirSync(join(root, "web/start/src"), { recursive: true })
-    writeFileSync(join(root, file), "// generated\n")
+    await Bun.write(join(root, file), "// generated\n")
     expect(await scanFiles(root, [file])).toEqual({})
   })
 
