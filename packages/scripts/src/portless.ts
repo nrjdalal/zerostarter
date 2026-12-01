@@ -1,8 +1,19 @@
 // Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; a transparent pass-through when PORTLESS_URL is unset (PORTLESS=0, CI).
 
-const LABELLED_WEBS = ["start"]
+import { resolve } from "node:path"
 
-export function deriveUrls(portlessUrl: string): {
+import { Glob } from "bun"
+
+export const labelledWebs = (root = resolve(import.meta.dir, "../../..")): string[] =>
+  [...new Glob("*/package.json").scanSync({ cwd: resolve(root, "web") })]
+    .map((file) => file.split(/[\\/]/)[0])
+    .filter((name) => name !== "next")
+    .toSorted()
+
+export function deriveUrls(
+  portlessUrl: string,
+  webs: string[] = labelledWebs(),
+): {
   api: string
   app: string
   web: string
@@ -11,7 +22,7 @@ export function deriveUrls(portlessUrl: string): {
   const labels = new URL(portlessUrl).hostname.split(".")
   const appIdx = labels.length - 3
   const label = appIdx >= 0 ? labels[appIdx] : ""
-  const hasApp = label === "api" || LABELLED_WEBS.includes(label)
+  const hasApp = label === "api" || webs.includes(label)
   const webLabels = hasApp ? labels.toSpliced(appIdx, 1) : labels
   const toOrigin = (host: string[]) => {
     const url = new URL(portlessUrl)
@@ -22,9 +33,9 @@ export function deriveUrls(portlessUrl: string): {
   const web = toOrigin(webLabels)
   return {
     api: withApp("api"),
-    app: LABELLED_WEBS.includes(label) ? withApp(label) : web,
+    app: webs.includes(label) ? withApp(label) : web,
     web,
-    webs: [web, ...LABELLED_WEBS.map(withApp)],
+    webs: [web, ...webs.map(withApp)],
   }
 }
 
