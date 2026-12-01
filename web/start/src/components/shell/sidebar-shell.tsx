@@ -1,5 +1,4 @@
 import { site } from "@packages/config/site"
-import { cookies } from "next/headers"
 import Link from "next/link"
 
 import { SidebarAdaptive } from "@/components/shell/sidebar-adaptive"
@@ -14,9 +13,10 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 
-// Shared collapsible sidebar shell used by the dashboard and console layouts. Owns the sidebar chrome (provider, header brand, footer, rail) and the persisted open state; callers supply the badge, nav, and footer.
-export async function SidebarShell({
+// Shared collapsible sidebar shell used by the dashboard and console layouts. Owns the sidebar chrome (provider, header brand, footer, rail); callers supply the persisted open state, badge, nav, and footer.
+export function SidebarShell({
   badge,
+  defaultOpen,
   homeHref = "/dashboard",
   header,
   nav,
@@ -24,16 +24,13 @@ export async function SidebarShell({
   children,
 }: {
   badge?: string
+  defaultOpen: boolean
   homeHref?: string
   header?: React.ReactNode
   nav?: React.ReactNode
   footer: React.ReactNode
   children: React.ReactNode
 }) {
-  const cookieStore = await cookies()
-  const sidebarStateCookie = cookieStore.get("sidebar_state")?.value
-  const defaultOpen = sidebarStateCookie ? sidebarStateCookie === "true" : true
-
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <SidebarAdaptive>

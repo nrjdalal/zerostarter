@@ -5,6 +5,7 @@ import { site } from "@packages/config/site"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
+import { NuqsAdapter } from "nuqs/adapters/next/app"
 
 import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
@@ -70,7 +71,7 @@ export default function RootLayout({
         <body className="min-h-svh">
           <InnerProvider>
             <Navbar />
-            {children}
+            <NuqsAdapter>{children}</NuqsAdapter>
           </InnerProvider>
           {onVercel && <SpeedInsights />}
         </body>

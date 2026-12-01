@@ -1,5 +1,6 @@
 import { consoleRole } from "@packages/auth/access"
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
@@ -20,12 +21,14 @@ export const metadata: Metadata = {
 export default async function Layout({ children }: { children: React.ReactNode }) {
   // Single server-side gate for the entire /console area (every nested route).
   const session = await assertConsoleAccess()
+  const sidebarState = (await cookies()).get("sidebar_state")?.value
 
   return (
     // Wraps the whole shell, not just children: the nav decides which groups to show from this role, and a slot rendered outside the provider would fall back to the default and hide them.
     <ConsoleRoleProvider id={session.user.id} role={consoleRole(session.user.role)}>
       <SidebarShell
         badge="Console"
+        defaultOpen={sidebarState ? sidebarState === "true" : true}
         homeHref="/console"
         header={<ConsoleHeader />}
         nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}

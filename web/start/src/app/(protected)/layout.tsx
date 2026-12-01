@@ -13,8 +13,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
 
   if (!session?.user) redirect("/")
 
+  const cookieStore = await cookies()
+  const sidebarState = cookieStore.get("sidebar_state")?.value
+
   if (!session.session.activeOrganizationId) {
-    const cookieStore = await cookies()
     const lastOrgId = cookieStore.get(`last-active-org_${session.user.id}`)?.value
     if (lastOrgId) {
       const url = `${config.api.internalUrl || config.api.url}/api/auth/organization/set-active`
@@ -38,6 +40,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
 
   return (
     <SidebarShell
+      defaultOpen={sidebarState ? sidebarState === "true" : true}
       header={<OrgSwitcher />}
       footer={
         <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
