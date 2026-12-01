@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { deriveUrls, labelledWebs } from "../../../../packages/scripts/src/portless"
+import { deriveUrls, fixedPort, labelledWebs } from "../../../../packages/scripts/src/portless"
 
 const roots: string[] = []
 afterAll(() => {
@@ -37,6 +37,13 @@ test("labelledWebs names each web app on disk but web/next, which takes no label
   expect(labelledWebs(tree("next"))).toEqual([])
   expect(labelledWebs(tree("next", "start"))).toEqual(["start"])
   expect(labelledWebs(tree("vite", "next", "start"))).toEqual(["start", "vite"])
+})
+
+test("fixedPort gives each labelled web app its own port, and web/next and the api none", () => {
+  expect(fixedPort("start", ["start"])).toBe("3001")
+  expect(fixedPort("vite", ["start", "vite"])).toBe("3002")
+  expect(fixedPort("next", ["start"])).toBeUndefined()
+  expect(fixedPort("hono", ["start"])).toBeUndefined()
 })
 
 test("this checkout holds web/start, so deriveUrls reads it from disk by default", () => {

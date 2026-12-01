@@ -7,8 +7,8 @@
     "build:vercel": "bun run --bun build",
     "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && fumadocs-mdx && bun check",
     "dev": "portless",
-    "dev:app": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun ../../packages/scripts/src/portless.ts next dev --port ${PORT:-3001}",
-    "start": "PORT=${PORT:-3001} bun .next/standalone/web/start/server.js"
+    "dev:app": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun ../../packages/scripts/src/portless.ts next dev",
+    "start": "bun ../../packages/scripts/src/portless.ts bun .next/standalone/web/start/server.js"
   },
   "dependencies": {
     "@api/hono": "workspace:*",

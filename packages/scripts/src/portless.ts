@@ -1,14 +1,19 @@
-// Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; a transparent pass-through when PORTLESS_URL is unset (PORTLESS=0, CI).
+// Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; with PORTLESS_URL unset (PORTLESS=0, CI) it passes the command through, giving a labelled web app its own fixed port when none is set.
 
-import { resolve } from "node:path"
+import { basename, resolve } from "node:path"
 
 import { Glob } from "bun"
+
+import { webApp } from "./web-app"
 
 export const labelledWebs = (root = resolve(import.meta.dir, "../../..")): string[] =>
   [...new Glob("*/package.json").scanSync({ cwd: resolve(root, "web") })]
     .map((file) => file.split(/[\\/]/)[0])
     .filter((name) => name !== "next")
     .toSorted()
+
+export const fixedPort = (app: string, webs: string[] = labelledWebs()): string | undefined =>
+  webs.includes(app) ? String(3001 + webs.indexOf(app)) : undefined
 
 export function deriveUrls(
   portlessUrl: string,
@@ -55,6 +60,8 @@ if (import.meta.main) {
     overrides.HONO_APP_URL = api
     overrides.HONO_TRUSTED_ORIGINS = webs.join(",")
   }
+  const port = fixedPort(basename(webApp()))
+  if (port && !process.env.PORT) overrides.PORT = port
 
   const proc = Bun.spawn(cmd, {
     env: { ...process.env, ...overrides },
