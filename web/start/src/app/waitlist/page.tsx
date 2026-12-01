@@ -3,7 +3,7 @@
 import { features, site } from "@packages/config/site"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { notFound } from "next/navigation"
+import { createFileRoute, notFound } from "@tanstack/react-router"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -58,9 +58,14 @@ function WaitlistCount() {
   )
 }
 
-export default function WaitlistPage() {
-  if (!features.waitlist) notFound()
+export const Route = createFileRoute("/waitlist/")({
+  component: WaitlistPage,
+  loader: () => {
+    if (!features.waitlist) throw notFound()
+  },
+})
 
+function WaitlistPage() {
   const [joined, setJoined] = useState(false)
   const queryClient = useQueryClient()
 

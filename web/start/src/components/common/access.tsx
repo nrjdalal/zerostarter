@@ -2,18 +2,17 @@
 
 import { useForesight } from "@foresightjs/react"
 import { useQueryClient } from "@tanstack/react-query"
-import dynamic from "next/dynamic"
-import { usePathname } from "next/navigation"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useLocation } from "@tanstack/react-router"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 
-const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
-  ssr: false,
-})
+const AccessDialog = lazy(() =>
+  import("./access-dialog").then((m) => ({ default: m.AccessDialog })),
+)
 
 export function Access({ labelClassName }: { labelClassName?: string }) {
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -76,7 +75,11 @@ export function Access({ labelClassName }: { labelClassName?: string }) {
       >
         <span className={labelClassName}>Login</span>
       </Button>
-      {loaded && <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
+      {loaded && (
+        <Suspense>
+          <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />
+        </Suspense>
+      )}
     </>
   )
 }

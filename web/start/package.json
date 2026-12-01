@@ -2,12 +2,13 @@
   "name": "@web/start",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "bun ../../packages/scripts/src/generate-env.ts web && bun ../../packages/scripts/src/compress-images.ts && bun ../../packages/scripts/src/docs.ts --strict && bun ../../packages/scripts/src/data-table-metrics.ts && fumadocs-mdx && next build",
+    "build": "bun ../../packages/scripts/src/generate-env.ts web && bun ../../packages/scripts/src/compress-images.ts && bun ../../packages/scripts/src/docs.ts --strict && bun ../../packages/scripts/src/data-table-metrics.ts && fumadocs-mdx && vite build",
     "build:vercel": "bun run --bun build",
     "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && fumadocs-mdx && bun check",
     "dev": "portless",
-    "dev:app": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun ../../packages/scripts/src/portless.ts next dev",
+    "dev:app": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun ../../packages/scripts/src/portless.ts vite dev",
     "start": "bun ../../packages/scripts/src/portless.ts bun .next/standalone/web/start/server.js"
   },
   "dependencies": {
@@ -21,6 +22,8 @@
     "@shadcn/react": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-start": "catalog:",
     "@tanstack/react-table": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "@vercel/speed-insights": "catalog:",
@@ -58,12 +61,14 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
     "portless": "catalog:",
     "sharp": "catalog:",
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "catalog:"
   },
   "optionalDependencies": {
     "@takumi-rs/core-darwin-arm64": "catalog:",

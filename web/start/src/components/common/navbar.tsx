@@ -8,9 +8,8 @@ import {
   RiMenuLine,
   RiTwitterXFill,
 } from "@remixicon/react"
+import { Link, useLocation } from "@tanstack/react-router"
 import { cn } from "cn"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { Access } from "@/components/common/access"
@@ -70,7 +69,7 @@ function SocialLinks({ onClick }: { onClick?: () => void }) {
 }
 
 export function Navbar() {
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   const { data: session, isPending } = authClient.useSession()
 
   const [toDashboard, setToDashboard] = useState(false)
@@ -100,9 +99,9 @@ export function Navbar() {
   return (
     <header className="fixed top-0 left-0 z-50 w-full border-b bg-background">
       <div className="flex min-h-14 items-center justify-between pr-5 pl-3.5">
-        <Link href="/" className="flex items-center gap-2 font-bold">
+        <a href="/" className="flex items-center gap-2 font-bold">
           {site.name}
-        </Link>
+        </a>
         <div className="flex items-center gap-2.5">
           {/* Desktop Navigation */}
           <nav aria-label="Main navigation" className="mx-5 hidden items-center gap-8 lg:flex">
@@ -126,7 +125,7 @@ export function Navbar() {
               return (
                 <NavLink
                   key={link.href}
-                  href={link.href}
+                  to={link.href}
                   className={cn(
                     "font-medium transition-colors",
                     active ? "text-foreground" : "text-foreground/60 hover:text-foreground/80",
@@ -157,7 +156,7 @@ export function Navbar() {
               className="w-24"
               variant="outline"
               onClick={() => setToDashboard(true)}
-              render={<Link href="/dashboard" />}
+              render={<a href="/dashboard" />}
             >
               {toDashboard ? (
                 <Spinner />
@@ -191,7 +190,7 @@ export function Navbar() {
               <SheetHeader>
                 <SheetTitle
                   render={
-                    <Link
+                    <a
                       href="/"
                       className="-mt-1 flex items-center gap-2 text-2xl font-bold"
                       onClick={() => setIsOpen(false)}
@@ -223,7 +222,7 @@ export function Navbar() {
                   return (
                     <NavLink
                       key={link.href}
-                      href={link.href}
+                      to={link.href}
                       className={cn(
                         "font-medium transition-colors",
                         active ? "text-foreground" : "text-foreground/60 hover:text-foreground/80",

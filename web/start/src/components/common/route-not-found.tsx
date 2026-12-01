@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -33,7 +33,7 @@ export function RouteNotFound({
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="outline" render={<Link href={href} />}>
+        <Button variant="outline" render={<Link to={href} />}>
           {action}
         </Button>
       </EmptyContent>
