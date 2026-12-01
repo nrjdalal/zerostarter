@@ -2,19 +2,24 @@ import path from "node:path"
 
 import { Glob } from "bun"
 
-import docsConfig from "../../../web/next/docs.config"
-import {
-  type BlogPostMeta,
+import type { BlogPostMeta } from "../../../web/next/src/lib/blog-policy"
+import type { DocsCollection, DocsItem, DocsMeta } from "../../../web/next/src/lib/docs"
+import { webApp } from "./web-app"
+
+// Derives content/<collection>/meta.json from docs.config and owns the full per-page MDX frontmatter, so authors only write the body. Page keys are full URLs; the collection base is stripped to find the .mdx and build meta.json.
+// Serves the web app it runs in (web/next from anywhere else), in that app's build (--strict: validate only, fail on drift/missing) and dev (write meta.json + frontmatter, scaffold missing pages). meta.json is git-ignored; docs.config is the single source.
+
+const APP = webApp()
+const docsConfig: Record<string, DocsCollection> = (await import(path.join(APP, "docs.config.ts")))
+  .default
+const {
   compareBlogPostPublishOrder,
   isBlogPostPublished,
   normalizeBlogTimestamp,
-} from "../../../web/next/src/lib/blog-policy"
-import type { DocsCollection, DocsItem, DocsMeta } from "../../../web/next/src/lib/docs"
-
-// Derives content/<collection>/meta.json from docs.config and owns the full per-page MDX frontmatter, so authors only write the body. Page keys are full URLs; the collection base is stripped to find the .mdx and build meta.json.
-// Runs in the web/next build (--strict: validate only, fail on drift/missing) and dev (write meta.json + frontmatter, scaffold missing pages). meta.json is git-ignored; docs.config is the single source.
-
-const CONTENT = path.resolve(import.meta.dir, "../../../web/next/content")
+}: typeof import("../../../web/next/src/lib/blog-policy") = await import(
+  path.join(APP, "src/lib/blog-policy.ts")
+)
+const CONTENT = path.join(APP, "content")
 
 // URL base per docs.config collection; must match its loader baseUrl in source.ts. The blog is content-driven (not in docs.config); its meta.json is generated from post dates by generateBlogMeta().
 const BASE: Record<string, string> = { docs: "/docs", console: "/console/docs" }
