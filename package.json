@@ -90,6 +90,7 @@
     "@types/ws": "^8.18.2",
     "@vercel/speed-insights": "^2.1.1",
     "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-rsc": "^0.5.39",
     "@viz-js/viz": "^3.31.0",
     "auth": "^1.7.28",
     "babel-plugin-react-compiler": "^1.0.0",

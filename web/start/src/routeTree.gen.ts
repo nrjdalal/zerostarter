@@ -10,15 +10,22 @@
 
 import { Route as rootRouteImport } from './app/__root'
 import { Route as ProtectedLayoutRouteImport } from './app/_protected/layout'
+import { Route as contentBlogLayoutRouteImport } from './app/(content)/blog/layout'
 import { Route as contentDocsLayoutRouteImport } from './app/(content)/docs/layout'
 import { Route as ApiSplatRouteRouteImport } from './app/api/$/route'
 import { Route as ApiSearchRouteRouteImport } from './app/api/search/route'
 import { Route as WaitlistPageRouteImport } from './app/waitlist/page'
 import { Route as ProtectedDashboardPageRouteImport } from './app/_protected/dashboard/page'
+import { Route as contentBlogSplatPageRouteImport } from './app/(content)/blog/$/page'
 import { Route as contentDocsSplatPageRouteImport } from './app/(content)/docs/$/page'
 
 const ProtectedLayoutRoute = ProtectedLayoutRouteImport.update({
   id: '/_protected',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const contentBlogLayoutRoute = contentBlogLayoutRouteImport.update({
+  id: '/(content)/blog',
+  path: '/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const contentDocsLayoutRoute = contentDocsLayoutRouteImport.update({
@@ -46,6 +53,11 @@ const ProtectedDashboardPageRoute = ProtectedDashboardPageRouteImport.update({
   path: '/dashboard/',
   getParentRoute: () => ProtectedLayoutRoute,
 } as any)
+const contentBlogSplatPageRoute = contentBlogSplatPageRouteImport.update({
+  id: '/$/',
+  path: '/$/',
+  getParentRoute: () => contentBlogLayoutRoute,
+} as any)
 const contentDocsSplatPageRoute = contentDocsSplatPageRouteImport.update({
   id: '/$/',
   path: '/$/',
@@ -54,64 +66,77 @@ const contentDocsSplatPageRoute = contentDocsSplatPageRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof ProtectedLayoutRouteWithChildren
+  '/blog': typeof contentBlogLayoutRouteWithChildren
   '/docs': typeof contentDocsLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
   '/api/search': typeof ApiSearchRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
   '/dashboard/': typeof ProtectedDashboardPageRoute
+  '/blog/$/': typeof contentBlogSplatPageRoute
   '/docs/$/': typeof contentDocsSplatPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof ProtectedLayoutRouteWithChildren
+  '/blog': typeof contentBlogLayoutRouteWithChildren
   '/docs': typeof contentDocsLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
   '/api/search': typeof ApiSearchRouteRoute
   '/waitlist': typeof WaitlistPageRoute
   '/dashboard': typeof ProtectedDashboardPageRoute
+  '/blog/$': typeof contentBlogSplatPageRoute
   '/docs/$': typeof contentDocsSplatPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_protected': typeof ProtectedLayoutRouteWithChildren
+  '/(content)/blog': typeof contentBlogLayoutRouteWithChildren
   '/(content)/docs': typeof contentDocsLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
   '/api/search': typeof ApiSearchRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
   '/_protected/dashboard/': typeof ProtectedDashboardPageRoute
+  '/(content)/blog/$/': typeof contentBlogSplatPageRoute
   '/(content)/docs/$/': typeof contentDocsSplatPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/blog'
     | '/docs'
     | '/api/$'
     | '/api/search'
     | '/waitlist/'
     | '/dashboard/'
+    | '/blog/$/'
     | '/docs/$/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/blog'
     | '/docs'
     | '/api/$'
     | '/api/search'
     | '/waitlist'
     | '/dashboard'
+    | '/blog/$'
     | '/docs/$'
   id:
     | '__root__'
     | '/_protected'
+    | '/(content)/blog'
     | '/(content)/docs'
     | '/api/$'
     | '/api/search'
     | '/waitlist/'
     | '/_protected/dashboard/'
+    | '/(content)/blog/$/'
     | '/(content)/docs/$/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   ProtectedLayoutRoute: typeof ProtectedLayoutRouteWithChildren
+  contentBlogLayoutRoute: typeof contentBlogLayoutRouteWithChildren
   contentDocsLayoutRoute: typeof contentDocsLayoutRouteWithChildren
   ApiSplatRouteRoute: typeof ApiSplatRouteRoute
   ApiSearchRouteRoute: typeof ApiSearchRouteRoute
@@ -125,6 +150,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof ProtectedLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(content)/blog': {
+      id: '/(content)/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof contentBlogLayoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(content)/docs': {
@@ -162,6 +194,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedDashboardPageRouteImport
       parentRoute: typeof ProtectedLayoutRoute
     }
+    '/(content)/blog/$/': {
+      id: '/(content)/blog/$/'
+      path: '/$'
+      fullPath: '/blog/$/'
+      preLoaderRoute: typeof contentBlogSplatPageRouteImport
+      parentRoute: typeof contentBlogLayoutRoute
+    }
     '/(content)/docs/$/': {
       id: '/(content)/docs/$/'
       path: '/$'
@@ -184,6 +223,17 @@ const ProtectedLayoutRouteWithChildren = ProtectedLayoutRoute._addFileChildren(
   ProtectedLayoutRouteChildren,
 )
 
+interface contentBlogLayoutRouteChildren {
+  contentBlogSplatPageRoute: typeof contentBlogSplatPageRoute
+}
+
+const contentBlogLayoutRouteChildren: contentBlogLayoutRouteChildren = {
+  contentBlogSplatPageRoute: contentBlogSplatPageRoute,
+}
+
+const contentBlogLayoutRouteWithChildren =
+  contentBlogLayoutRoute._addFileChildren(contentBlogLayoutRouteChildren)
+
 interface contentDocsLayoutRouteChildren {
   contentDocsSplatPageRoute: typeof contentDocsSplatPageRoute
 }
@@ -197,6 +247,7 @@ const contentDocsLayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   ProtectedLayoutRoute: ProtectedLayoutRouteWithChildren,
+  contentBlogLayoutRoute: contentBlogLayoutRouteWithChildren,
   contentDocsLayoutRoute: contentDocsLayoutRouteWithChildren,
   ApiSplatRouteRoute: ApiSplatRouteRoute,
   ApiSearchRouteRoute: ApiSearchRouteRoute,
