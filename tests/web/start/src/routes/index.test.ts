@@ -17,7 +17,8 @@ describe("web/start/src/routes/index.tsx", () => {
     const { data, error } = await unwrap(apiClient().health.$get())
     expect(error).toBeNull()
     expect(data).toEqual(health)
-    // @ts-expect-error the health response holds no such field, so this line stops erroring if the RPC type decays to any
-    expect(data?.uptime).toBeUndefined()
+    const body = await (await apiClient().health.$get()).json()
+    // @ts-expect-error the health response holds no such field, so this directive goes unused, an error, if the RPC type decays to any
+    expect(body.data.uptime).toBeUndefined()
   })
 })
