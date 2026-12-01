@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -107,6 +107,14 @@ describe("against a base commit", () => {
     expect(await scanFiles(root, ["a.ts", "gone.ts", "b.ts"])).toEqual({ "a.ts": 1, "b.ts": 1 })
     rmSync(join(root, "a.ts"))
     expect(await scanFiles(root, ["a.ts"])).toEqual({})
+  })
+
+  test("the generated route tree is skipped", async () => {
+    const root = scratch()
+    const file = "web/start/src/routeTree.gen.ts"
+    mkdirSync(join(root, "web/start/src"), { recursive: true })
+    writeFileSync(join(root, file), "// generated\n")
+    expect(await scanFiles(root, [file])).toEqual({})
   })
 
   test("a renamed file is compared with its old path", async () => {
