@@ -92,7 +92,6 @@ export async function generatePageMetadata<K extends ContentKind>(
       { content: publishedTime, property: "article:published_time" },
       { content: modifiedTime, property: "article:modified_time" },
       { content: article?.data.author, property: "article:author" },
-      ...(article?.data.tags ?? []).map((content) => ({ content, property: "article:tag" })),
       { content: page.data.title, name: "twitter:title" },
       { content: page.data.description, name: "twitter:description" },
       { content: imageUrl, name: "twitter:image" },

@@ -13,7 +13,14 @@ const getPage = createServerFn()
     const page = blog.getPageOr404(slug)
     return {
       ...(await generatePageMetadata(blog, page)),
-      content: await renderServerComponent(renderPageContent(blog, page)),
+      content: await renderServerComponent(
+        <>
+          {page.data.tags?.map((tag) => (
+            <meta key={tag} content={tag} property="article:tag" />
+          ))}
+          {renderPageContent(blog, page)}
+        </>,
+      ),
     }
   })
 
