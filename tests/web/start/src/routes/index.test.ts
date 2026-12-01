@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
 
-const health = { environment: "local", message: "ok", version: "1.2.3" }
+const health = { environment: "local" as const, message: "ok", version: "1.2.3" }
 const api = Bun.serve({ fetch: () => Response.json({ data: health }), port: 0 })
 Object.assign(globalThis, { __BUILD_VERSION__: "1.2.3", __GIT_SHA__: "", __VERSION__: "1.2.3" })
 Object.assign(process.env, {

@@ -6,15 +6,16 @@ const proxy = async ({ request }: { request: Request }) => {
   const { pathname, search } = new URL(request.url)
   const headers = new Headers(request.headers)
   headers.delete("host")
+  const init: RequestInit & { duplex: "half" } = {
+    body: request.body,
+    duplex: "half",
+    headers,
+    method: request.method,
+    redirect: "manual",
+  }
   const upstream = await fetch(
     new URL(pathname + search, config.api.internalUrl() ?? config.api.url),
-    {
-      body: request.body,
-      duplex: "half",
-      headers,
-      method: request.method,
-      redirect: "manual",
-    },
+    init,
   )
   const answer = new Headers(upstream.headers)
   answer.delete("content-encoding")
