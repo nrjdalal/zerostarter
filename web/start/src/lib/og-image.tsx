@@ -18,7 +18,6 @@ export async function renderOgElement(element: ReactElement): Promise<Response> 
       },
     })
   } catch (e) {
-    if (process.env.NEXT_PHASE === "phase-production-build") throw e
     const cause =
       e instanceof Error && e.cause instanceof Error ? ` | cause: ${e.cause.message}` : ""
     console.error(`og render failed: ${e instanceof Error ? e.message : String(e)}${cause}`)

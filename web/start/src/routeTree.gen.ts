@@ -10,17 +10,25 @@
 
 import { Route as rootRouteImport } from './app/__root'
 import { Route as ProtectedLayoutRouteImport } from './app/_protected/layout'
+import { Route as OgRouteRouteImport } from './app/og/route'
+import { Route as RobotsDottxtRouteImport } from './app/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './app/sitemap[.]xml'
 import { Route as consoleConsoleLayoutRouteImport } from './app/(console)/console/layout'
 import { Route as contentBlogLayoutRouteImport } from './app/(content)/blog/layout'
 import { Route as contentDocsLayoutRouteImport } from './app/(content)/docs/layout'
+import { Route as llmsLlmsFullDottxtRouteRouteImport } from './app/(llms)/llms-full[.]txt/route'
 import { Route as ApiSplatRouteRouteImport } from './app/api/$/route'
 import { Route as ApiSearchRouteRouteImport } from './app/api/search/route'
+import { Route as OgHomeRouteRouteImport } from './app/og/home/route'
 import { Route as WaitlistPageRouteImport } from './app/waitlist/page'
 import { Route as consoleConsolePageRouteImport } from './app/(console)/console/page'
 import { Route as consoleConsoleAccessLayoutRouteImport } from './app/(console)/console/_access/layout'
 import { Route as consoleConsoleDocsLayoutRouteImport } from './app/(console)/console/docs/layout'
+import { Route as llmsLlmsDottxtSplatRouteRouteImport } from './app/(llms)/llms[.]txt/$/route'
 import { Route as ProtectedDashboardPageRouteImport } from './app/_protected/dashboard/page'
 import { Route as ApiConsoleSearchRouteRouteImport } from './app/api/console/search/route'
+import { Route as OgBlogSplatRouteRouteImport } from './app/og/blog/$/route'
+import { Route as OgDocsSplatRouteRouteImport } from './app/og/docs/$/route'
 import { Route as consoleConsoleSplatPageRouteImport } from './app/(console)/console/$/page'
 import { Route as consoleConsoleActivityPageRouteImport } from './app/(console)/console/activity/page'
 import { Route as consoleConsoleWaitlistPageRouteImport } from './app/(console)/console/waitlist/page'
@@ -32,6 +40,21 @@ import { Route as consoleConsoleDocsSplatPageRouteImport } from './app/(console)
 
 const ProtectedLayoutRoute = ProtectedLayoutRouteImport.update({
   id: '/_protected',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OgRouteRoute = OgRouteRouteImport.update({
+  id: '/og',
+  path: '/og',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const consoleConsoleLayoutRoute = consoleConsoleLayoutRouteImport.update({
@@ -49,6 +72,11 @@ const contentDocsLayoutRoute = contentDocsLayoutRouteImport.update({
   path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const llmsLlmsFullDottxtRouteRoute = llmsLlmsFullDottxtRouteRouteImport.update({
+  id: '/(llms)/llms-full.txt',
+  path: '/llms-full.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRouteRoute = ApiSplatRouteRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -58,6 +86,11 @@ const ApiSearchRouteRoute = ApiSearchRouteRouteImport.update({
   id: '/api/search',
   path: '/api/search',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OgHomeRouteRoute = OgHomeRouteRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => OgRouteRoute,
 } as any)
 const WaitlistPageRoute = WaitlistPageRouteImport.update({
   id: '/waitlist/',
@@ -80,6 +113,12 @@ const consoleConsoleDocsLayoutRoute =
     path: '/docs',
     getParentRoute: () => consoleConsoleLayoutRoute,
   } as any)
+const llmsLlmsDottxtSplatRouteRoute =
+  llmsLlmsDottxtSplatRouteRouteImport.update({
+    id: '/(llms)/llms.txt/$',
+    path: '/llms.txt/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ProtectedDashboardPageRoute = ProtectedDashboardPageRouteImport.update({
   id: '/dashboard/',
   path: '/dashboard/',
@@ -89,6 +128,16 @@ const ApiConsoleSearchRouteRoute = ApiConsoleSearchRouteRouteImport.update({
   id: '/api/console/search',
   path: '/api/console/search',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OgBlogSplatRouteRoute = OgBlogSplatRouteRouteImport.update({
+  id: '/blog/$',
+  path: '/blog/$',
+  getParentRoute: () => OgRouteRoute,
+} as any)
+const OgDocsSplatRouteRoute = OgDocsSplatRouteRouteImport.update({
+  id: '/docs/$',
+  path: '/docs/$',
+  getParentRoute: () => OgRouteRoute,
 } as any)
 const consoleConsoleSplatPageRoute = consoleConsoleSplatPageRouteImport.update({
   id: '/$/',
@@ -138,14 +187,22 @@ const consoleConsoleDocsSplatPageRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof ProtectedLayoutRouteWithChildren
+  '/og': typeof OgRouteRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/console': typeof consoleConsoleLayoutRouteWithChildren
   '/blog': typeof contentBlogLayoutRouteWithChildren
   '/docs': typeof contentDocsLayoutRouteWithChildren
+  '/llms-full.txt': typeof llmsLlmsFullDottxtRouteRoute
   '/api/$': typeof ApiSplatRouteRoute
   '/api/search': typeof ApiSearchRouteRoute
+  '/og/home': typeof OgHomeRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
   '/console/docs': typeof consoleConsoleDocsLayoutRouteWithChildren
+  '/llms.txt/$': typeof llmsLlmsDottxtSplatRouteRoute
   '/api/console/search': typeof ApiConsoleSearchRouteRoute
+  '/og/blog/$': typeof OgBlogSplatRouteRoute
+  '/og/docs/$': typeof OgDocsSplatRouteRoute
   '/console/': typeof consoleConsolePageRoute
   '/dashboard/': typeof ProtectedDashboardPageRoute
   '/console/$/': typeof consoleConsoleSplatPageRoute
@@ -159,14 +216,22 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof ProtectedLayoutRouteWithChildren
+  '/og': typeof OgRouteRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/blog': typeof contentBlogLayoutRouteWithChildren
   '/docs': typeof contentDocsLayoutRouteWithChildren
+  '/llms-full.txt': typeof llmsLlmsFullDottxtRouteRoute
   '/api/$': typeof ApiSplatRouteRoute
   '/api/search': typeof ApiSearchRouteRoute
+  '/og/home': typeof OgHomeRouteRoute
   '/waitlist': typeof WaitlistPageRoute
   '/console': typeof consoleConsolePageRoute
   '/console/docs': typeof consoleConsoleDocsLayoutRouteWithChildren
+  '/llms.txt/$': typeof llmsLlmsDottxtSplatRouteRoute
   '/api/console/search': typeof ApiConsoleSearchRouteRoute
+  '/og/blog/$': typeof OgBlogSplatRouteRoute
+  '/og/docs/$': typeof OgDocsSplatRouteRoute
   '/dashboard': typeof ProtectedDashboardPageRoute
   '/console/$': typeof consoleConsoleSplatPageRoute
   '/console/activity': typeof consoleConsoleActivityPageRoute
@@ -180,15 +245,23 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_protected': typeof ProtectedLayoutRouteWithChildren
+  '/og': typeof OgRouteRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/(console)/console': typeof consoleConsoleLayoutRouteWithChildren
   '/(content)/blog': typeof contentBlogLayoutRouteWithChildren
   '/(content)/docs': typeof contentDocsLayoutRouteWithChildren
+  '/(llms)/llms-full.txt': typeof llmsLlmsFullDottxtRouteRoute
   '/api/$': typeof ApiSplatRouteRoute
   '/api/search': typeof ApiSearchRouteRoute
+  '/og/home': typeof OgHomeRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
   '/(console)/console/_access': typeof consoleConsoleAccessLayoutRouteWithChildren
   '/(console)/console/docs': typeof consoleConsoleDocsLayoutRouteWithChildren
+  '/(llms)/llms.txt/$': typeof llmsLlmsDottxtSplatRouteRoute
   '/api/console/search': typeof ApiConsoleSearchRouteRoute
+  '/og/blog/$': typeof OgBlogSplatRouteRoute
+  '/og/docs/$': typeof OgDocsSplatRouteRoute
   '/(console)/console/': typeof consoleConsolePageRoute
   '/_protected/dashboard/': typeof ProtectedDashboardPageRoute
   '/(console)/console/$/': typeof consoleConsoleSplatPageRoute
@@ -204,14 +277,22 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/og'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/console'
     | '/blog'
     | '/docs'
+    | '/llms-full.txt'
     | '/api/$'
     | '/api/search'
+    | '/og/home'
     | '/waitlist/'
     | '/console/docs'
+    | '/llms.txt/$'
     | '/api/console/search'
+    | '/og/blog/$'
+    | '/og/docs/$'
     | '/console/'
     | '/dashboard/'
     | '/console/$/'
@@ -225,14 +306,22 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/og'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/blog'
     | '/docs'
+    | '/llms-full.txt'
     | '/api/$'
     | '/api/search'
+    | '/og/home'
     | '/waitlist'
     | '/console'
     | '/console/docs'
+    | '/llms.txt/$'
     | '/api/console/search'
+    | '/og/blog/$'
+    | '/og/docs/$'
     | '/dashboard'
     | '/console/$'
     | '/console/activity'
@@ -245,15 +334,23 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_protected'
+    | '/og'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/(console)/console'
     | '/(content)/blog'
     | '/(content)/docs'
+    | '/(llms)/llms-full.txt'
     | '/api/$'
     | '/api/search'
+    | '/og/home'
     | '/waitlist/'
     | '/(console)/console/_access'
     | '/(console)/console/docs'
+    | '/(llms)/llms.txt/$'
     | '/api/console/search'
+    | '/og/blog/$'
+    | '/og/docs/$'
     | '/(console)/console/'
     | '/_protected/dashboard/'
     | '/(console)/console/$/'
@@ -268,12 +365,17 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   ProtectedLayoutRoute: typeof ProtectedLayoutRouteWithChildren
+  OgRouteRoute: typeof OgRouteRouteWithChildren
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   consoleConsoleLayoutRoute: typeof consoleConsoleLayoutRouteWithChildren
   contentBlogLayoutRoute: typeof contentBlogLayoutRouteWithChildren
   contentDocsLayoutRoute: typeof contentDocsLayoutRouteWithChildren
+  llmsLlmsFullDottxtRouteRoute: typeof llmsLlmsFullDottxtRouteRoute
   ApiSplatRouteRoute: typeof ApiSplatRouteRoute
   ApiSearchRouteRoute: typeof ApiSearchRouteRoute
   WaitlistPageRoute: typeof WaitlistPageRoute
+  llmsLlmsDottxtSplatRouteRoute: typeof llmsLlmsDottxtSplatRouteRoute
   ApiConsoleSearchRouteRoute: typeof ApiConsoleSearchRouteRoute
 }
 
@@ -284,6 +386,27 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof ProtectedLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/og': {
+      id: '/og'
+      path: '/og'
+      fullPath: '/og'
+      preLoaderRoute: typeof OgRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(console)/console': {
@@ -307,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof contentDocsLayoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(llms)/llms-full.txt': {
+      id: '/(llms)/llms-full.txt'
+      path: '/llms-full.txt'
+      fullPath: '/llms-full.txt'
+      preLoaderRoute: typeof llmsLlmsFullDottxtRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -320,6 +450,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/search'
       preLoaderRoute: typeof ApiSearchRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/og/home': {
+      id: '/og/home'
+      path: '/home'
+      fullPath: '/og/home'
+      preLoaderRoute: typeof OgHomeRouteRouteImport
+      parentRoute: typeof OgRouteRoute
     }
     '/waitlist/': {
       id: '/waitlist/'
@@ -349,6 +486,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof consoleConsoleDocsLayoutRouteImport
       parentRoute: typeof consoleConsoleLayoutRoute
     }
+    '/(llms)/llms.txt/$': {
+      id: '/(llms)/llms.txt/$'
+      path: '/llms.txt/$'
+      fullPath: '/llms.txt/$'
+      preLoaderRoute: typeof llmsLlmsDottxtSplatRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_protected/dashboard/': {
       id: '/_protected/dashboard/'
       path: '/dashboard'
@@ -362,6 +506,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/console/search'
       preLoaderRoute: typeof ApiConsoleSearchRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/og/blog/$': {
+      id: '/og/blog/$'
+      path: '/blog/$'
+      fullPath: '/og/blog/$'
+      preLoaderRoute: typeof OgBlogSplatRouteRouteImport
+      parentRoute: typeof OgRouteRoute
+    }
+    '/og/docs/$': {
+      id: '/og/docs/$'
+      path: '/docs/$'
+      fullPath: '/og/docs/$'
+      preLoaderRoute: typeof OgDocsSplatRouteRouteImport
+      parentRoute: typeof OgRouteRoute
     }
     '/(console)/console/$/': {
       id: '/(console)/console/$/'
@@ -433,6 +591,21 @@ const ProtectedLayoutRouteChildren: ProtectedLayoutRouteChildren = {
 const ProtectedLayoutRouteWithChildren = ProtectedLayoutRoute._addFileChildren(
   ProtectedLayoutRouteChildren,
 )
+
+interface OgRouteRouteChildren {
+  OgHomeRouteRoute: typeof OgHomeRouteRoute
+  OgBlogSplatRouteRoute: typeof OgBlogSplatRouteRoute
+  OgDocsSplatRouteRoute: typeof OgDocsSplatRouteRoute
+}
+
+const OgRouteRouteChildren: OgRouteRouteChildren = {
+  OgHomeRouteRoute: OgHomeRouteRoute,
+  OgBlogSplatRouteRoute: OgBlogSplatRouteRoute,
+  OgDocsSplatRouteRoute: OgDocsSplatRouteRoute,
+}
+
+const OgRouteRouteWithChildren =
+  OgRouteRoute._addFileChildren(OgRouteRouteChildren)
 
 interface consoleConsoleAccessLayoutRouteChildren {
   consoleConsoleAccessAllowlistPageRoute: typeof consoleConsoleAccessAllowlistPageRoute
@@ -510,12 +683,17 @@ const contentDocsLayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   ProtectedLayoutRoute: ProtectedLayoutRouteWithChildren,
+  OgRouteRoute: OgRouteRouteWithChildren,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   consoleConsoleLayoutRoute: consoleConsoleLayoutRouteWithChildren,
   contentBlogLayoutRoute: contentBlogLayoutRouteWithChildren,
   contentDocsLayoutRoute: contentDocsLayoutRouteWithChildren,
+  llmsLlmsFullDottxtRouteRoute: llmsLlmsFullDottxtRouteRoute,
   ApiSplatRouteRoute: ApiSplatRouteRoute,
   ApiSearchRouteRoute: ApiSearchRouteRoute,
   WaitlistPageRoute: WaitlistPageRoute,
+  llmsLlmsDottxtSplatRouteRoute: llmsLlmsDottxtSplatRouteRoute,
   ApiConsoleSearchRouteRoute: ApiConsoleSearchRouteRoute,
 }
 export const routeTree = rootRouteImport

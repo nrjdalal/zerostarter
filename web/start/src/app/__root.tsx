@@ -3,8 +3,8 @@ import { join } from "node:path"
 
 import { site } from "@packages/config/site"
 import type { ErrorRouteComponent } from "@tanstack/react-router"
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router"
-import { createServerFn } from "@tanstack/react-start"
+import { createRootRoute, HeadContent, isNotFound, Scripts } from "@tanstack/react-router"
+import { createMiddleware, createServerFn } from "@tanstack/react-start"
 import { SpeedInsights } from "@vercel/speed-insights/react"
 
 import RootError from "@/app/error"
@@ -65,6 +65,18 @@ export const Route = createRootRoute({
   }),
   loader: () => getOgImageUrl(),
   notFoundComponent: NotFound,
+  server: {
+    middleware: [
+      createMiddleware().server(async ({ next }) => {
+        try {
+          return await next()
+        } catch (error) {
+          if (isNotFound(error)) return new Response(null, { status: 404 })
+          throw error
+        }
+      }),
+    ],
+  },
   shellComponent: RootLayout,
   staleTime: Infinity,
 })

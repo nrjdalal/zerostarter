@@ -39,8 +39,7 @@ export default defineConfig({
       rsc: { enabled: true },
       router: {
         indexToken: "page",
-        routeFileIgnorePattern:
-          "^(\\((llms\\.txt|marketing)\\)|components|og|(error|not-found|providers|robots|sitemap)\\.tsx?)$",
+        routeFileIgnorePattern: "^(\\(marketing\\)|components|(error|not-found|providers)\\.tsx?)$",
         routesDirectory: "app",
         routeToken: /layout|route/,
       },

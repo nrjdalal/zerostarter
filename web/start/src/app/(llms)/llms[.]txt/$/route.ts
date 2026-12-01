@@ -1,13 +1,10 @@
 import { site } from "@packages/config/site"
-import { notFound } from "next/navigation"
+import { createFileRoute, notFound } from "@tanstack/react-router"
 
 import docsMeta from "@/../content/docs/meta.json"
 import { config } from "@/lib/config"
 import { contentSource } from "@/lib/content"
 import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
-
-export const dynamic = "force-static"
-export const revalidate = 60
 
 const docs = contentSource("docs")
 const blog = contentSource("blog")
@@ -26,8 +23,8 @@ async function createPageResponse(page: Parameters<typeof getLLMText>[0], isDocs
   })
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
-  const { slug } = await params
+async function GET({ params }: { params: { _splat?: string } }) {
+  const slug = params._splat?.split("/").filter(Boolean)
 
   if (!slug || slug.length === 0) {
     const docsSection = docs.enabled
@@ -61,10 +58,10 @@ ${sortByMeta(docs.pages(), docsMeta.pages, "/docs")
   }
 
   const kind = slug[0] === "blog" ? "blog" : slug[0] === "docs" ? "docs" : null
-  if (!kind) notFound()
+  if (!kind) throw notFound()
 
   const source = kind === "blog" ? blog : docs
-  if (!source.enabled) notFound()
+  if (!source.enabled) throw notFound()
 
   if (kind === "blog" && slug.length === 1) {
     const blogIndex = blog
@@ -97,9 +94,4 @@ ${blogIndex}
   return createPageResponse(source.getPageOr404(pageSlug), kind === "docs")
 }
 
-export function generateStaticParams() {
-  const indexParams = [{ slug: [] }]
-  const docsParams = docs.params().map((p) => ({ slug: ["docs", ...p.slug] }))
-  const blogParams = blog.params().map((p) => ({ slug: ["blog", ...p.slug] }))
-  return [...indexParams, ...docsParams, ...blogParams]
-}
+export const Route = createFileRoute("/(llms)/llms.txt/$")({ server: { handlers: { GET } } })

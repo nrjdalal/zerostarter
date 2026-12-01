@@ -1,10 +1,9 @@
 import { site } from "@packages/config/site"
+import { createFileRoute } from "@tanstack/react-router"
 
 import { renderOgImage } from "@/lib/og-image"
 
-export const dynamic = "force-dynamic"
-
-export function GET(req: Request) {
+function GET({ request: req }: { request: Request }) {
   const { searchParams } = new URL(req.url)
 
   return renderOgImage({
@@ -13,3 +12,5 @@ export function GET(req: Request) {
     description: searchParams.get("description")?.slice(0, 200) || site.description,
   })
 }
+
+export const Route = createFileRoute("/og")({ server: { handlers: { GET } } })

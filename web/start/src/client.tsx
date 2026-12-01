@@ -1,4 +1,7 @@
 import { env } from "@packages/env/web-next-client"
+import { StartClient } from "@tanstack/react-start/client"
+import { startTransition, StrictMode } from "react"
+import { hydrateRoot } from "react-dom/client"
 
 const token = env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
 
@@ -17,3 +20,12 @@ if (token) {
   if (document.readyState === "complete") idle()
   else window.addEventListener("load", idle, { once: true })
 }
+
+startTransition(() => {
+  hydrateRoot(
+    document,
+    <StrictMode>
+      <StartClient />
+    </StrictMode>,
+  )
+})
