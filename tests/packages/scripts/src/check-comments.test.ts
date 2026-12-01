@@ -109,6 +109,13 @@ describe("against a base commit", () => {
     expect(await scanFiles(root, ["a.ts"])).toEqual({})
   })
 
+  test("the generated route tree is skipped", async () => {
+    const root = scratch()
+    const file = "web/start/src/routeTree.gen.ts"
+    await Bun.write(join(root, file), "// generated\n")
+    expect(await scanFiles(root, [file])).toEqual({})
+  })
+
   test("a renamed file is compared with its old path", async () => {
     const root = scratch()
     git(root, "mv", "a.ts", "c.ts")
