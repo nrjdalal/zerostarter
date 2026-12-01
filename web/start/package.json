@@ -1,0 +1,41 @@
+{
+  "name": "@web/start",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "check-types": "bun check",
+    "dev": "portless",
+    "dev:app": "bun ../../packages/scripts/src/portless.ts vite dev"
+  },
+  "dependencies": {
+    "@packages/api-client": "workspace:*",
+    "@packages/config": "workspace:*",
+    "@packages/env": "workspace:*",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-start": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/core": "catalog:",
+    "@packages/scripts": "workspace:*",
+    "@rolldown/plugin-babel": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
+    "portless": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "portless": {
+    "name": "start.zerostarter",
+    "script": "dev:app"
+  }
+}

@@ -44,6 +44,7 @@ next-env.d.ts
 .generated/
 .playwright-cli/
 .source/
+.tanstack/
 .turbo/
 bundle/
 dist/

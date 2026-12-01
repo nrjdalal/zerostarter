@@ -2,7 +2,7 @@ import { join } from "node:path"
 
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
-const SKIPPED = ["web/next/src/components/ui/"]
+const SKIPPED = ["web/next/src/components/ui/", "web/start/src/routeTree.gen.ts"]
 
 const DIRECTIVE =
   /^\s*(?:oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)/
