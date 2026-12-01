@@ -156,7 +156,7 @@ export function Navbar() {
               className="w-24"
               variant="outline"
               onClick={() => setToDashboard(true)}
-              render={<a href="/dashboard" />}
+              render={<Link to="/dashboard" />}
             >
               {toDashboard ? (
                 <Spinner />

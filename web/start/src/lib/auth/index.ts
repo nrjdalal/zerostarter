@@ -1,5 +1,5 @@
 import type { Session } from "@packages/auth"
-import { headers } from "next/headers"
+import { getRequestHeaders } from "@tanstack/react-start/server"
 
 import { apiClient } from "@/lib/api/client"
 
@@ -11,7 +11,7 @@ export const auth = {
         // Bypass the 300s session cookie cache so a just-changed role takes effect immediately (used by the console gate).
         if (opts?.disableCookieCache) url.searchParams.set("disableCookieCache", "true")
         const response = await fetch(url, {
-          headers: Object.fromEntries((await headers()).entries()),
+          headers: Object.fromEntries(getRequestHeaders().entries()),
         })
         if (!response.ok) return null
         const text = await response.text()

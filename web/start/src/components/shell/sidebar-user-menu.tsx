@@ -9,9 +9,8 @@ import {
   RiMessage2Line,
   RiTerminalBoxLine,
 } from "@remixicon/react"
+import { Link, useRouter } from "@tanstack/react-router"
 import { type User } from "better-auth/types"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
@@ -52,13 +51,13 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
     <SidebarMenuItem>
       <SidebarDropdownMenu trigger={identity} header={identity} align="end" mobileSide="top">
         {/* The sidebar brand stays inside the app, so this is the one way back to the landing page. */}
-        <DropdownMenuItem render={<Link href="/" className="cursor-pointer" />}>
+        <DropdownMenuItem render={<Link to="/" className="cursor-pointer" />}>
           <RiHome4Line />
           Home
           <RiArrowRightSLine className="ml-auto size-4 text-muted-foreground" />
         </DropdownMenuItem>
         {crossLink && (
-          <DropdownMenuItem render={<Link href={crossLink.href} className="cursor-pointer" />}>
+          <DropdownMenuItem render={<Link to={crossLink.href} className="cursor-pointer" />}>
             {crossLink.icon}
             {crossLink.label}
             <RiArrowRightSLine className="ml-auto size-4 text-muted-foreground" />
@@ -68,7 +67,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
-              <Link
+              <a
                 href={env.NEXT_PUBLIC_USERJOT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -87,7 +86,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
             setSigningOut(true)
             try {
               await authClient.signOut()
-              router.push("/")
+              router.navigate({ to: "/" })
             } catch {
               toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
               setSigningOut(false)
