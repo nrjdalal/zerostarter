@@ -63,4 +63,4 @@ export const consoleDocs = defineDocs({
   },
 })
 
-export default defineConfig()
+export default defineConfig({ mdxOptions: { remarkImageOptions: { useImport: false } } })

@@ -2,6 +2,11 @@
 @import "tw-animate-css";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "fumadocs-ui/css/generated/docs.css";
+@import "fumadocs-ui/css/generated/home.css";
+@import "fumadocs-ui/css/generated/notebook.css";
+@import "fumadocs-ui/css/generated/flux.css";
+@import "fumadocs-ui/css/generated/shared.css";
 @import "./shadcn.css";
 
 @custom-variant dark (&:is(.dark *));

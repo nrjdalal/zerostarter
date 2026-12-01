@@ -1,11 +1,14 @@
+import { createServerOnlyFn } from "@tanstack/react-start"
 import Link from "next/link"
 
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { getPublishedBlogPosts } from "@/lib/blog"
 import { formatBlogDate } from "@/lib/blog-policy"
 
+const getPosts = createServerOnlyFn(() => getPublishedBlogPosts())
+
 export function BlogPostList() {
-  const posts = getPublishedBlogPosts()
+  const posts = getPosts()
 
   if (posts.length === 0) {
     return (

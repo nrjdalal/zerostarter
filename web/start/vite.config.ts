@@ -6,6 +6,7 @@ import "@packages/env/load-dotenv"
 import { env } from "@packages/env/web-next"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
+import { fumadocsMdx } from "fumadocs-mdx/vite"
 import { defineConfig } from "vite"
 
 getSafeEnv(env, "@web/next")
@@ -32,11 +33,12 @@ export default defineConfig({
       .map(([key, value]) => [`process.env.${key}`, JSON.stringify(value ?? "")]),
   ),
   plugins: [
+    fumadocsMdx(),
     tanstackStart({
       router: {
         indexToken: "page",
         routeFileIgnorePattern:
-          "^(\\((console|content|llms\\.txt|marketing)\\)|console|og|search|(error|not-found|providers|robots|sitemap)\\.tsx?)$",
+          "^(\\((console|llms\\.txt|marketing)\\)|blog|console|og|(error|not-found|providers|robots|sitemap)\\.tsx?)$",
         routesDirectory: "app",
         routeToken: /layout|route/,
       },
