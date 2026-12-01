@@ -4,6 +4,8 @@ import { createFileRoute, Outlet } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
 import { getCookie } from "@tanstack/react-start/server"
 
+import ConsoleError from "@/app/(console)/console/error"
+import NotFound from "@/app/(console)/console/not-found"
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
@@ -25,13 +27,23 @@ const getSession = createServerFn().handler(async () => {
 export const Route = createFileRoute("/(console)/console")({
   beforeLoad: () => getSession(),
   component: Layout,
+  errorComponent: ({ error, reset }) => (
+    <Layout>
+      <ConsoleError error={error as Error} reset={reset} />
+    </Layout>
+  ),
   head: () => ({
     meta: [{ title: `Console | ${site.name}` }, { content: "noindex, nofollow", name: "robots" }],
   }),
   headers: () => ({ "Cache-Control": "private, no-store" }),
+  notFoundComponent: () => (
+    <Layout>
+      <NotFound />
+    </Layout>
+  ),
 })
 
-function Layout() {
+function Layout({ children = <Outlet /> }: { children?: React.ReactNode }) {
   const { defaultOpen, docsGroups, user } = Route.useRouteContext()
   return (
     // Wraps the whole shell, not just children: the nav decides which groups to show from this role, and a slot rendered outside the provider would fall back to the default and hide them.
@@ -48,7 +60,7 @@ function Layout() {
           </SidebarMenu>
         }
       >
-        <Outlet />
+        {children}
       </SidebarShell>
     </ConsoleRoleProvider>
   )

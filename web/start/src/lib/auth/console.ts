@@ -1,5 +1,5 @@
 import { type ConsoleRole, reachesConsole } from "@packages/auth/access"
-import { notFound } from "@tanstack/react-router"
+import { notFound, rootRouteId } from "@tanstack/react-router"
 import { cache } from "react"
 
 import { auth } from "@/lib/auth"
@@ -14,11 +14,11 @@ export const getConsoleSession = cache(async () => {
   return session
 })
 
-// Server-side guard for /console: notFound() (never a redirect) for anyone below the required rung. Layouts and pages render in parallel, so a page needing more than the layout's member must say so itself.
+// Server-side guard for /console: notFound() (never a redirect) for anyone below the required rung, aimed at the root's boundary since the console's own draws the shell. A page needing more than the layout's member says so in its own beforeLoad.
 export async function assertConsoleAccess(minimum: ConsoleRole = "member") {
   const session = await getConsoleSession()
   if (!session || !reachesConsole(session.user, minimum)) {
-    throw notFound()
+    throw notFound({ routeId: rootRouteId })
   }
   return session
 }

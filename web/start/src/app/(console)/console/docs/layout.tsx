@@ -4,7 +4,6 @@ import { CompositeComponent, createCompositeComponent } from "@tanstack/react-st
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { RootProvider } from "fumadocs-ui/provider/tanstack"
 
-import NotFound from "@/app/(console)/console/not-found"
 import { assertConsoleAccess } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
 import { baseOptions } from "@/lib/fumadocs"
@@ -41,7 +40,6 @@ const getLayout = createServerFn().handler(async () => {
 export const Route = createFileRoute("/(console)/console/docs")({
   component: Layout,
   loader: () => getLayout(),
-  notFoundComponent: NotFound,
 })
 
 function Layout() {
