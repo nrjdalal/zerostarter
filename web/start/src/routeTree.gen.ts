@@ -9,9 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './app/__root'
+import { Route as ProtectedLayoutRouteImport } from './app/_protected/layout'
 import { Route as ApiSplatRouteRouteImport } from './app/api/$/route'
 import { Route as WaitlistPageRouteImport } from './app/waitlist/page'
+import { Route as ProtectedDashboardPageRouteImport } from './app/_protected/dashboard/page'
 
+const ProtectedLayoutRoute = ProtectedLayoutRouteImport.update({
+  id: '/_protected',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRouteRoute = ApiSplatRouteRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -22,35 +28,59 @@ const WaitlistPageRoute = WaitlistPageRouteImport.update({
   path: '/waitlist/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProtectedDashboardPageRoute = ProtectedDashboardPageRouteImport.update({
+  id: '/dashboard/',
+  path: '/dashboard/',
+  getParentRoute: () => ProtectedLayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof ProtectedLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
+  '/dashboard/': typeof ProtectedDashboardPageRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof ProtectedLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
   '/waitlist': typeof WaitlistPageRoute
+  '/dashboard': typeof ProtectedDashboardPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_protected': typeof ProtectedLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
+  '/_protected/dashboard/': typeof ProtectedDashboardPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/api/$' | '/waitlist/'
+  fullPaths: '/' | '/api/$' | '/waitlist/' | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/api/$' | '/waitlist'
-  id: '__root__' | '/api/$' | '/waitlist/'
+  to: '/' | '/api/$' | '/waitlist' | '/dashboard'
+  id:
+    | '__root__'
+    | '/_protected'
+    | '/api/$'
+    | '/waitlist/'
+    | '/_protected/dashboard/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  ProtectedLayoutRoute: typeof ProtectedLayoutRouteWithChildren
   ApiSplatRouteRoute: typeof ApiSplatRouteRoute
   WaitlistPageRoute: typeof WaitlistPageRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_protected': {
+      id: '/_protected'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ProtectedLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -65,10 +95,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WaitlistPageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_protected/dashboard/': {
+      id: '/_protected/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof ProtectedDashboardPageRouteImport
+      parentRoute: typeof ProtectedLayoutRoute
+    }
   }
 }
 
+interface ProtectedLayoutRouteChildren {
+  ProtectedDashboardPageRoute: typeof ProtectedDashboardPageRoute
+}
+
+const ProtectedLayoutRouteChildren: ProtectedLayoutRouteChildren = {
+  ProtectedDashboardPageRoute: ProtectedDashboardPageRoute,
+}
+
+const ProtectedLayoutRouteWithChildren = ProtectedLayoutRoute._addFileChildren(
+  ProtectedLayoutRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
+  ProtectedLayoutRoute: ProtectedLayoutRouteWithChildren,
   ApiSplatRouteRoute: ApiSplatRouteRoute,
   WaitlistPageRoute: WaitlistPageRoute,
 }

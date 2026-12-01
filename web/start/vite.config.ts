@@ -36,7 +36,7 @@ export default defineConfig({
       router: {
         indexToken: "page",
         routeFileIgnorePattern:
-          "^(\\(.+\\)|console|og|search|(error|not-found|providers|robots|sitemap)\\.tsx?)$",
+          "^(\\((console|content|llms\\.txt|marketing)\\)|console|og|search|(error|not-found|providers|robots|sitemap)\\.tsx?)$",
         routesDirectory: "app",
         routeToken: /layout|route/,
       },

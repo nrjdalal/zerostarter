@@ -1,24 +1,24 @@
 import { reachesConsole } from "@packages/auth/access"
-import { cookies, headers } from "next/headers"
-import { redirect } from "next/navigation"
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
+import { createServerFn } from "@tanstack/react-start"
+import { getCookie, getRequestHeaders } from "@tanstack/react-start/server"
 
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { auth } from "@/lib/auth"
 import { config } from "@/lib/config"
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
+const getSession = createServerFn().handler(async () => {
   // Past the cookie cache, like the console's own gate. The Console cross-link is drawn from this, and the browser holds a session snapshot for the cache window, so a cached read leaves someone you just promoted unable to see the console they now have: the link is how they would find it, and /console already lets them in. Costs a session lookup on the API side of a round trip that happens anyway.
   const session = await auth.api.getSession({ disableCookieCache: true })
 
-  if (!session?.user) redirect("/")
+  if (!session?.user) throw redirect({ to: "/" })
 
   if (!session.session.activeOrganizationId) {
-    const cookieStore = await cookies()
-    const lastOrgId = cookieStore.get(`last-active-org_${session.user.id}`)?.value
+    const lastOrgId = getCookie(`last-active-org_${session.user.id}`)
     if (lastOrgId) {
       const url = `${config.api.internalUrl || config.api.url}/api/auth/organization/set-active`
-      const reqHeaders = Object.fromEntries((await headers()).entries())
+      const reqHeaders = Object.fromEntries(getRequestHeaders().entries())
       try {
         const response = await fetch(url, {
           method: "POST",
@@ -36,14 +36,24 @@ export default async function Layout({ children }: { children: React.ReactNode }
     }
   }
 
+  return { defaultOpen: (getCookie("sidebar_state") || "true") === "true", user: session.user }
+})
+
+export const Route = createFileRoute("/_protected")({
+  beforeLoad: () => getSession(),
+  component: Layout,
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+})
+
+function Layout() {
+  const { defaultOpen, user } = Route.useRouteContext()
   return (
     <SidebarShell
+      defaultOpen={defaultOpen}
       header={<OrgSwitcher />}
-      footer={
-        <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
-      }
+      footer={<DashboardFooter user={user} canAccessConsole={reachesConsole(user)} />}
     >
-      {children}
+      <Outlet />
     </SidebarShell>
   )
 }

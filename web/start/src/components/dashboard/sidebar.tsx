@@ -4,7 +4,6 @@ import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
 import { type User } from "better-auth/types"
-import Link from "next/link"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -242,7 +241,7 @@ export function DashboardFooter({
     <SidebarMenu className="space-y-1.5">
       {features.docs && (
         <SidebarMenuItem>
-          <SidebarMenuButton render={<Link href="/docs" onClick={close} />}>
+          <SidebarMenuButton render={<a href="/docs" onClick={close} />}>
             <RiBookLine />
             <span>Documentation</span>
             <span className="ml-auto text-xs text-muted-foreground">v{config.app.version}</span>

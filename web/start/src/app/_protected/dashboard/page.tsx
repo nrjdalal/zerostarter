@@ -1,7 +1,15 @@
+import { createFileRoute, type ErrorRouteComponent } from "@tanstack/react-router"
+
+import ProtectedError from "@/app/_protected/error"
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 
-export default function Page() {
+export const Route = createFileRoute("/_protected/dashboard/")({
+  component: Page,
+  errorComponent: ProtectedError as ErrorRouteComponent,
+})
+
+function Page() {
   return (
     <PageShell>
       <PageHeader
