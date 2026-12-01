@@ -67,8 +67,8 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
-              <Link
-                to={env.NEXT_PUBLIC_USERJOT_URL}
+              <a
+                href={env.NEXT_PUBLIC_USERJOT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="cursor-pointer"
