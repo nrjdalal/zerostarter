@@ -82,6 +82,7 @@ export async function generatePageMetadata<K extends ContentKind>(
   const modifiedTime = article?.data.publishedAt
     ? toBlogDate(article.data.updatedAt ?? article.data.publishedAt).toISOString()
     : undefined
+
   return {
     meta: [
       { title: `${page.data.title} | ${site.name}` },

@@ -27,7 +27,6 @@ const getTree = createServerFn().handler(async () => ({
 export const Route = createFileRoute("/(content)/docs")({
   component: Layout,
   loader: () => getTree(),
-  staleTime: Infinity,
 })
 
 function Layout() {
