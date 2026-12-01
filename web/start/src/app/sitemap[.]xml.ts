@@ -39,22 +39,14 @@ function GET() {
     : []
 
   const allPages = [...staticRoutes, ...docsRoutes, ...blogRoutes]
+  const urls = allPages
+    .sort((a, b) => a.url.localeCompare(b.url))
+    .map(
+      (page) =>
+        `<url>\n<loc>${page.url}</loc>\n<lastmod>${page.lastModified.toISOString()}</lastmod>\n<changefreq>${page.changeFrequency}</changefreq>\n<priority>${page.priority}</priority>\n</url>\n`,
+    )
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${allPages
-  .sort((a, b) => a.url.localeCompare(b.url))
-  .map(
-    (page) => `<url>
-<loc>${page.url}</loc>
-<lastmod>${page.lastModified.toISOString()}</lastmod>
-<changefreq>${page.changeFrequency}</changefreq>
-<priority>${page.priority}</priority>
-</url>
-`,
-  )
-  .join("")}</urlset>
-`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("")}</urlset>\n`,
     {
       headers: {
         "Cache-Control": "s-maxage=60, stale-while-revalidate=31535940",

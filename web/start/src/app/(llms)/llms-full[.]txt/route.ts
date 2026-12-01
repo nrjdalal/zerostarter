@@ -25,10 +25,7 @@ ${site.llmsFullPreamble}
 
 ${scanned.join("\n\n---\n\n")}`,
     {
-      headers: {
-        ...llmTextHeaders,
-        "Cache-Control": "s-maxage=60, stale-while-revalidate=31535940",
-      },
+      headers: llmTextHeaders,
     },
   )
 }

@@ -49,4 +49,5 @@ export default defineConfig({
   ],
   resolve: { tsconfigPaths: true },
   server: { port: Number(process.env.PORT), strictPort: true },
+  ssr: { external: ["@takumi-rs/core", "takumi-js"] },
 })
