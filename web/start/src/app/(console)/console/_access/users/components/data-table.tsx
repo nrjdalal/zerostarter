@@ -10,7 +10,7 @@ import {
   type ConsoleUser,
   usersColumnConfig,
   usersColumns,
-} from "@/app/(console)/console/(access)/users/components/data-columns"
+} from "@/app/(console)/console/_access/users/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {

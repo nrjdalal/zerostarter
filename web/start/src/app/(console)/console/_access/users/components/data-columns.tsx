@@ -6,7 +6,7 @@ import { RiMoreLine } from "@remixicon/react"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
-import { UserRoleSelect } from "@/app/(console)/console/(access)/users/components/role-select"
+import { UserRoleSelect } from "@/app/(console)/console/_access/users/components/role-select"
 import { useConsoleRole } from "@/components/console/role"
 import {
   type ColumnConfig,

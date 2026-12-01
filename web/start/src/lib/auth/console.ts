@@ -1,5 +1,5 @@
 import { type ConsoleRole, reachesConsole } from "@packages/auth/access"
-import { notFound } from "next/navigation"
+import { notFound } from "@tanstack/react-router"
 import { cache } from "react"
 
 import { auth } from "@/lib/auth"
@@ -18,7 +18,7 @@ export const getConsoleSession = cache(async () => {
 export async function assertConsoleAccess(minimum: ConsoleRole = "member") {
   const session = await getConsoleSession()
   if (!session || !reachesConsole(session.user, minimum)) {
-    notFound()
+    throw notFound()
   }
   return session
 }

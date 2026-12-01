@@ -12,7 +12,7 @@ import {
   allowlistColumnConfig,
   allowlistColumns,
   type AllowlistRuleRow,
-} from "@/app/(console)/console/(access)/allowlist/components/data-columns"
+} from "@/app/(console)/console/_access/allowlist/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {
