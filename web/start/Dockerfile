@@ -4,20 +4,20 @@ WORKDIR /app
 
 FROM base AS prepare
 COPY . .
-RUN bunx turbo prune @web/next --docker
+RUN bunx turbo prune @web/start --docker
 
 FROM base AS builder
 COPY --from=prepare /app/out/json/ .
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY --from=prepare /app/out/full/ .
 ENV INTERNAL_API_URL=http://api:4000
-RUN --mount=type=secret,id=dotenv,target=/app/.env,required=true bunx turbo run build --filter=@web/next
-RUN cp -r /app/web/next/.next/static /app/web/next/.next/standalone/web/next/.next/static
-RUN cp -r /app/web/next/public /app/web/next/.next/standalone/web/next
+RUN --mount=type=secret,id=dotenv,target=/app/.env,required=true bunx turbo run build --filter=@web/start
+RUN cp -r /app/web/start/.next/static /app/web/start/.next/standalone/web/start/.next/static
+RUN cp -r /app/web/start/public /app/web/start/.next/standalone/web/start
 
 FROM base AS runner
-WORKDIR /app/web/next
-COPY --from=builder --chown=bun:bun /app/web/next/.next/standalone /app
+WORKDIR /app/web/start
+COPY --from=builder --chown=bun:bun /app/web/start/.next/standalone /app
 RUN mkdir -p .next && chown bun:bun .next
 
 USER bun
