@@ -6,6 +6,46 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@font-face {
+  font-family: "DM Sans";
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url("../fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-display: swap;
+  font-style: italic;
+  font-weight: 100 1000;
+  src: url("../fonts/dm-sans-latin-wght-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans Fallback";
+  src: local("Arial");
+  ascent-override: 94.36%;
+  descent-override: 29.49%;
+  line-gap-override: 0%;
+  size-adjust: 105.13%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Arial");
+  ascent-override: 77.57%;
+  descent-override: 22.82%;
+  line-gap-override: 0%;
+  size-adjust: 131.49%;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -52,6 +92,8 @@
 }
 
 :root {
+  --font-dm-sans: "DM Sans", "DM Sans Fallback";
+  --font-jetbrains-mono: "JetBrains Mono", "JetBrains Mono Fallback";
   --radius: 0.625rem;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);

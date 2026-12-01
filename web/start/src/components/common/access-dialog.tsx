@@ -4,7 +4,7 @@ import { site } from "@packages/config/site"
 import { RiGithubFill, RiGoogleFill, RiLayoutGridFill } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query"
-import { usePathname } from "next/navigation"
+import { useLocation } from "@tanstack/react-router"
 import { type RefObject, useEffect, useState } from "react"
 import { z } from "zod"
 
@@ -43,7 +43,7 @@ export function AccessDialog({
   open: boolean
   triggerRef: RefObject<HTMLElement | null>
 }) {
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
   const isDev = process.env.NODE_ENV === "development"
 

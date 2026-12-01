@@ -6,7 +6,7 @@ source: local
 
 # Dev Stack
 
-`bun run dev` runs every app (the Next.js web, the Hono API and, in the starter, `web/start`, a copy of the web) through **portless**: stable named `.localhost` URLs off one unprivileged HTTP proxy on `:1355`, instead of raw ports. In a linked worktree the branch name prefixes each host, so parallel worktrees never collide on a port. They do share the auth session, since the cookie is scoped to the base `.localhost` domain, so signing in on one worktree's URL signs you in on the others. Bare `bun run dev` uses turbo's TUI, which needs an interactive terminal; run stream mode detached instead.
+`bun run dev` runs every app (the Next.js web, the Hono API and, in the starter, `web/start`, the web's copy on TanStack Start, which serves the routes converted so far) through **portless**: stable named `.localhost` URLs off one unprivileged HTTP proxy on `:1355`, instead of raw ports. In a linked worktree the branch name prefixes each host, so parallel worktrees never collide on a port. They do share the auth session, since the cookie is scoped to the base `.localhost` domain, so signing in on one worktree's URL signs you in on the others. Bare `bun run dev` uses turbo's TUI, which needs an interactive terminal; run stream mode detached instead.
 
 ## Start
 
