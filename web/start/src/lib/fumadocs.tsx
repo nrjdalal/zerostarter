@@ -1,7 +1,6 @@
 import { site } from "@packages/config/site"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
-import type { MDXProps } from "mdx/types"
 
 import { CopyAsMarkdown } from "@/components/docs/copy-as-markdown"
 import { formatBlogDate, toBlogDate } from "@/lib/blog-policy"
@@ -17,19 +16,12 @@ export function baseOptions(): BaseLayoutProps {
   }
 }
 
-function blogArticle(cs: Pick<ContentSource<ContentKind>, "kind">, page: { url: string }) {
+function blogArticle<K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) {
   if (cs.kind !== "blog" || page.url === "/blog") return null
   return page as PageOf<"blog">
 }
 
-export function renderPageContent(
-  cs: Pick<ContentSource<ContentKind>, "kind">,
-  page: Pick<PageOf<ContentKind>, "url"> & {
-    data: Pick<PageOf<ContentKind>["data"], "description" | "full" | "title" | "toc"> & {
-      body: React.FC<MDXProps>
-    }
-  },
-) {
+export function renderPageContent<K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) {
   const MDX = page.data.body
   const isDocsPage = cs.kind === "docs"
   const isBlogMainPage = cs.kind === "blog" && page.url === "/blog"
@@ -47,7 +39,11 @@ export function renderPageContent(
       </DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
-        <MDX components={getMDXComponents()} />
+        <MDX
+          components={getMDXComponents({
+            a: cs.relativeLink(page),
+          })}
+        />
       </DocsBody>
       {article && publishedAt && (
         <div className="not-prose mt-4 flex flex-wrap justify-end gap-x-3 gap-y-1 text-right text-sm text-muted-foreground">
