@@ -8,7 +8,7 @@ import {
   checkCounts,
   commentLines,
   isStarter,
-  renamedFiles,
+  sourceFiles,
   resolveBase,
   scanFiles,
 } from "../../../../packages/scripts/src/check-comments"
@@ -113,21 +113,34 @@ describe("against a base commit", () => {
     const root = scratch()
     git(root, "mv", "a.ts", "c.ts")
     const files = ["c.ts"]
-    const renames = renamedFiles(root, "canary")
+    const renames = sourceFiles(root, "canary")
     expect(renames).toEqual({ "c.ts": "a.ts" })
     const base = await baseCounts(root, files, "canary", renames)
     expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
   })
 
-  test("a copied file is compared with the file it copies", async () => {
+  test("an exact copy is compared with the file it copies", async () => {
     const root = scratch()
     writeFileSync(join(root, "c.ts"), "// one\nconst a = 1\n")
     git(root, "add", ".")
     const files = ["c.ts"]
-    const renames = renamedFiles(root, "canary")
-    expect(renames).toEqual({ "c.ts": "a.ts" })
-    const base = await baseCounts(root, files, "canary", renames)
+    const sources = sourceFiles(root, "canary")
+    expect(sources).toEqual({ "c.ts": "a.ts" })
+    const base = await baseCounts(root, files, "canary", sources)
     expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+  })
+
+  test("a copy that was edited is a new file, which holds none", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "c.ts"), "// one\nconst a = 1\nconst b = 2\n")
+    git(root, "add", ".")
+    const files = ["c.ts"]
+    const sources = sourceFiles(root, "canary")
+    expect(sources).toEqual({})
+    const base = await baseCounts(root, files, "canary", sources)
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([
+      "c.ts: 1 comment line, 0 on canary",
+    ])
   })
 
   test("only a tree holding .gitpickignore is the starter, since gitpick never copies it into a fork", async () => {
