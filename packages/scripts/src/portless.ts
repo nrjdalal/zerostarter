@@ -1,17 +1,26 @@
 // Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; a transparent pass-through when PORTLESS_URL is unset (PORTLESS=0, CI).
 
-export function deriveUrls(portlessUrl: string): { web: string; api: string } {
+const APPS = ["api", "start"]
+
+export function deriveUrls(portlessUrl: string): {
+  api: string
+  app: string
+  start: string
+  web: string
+} {
   const labels = new URL(portlessUrl).hostname.split(".")
-  const apiIdx = labels.length - 3
-  const isApi = apiIdx >= 0 && labels[apiIdx] === "api"
-  const webLabels = isApi ? labels.toSpliced(apiIdx, 1) : labels
-  const apiLabels = isApi ? labels : labels.toSpliced(labels.length - 2, 0, "api")
+  const appIdx = labels.length - 3
+  const label = appIdx >= 0 && APPS.includes(labels[appIdx]) ? labels[appIdx] : null
+  const webLabels = label ? labels.toSpliced(appIdx, 1) : labels
   const toOrigin = (host: string[]) => {
     const url = new URL(portlessUrl)
     url.hostname = host.join(".")
     return url.origin
   }
-  return { web: toOrigin(webLabels), api: toOrigin(apiLabels) }
+  const withApp = (app: string) => toOrigin(webLabels.toSpliced(webLabels.length - 2, 0, app))
+  const start = withApp("start")
+  const web = toOrigin(webLabels)
+  return { api: withApp("api"), app: label === "start" ? start : web, start, web }
 }
 
 if (import.meta.main) {
@@ -24,11 +33,11 @@ if (import.meta.main) {
   const overrides: Record<string, string> = {}
   const portlessUrl = process.env.PORTLESS_URL
   if (portlessUrl) {
-    const { web, api } = deriveUrls(portlessUrl)
-    overrides.NEXT_PUBLIC_APP_URL = web
+    const { api, app, start, web } = deriveUrls(portlessUrl)
+    overrides.NEXT_PUBLIC_APP_URL = app
     overrides.NEXT_PUBLIC_API_URL = api
     overrides.HONO_APP_URL = api
-    overrides.HONO_TRUSTED_ORIGINS = web
+    overrides.HONO_TRUSTED_ORIGINS = `${web},${start}`
   }
 
   const proc = Bun.spawn(cmd, {

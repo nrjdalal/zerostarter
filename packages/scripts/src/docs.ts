@@ -2,7 +2,6 @@ import path from "node:path"
 
 import { Glob } from "bun"
 
-import docsConfig from "../../../web/next/docs.config"
 import {
   type BlogPostMeta,
   compareBlogPostPublishOrder,
@@ -12,9 +11,14 @@ import {
 import type { DocsCollection, DocsItem, DocsMeta } from "../../../web/next/src/lib/docs"
 
 // Derives content/<collection>/meta.json from docs.config and owns the full per-page MDX frontmatter, so authors only write the body. Page keys are full URLs; the collection base is stripped to find the .mdx and build meta.json.
-// Runs in the web/next build (--strict: validate only, fail on drift/missing) and dev (write meta.json + frontmatter, scaffold missing pages). meta.json is git-ignored; docs.config is the single source.
+// Serves the app it runs in, the folder holding docs.config.ts (web/next from anywhere else), in that app's build (--strict: validate only, fail on drift/missing) and dev (write meta.json + frontmatter, scaffold missing pages). meta.json is git-ignored; docs.config is the single source.
 
-const CONTENT = path.resolve(import.meta.dir, "../../../web/next/content")
+const APP = (await Bun.file(path.join(process.cwd(), "docs.config.ts")).exists())
+  ? process.cwd()
+  : path.resolve(import.meta.dir, "../../../web/next")
+const docsConfig: Record<string, DocsCollection> = (await import(path.join(APP, "docs.config.ts")))
+  .default
+const CONTENT = path.join(APP, "content")
 
 // URL base per docs.config collection; must match its loader baseUrl in source.ts. The blog is content-driven (not in docs.config); its meta.json is generated from post dates by generateBlogMeta().
 const BASE: Record<string, string> = { docs: "/docs", console: "/console/docs" }

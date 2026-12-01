@@ -105,9 +105,10 @@ export const resolveBase = (root: string): string | null => {
 
 export const renamedFiles = (root: string, ref: string): Record<string, string> => {
   const renames: Record<string, string> = {}
-  for (const line of (git(root, ["diff", "-M", "--name-status", ref]) ?? "").split("\n")) {
+  const diff = git(root, ["diff", "-M", "--find-copies-harder", "--name-status", ref]) ?? ""
+  for (const line of diff.split("\n")) {
     const [status, from, to] = line.split("\t")
-    if (status?.startsWith("R") && from && to) renames[to] = from
+    if (status && /^[CR]/.test(status) && from && to) renames[to] = from
   }
   return renames
 }
