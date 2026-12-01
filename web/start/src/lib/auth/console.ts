@@ -14,7 +14,7 @@ export const getConsoleSession = cache(async () => {
   return session
 })
 
-// Server-side guard for /console: notFound() (never a redirect) for anyone below the required rung, aimed at the root's boundary since the console's own draws the shell. A page needing more than the layout's member says so in its own beforeLoad.
+// Server-side guard for /console: notFound() (never a redirect) for anyone below the required rung, aimed at the root's boundary since the console's own draws the shell. A page needing more than the layout's member says so in a beforeLoad, its own or its group's.
 export async function assertConsoleAccess(minimum: ConsoleRole = "member") {
   const session = await getConsoleSession()
   if (!session || !reachesConsole(session.user, minimum)) {

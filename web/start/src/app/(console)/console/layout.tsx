@@ -6,6 +6,7 @@ import { getCookie } from "@tanstack/react-start/server"
 
 import ConsoleError from "@/app/(console)/console/error"
 import NotFound from "@/app/(console)/console/not-found"
+import RootError from "@/app/error"
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
@@ -27,11 +28,14 @@ const getSession = createServerFn().handler(async () => {
 export const Route = createFileRoute("/(console)/console")({
   beforeLoad: () => getSession(),
   component: Layout,
-  errorComponent: ({ error, reset }) => (
-    <Layout>
-      <ConsoleError error={error as Error} reset={reset} />
-    </Layout>
-  ),
+  errorComponent: ({ error, reset }) =>
+    Route.useRouteContext().user ? (
+      <Layout>
+        <ConsoleError error={error as Error} reset={reset} />
+      </Layout>
+    ) : (
+      <RootError error={error as Error} reset={reset} />
+    ),
   head: () => ({
     meta: [{ title: `Console | ${site.name}` }, { content: "noindex, nofollow", name: "robots" }],
   }),
