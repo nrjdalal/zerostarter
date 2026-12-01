@@ -1,5 +1,3 @@
-import type { Metadata } from "next"
-
 import { contentSource } from "@/lib/content"
 import { generatePageMetadata, renderPageContent } from "@/lib/fumadocs"
 
@@ -18,9 +16,7 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
   return renderPageContent(blog, blog.getPageOr404(slug))
 }
 
-export async function generateMetadata(props: {
-  params: Promise<{ slug?: string[] }>
-}): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug?: string[] }> }) {
   const { slug } = await props.params
   return generatePageMetadata(blog, blog.getPageOr404(slug))
 }

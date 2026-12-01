@@ -10,17 +10,30 @@
 
 import { Route as rootRouteImport } from './app/__root'
 import { Route as ProtectedLayoutRouteImport } from './app/_protected/layout'
+import { Route as contentDocsLayoutRouteImport } from './app/(content)/docs/layout'
 import { Route as ApiSplatRouteRouteImport } from './app/api/$/route'
+import { Route as ApiSearchRouteRouteImport } from './app/api/search/route'
 import { Route as WaitlistPageRouteImport } from './app/waitlist/page'
 import { Route as ProtectedDashboardPageRouteImport } from './app/_protected/dashboard/page'
+import { Route as contentDocsSplatPageRouteImport } from './app/(content)/docs/$/page'
 
 const ProtectedLayoutRoute = ProtectedLayoutRouteImport.update({
   id: '/_protected',
   getParentRoute: () => rootRouteImport,
 } as any)
+const contentDocsLayoutRoute = contentDocsLayoutRouteImport.update({
+  id: '/(content)/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRouteRoute = ApiSplatRouteRouteImport.update({
   id: '/api/$',
   path: '/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSearchRouteRoute = ApiSearchRouteRouteImport.update({
+  id: '/api/search',
+  path: '/api/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WaitlistPageRoute = WaitlistPageRouteImport.update({
@@ -33,42 +46,75 @@ const ProtectedDashboardPageRoute = ProtectedDashboardPageRouteImport.update({
   path: '/dashboard/',
   getParentRoute: () => ProtectedLayoutRoute,
 } as any)
+const contentDocsSplatPageRoute = contentDocsSplatPageRouteImport.update({
+  id: '/$/',
+  path: '/$/',
+  getParentRoute: () => contentDocsLayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ProtectedLayoutRouteWithChildren
+  '/docs': typeof contentDocsLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
+  '/api/search': typeof ApiSearchRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
   '/dashboard/': typeof ProtectedDashboardPageRoute
+  '/docs/$/': typeof contentDocsSplatPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof ProtectedLayoutRouteWithChildren
+  '/docs': typeof contentDocsLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
+  '/api/search': typeof ApiSearchRouteRoute
   '/waitlist': typeof WaitlistPageRoute
   '/dashboard': typeof ProtectedDashboardPageRoute
+  '/docs/$': typeof contentDocsSplatPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_protected': typeof ProtectedLayoutRouteWithChildren
+  '/(content)/docs': typeof contentDocsLayoutRouteWithChildren
   '/api/$': typeof ApiSplatRouteRoute
+  '/api/search': typeof ApiSearchRouteRoute
   '/waitlist/': typeof WaitlistPageRoute
   '/_protected/dashboard/': typeof ProtectedDashboardPageRoute
+  '/(content)/docs/$/': typeof contentDocsSplatPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/$' | '/waitlist/' | '/dashboard/'
+  fullPaths:
+    | '/'
+    | '/docs'
+    | '/api/$'
+    | '/api/search'
+    | '/waitlist/'
+    | '/dashboard/'
+    | '/docs/$/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$' | '/waitlist' | '/dashboard'
+  to:
+    | '/'
+    | '/docs'
+    | '/api/$'
+    | '/api/search'
+    | '/waitlist'
+    | '/dashboard'
+    | '/docs/$'
   id:
     | '__root__'
     | '/_protected'
+    | '/(content)/docs'
     | '/api/$'
+    | '/api/search'
     | '/waitlist/'
     | '/_protected/dashboard/'
+    | '/(content)/docs/$/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   ProtectedLayoutRoute: typeof ProtectedLayoutRouteWithChildren
+  contentDocsLayoutRoute: typeof contentDocsLayoutRouteWithChildren
   ApiSplatRouteRoute: typeof ApiSplatRouteRoute
+  ApiSearchRouteRoute: typeof ApiSearchRouteRoute
   WaitlistPageRoute: typeof WaitlistPageRoute
 }
 
@@ -81,11 +127,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedLayoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(content)/docs': {
+      id: '/(content)/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof contentDocsLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/search': {
+      id: '/api/search'
+      path: '/api/search'
+      fullPath: '/api/search'
+      preLoaderRoute: typeof ApiSearchRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/waitlist/': {
@@ -102,6 +162,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedDashboardPageRouteImport
       parentRoute: typeof ProtectedLayoutRoute
     }
+    '/(content)/docs/$/': {
+      id: '/(content)/docs/$/'
+      path: '/$'
+      fullPath: '/docs/$/'
+      preLoaderRoute: typeof contentDocsSplatPageRouteImport
+      parentRoute: typeof contentDocsLayoutRoute
+    }
   }
 }
 
@@ -117,9 +184,22 @@ const ProtectedLayoutRouteWithChildren = ProtectedLayoutRoute._addFileChildren(
   ProtectedLayoutRouteChildren,
 )
 
+interface contentDocsLayoutRouteChildren {
+  contentDocsSplatPageRoute: typeof contentDocsSplatPageRoute
+}
+
+const contentDocsLayoutRouteChildren: contentDocsLayoutRouteChildren = {
+  contentDocsSplatPageRoute: contentDocsSplatPageRoute,
+}
+
+const contentDocsLayoutRouteWithChildren =
+  contentDocsLayoutRoute._addFileChildren(contentDocsLayoutRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   ProtectedLayoutRoute: ProtectedLayoutRouteWithChildren,
+  contentDocsLayoutRoute: contentDocsLayoutRouteWithChildren,
   ApiSplatRouteRoute: ApiSplatRouteRoute,
+  ApiSearchRouteRoute: ApiSearchRouteRoute,
   WaitlistPageRoute: WaitlistPageRoute,
 }
 export const routeTree = rootRouteImport
