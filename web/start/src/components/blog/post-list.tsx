@@ -1,14 +1,11 @@
-import { createServerOnlyFn } from "@tanstack/react-start"
-import Link from "next/link"
+import { Link } from "@tanstack/react-router"
 
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { getPublishedBlogPosts } from "@/lib/blog"
 import { formatBlogDate } from "@/lib/blog-policy"
 
-const getPosts = createServerOnlyFn(() => getPublishedBlogPosts())
-
 export function BlogPostList() {
-  const posts = getPosts()
+  const posts = getPublishedBlogPosts()
 
   if (posts.length === 0) {
     return (
@@ -26,7 +23,7 @@ export function BlogPostList() {
         return (
           <article key={post.url} className="flex flex-col gap-1">
             <Link
-              href={post.url}
+              to={post.url}
               className="text-lg font-medium text-foreground no-underline hover:underline"
             >
               {post.data.title}

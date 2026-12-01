@@ -6,6 +6,7 @@ import "@packages/env/load-dotenv"
 import { env } from "@packages/env/web-next"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
+import rsc from "@vitejs/plugin-rsc"
 import { fumadocsMdx } from "fumadocs-mdx/vite"
 import { defineConfig } from "vite"
 
@@ -35,6 +36,7 @@ export default defineConfig({
   plugins: [
     fumadocsMdx(),
     tanstackStart({
+      rsc: { enabled: true },
       router: {
         indexToken: "page",
         routeFileIgnorePattern:
@@ -43,6 +45,7 @@ export default defineConfig({
         routeToken: /layout|route/,
       },
     }),
+    rsc(),
     viteReact(),
   ],
   resolve: { tsconfigPaths: true },
