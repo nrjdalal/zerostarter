@@ -31,6 +31,7 @@ const packageMap = new Map([
   ["api/hono", "@api/hono"],
   ["packages/cli", "@zerostarter"],
   ["web/next", "@web/next"],
+  ["web/start", "@web/start"],
 ])
 
 describe("auto-labeler getLabelForFile", () => {
@@ -50,6 +51,7 @@ describe("auto-labeler getLabelForFile", () => {
     expect(getLabelForFile(".agents/skills/dev/SKILL.md", packageMap)).toBe("@.agents")
     expect(getLabelForFile("api/hono/src/index.ts", packageMap)).toBe("@api/hono")
     expect(getLabelForFile(".github/workflows/x.yml", packageMap)).toBe("@workflows")
+    expect(getLabelForFile("web/start/src/router.tsx", packageMap)).toBe("@web/start")
   })
 
   test("keeps the fixed labels for dependency, docker and root files", () => {

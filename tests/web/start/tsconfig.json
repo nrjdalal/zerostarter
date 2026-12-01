@@ -1,0 +1,8 @@
+{
+  "extends": "../../../web/start/tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun"]
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules"]
+}
