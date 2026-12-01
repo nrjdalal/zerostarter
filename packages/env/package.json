@@ -34,6 +34,14 @@
     "./web-next-client": {
       "types": "./dist/web-next-client.d.mts",
       "default": "./dist/web-next-client.mjs"
+    },
+    "./web-start": {
+      "types": "./dist/web-start.d.mts",
+      "default": "./dist/web-start.mjs"
+    },
+    "./web-start-client": {
+      "types": "./dist/web-start-client.d.mts",
+      "default": "./dist/web-start-client.mjs"
     }
   },
   "scripts": {

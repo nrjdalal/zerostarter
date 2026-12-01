@@ -31,6 +31,8 @@ export default defineConfig({
     "src/load-dotenv.ts",
     "src/web-next.ts",
     "src/web-next-client.ts",
+    "src/web-start.ts",
+    "src/web-start-client.ts",
   ],
   minify: true,
   outDir: "dist",
