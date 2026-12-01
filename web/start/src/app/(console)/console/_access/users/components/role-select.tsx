@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { Column } from "@tanstack/react-table"
 import * as React from "react"
 
-import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns"
+import type { ConsoleUser } from "@/app/(console)/console/_access/users/components/data-columns"
 import { useConsoleRole } from "@/components/console/role"
 import { DataTableCellText } from "@/components/data-table"
 import {
