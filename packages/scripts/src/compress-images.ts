@@ -5,10 +5,9 @@ import sharp from "sharp"
 import { optimize } from "svgo"
 
 import { svgoConfig } from "./svgo-config"
+import { webApp } from "./web-app"
 
-// resolve from script location to support being called from any cwd
-const scriptDir = path.dirname(Bun.main)
-const publicDir = path.resolve(scriptDir, "../../../web/next/public")
+const publicDir = path.join(webApp(), "public")
 const isCI = !!process.env.CI
 const CONCURRENCY = 8
 
