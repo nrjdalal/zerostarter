@@ -17,14 +17,9 @@ const NAMES = new Set([
   "vercel-bundle",
 ])
 
-const PATHS = [
-  "web/next/content/blog/meta.json",
-  "web/next/content/console/docs/meta.json",
-  "web/next/content/docs/meta.json",
-  "web/start/content/blog/meta.json",
-  "web/start/content/console/docs/meta.json",
-  "web/start/content/docs/meta.json",
-]
+const PATHS = ["web/next", "web/start"].flatMap((app) =>
+  ["blog", "console/docs", "docs"].map((dir) => `${app}/content/${dir}/meta.json`),
+)
 
 const failures: string[] = []
 

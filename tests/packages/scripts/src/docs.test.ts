@@ -8,7 +8,7 @@ const app = mkdtempSync(join(tmpdir(), "docs-app-"))
 afterAll(() => rmSync(app, { force: true, recursive: true }))
 
 test("docs.ts serves the app it runs in, the one whose folder holds docs.config.ts", async () => {
-  mkdirSync(join(app, "content/blog"), { recursive: true })
+  for (const dir of ["blog", "docs"]) mkdirSync(join(app, "content", dir), { recursive: true })
   writeFileSync(
     join(app, "docs.config.ts"),
     'export default { docs: { Start: [{ "/docs": { description: "d", title: "t" } }] } }\n',

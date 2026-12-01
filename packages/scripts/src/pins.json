@@ -50,6 +50,15 @@
     "version": "0.0.82"
   },
   {
+    "file": "web/start/src/components/marketing/background-gradient.tsx",
+    "id": "paper-grain-gradient-start",
+    "marker": "@paper-design/shaders 0.0.82",
+    "package": "@paper-design/shaders",
+    "recopy": "copy web/next/src/components/marketing/background-gradient.tsx over the file once paper-grain-gradient is recopied",
+    "starterOnly": true,
+    "version": "0.0.82"
+  },
+  {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-api-reference",
     "marker": "@scalar/api-reference@1.85.0",
@@ -71,6 +80,15 @@
     "marker": "Vendored from shadcn@4.23.1,",
     "package": "shadcn",
     "recopy": "run `bun run sync:shadcn`, then set both the version and the marker here",
+    "version": "4.23.1"
+  },
+  {
+    "file": "web/start/src/app/shadcn.css",
+    "id": "shadcn-tailwind-css-start",
+    "marker": "Vendored from shadcn@4.23.1,",
+    "package": "shadcn",
+    "recopy": "copy web/next/src/app/shadcn.css over the file once shadcn-tailwind-css is recopied, then set both the version and the marker here",
+    "starterOnly": true,
     "version": "4.23.1"
   }
 ]
