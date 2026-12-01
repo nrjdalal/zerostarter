@@ -21,6 +21,9 @@ const PATHS = [
   "web/next/content/blog/meta.json",
   "web/next/content/console/docs/meta.json",
   "web/next/content/docs/meta.json",
+  "web/start/content/blog/meta.json",
+  "web/start/content/console/docs/meta.json",
+  "web/start/content/docs/meta.json",
 ]
 
 const failures: string[] = []

@@ -1,0 +1,137 @@
+---
+slug: /docs/deployment/vercel
+label: Vercel
+title: Deploy to Vercel
+description: Ship web and api as two Vercel projects on one database; migrations run on deploy.
+---
+
+Deploy `web/next` and `api/hono` as **two separate Vercel projects** pointed at the same repository. They share one Postgres, but each has its own root directory, env vars, and deploy lifecycle. The api project does one extra thing: its build runs pending database migrations first, on production and `canary` deploys only, never on PR previews.
+
+## The shape
+
+Both apps ship a `vercel.json`, so Vercel reads the install command, build command, framework, and function runtime automatically once you point a project at the right root. You set two things per project: the **Root Directory** and the **environment variables**.
+
+| Project  | Root Directory | Framework | Function runtime   |
+| -------- | -------------- | --------- | ------------------ |
+| Backend  | `api/hono`     | Hono      | Bun (`bunVersion`) |
+| Frontend | `web/next`     | Next.js   | Bun (`bunVersion`) |
+
+Vercel's [Bun runtime](https://vercel.com/docs/functions/runtimes/bun) is in beta.
+
+Both projects pin `"bunVersion": "1.4.x"` (Vercel accepts only `1.4.x` or `1.x` and manages patch versions itself). Why each app is on Bun differs:
+
+- **The api** runs its own self-contained bundle, built with `bun build --target bun`, so Bun is the runtime it is compiled for.
+- **The web** has to build under Bun as well as run under it. Vercel's Bun runtime requires the Next build itself to run under Bun, so its `build:vercel` script wraps the regular build in `bun run --bun`, which shims `node` to Bun for every binary the script spawns, `next build` included.
+
+<Callout type="warn" title="Bun at runtime needs Bun at build">
+
+Pinning the web functions to Bun while building for Node crashes every function on `next/dist/compiled/next-server`, and only prerendered output keeps serving, which hides the break until a dynamic route is hit. Docker and local builds keep the plain `build` script, since the standalone server picks its runtime at start, not at build.
+
+</Callout>
+
+Deploy the **backend first**: the frontend needs its URL.
+
+## Migrations run at build time
+
+`api/hono/vercel.json` puts a migration step ahead of the build:
+
+```json
+"buildCommand": "cd ../.. && bun packages/scripts/src/migrate-on-deploy.ts && turbo build:vercel --filter=@api/hono"
+```
+
+`migrate-on-deploy.ts` applies pending migrations with `bun run db:migrate`, but only when `VERCEL_ENV=production` or the branch is `canary`. Every other preview (a PR branch) skips it: an unmerged migration must not run against the shared database. The split is deliberate: `main` (production) and `canary` are the two branches allowed to change the shared schema; feature branches build and preview without touching it.
+
+<Callout type="warn" title="Production and canary need a build-time database">
+
+Because migrations run during the build, production and `canary` deploys need a reachable `POSTGRES_URL` available at BUILD time, not just at runtime. PR previews don't migrate, so they don't need it.
+
+</Callout>
+
+## Backend project (deploy first)
+
+1. **Add New Project** and select your repository.
+2. Set **Root Directory** to `api/hono`.
+3. Add the backend env vars (below).
+4. Deploy, then copy the deployment URL: you need it for the frontend.
+
+`.env.example` is the full list; at minimum set:
+
+```
+NODE_ENV=production
+HONO_APP_URL=https://your-api.vercel.app
+HONO_TRUSTED_ORIGINS=https://your-web.vercel.app
+BETTER_AUTH_SECRET=your_secret_key
+POSTGRES_URL=your_postgres_connection_string
+# OAuth (optional; the buttons render only when set)
+GITHUB_CLIENT_ID=your_github_client_id
+GITHUB_CLIENT_SECRET=your_github_client_secret
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+```
+
+`HONO_PORT` (default 4000) is in the schema but unused on Vercel: the serverless runtime owns the port.
+
+## Frontend project
+
+1. **Add New Project** and select the **same** repository.
+2. Set **Root Directory** to `web/next`.
+3. Add the frontend env vars, using the backend URL from above for `NEXT_PUBLIC_API_URL`.
+4. Deploy.
+
+```
+NODE_ENV=production
+NEXT_PUBLIC_APP_URL=https://your-web.vercel.app
+NEXT_PUBLIC_API_URL=https://your-api.vercel.app
+# Optional analytics / feedback
+NEXT_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com
+NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=your_posthog_key
+NEXT_PUBLIC_USERJOT_URL=your_userjot_url
+```
+
+`NEXT_PUBLIC_NODE_ENV` is required by the web env schema but derived from `NODE_ENV`, so you don't set it separately.
+
+<Callout type="info" title="Two projects, two env stores">
+
+Env vars are set per project and don't propagate between them, and the two projects deploy independently. When you add a custom domain, update the URL vars on both projects, and update the OAuth callback URLs in GitHub/Google to match your production domains.
+
+</Callout>
+
+Because both projects sit on `*.vercel.app` (a public suffix, where the browser refuses a shared `Domain` cookie), the app detects this shape at build and routes sign-in **same-origin through the web's `/api` proxy**, so the session cookie lands first-party on the web with no extra setup.
+
+<Callout type="warn" title="Register the OAuth callback at the web origin">
+
+Sign-in completes on the web, so both the app origin and the callback are the web (swap in your web origin), not the api:
+
+```txt
+# origin (Homepage URL / Authorized origins)
+https://your-web.vercel.app
+# callback (callback URL / redirect URIs)
+https://your-web.vercel.app/api/auth/callback/github
+https://your-web.vercel.app/api/auth/callback/google
+```
+
+A custom domain (where web and api share a parent) switches back automatically, with the callback on the api host.
+
+</Callout>
+
+The api infers that web origin from `HONO_TRUSTED_ORIGINS`, taking the first trusted origin that isn't the api itself. Set `HONO_WEB_URL` on the api project to name it explicitly when that inference won't do: either because you trust more than one origin (say a preview URL) and don't want it to guess, or because no trusted origin differs from the api at all, in which case sign-in cannot complete until you set it.
+
+## WebSockets
+
+The api serves WebSockets on Vercel through [Vercel's native support](https://vercel.com/docs/functions/websockets) (in beta), which needs [Fluid compute](https://vercel.com/docs/fluid-compute) (on by default for projects created on or after April 23, 2025). The api switches to the Node adapter (`@hono/node-server` + `ws`), the setup Vercel documents for Hono, when `process.env.VERCEL` is set; on Bun (local and Docker) it keeps the `Bun.serve()` path. See [Realtime](/docs/getting-started/realtime#two-adapters-one-route) for why the split is still there now that Vercel's Bun runtime can run `Bun.serve()` too. The live `/api/health/ws` example (see [Type-safe API](/docs/getting-started/type-safe-api#live-data-over-websockets)) works on both. Worth knowing on Vercel:
+
+- **On a public hosting suffix the socket falls back to REST.** The client talks to the api through the web's `/api` proxy, and a Next rewrite does not forward the WebSocket upgrade, so the example runs on its REST heartbeat there (the badge stays green, without live-over-socket updates). A custom domain, where the browser reaches the api directly, keeps the socket.
+- **A connection is pinned to one function instance** and closes when the function reaches its [max duration](https://vercel.com/docs/functions/limitations#max-duration) (300 seconds by default under Fluid compute), so keep any shared socket state external (for example Redis) and let clients reconnect.
+
+See [Realtime](/docs/getting-started/realtime) for the typed client and the reconnect pattern.
+
+## Speed Insights
+
+The web app ships [Speed Insights](https://vercel.com/docs/speed-insights) and turns it on by itself here, with no key and no environment variable: the root layout renders it only when `process.env.VERCEL` is set, the same platform check the api uses to pick its WebSocket adapter. There is no enable step, because every Vercel deployment already serves the collection routes under `/_vercel/speed-insights/*`, so real Core Web Vitals start arriving as soon as visitors do and show up under **Speed Insights** in the project dashboard. Deploy the same code to Docker or any other host and the beacon is never rendered, so nothing calls a Vercel-only endpoint that isn't there. See [Analytics](/docs/manage/analytics#vercel-speed-insights) for how to scope it to production or remove it.
+
+## Next
+
+- [Deploy with Docker](/docs/deployment/docker): the same stack in containers, where you run migrations yourself.
+- [Environment Variables](/docs/manage/environment): every variable, and which app validates it.
+- [Analytics & Feedback](/docs/manage/analytics): Speed Insights, optional PostHog, and the feedback link.
+- [Database](/docs/manage/database): the schema, `db:generate`, and `db:migrate`.
