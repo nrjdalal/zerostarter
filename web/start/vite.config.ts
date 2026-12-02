@@ -40,6 +40,11 @@ export default defineConfig({
     fumadocsMdx(),
     imagetools({ exclude: [] }),
     tanstackStart({
+      prerender: {
+        enabled: true,
+        failOnError: false,
+        filter: ({ path }) => /^\/((docs(\/[^#.?]*)?|hire|resume|waitlist)\/?)?$/.test(path),
+      },
       rsc: { enabled: true },
       router: {
         indexToken: "page",
