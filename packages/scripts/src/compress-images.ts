@@ -6,7 +6,6 @@ import { optimize } from "svgo"
 
 import { svgoConfig } from "./svgo-config"
 
-// resolve from script location to support being called from any cwd
 const scriptDir = path.dirname(Bun.main)
 const publicDir = path.resolve(scriptDir, "../../../web/next/public")
 const isCI = !!process.env.CI
