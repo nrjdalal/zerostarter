@@ -18,12 +18,17 @@ The config is deliberately small. `.oxlintrc.jsonc` is three lines, just a schem
 }
 ```
 
-`bun fmt` reads `.oxfmtrc.jsonc`, oxfmt's own config file, so it formats like oxfmt and the same file still works with oxfmt itself. It turns off semicolons, sorts imports, sorts Tailwind classes in the theme's order (in `className` and inside `cn()` and `cva()`), keeps every package.json's scripts A to Z, and skips the AI skill directory:
+`bun fmt` reads `.oxfmtrc.jsonc`, oxfmt's own config file, so it formats like oxfmt and the same file still works with oxfmt itself. It turns off semicolons, sorts imports, sorts Tailwind classes in the theme's order (in `className` and inside `cn()` and `cva()`), keeps every package.json's scripts A to Z, and skips the AI skill directory and `web/start`'s generated route tree:
 
 ```jsonc
 {
   "$schema": "https://unpkg.com/oxfmt@0.80.0/configuration_schema.json",
-  "ignorePatterns": [".agents/**", ".claude/skills/**", ".github/skills/**"],
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/skills/**",
+    ".github/skills/**",
+    "web/start/src/routeTree.gen.ts",
+  ],
   "semi": false,
   "sortImports": true,
   "sortPackageJson": { "sortScripts": true },
