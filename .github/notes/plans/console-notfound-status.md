@@ -29,7 +29,7 @@ Two exits for the gate's case. Rendering the not-found from the layout instead o
 
 PR #1013 takes the second exit for the signed-out visit, without the lookup. `web/next/src/proxy.ts` reads the request's cookies alone: a `/console` request with no session cookie is rewritten to a path no route matches, so it gets the themed root not-found in its HTML with a real 404, and the console never renders. The layer is there for another reason too: once a gate streams, Proxy is where Next's docs put a request-time 404 or redirect. A visitor who holds a session cookie below the rung still reaches the layout's gate, and that answer, like a page's own, still arrives in the fallback document.
 
-Scope check for what remains: it is one white paint on a 404, for a visitor who typed or followed a dead address. Every console path still answers identically at every rung, so nothing is enumerable either way.
+Scope check for what remains: it is one white paint on a 404, for a visitor who typed or followed a dead address. Every console path still answers alike at every rung: the same status, headers and rendered page, not the same bytes, since the route data Next sends names the path. No console data reaches a visitor below the rung.
 
 Low severity: the correct not-found UI shows (no content leaks), and a signed-in answer carries `noindex`, so there is no SEO cost. A real fix is framework-rooted (decide before the render, e.g. in middleware); not worth that surgery for one paint on a dead address.
 
