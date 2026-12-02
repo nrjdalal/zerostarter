@@ -73,7 +73,9 @@ export const Route = createRootRoute({
       createMiddleware().server(async ({ next }) => {
         try {
           const result = await next()
-          if (result.response.status >= 400) result.response.headers.delete("Cache-Control")
+          const { headers, status } = result.response
+          if (status >= 400 && headers.has("Cache-Control"))
+            headers.set("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate")
           return result
         } catch (error) {
           if (isNotFound(error)) return new Response(null, { status: 404 })
