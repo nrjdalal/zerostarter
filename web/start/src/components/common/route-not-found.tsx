@@ -1,5 +1,4 @@
-import Link from "next/link"
-
+import { Link } from "@/components/common/foresight-link"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -33,7 +32,7 @@ export function RouteNotFound({
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="outline" render={<Link href={href} />}>
+        <Button variant="outline" render={<Link to={href} />}>
           {action}
         </Button>
       </EmptyContent>

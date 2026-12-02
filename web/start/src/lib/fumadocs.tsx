@@ -1,7 +1,6 @@
 import { site } from "@packages/config/site"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
-import type { Metadata } from "next"
 
 import { CopyAsMarkdown } from "@/components/docs/copy-as-markdown"
 import { formatBlogDate, toBlogDate } from "@/lib/blog-policy"
@@ -63,7 +62,7 @@ export function renderPageContent<K extends ContentKind>(cs: ContentSource<K>, p
 export async function generatePageMetadata<K extends ContentKind>(
   cs: ContentSource<K>,
   page: PageOf<K>,
-): Promise<Metadata> {
+) {
   const pageUrl = `${config.app.url}${page.url}`
   // page.url always starts with cs.baseUrl (the loader prefixes it), so slicing the base off yields the slug path. This assumes no frontmatter slug override makes page.url diverge from the route param slug; none exists in the starter.
   const slugPath = page.url.slice(cs.baseUrl.length).replace(/^\//, "")
@@ -79,41 +78,23 @@ export async function generatePageMetadata<K extends ContentKind>(
   const modifiedTime = article?.data.publishedAt
     ? toBlogDate(article.data.updatedAt ?? article.data.publishedAt).toISOString()
     : undefined
-  const images = imageUrl
-    ? [{ url: imageUrl, width: 1200, height: 630, alt: page.data.title }]
-    : undefined
-  const openGraph = article
-    ? {
-        type: "article" as const,
-        title: page.data.title,
-        description: page.data.description,
-        siteName: site.name,
-        url: pageUrl,
-        images,
-        publishedTime,
-        modifiedTime,
-        authors: article.data.author ? [article.data.author] : undefined,
-        tags: article.data.tags,
-      }
-    : {
-        type: "website" as const,
-        title: page.data.title,
-        description: page.data.description,
-        siteName: site.name,
-        url: pageUrl,
-        images,
-      }
 
   return {
-    title: page.data.title,
-    description: page.data.description,
-    openGraph,
-    other: {
-      "og:logo": `${config.app.url}/favicon.ico`,
-    },
-    twitter: {
-      card: "summary_large_image",
-      images: imageUrl ? [imageUrl] : undefined,
-    },
+    meta: [
+      { title: `${page.data.title} | ${site.name}` },
+      { content: page.data.description, name: "description" },
+      { content: page.data.title, property: "og:title" },
+      { content: page.data.description, property: "og:description" },
+      { content: pageUrl, property: "og:url" },
+      { content: imageUrl, property: "og:image" },
+      { content: page.data.title, property: "og:image:alt" },
+      { content: article ? "article" : "website", property: "og:type" },
+      { content: publishedTime, property: "article:published_time" },
+      { content: modifiedTime, property: "article:modified_time" },
+      { content: article?.data.author, property: "article:author" },
+      { content: page.data.title, name: "twitter:title" },
+      { content: page.data.description, name: "twitter:description" },
+      { content: imageUrl, name: "twitter:image" },
+    ].filter((tag) => "title" in tag || tag.content),
   }
 }

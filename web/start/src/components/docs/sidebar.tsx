@@ -2,11 +2,11 @@
 
 import { env } from "@packages/env/web-next-client"
 import { RiArrowRightSLine, RiSearchLine } from "@remixicon/react"
+import { useLocation } from "@tanstack/react-router"
 import { cn } from "cn"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
+import { Link } from "@/components/common/foresight-link"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Kbd } from "@/components/ui/kbd"
 import {
@@ -32,7 +32,7 @@ function collectUrls(nodes: NavNode[]): string[] {
 }
 
 export function DocsNav({ groups }: { groups: NavGroup[] }) {
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
 
   const isActive = (url: string): boolean => isActivePath(pathname, url)
@@ -84,7 +84,7 @@ function NavTreeNode({
   if (sub) {
     return (
       <SidebarMenuSubItem>
-        <SidebarMenuSubButton isActive={active} render={<Link href={node.url} onClick={close} />}>
+        <SidebarMenuSubButton isActive={active} render={<Link to={node.url} onClick={close} />}>
           <span>{node.title}</span>
         </SidebarMenuSubButton>
       </SidebarMenuSubItem>
@@ -97,7 +97,7 @@ function NavTreeNode({
       <SidebarMenuButton
         isActive={active}
         className={isSetupItem ? "border data-active:font-normal" : "data-active:font-normal"}
-        render={<Link href={node.url} onClick={close} />}
+        render={<Link to={node.url} onClick={close} />}
       >
         <span>{node.title}</span>
       </SidebarMenuButton>
@@ -162,7 +162,7 @@ export function DocsFooter() {
         <SidebarMenuItem>
           <SidebarMenuButton
             render={
-              <Link href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
+              <a href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
             }
           >
             <span>Feedback</span>

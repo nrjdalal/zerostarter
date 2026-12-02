@@ -1,3 +1,4 @@
+import { createFileRoute } from "@tanstack/react-router"
 import { createFromSource } from "fumadocs-core/search/server"
 
 import { contentSource } from "@/lib/content"
@@ -9,7 +10,9 @@ const search = createFromSource(docs.source, {
   language: "english",
 })
 
-export async function GET(request: Request) {
+async function GET({ request }: { request: Request }) {
   if (!docs.enabled) return new Response(null, { status: 404 })
   return search.GET(request)
 }
+
+export const Route = createFileRoute("/api/search")({ server: { handlers: { GET } } })

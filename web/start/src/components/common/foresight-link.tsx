@@ -1,31 +1,32 @@
 "use client"
 
 import { useForesight } from "@foresightjs/react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { createLink, useRouter } from "@tanstack/react-router"
 import type { ComponentProps } from "react"
 
+export const Link = createLink((p: ComponentProps<"a">) => <a {...p} aria-current={undefined} />)
+
 export function ForesightLink({
-  href,
+  to,
   ref,
   ...props
-}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) {
+}: Omit<ComponentProps<typeof Link>, "preload" | "to"> & { to: string }) {
   const router = useRouter()
   const { elementRef } = useForesight<HTMLAnchorElement>({
-    callback: () => router.prefetch(href),
-    name: href,
+    callback: () => router.preloadRoute({ to }),
+    name: to,
   })
 
   return (
     <Link
       {...props}
-      href={href}
+      to={to}
       ref={(node) => {
         elementRef(node)
         if (typeof ref === "function") ref(node)
         else if (ref) ref.current = node
       }}
-      prefetch={false}
+      preload={false}
     />
   )
 }

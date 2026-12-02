@@ -1,7 +1,11 @@
+import { createFileRoute } from "@tanstack/react-router"
+
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 
-export default function Page() {
+export const Route = createFileRoute("/(console)/console/")({ component: Page })
+
+function Page() {
   return (
     <PageShell>
       <PageHeader

@@ -11,9 +11,9 @@ import {
   RiMailLine,
   RiShieldKeyholeLine,
 } from "@remixicon/react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useLocation } from "@tanstack/react-router"
 
+import { Link } from "@/components/common/foresight-link"
 import { useConsoleRole } from "@/components/console/role"
 import { DocsNav, DocsSearch } from "@/components/docs/sidebar"
 import {
@@ -99,7 +99,7 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
 ]
 
 export function ConsoleHeader() {
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
     if (isMobile) setOpenMobile(false)
@@ -115,7 +115,7 @@ export function ConsoleHeader() {
               isActive={isActive(pathname, "/console")}
               tooltip="Dashboard"
               className="data-active:font-normal"
-              render={<Link href="/console" onClick={close} />}
+              render={<Link to="/console" onClick={close} />}
             >
               <RiDashboardLine />
               <span>Dashboard</span>
@@ -135,7 +135,7 @@ export function ConsoleHeader() {
 export function ConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
   // Read before any early return below: React.use tolerates a conditional call, but this reads as a hook and the first useState added inside it would break a docs -> users navigation.
   const { role } = useConsoleRole()
-  const pathname = usePathname()
+  const { pathname } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
     if (isMobile) setOpenMobile(false)
@@ -169,7 +169,7 @@ export function ConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
                     isActive={active}
                     tooltip={item.title}
                     className="data-active:font-normal"
-                    render={<Link href={item.url} onClick={close} />}
+                    render={<Link to={item.url} onClick={close} />}
                   >
                     <item.icon />
                     <span>{item.title}</span>

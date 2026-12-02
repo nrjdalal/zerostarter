@@ -1,13 +1,16 @@
+import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { createServerFn } from "@tanstack/react-start"
+import { CompositeComponent, createCompositeComponent } from "@tanstack/react-start/rsc"
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
-import { RootProvider } from "fumadocs-ui/provider/next"
+import { RootProvider } from "fumadocs-ui/provider/tanstack"
 
 import { contentSource } from "@/lib/content"
 import { baseOptions } from "@/lib/fumadocs"
 
 const blog = contentSource("blog")
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return (
+const getLayout = createServerFn().handler(() =>
+  createCompositeComponent(({ children }: { children?: React.ReactNode }) => (
     <main>
       <RootProvider
         theme={{
@@ -27,5 +30,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </DocsLayout>
       </RootProvider>
     </main>
+  )),
+)
+
+export const Route = createFileRoute("/(content)/blog")({
+  component: Layout,
+  loader: () => getLayout(),
+})
+
+function Layout() {
+  return (
+    <CompositeComponent src={Route.useLoaderData()}>
+      <Outlet />
+    </CompositeComponent>
   )
 }
