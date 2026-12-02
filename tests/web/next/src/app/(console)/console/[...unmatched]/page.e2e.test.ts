@@ -10,7 +10,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/[...unmatched]/pag
       expect(response.status).toBe(200)
       const html = await response.text()
       expect(html).toMatch(/<meta name="robots" content="noindex"/)
-      expect(html).toContain("Page not found")
+      expect(html).toContain("your role does not reach it")
     })
   })
 })
