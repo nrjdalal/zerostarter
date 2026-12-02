@@ -53,7 +53,7 @@ Error: Route "/": Next.js encountered the unstable value `Date.now()` while prer
 | `app/og/route.tsx`                             | `dynamic`                  |
 | `app/sitemap.ts`                               | `dynamic`, `revalidate`    |
 
-**Blocker 2: three `Date.now()` calls that are deliberate.** `app/layout.tsx` (twice) and `lib/fumadocs.tsx` append `?t=${Date.now()}` to OG image URLs as a cache-buster. Under `cacheComponents` an unstable value read during prerender is an error, so the buster has to go or move behind a cached boundary, and losing it means stale OG images. That is a real trade to argue, not a lint fix.
+**Blocker 2: three `Date.now()` calls that were deliberate. Settled.** `app/layout.tsx` (twice) and `lib/fumadocs.tsx` appended `?t=${Date.now()}` to OG image URLs as a cache-buster, and under `cacheComponents` an unstable value read during prerender is an error. The buster stays and its value changes: each URL now ends in `?v=${config.app.version}`, the build stamp. The trade: the old URL moved on every build, and every 60 seconds on a blog page; the new one moves when the version does, so an image that changes between two versions keeps its URL until the next one. Production builds from `main`, which every publish step moves together with the version, so a scraper still gets a new URL per shipped version.
 
 **Blocker 3: the shape the app does not have.** 0 `<Suspense>` boundaries, 0 `use cache`, 0 `loading.tsx` (the two authed ones were removed in #790). The payoff is a prerendered shell streaming into dynamic holes, so every dynamic route needs a shell designed for it. Nothing to migrate; something to design.
 

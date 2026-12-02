@@ -82,7 +82,7 @@ Each image is a 1200x630 PNG. `renderOgImage` builds a plain flex layout (a sect
 
 To preview one, open its route while the dev server runs: `/og/home`, `/og/docs/manage/seo`, or the generic `/og?title=Hello&description=World&section=Demo` to tweak the text live.
 
-Because the images are cached hard, the page metadata appends a per-deploy `?t=` timestamp to each OG URL (`web/next/src/app/layout.tsx` for the home image, `web/next/src/lib/fumadocs.tsx` for docs and blog), so social and CDN scrapers refetch the regenerated image after each deploy instead of serving a stale one. To ship a hand-made landing image instead of the rendered one, drop a `public/og/home.png` and the home metadata uses it.
+Because the images are cached hard, the page metadata appends the build stamp (`config.app.version`) as `?v=` to each OG URL (`web/next/src/app/layout.tsx` for the home image, `web/next/src/lib/fumadocs.tsx` for docs and blog), so social and CDN scrapers refetch the regenerated image after each shipped version instead of serving a stale one. The stamp is the version plus the commit `@packages/env` was last built at, so it moves when the version does and holds between two versions; a current-time read in its place would stop the page prerendering under Cache Components. To ship a hand-made landing image instead of the rendered one, drop a `public/og/home.png` and the home metadata uses it.
 
 <Callout type="warn" title="Keep the takumi binary traced for /og on Vercel">
 
