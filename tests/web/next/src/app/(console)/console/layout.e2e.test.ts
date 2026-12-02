@@ -8,6 +8,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
   test("the console does not exist for an anonymous visitor", async () => {
     const response = await new Client(WEB).fetch("/console")
     expect(response.status).toBe(404)
+    expect(response.headers.get("cache-control")).toContain("private, no-cache, no-store")
     expect(await response.text()).toContain("Page not found")
   })
 
