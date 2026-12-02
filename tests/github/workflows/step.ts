@@ -1,6 +1,14 @@
-import { mkdtempSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 
 import { YAML } from "bun"
 
@@ -22,7 +30,9 @@ export const stepScript = async (file: string, name: string): Promise<string> =>
 
 export const canExecStubs = process.platform !== "win32"
 
-export const scratch = (prefix: string): string => mkdtempSync(join(tmpdir(), prefix))
+export const DRAFT_STEP = "Move the version and the changelog forward to what the window has earned"
+export const SHIP_STEP = "Tag the ship, publish its page and level canary"
+export const SVGS = [".github/assets/graph-build.svg", "web/next/public/marketing/graph-build.svg"]
 
 export const git = (cwd: string, ...args: string[]): string => {
   const proc = Bun.spawnSync(["git", ...args], { cwd, stderr: "pipe", stdout: "pipe" })
@@ -30,36 +40,163 @@ export const git = (cwd: string, ...args: string[]): string => {
   return proc.stdout.toString().trim()
 }
 
-export const commit = (cwd: string, message: string): string => {
-  git(cwd, "add", "-A")
-  git(cwd, "commit", "-q", "--allow-empty", "-m", message)
-  return git(cwd, "rev-parse", "HEAD")
-}
-
-export const repo = (dir: string, ...init: string[]): string => {
+const repo = (dir: string, ...init: string[]): void => {
   git(dir, "init", "-q", ...init)
   git(dir, "config", "user.name", "t")
   git(dir, "config", "user.email", "t@t.t")
   git(dir, "config", "commit.gpgsign", "false")
   git(dir, "config", "tag.gpgsign", "false")
-  return dir
 }
 
-export const stub = (dir: string, name: string, body: string): void => {
+const stub = (dir: string, name: string, body: string): void => {
   writeFileSync(join(dir, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 })
 }
 
-export const runStep = (
-  script: string,
-  cwd: string,
-  stubs: string,
-  env: Record<string, string>,
-): { code: number; output: string } => {
-  const proc = Bun.spawnSync(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
-    cwd,
-    env: { ...process.env, ...env, PATH: `${stubs}:${process.env.PATH}` },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  return { code: proc.exitCode ?? 1, output: proc.stdout.toString() + proc.stderr.toString() }
+export const write = (base: string, path: string, text: string): void => {
+  mkdirSync(dirname(join(base, path)), { recursive: true })
+  writeFileSync(join(base, path), text)
+}
+
+export type Run = { code: number; output: string }
+
+export type World = Awaited<ReturnType<typeof world>>
+
+export const world = async (options: { changelog?: boolean; first?: string } = {}) => {
+  const { changelog = true, first = "feat: first" } = options
+  const draftStep = await stepScript("auto-canary-into-main.yml", DRAFT_STEP)
+  const shipStep = await stepScript("auto-release.yml", SHIP_STEP)
+  const dir = mkdtempSync(join(tmpdir(), "ship-"))
+  const origin = join(dir, "origin.git")
+  const seed = join(dir, "seed")
+  const runner = join(dir, "runner")
+  const shipper = join(dir, "shipper")
+  const stubs = join(dir, "stubs")
+  const log = join(dir, "calls.log")
+  const released = join(dir, "released")
+  mkdirSync(seed)
+  mkdirSync(stubs)
+  writeFileSync(log, "")
+  writeFileSync(released, "v0.1.0\n")
+  git(dir, "init", "-q", "--bare", "-b", "canary", origin)
+  repo(seed, "-b", "canary")
+  write(seed, "package.json", '{ "name": "x", "version": "0.1.0" }\n')
+  if (changelog) write(seed, "CHANGELOG.md", "## v0.1.0\n\n- First\n")
+  for (const svg of SVGS) write(seed, svg, "<svg>old</svg>\n")
+  copyFileSync(join(root, "changelog.config.json"), join(seed, "changelog.config.json"))
+  git(seed, "add", "-A")
+  git(seed, "commit", "-q", "-m", first)
+  if (changelog) git(seed, "tag", "v0.1.0")
+  git(seed, "branch", "main")
+  git(seed, "remote", "add", "origin", origin)
+  git(seed, "push", "-q", "origin", "canary", "main", "--tags")
+  for (const clone of [runner, shipper]) {
+    git(dir, "clone", "-q", origin, clone)
+    repo(clone)
+  }
+  write(origin, "hooks/pre-receive", `#!/bin/bash\n[ ! -f ${join(dir, "refuse")} ]\n`)
+  chmodSync(join(origin, "hooks/pre-receive"), 0o755)
+  const bun = process.execPath
+  const record = `args=("$@"); printf '%s %s\\n' "$(basename "$0")" "\${args[*]//$'\\n'/\\\\n}" >> ${log}`
+  stub(
+    stubs,
+    "bun",
+    [
+      record,
+      `[ -n "$FAIL_AT" ] && [ "$FAIL_AT" = "$1" ] && exit 1`,
+      `case "$1" in`,
+      `  install|fmt) exit 0 ;;`,
+      `  packages/scripts/src/build-sizes.ts) for f in ${SVGS.join(" ")}; do echo "<svg>$(git rev-parse --short HEAD)</svg>" > "$f"; done ;;`,
+      `  packages/*) s="$1"; shift; exec "${bun}" "${root}/$s" "$@" ;;`,
+      `  -e) shift; exec "${bun}" -e "$(echo "$1" | sed "s|./packages/|${root}/packages/|g")" ;;`,
+      `  *) exec "${bun}" "$@" ;;`,
+      `esac`,
+    ].join("\n"),
+  )
+  stub(
+    stubs,
+    "bunx",
+    [
+      record,
+      `[ -n "$FAIL_AT" ] && [ "$FAIL_AT" = "$1" ] && exit 1`,
+      `if [ "$1" = changelogen ]; then shift; exec "${bun}" "${root}/node_modules/changelogen/dist/cli.mjs" "$@" --noAuthors; fi`,
+      `if [ "$1" = turbo ] && [ -n "$MIDRUN" ]; then eval "$MIDRUN"; fi`,
+      `exit 0`,
+    ].join("\n"),
+  )
+  stub(
+    stubs,
+    "gh",
+    [
+      record,
+      `if [ "$1 $2" = "release view" ]; then grep -qx "$3" ${released}; exit; fi`,
+      `if [ "$1 $2" = "release create" ]; then [ -n "$GH_FAIL" ] && exit 1; echo "$3" >> ${released}; fi`,
+    ].join("\n"),
+  )
+  const env = { GH_TOKEN: "t", GITHUB_REPOSITORY: "o/r", GITHUB_TOKEN: "" }
+  const runStep = (cwd: string, script: string, extra: Record<string, string>): Run => {
+    const proc = Bun.spawnSync(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
+      cwd,
+      env: { ...process.env, ...env, ...extra, PATH: `${stubs}:${process.env.PATH}` },
+      stderr: "pipe",
+      stdout: "pipe",
+    })
+    return { code: proc.exitCode ?? 1, output: proc.stdout.toString() + proc.stderr.toString() }
+  }
+  return {
+    at: (ref: string): string => git(origin, "rev-parse", ref),
+    calls: (): string[] => readFileSync(log, "utf8").trim().split("\n").filter(Boolean),
+    clearCalls: (): void => writeFileSync(log, ""),
+    dir,
+    draft: (): Run => {
+      git(runner, "fetch", "-q", "--tags", "--prune", "--prune-tags", "origin")
+      git(runner, "checkout", "-q", "-f", "-B", "canary", "origin/canary")
+      return runStep(runner, draftStep, {})
+    },
+    draftLater: (): (() => Run) => {
+      git(runner, "fetch", "-q", "--tags", "--prune", "--prune-tags", "origin")
+      git(runner, "checkout", "-q", "-f", "-B", "canary", "origin/canary")
+      return () => runStep(runner, draftStep, {})
+    },
+    refuse: (on: boolean): void => {
+      if (on) writeFileSync(join(dir, "refuse"), "")
+      else rmSync(join(dir, "refuse"), { force: true })
+    },
+    headers: (ref = "canary"): string[] =>
+      git(origin, "show", `${ref}:CHANGELOG.md`).match(/^## v.*$/gm) ?? [],
+    merge: (head: string): string => {
+      git(seed, "fetch", "-q", "origin")
+      git(seed, "checkout", "-q", "-B", "main", "origin/main")
+      git(seed, "merge", "-q", "--no-ff", head, "-m", "Merge pull request #1 from o/canary")
+      git(seed, "push", "-q", "origin", "main")
+      git(seed, "checkout", "-q", "canary")
+      return git(seed, "rev-parse", "main")
+    },
+    origin,
+    pages: (): string[] => readFileSync(released, "utf8").trim().split("\n"),
+    push: (message: string, files: Record<string, string> = {}): string => {
+      git(seed, "checkout", "-q", "canary")
+      git(seed, "pull", "-q", "--ff-only", "origin", "canary")
+      for (const [path, text] of Object.entries(files)) write(seed, path, text)
+      git(seed, "add", "-A")
+      git(seed, "commit", "-q", "--allow-empty", "-m", message)
+      git(seed, "push", "-q", "origin", "canary")
+      return git(seed, "rev-parse", "HEAD")
+    },
+    seed,
+    ship: (head: string, extra: Record<string, string> = {}): Run => {
+      git(shipper, "fetch", "-q", "--tags", "--prune", "--prune-tags", "origin")
+      git(shipper, "checkout", "-q", "-f", "--detach", "origin/main")
+      return runStep(shipper, shipStep, { HEAD_SHA: head, ...extra })
+    },
+    show: (ref: string, path: string): string => git(origin, "show", `${ref}:${path}`),
+    tag: (name: string): string | null => {
+      const proc = Bun.spawnSync(
+        ["git", "rev-parse", "-q", "--verify", `refs/tags/${name}^{commit}`],
+        { cwd: origin, stdout: "pipe" },
+      )
+      return proc.exitCode === 0 ? proc.stdout.toString().trim() : null
+    },
+    version: (ref = "canary"): string =>
+      JSON.parse(git(origin, "show", `${ref}:package.json`)).version,
+  }
 }

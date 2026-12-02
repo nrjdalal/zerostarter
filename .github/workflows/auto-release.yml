@@ -12,7 +12,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  update-changelog:
+  ship:
     name: Tag the ship and level canary
     runs-on: ubuntu-latest
     if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary'
@@ -34,37 +34,90 @@ jobs:
 
       - name: Tag the ship, publish its page and level canary
         run: |
-          # the ship's head already carries its version and its changelog section, which auto-canary-into-main drafts on canary before the merge, so main has both on the merge itself
-          VERSION=$(git show "$HEAD_SHA:package.json" | jq -r .version)
-          TAG="v$VERSION"
-          NOTES=$(git show "$HEAD_SHA:CHANGELOG.md" | awk -v ver="## $TAG" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag')
+          # the head's draft is checked, never trusted: changelog-draft.ts runs again at the ship's head. In the normal case the head already carries what it writes, so main has vN's section from the merge itself. A head merged before its last push's draft landed differs, and ships what the flow before drafting on canary shipped: the fresh version, section and notes, committed onto canary after the level, so main takes them with the next ship.
+          git checkout -q --detach "$HEAD_SHA"
+          bun install --frozen-lockfile --ignore-scripts
+          FRESH=$(mktemp -d)
+          SECTION=false
+          STALE=false
           REFS=()
-          if [ -z "$NOTES" ]; then
-            echo "The ship's head carries no changelog section for $TAG, so nothing is tagged or published"
-          elif ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
-            # the boundary: the ship's canary head, so the next window starts exactly here
-            git tag "$TAG" "$HEAD_SHA"
-            REFS=("refs/tags/$TAG")
-          fi
-          # canary ends level with main: a fast-forward, or a merge of main when canary moved after the ship
-          git checkout -B canary origin/canary
-          git merge --ff --no-edit origin/main
-          if [ ${#REFS[@]} -gt 0 ]; then
-            # refresh the build-graph snapshot for this ship from a fresh CI build (env mirrors auto-check-build.yml so size labels match the PR-check build); it rides on canary, and main takes it with the next ship
-            bun install --frozen-lockfile --ignore-scripts
-            NODE_ENV=production SKIP_ENV_VALIDATION=true bunx turbo build
-            bun packages/scripts/src/build-sizes.ts --graph
-            git add .github/assets/graph-build.svg web/next/public/marketing/graph-build.svg
-            if ! git diff --cached --quiet; then
-              git commit -m "ci(changelog): refresh the build graph for $TAG"
+          # a re-run of a ship whose tag already landed: the tag, and any fresh commit with it, are on the remote, so only the level and the page are left
+          TAG=$(git tag --points-at "$HEAD_SHA" --list "v*" | head -n 1)
+          if [ -z "$TAG" ]; then
+            DRAFT=$(bun packages/scripts/src/changelog-draft.ts | tail -n 1)
+            echo "$DRAFT"
+            VERSION=$(echo "$DRAFT" | jq -r .next)
+            if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+              echo "::error::changelog-draft answered nothing usable: $DRAFT"
+              exit 1
+            fi
+            TAG="v$VERSION"
+            SECTION=$(echo "$DRAFT" | jq -r .section)
+            if [ -n "$(git status --porcelain package.json CHANGELOG.md)" ]; then
+              STALE=true
+              cp CHANGELOG.md "$FRESH/CHANGELOG.md"
+            fi
+            if [ "$SECTION" = true ]; then
+              # fail loudly on tag collision: proceeding would mislabel this changelog section
+              EXISTING=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}" || true)
+              if [ -n "$EXISTING" ]; then
+                echo "::error::tag $TAG exists at $EXISTING but the ship's head is $HEAD_SHA"
+                exit 1
+              fi
+              # the boundary: the ship's canary head, so the next window starts exactly here
+              git tag "$TAG" "$HEAD_SHA"
+              REFS=("refs/tags/$TAG")
+              # refresh the build-graph snapshot for this ship from a fresh CI build of its head (env mirrors auto-check-build.yml so size labels match the PR-check build); it rides on canary, and main takes it with the next ship
+              NODE_ENV=production SKIP_ENV_VALIDATION=true bunx turbo build
+              bun packages/scripts/src/build-sizes.ts --graph
+              mkdir -p "$FRESH/svg"
+              cp .github/assets/graph-build.svg "$FRESH/svg/readme.svg"
+              cp web/next/public/marketing/graph-build.svg "$FRESH/svg/site.svg"
+            elif [ "$(git rev-list "$TAG..$HEAD_SHA" --count --no-merges --invert-grep --grep='^ci(changelog)' --grep='^ci(version)' 2> /dev/null || echo 1)" = "0" ]; then
+              echo "No releasable commits since $TAG, skipping changelog"
+            else
+              echo "No releasable changelog content, skipping release"
             fi
           fi
-          # atomic: canary and a new tag land together or not at all, so a re-run starts from what landed
-          git push --atomic origin canary "${REFS[@]}"
-          # publish the page, or backfill it when a previous run pushed the tag and failed before publishing
-          if [ -n "$NOTES" ] && ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --title "$TAG" --notes "$NOTES" --latest
+          # canary ends level with main: a fast-forward, or a merge of main when canary moved after the ship; a push refused because canary moved during this run is levelled once more
+          for ATTEMPT in 1 2; do
+            git checkout -q -f -B canary origin/canary
+            git merge --ff --no-edit origin/main
+            if [ "$STALE" = true ] && [ "$SECTION" = true ]; then
+              cp "$FRESH/CHANGELOG.md" CHANGELOG.md
+              VERSION="${TAG#v}" bun -e 'import { writeVersion } from "./packages/scripts/src/release-version.ts"; await writeVersion("package.json", process.env.VERSION)'
+              git add CHANGELOG.md package.json
+            fi
+            if [ -d "$FRESH/svg" ]; then
+              cp "$FRESH/svg/readme.svg" .github/assets/graph-build.svg
+              cp "$FRESH/svg/site.svg" web/next/public/marketing/graph-build.svg
+              git add .github/assets/graph-build.svg web/next/public/marketing/graph-build.svg
+            fi
+            if ! git diff --cached --quiet; then
+              if [ "$STALE" = true ] && [ "$SECTION" = true ]; then
+                git commit -m "ci(changelog): update changelog and bump version"
+              else
+                git commit -m "ci(changelog): refresh the build graph for $TAG"
+              fi
+            fi
+            # atomic: canary and a new tag land together or not at all, so a re-run starts from what landed
+            if git push --atomic origin canary "${REFS[@]}"; then
+              break
+            fi
+            if [ "$ATTEMPT" = 2 ]; then
+              echo "::error::could not push canary and $TAG"
+              exit 1
+            fi
+            git fetch --quiet origin canary main
+          done
+          # publish a GitHub page whose notes mirror the changelog section, or backfill it when a previous run pushed the tag and failed before publishing
+          NOTES=$(awk -v ver="## $TAG" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md 2> /dev/null || true)
+          if [ -n "$NOTES" ] && git rev-parse -q --verify "refs/tags/$TAG" > /dev/null && ! gh release view "$TAG" > /dev/null 2>&1; then
+            if [ "$SECTION" = true ] || [ "$(git rev-list "$TAG..$HEAD_SHA" --count --no-merges --invert-grep --grep='^ci(changelog)' --grep='^ci(version)')" = "0" ]; then
+              gh release create "$TAG" --title "$TAG" --notes "$NOTES" --latest
+            fi
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}

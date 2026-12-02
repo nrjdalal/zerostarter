@@ -1,159 +1,283 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { rmSync } from "node:fs"
 
-import { canExecStubs, commit, git, repo, runStep, scratch, stepScript, stub } from "./step"
+import { canExecStubs, git, SVGS, world, type World } from "./step"
 
-const script = await stepScript(
-  "auto-release.yml",
-  "Tag the ship, publish its page and level canary",
-)
+let w: World
 
-const SVGS = [".github/assets/graph-build.svg", "web/next/public/marketing/graph-build.svg"]
-const SECTION = "### 🚀 Enhancements\n\n- **web:** Add a thing"
+setDefaultTimeout(60_000)
 
-let dir: string
-let origin: string
-let seed: string
-let runner: string
-let stubs: string
-let head: string
-let ship: string
-
-const write = (base: string, path: string, text: string): void => {
-  mkdirSync(join(base, path, ".."), { recursive: true })
-  writeFileSync(join(base, path), text)
+const ok = (run: { code: number; output: string }): void => {
+  expect(run.output).not.toContain("::error::")
+  expect(run.code).toBe(0)
 }
 
-const calls = (): string[] => {
-  const log = join(dir, "calls.log")
-  return Bun.file(log).size === 0 ? [] : readFileSync(log, "utf8").trim().split("\n")
+const contains = (ancestor: string, ref: string): boolean =>
+  Bun.spawnSync(["git", "merge-base", "--is-ancestor", ancestor, ref], { cwd: w.origin })
+    .exitCode === 0
+
+const log = (range: string): string[] =>
+  git(w.origin, "log", "--format=%s", range).split("\n").filter(Boolean)
+
+const created = (): string[] => w.calls().filter((c) => c.startsWith("gh release create"))
+
+const notes = (tag: string): string => {
+  const call = created().find((c) => c.startsWith(`gh release create ${tag} `))
+  return (call ?? "").replaceAll("\\n", "\n")
 }
 
-const setup = (withSection = true): void => {
-  dir = scratch("auto-release-")
-  origin = join(dir, "origin.git")
-  seed = join(dir, "seed")
-  runner = join(dir, "runner")
-  stubs = join(dir, "stubs")
-  mkdirSync(seed)
-  mkdirSync(stubs)
-  writeFileSync(join(dir, "calls.log"), "")
-  writeFileSync(join(dir, "released"), "v0.1.0\n")
-  git(dir, "init", "-q", "--bare", "-b", "canary", origin)
-  repo(seed, "-b", "canary")
-  write(seed, "package.json", '{ "version": "0.1.0" }\n')
-  write(seed, "CHANGELOG.md", "## v0.1.0\n\n- First\n")
-  for (const svg of SVGS) write(seed, svg, "<svg>old</svg>\n")
-  commit(seed, "feat: first")
-  git(seed, "tag", "v0.1.0")
-  git(seed, "branch", "main")
-  commit(seed, "feat(web): add a thing")
-  write(seed, "package.json", '{ "version": "0.1.1" }\n')
-  if (withSection) {
-    write(seed, "CHANGELOG.md", `## v0.1.1\n\n${SECTION}\n\n## v0.1.0\n\n- First\n`)
-  }
-  head = commit(seed, "ci(changelog): update changelog and bump version")
-  git(seed, "checkout", "-q", "main")
-  git(seed, "merge", "-q", "--no-ff", "canary", "-m", "Merge pull request #1 from o/canary")
-  ship = git(seed, "rev-parse", "HEAD")
-  git(seed, "remote", "add", "origin", origin)
-  git(seed, "push", "-q", "origin", "main", "canary", "v0.1.0")
-  git(dir, "clone", "-q", origin, runner)
-  repo(runner)
-  git(runner, "checkout", "-q", "--detach", ship)
-  const log = `args=("$@"); printf '%s %s\\n' "$(basename "$0")" "\${args[*]//$'\\n'/\\\\n}" >> ${join(dir, "calls.log")}`
-  stub(
-    stubs,
-    "gh",
-    `${log}\nreleased=${join(dir, "released")}\nif [ "$1 $2" = "release view" ]; then grep -qx "$3" "$released"; exit; fi\nif [ "$1 $2" = "release create" ]; then echo "$3" >> "$released"; fi`,
-  )
-  stub(
-    stubs,
-    "bun",
-    `${log}\nif [ "$1" = packages/scripts/src/build-sizes.ts ]; then for f in ${SVGS.join(" ")}; do echo "<svg>new</svg>" > "$f"; done; fi`,
-  )
-  stub(stubs, "bunx", log)
+const shipped = async (): Promise<{ head: string; merged: string }> => {
+  w = await world()
+  w.push("feat(web): add a thing")
+  ok(w.draft())
+  const head = w.at("canary")
+  return { head, merged: w.merge(head) }
 }
 
-const run = () => runStep(script, runner, stubs, { GH_TOKEN: "t", HEAD_SHA: head })
-const at = (ref: string): string => git(origin, "rev-parse", ref)
+const levelled = (merged: string): void => {
+  expect(git(w.origin, "rev-list", "--count", "canary..main")).toBe("0")
+  expect(contains(merged, "canary")).toBe(true)
+}
 
 describe.skipIf(!canExecStubs)("auto-release's ship step", () => {
-  afterEach(() => rmSync(dir, { force: true, recursive: true }))
+  afterEach(() => rmSync(w.dir, { force: true, recursive: true }))
 
-  describe("a ship whose head carries its section", () => {
-    beforeEach(() => setup())
-
-    test("tags the ship's head, the same boundary as the merged canary head", () => {
-      const { code, output } = run()
-      expect(output).not.toContain("::error::")
-      expect(code).toBe(0)
-      expect(at("v0.1.1^{commit}")).toBe(head)
+  describe("the normal path, the head carrying its own draft", () => {
+    test("main carries vN's section and version at the merge itself", async () => {
+      const { merged } = await shipped()
+      expect(w.headers(merged)).toEqual(["## v0.1.1", "## v0.1.0"])
+      expect(w.version(merged)).toBe("0.1.1")
     })
 
-    test("main carries the section at the ship itself", () => {
-      expect(run().code).toBe(0)
-      expect(git(origin, "show", "main:CHANGELOG.md")).toStartWith("## v0.1.1")
-      expect(git(origin, "show", "main:package.json")).toContain('"0.1.1"')
+    test("tags the ship's head and publishes the page from its section, never taking the fallback", async () => {
+      const { head, merged } = await shipped()
+      ok(w.ship(head))
+      expect(w.tag("v0.1.1")).toBe(head)
+      expect(notes("v0.1.1")).toContain("- **web:** Add a thing")
+      expect(notes("v0.1.1")).toEndWith(" --latest")
+      expect(log(`${merged}..canary`)).toEqual([
+        "ci(changelog): refresh the build graph for v0.1.1",
+      ])
+      expect(w.show("canary", "CHANGELOG.md")).toBe(w.show(merged, "CHANGELOG.md"))
+      expect(git(w.origin, "describe", "--tags", "--abbrev=0", "--match", "v*", "canary")).toBe(
+        "v0.1.1",
+      )
     })
 
-    test("publishes the page from the section", () => {
-      expect(run().code).toBe(0)
-      const create = calls().find((c) => c.startsWith("gh release create"))
-      const notes = `\n${SECTION}`.replaceAll("\n", "\\n")
-      expect(create).toBe(`gh release create v0.1.1 --title v0.1.1 --notes ${notes} --latest`)
+    test("levels canary with main, then commits the build graph on top", async () => {
+      const { merged } = await shipped()
+      ok(w.ship(w.at("canary")))
+      levelled(merged)
+      expect(w.at("canary^")).toBe(merged)
+      for (const svg of SVGS) expect(w.show("canary", svg)).not.toBe("<svg>old</svg>")
+      expect(w.calls()).toContain("bunx turbo build")
     })
 
-    test("levels canary with main, then commits the build graph on top", () => {
-      expect(run().code).toBe(0)
-      expect(git(origin, "rev-list", "--count", "canary..main")).toBe("0")
-      expect(at("canary^")).toBe(ship)
-      expect(git(origin, "log", "-1", "--format=%s", "canary")).toStartWith("ci(changelog):")
-      for (const svg of SVGS) expect(git(origin, "show", `canary:${svg}`)).toBe("<svg>new</svg>")
-      expect(calls()).toContain("bunx turbo build")
+    test("merges main in when canary moved after the ship", async () => {
+      const { head, merged } = await shipped()
+      const later = w.push("fix(api): land after the ship")
+      ok(w.ship(head))
+      levelled(merged)
+      expect(contains(later, "canary")).toBe(true)
+      expect(w.tag("v0.1.1")).toBe(head)
     })
 
-    test("merges main in when canary moved after the ship", () => {
-      write(seed, "x.txt", "later\n")
-      git(seed, "checkout", "-q", "canary")
-      const later = commit(seed, "fix: land after the ship")
-      git(seed, "push", "-q", "origin", "canary")
-      git(runner, "fetch", "-q")
-      expect(run().code).toBe(0)
-      expect(git(origin, "rev-list", "--count", "canary..main")).toBe("0")
-      git(origin, "merge-base", "--is-ancestor", later, "canary")
-      expect(at("v0.1.1^{commit}")).toBe(head)
+    test("a push refused because canary moved during the run is levelled once more", async () => {
+      const { head, merged } = await shipped()
+      const midrun = `git -C ${w.seed} pull -q --ff-only origin canary && git -C ${w.seed} commit -q --allow-empty -m "fix(api): land mid-run" && git -C ${w.seed} push -q origin canary`
+      ok(w.ship(head, { MIDRUN: midrun }))
+      levelled(merged)
+      expect(log("canary")).toContain("fix(api): land mid-run")
+      expect(w.tag("v0.1.1")).toBe(head)
     })
 
-    test("a second run changes nothing", () => {
-      expect(run().code).toBe(0)
-      const canary = at("canary")
-      writeFileSync(join(dir, "calls.log"), "")
-      const again = run()
-      expect(again.code).toBe(0)
-      expect(at("canary")).toBe(canary)
-      expect(at("v0.1.1^{commit}")).toBe(head)
-      expect(calls().filter((c) => c.startsWith("gh release create"))).toEqual([])
-    })
-
-    test("a tag already pushed gets its missing page and no second build", () => {
-      git(seed, "tag", "v0.1.1", head)
-      git(seed, "push", "-q", "origin", "v0.1.1")
-      git(runner, "fetch", "-q", "--tags")
-      expect(run().code).toBe(0)
-      expect(calls().filter((c) => c.startsWith("gh release create"))).toHaveLength(1)
-      expect(calls()).not.toContain("bunx turbo build")
-      expect(at("canary")).toBe(ship)
+    test("a second run changes nothing", async () => {
+      const { head } = await shipped()
+      ok(w.ship(head))
+      const canary = w.at("canary")
+      w.clearCalls()
+      ok(w.ship(head))
+      expect(w.at("canary")).toBe(canary)
+      expect(w.tag("v0.1.1")).toBe(head)
+      expect(created()).toEqual([])
+      expect(w.calls()).not.toContain("bunx turbo build")
     })
   })
 
-  test("a ship with no section for its version tags nothing and still levels canary", () => {
-    setup(false)
-    const { code } = run()
-    expect(code).toBe(0)
-    expect(git(origin, "tag", "--list", "v0.1.1")).toBe("")
-    expect(calls().filter((c) => c.startsWith("gh release create"))).toEqual([])
-    expect(at("canary")).toBe(ship)
+  describe("a head merged before its last push's draft landed", () => {
+    const stale = async (): Promise<{ head: string; merged: string }> => {
+      w = await world()
+      w.push("feat(web): add a thing")
+      ok(w.draft())
+      const head = w.push("feat(api)!: drop a route")
+      return { head, merged: w.merge(head) }
+    }
+
+    test("ships the fresh version and notes, and canary carries them for the next ship", async () => {
+      const { head, merged } = await stale()
+      ok(w.draft())
+      ok(w.ship(head))
+      expect(w.headers(merged)).toEqual(["## v0.1.1", "## v0.1.0"])
+      expect(w.tag("v0.2.0")).toBe(head)
+      expect(w.tag("v0.1.1")).toBeNull()
+      expect(notes("v0.2.0")).toContain("Add a thing")
+      expect(notes("v0.2.0")).toContain("Drop a route")
+      levelled(merged)
+      expect(w.headers()).toEqual(["## v0.2.0", "## v0.1.0"])
+      expect(w.version()).toBe("0.2.0")
+      w.push("fix(web): mend a thing")
+      ok(w.draft())
+      expect(w.headers()).toEqual(["## v0.2.1", "## v0.2.0", "## v0.1.0"])
+      expect(w.show("canary", "CHANGELOG.md").split("## v0.2.0")[1]).toContain("Drop a route")
+    })
+
+    test("the same when the ship lands before the late draft, whose push then stands down", async () => {
+      const { head, merged } = await stale()
+      const late = w.draftLater()
+      ok(w.ship(head))
+      ok(late())
+      expect(w.tag("v0.2.0")).toBe(head)
+      levelled(merged)
+      expect(w.headers()).toEqual(["## v0.2.0", "## v0.1.0"])
+      expect(log(`${merged}..canary`)).toEqual(["ci(changelog): update changelog and bump version"])
+    })
+  })
+
+  test("a canary push during the ship run keeps the shipped section as shipped", async () => {
+    const { head, merged } = await shipped()
+    w.push("fix(api): mend during the ship")
+    ok(w.draft())
+    ok(w.ship(head))
+    levelled(merged)
+    expect(notes("v0.1.1")).not.toContain("Mend during the ship")
+    w.push("fix(api): mend after")
+    ok(w.draft())
+    expect(w.headers()).toEqual(["## v0.1.2", "## v0.1.1", "## v0.1.0"])
+    const [later, shippedSection] = w.show("canary", "CHANGELOG.md").split("## v0.1.1")
+    expect(shippedSection).not.toContain("Mend during the ship")
+    expect(later).toContain("Mend during the ship")
+    expect(later).toContain("Mend after")
+  })
+
+  test("a ship squashed into main still tags, publishes and levels canary", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    ok(w.draft())
+    const head = w.at("canary")
+    git(w.seed, "fetch", "-q", "origin")
+    git(w.seed, "checkout", "-q", "-B", "main", "origin/main")
+    git(w.seed, "merge", "-q", "--squash", head)
+    git(w.seed, "commit", "-q", "-m", "ci(release): merge canary into main (#1)")
+    git(w.seed, "push", "-q", "origin", "main")
+    git(w.seed, "checkout", "-q", "canary")
+    const squashed = w.at("main")
+    expect(w.headers(squashed)).toEqual(["## v0.1.1", "## v0.1.0"])
+    ok(w.ship(head))
+    expect(w.tag("v0.1.1")).toBe(head)
+    expect(notes("v0.1.1")).toContain("- **web:** Add a thing")
+    levelled(squashed)
+  })
+
+  test("a ship with no entry tags nothing and still levels canary", async () => {
+    w = await world()
+    const head = w.push("ci: tune a workflow")
+    ok(w.draft())
+    const merged = w.merge(head)
+    const run = w.ship(head)
+    ok(run)
+    expect(run.output).toContain("No releasable changelog content, skipping release")
+    expect(git(w.origin, "tag", "--list", "v0.1.1")).toBe("")
+    expect(created()).toEqual([])
+    expect(w.at("canary")).toBe(merged)
+  })
+
+  test("a ship of bot commits alone backfills the last page", async () => {
+    const { head } = await shipped()
+    const first = w.ship(head, { GH_FAIL: "1" })
+    expect(first.code).not.toBe(0)
+    expect(w.tag("v0.1.1")).toBe(head)
+    const second = w.at("canary")
+    const merged = w.merge(second)
+    const run = w.ship(second)
+    ok(run)
+    expect(run.output).toContain("No releasable commits since v0.1.1")
+    expect(w.pages()).toContain("v0.1.1")
+    expect(w.tag("v0.1.2")).toBeNull()
+    levelled(merged)
+  })
+
+  test("a tag for the version at another commit fails loudly and changes nothing", async () => {
+    const { head, merged } = await shipped()
+    git(w.seed, "tag", "v0.1.1", `${merged}^1`)
+    git(w.seed, "push", "-q", "origin", "v0.1.1")
+    const canary = w.at("canary")
+    const run = w.ship(head)
+    expect(run.code).not.toBe(0)
+    expect(run.output).toContain("::error::tag v0.1.1 exists at")
+    expect(w.at("canary")).toBe(canary)
+    expect(created()).toEqual([])
+  })
+
+  test("a version below the last tag stops loudly", async () => {
+    const { head } = await shipped()
+    git(w.seed, "tag", "v0.5.0", `${head}^`)
+    git(w.seed, "push", "-q", "origin", "v0.5.0")
+    const canary = w.at("canary")
+    const run = w.ship(head)
+    expect(run.code).not.toBe(0)
+    expect(run.output).toContain("below the last release v0.5.0")
+    expect(w.at("canary")).toBe(canary)
+  })
+
+  describe("a run stopped at each step leaves both branches and the tags valid, and a re-run completes", () => {
+    const stops: [string, Record<string, string>][] = [
+      ["the install", { FAIL_AT: "install" }],
+      ["the draft check", { FAIL_AT: "packages/scripts/src/changelog-draft.ts" }],
+      ["the build", { FAIL_AT: "turbo" }],
+      ["the build graph", { FAIL_AT: "packages/scripts/src/build-sizes.ts" }],
+      ["the push", { REFUSE: "1" }],
+      ["the page", { GH_FAIL: "1" }],
+    ]
+    for (const [step, env] of stops) {
+      test(step, async () => {
+        const { head, merged } = await shipped()
+        const canary = w.at("canary")
+        w.refuse(env.REFUSE === "1")
+        const failed = w.ship(head, env)
+        w.refuse(false)
+        expect(failed.code).not.toBe(0)
+        expect(w.at("main")).toBe(merged)
+        const tag = w.tag("v0.1.1")
+        if (tag === null) expect(w.at("canary")).toBe(canary)
+        else {
+          expect(tag).toBe(head)
+          levelled(merged)
+        }
+        ok(w.ship(head))
+        expect(w.tag("v0.1.1")).toBe(head)
+        levelled(merged)
+        expect(w.pages()).toContain("v0.1.1")
+        expect(created().filter((c) => c.startsWith("gh release create v0.1.1 "))).toHaveLength(
+          env.GH_FAIL ? 2 : 1,
+        )
+      })
+    }
+
+    test("the fresh version's write on the fallback path", async () => {
+      w = await world()
+      w.push("feat(web): add a thing")
+      ok(w.draft())
+      const head = w.push("feat(api)!: drop a route")
+      const merged = w.merge(head)
+      const canary = w.at("canary")
+      const failed = w.ship(head, { FAIL_AT: "-e" })
+      expect(failed.code).not.toBe(0)
+      expect(w.at("canary")).toBe(canary)
+      expect(w.tag("v0.2.0")).toBeNull()
+      ok(w.ship(head))
+      expect(w.tag("v0.2.0")).toBe(head)
+      levelled(merged)
+      expect(w.version()).toBe("0.2.0")
+    })
   })
 })

@@ -64,38 +64,30 @@ jobs:
       - name: Move the version and the changelog forward to what the window has earned
         if: steps.release.outputs.window == 'open' && github.ref == 'refs/heads/canary'
         run: |
-          # the number and the notes board with the code: package.json moves to what the window has earned from the last tag (the larger of the tree and changelogen's bump computed from the tag's version; a tree below the tag stops loudly), and CHANGELOG.md's section for it is redrafted from the window, so main carries both on the ship merge. the workflow token's push starts no further workflows, so there is no loop and the next human push recomputes.
+          # the number and the notes board with the code: package.json moves to what the window has earned from the last tag (the larger of the tree and changelogen's bump computed from the tag's version; a tree below the tag stops loudly), and CHANGELOG.md's section for it is redrafted from the window (changelog-draft.ts), so main carries both on the ship merge. the workflow token's push starts no further workflows, so there is no loop and the next human push recomputes.
           bun install --frozen-lockfile --ignore-scripts
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           STARTED_FROM=$(git rev-parse HEAD)
-          DECISION=$(bun packages/scripts/src/release-version.ts --write)
-          echo "$DECISION"
-          NEXT=$(echo "$DECISION" | jq -r .next)
-          if [ -z "$NEXT" ] || [ "$NEXT" = "null" ]; then
-            echo "::error::release-version answered nothing usable: $DECISION"
-            exit 1
+          # a ship whose run has not yet levelled canary is in flight: its version, untagged until that run pushes the tag, is tagged at the ship's head in this checkout alone (never pushed), so the draft starts after it and never rewrites the shipped section
+          MAIN_VERSION=$(git show origin/main:package.json | jq -r .version)
+          if ! git merge-base --is-ancestor origin/main HEAD && ! git rev-parse -q --verify "refs/tags/v$MAIN_VERSION" > /dev/null && git show origin/main:CHANGELOG.md 2> /dev/null | grep -qx "## v$MAIN_VERSION"; then
+            git tag "v$MAIN_VERSION" "$(git merge-base origin/main HEAD)"
+            echo "A ship of v$MAIN_VERSION is in flight; drafting the window after it."
           fi
-          # a leading section whose version has no tag is the previous push's draft: it goes, and the window's section is written afresh
-          while TOP=$(grep -m1 -oE '^## v[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md) && ! git rev-parse -q --verify "refs/tags/${TOP#\#\# }" > /dev/null; do
-            KEPT=$(mktemp)
-            awk '/^## v/ { n++ } n != 1' CHANGELOG.md > "$KEPT"
-            mv "$KEPT" CHANGELOG.md
-          done
-          LAST_TAG=$(git describe --tags --abbrev=0 --match "v*" 2>/dev/null || echo "")
-          bunx changelogen ${LAST_TAG:+--from "$LAST_TAG"} -r "$NEXT" --output CHANGELOG.md
-          bun fmt CHANGELOG.md
-          bun packages/scripts/src/changelog-manager.ts
-          # a window whose commits all drop out of the changelog (ci, non-breaking chore(deps)) writes no section
-          SECTION=$(awk '/^## v/ { n++ } n == 1' CHANGELOG.md | sed '/^### ❤️ Contributors/,$d')
-          if ! echo "$SECTION" | grep -q '^- '; then
-            git checkout -- CHANGELOG.md
+          DRAFT=$(bun packages/scripts/src/changelog-draft.ts | tail -n 1)
+          echo "$DRAFT"
+          NEXT=$(echo "$DRAFT" | jq -r .next)
+          if [ -z "$NEXT" ] || [ "$NEXT" = "null" ]; then
+            echo "::error::changelog-draft answered nothing usable: $DRAFT"
+            exit 1
           fi
           if [ -z "$(git status --porcelain package.json CHANGELOG.md)" ]; then
             echo "package.json and CHANGELOG.md already carry what the window has earned."
             exit 0
           fi
-          git add package.json CHANGELOG.md
+          git add package.json
+          [ -f CHANGELOG.md ] && git add CHANGELOG.md
           if git diff --cached --quiet -- CHANGELOG.md; then
             git commit -m "ci(version): bump to v$NEXT"
           else

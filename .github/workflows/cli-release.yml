@@ -122,7 +122,7 @@ jobs:
             TAG="latest"
           else
             TAG="canary"
-            # preview the next release with the same decision auto-release ships: the larger of the tree and what the window earned. the script imports the scripts package's locked changelogen, so the install (no lifecycle scripts, the job can publish) comes first here; the shared install below is then a no-op
+            # preview the next release with the same decision the canary draft writes and auto-release checks: the larger of the tree and what the window earned. the script imports the scripts package's locked changelogen, so the install (no lifecycle scripts, the job can publish) comes first here; the shared install below is then a no-op
             (cd ../.. && bun install --frozen-lockfile --ignore-scripts)
             DECISION=$(cd ../.. && bun packages/scripts/src/release-version.ts)
             NEXT_VERSION=$(echo "$DECISION" | jq -r .next)

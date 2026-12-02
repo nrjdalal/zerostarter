@@ -1,114 +1,114 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { rmSync } from "node:fs"
 
-import { canExecStubs, commit, git, repo, root, runStep, scratch, stepScript, stub } from "./step"
+import { canExecStubs, git, world, type World } from "./step"
 
-const script = await stepScript(
-  "auto-canary-into-main.yml",
-  "Move the version and the changelog forward to what the window has earned",
-)
+let w: World
 
-let dir: string
-let origin: string
-let seed: string
-let runner: string
-let stubs: string
+setDefaultTimeout(60_000)
 
-const push = (message: string): void => {
-  git(seed, "pull", "-q", "--ff-only", "origin", "canary")
-  commit(seed, message)
-  git(seed, "push", "-q", "origin", "canary")
+const ok = (run: { code: number; output: string }): void => {
+  expect(run.output).not.toContain("::error::")
+  expect(run.code).toBe(0)
 }
-
-const run = () => {
-  git(runner, "fetch", "-q", "--tags", "origin")
-  git(runner, "checkout", "-q", "-B", "canary", "origin/canary")
-  return runStep(script, runner, stubs, { GITHUB_REPOSITORY: "o/r", GITHUB_TOKEN: "" })
-}
-
-const changelog = (): string => git(origin, "show", "canary:CHANGELOG.md")
-const headers = (): string[] => changelog().match(/^## v.*$/gm) ?? []
 
 describe.skipIf(!canExecStubs)("auto-canary-into-main's version and changelog step", () => {
-  beforeEach(() => {
-    dir = scratch("auto-canary-into-main-")
-    origin = join(dir, "origin.git")
-    seed = join(dir, "seed")
-    runner = join(dir, "runner")
-    stubs = join(dir, "stubs")
-    mkdirSync(seed)
-    mkdirSync(stubs)
-    git(dir, "init", "-q", "--bare", "-b", "canary", origin)
-    repo(seed, "-b", "canary")
-    writeFileSync(join(seed, "package.json"), '{ "name": "x", "version": "0.1.0" }\n')
-    writeFileSync(join(seed, "CHANGELOG.md"), "## v0.1.0\n\n- First\n")
-    copyFileSync(join(root, "changelog.config.json"), join(seed, "changelog.config.json"))
-    commit(seed, "feat: first")
-    git(seed, "tag", "v0.1.0")
-    git(seed, "remote", "add", "origin", origin)
-    git(seed, "push", "-q", "origin", "canary", "v0.1.0")
-    git(dir, "clone", "-q", origin, runner)
-    repo(runner)
-    const bun = process.execPath
-    stub(
-      stubs,
-      "bun",
-      `case "$1" in\n  install|fmt) exit 0 ;;\n  packages/*) s="$1"; shift; exec "${bun}" "${root}/$s" "$@" ;;\n  *) exec "${bun}" "$@" ;;\nesac`,
+  afterEach(() => rmSync(w.dir, { force: true, recursive: true }))
+
+  test("commits the window's section with its version, touching those two files alone", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    ok(w.draft())
+    expect(w.headers()).toEqual(["## v0.1.1", "## v0.1.0"])
+    expect(w.show("canary", "CHANGELOG.md")).toContain("- **web:** Add a thing")
+    expect(w.version()).toBe("0.1.1")
+    expect(git(w.origin, "log", "-1", "--format=%s", "canary")).toBe(
+      "ci(changelog): update changelog and bump version",
     )
-    stub(
-      stubs,
-      "bunx",
-      `[ "$1" = changelogen ] || exit 1\nshift\nexec "${bun}" "${root}/node_modules/changelogen/dist/cli.mjs" "$@" --noAuthors`,
-    )
+    expect(git(w.origin, "diff", "--name-only", "canary~1", "canary").split("\n")).toEqual([
+      "CHANGELOG.md",
+      "package.json",
+    ])
   })
 
-  afterEach(() => rmSync(dir, { force: true, recursive: true }))
-
-  test("commits the window's section with its version", () => {
-    push("feat(web): add a thing")
-    const { code, output } = run()
-    expect(output).not.toContain("::error::")
-    expect(code).toBe(0)
-    expect(headers()).toEqual(["## v0.1.1", "## v0.1.0"])
-    expect(changelog()).toContain("- **web:** Add a thing")
-    expect(git(origin, "show", "canary:package.json")).toContain('"0.1.1"')
-    expect(git(origin, "log", "-1", "--format=%s", "canary")).toStartWith("ci(changelog):")
+  test("redrafts the section on the next push rather than stacking a second", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    ok(w.draft())
+    w.push("fix(api): mend a thing")
+    ok(w.draft())
+    expect(w.headers()).toEqual(["## v0.1.1", "## v0.1.0"])
+    expect(w.show("canary", "CHANGELOG.md")).toContain("- **web:** Add a thing")
+    expect(w.show("canary", "CHANGELOG.md")).toContain("- **api:** Mend a thing")
   })
 
-  test("redrafts the section on the next push rather than stacking a second", () => {
-    push("feat(web): add a thing")
-    expect(run().code).toBe(0)
-    push("fix(api): mend a thing")
-    expect(run().code).toBe(0)
-    expect(headers()).toEqual(["## v0.1.1", "## v0.1.0"])
-    expect(changelog()).toContain("- **web:** Add a thing")
-    expect(changelog()).toContain("- **api:** Mend a thing")
+  test("retitles the draft when the window earns a bigger version", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    ok(w.draft())
+    w.push("feat(api)!: drop a route")
+    ok(w.draft())
+    expect(w.headers()).toEqual(["## v0.2.0", "## v0.1.0"])
+    expect(w.version()).toBe("0.2.0")
   })
 
-  test("retitles the draft when the window earns a bigger version", () => {
-    push("feat(web): add a thing")
-    expect(run().code).toBe(0)
-    push("feat(api)!: drop a route")
-    expect(run().code).toBe(0)
-    expect(headers()).toEqual(["## v0.2.0", "## v0.1.0"])
-    expect(git(origin, "show", "canary:package.json")).toContain('"0.2.0"')
+  test("a push that adds no entry makes no commit", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    ok(w.draft())
+    w.push("ci: tune a workflow")
+    const before = w.at("canary")
+    ok(w.draft())
+    expect(w.at("canary")).toBe(before)
   })
 
-  test("a push that adds no entry makes no commit", () => {
-    push("feat(web): add a thing")
-    expect(run().code).toBe(0)
-    push("ci: tune a workflow")
-    const before = git(origin, "rev-parse", "canary")
-    expect(run().code).toBe(0)
-    expect(git(origin, "rev-parse", "canary")).toBe(before)
+  test("a window with no entry writes no section", async () => {
+    w = await world()
+    const before = w.push("ci: tune a workflow")
+    ok(w.draft())
+    expect(w.at("canary")).toBe(before)
+    expect(w.headers()).toEqual(["## v0.1.0"])
   })
 
-  test("a window with no entry writes no section", () => {
-    push("ci: tune a workflow")
-    const before = git(origin, "rev-parse", "canary")
-    expect(run().code).toBe(0)
-    expect(git(origin, "rev-parse", "canary")).toBe(before)
-    expect(headers()).toEqual(["## v0.1.0"])
+  test("a fresh fork with no changelog and only ci commits stays green and writes no file", async () => {
+    w = await world({ changelog: false, first: "ci(init): scaffold from zerostarter" })
+    const before = w.push("ci: tune a workflow")
+    ok(w.draft())
+    expect(w.at("canary")).toBe(before)
+    w.push("feat(web): add a thing")
+    ok(w.draft())
+    expect(w.headers()).toEqual(["## v0.1.0"])
+    expect(w.show("canary", "CHANGELOG.md")).toContain("- **web:** Add a thing")
+  })
+
+  test("a push while a ship is in flight drafts after the shipped section and never rewrites it", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    ok(w.draft())
+    w.merge(w.at("canary"))
+    w.push("fix(api): mend after the ship")
+    const run = w.draft()
+    ok(run)
+    expect(run.output).toContain("A ship of v0.1.1 is in flight")
+    expect(w.headers()).toEqual(["## v0.1.2", "## v0.1.1", "## v0.1.0"])
+    const shipped = w.show("canary", "CHANGELOG.md").split("## v0.1.1")[1]
+    expect(shipped).toContain("Add a thing")
+    expect(shipped).not.toContain("Mend after the ship")
+    expect(w.tag("v0.1.1")).toBeNull()
+  })
+
+  test("a hand-set version on main with no ship running is not taken for a ship in flight", async () => {
+    w = await world()
+    w.push("ci: hand-set the version", { "package.json": '{ "name": "x", "version": "0.3.0" }\n' })
+    ok(w.draft())
+    const merged = w.merge(w.at("canary"))
+    git(w.seed, "merge", "-q", "--ff-only", merged)
+    git(w.seed, "push", "-q", "origin", "canary")
+    w.push("feat(web): add a thing")
+    const run = w.draft()
+    ok(run)
+    expect(run.output).not.toContain("in flight")
+    expect(w.headers()).toEqual(["## v0.3.0", "## v0.1.0"])
+    expect(w.version()).toBe("0.3.0")
   })
 })
