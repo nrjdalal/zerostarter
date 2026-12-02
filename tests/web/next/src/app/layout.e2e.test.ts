@@ -13,9 +13,13 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
     expect(html).not.toContain("/_vercel/speed-insights")
   })
 
-  test("the home og:image URL carries the build stamp", async () => {
-    const html = await (await new Client(WEB).fetch("/")).text()
-    const image = html.match(/property="og:image" content="([^"]*)"/)?.[1]
-    expect(image).toMatch(/\/og\/home\?v=\d+\.\d+\.\d+/)
+  test("the home and a docs page carry one build time in their og:image URLs", async () => {
+    const times: (string | undefined)[] = []
+    for (const path of ["/", "/docs/getting-started/scripts"]) {
+      const html = await (await new Client(WEB).fetch(path)).text()
+      times.push(html.match(/property="og:image" content="[^"]*\?t=(\d+)"/)?.[1])
+    }
+    expect(times[0]).toMatch(/^\d+$/)
+    expect(times[1]).toBe(times[0])
   })
 })
