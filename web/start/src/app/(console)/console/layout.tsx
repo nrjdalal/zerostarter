@@ -37,7 +37,12 @@ export const Route = createFileRoute("/(console)/console")({
       <RootError error={error as Error} reset={reset} />
     ),
   head: () => ({
-    meta: [{ title: `Console | ${site.name}` }, { content: "noindex, nofollow", name: "robots" }],
+    meta: [
+      { title: `Console | ${site.name}` },
+      { content: "noindex, nofollow", name: "robots" },
+      { content: `Console | ${site.name}`, property: "og:title" },
+      { content: `Console | ${site.name}`, name: "twitter:title" },
+    ],
   }),
   headers: () => ({ "Cache-Control": "private, no-store" }),
   notFoundComponent: () => (
