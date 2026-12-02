@@ -46,28 +46,28 @@ describe("commentLines", () => {
     expect(commentLines("// why: the API sends dates as strings")).toBe(1)
   })
 
-  test("leaves out a one-line why marker, in a line comment, after code and in JSX", () => {
+  test("leaves out a one-line WHY: marker, in a line comment, after code and in JSX", () => {
     const text = [
-      "// why: the API sends dates as strings",
-      "const a = 1 // why: zero breaks the retry",
-      "const b = <div>{/* why: the label is read aloud */}</div>",
+      "// WHY: the API sends dates as strings",
+      "const a = 1 // WHY: zero breaks the retry",
+      "const b = <div>{/* WHY: the label is read aloud */}</div>",
     ].join("\n")
     expect(commentLines(text)).toBe(0)
   })
 
-  test("counts a why marker's second line, a two-line block and any other spelling", () => {
+  test("counts a WHY: marker's second line, a two-line block and any other spelling", () => {
     const text = [
-      "// why: the first line is free",
+      "// WHY: the first line is free",
       "// but this second line counts",
-      "/* why: a block",
+      "/* WHY: a block",
       "on two lines */",
       "// Why: capitalised",
-      "//why: no space",
-      "// why:",
-      "/* why: */",
-      "{/* why: */}",
-      "//  why: two spaces",
-      "//\twhy: a tab",
+      "//WHY: no space",
+      "// WHY:",
+      "/* WHY: */",
+      "{/* WHY: */}",
+      "//  WHY: two spaces",
+      "//\tWHY: a tab",
     ].join("\n")
     expect(commentLines(text)).toBe(10)
   })
@@ -128,10 +128,10 @@ describe("against a base commit", () => {
     expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
   })
 
-  test("a new why marker passes in a file and in a file new to the base, a new plain comment still fails", async () => {
+  test("a new WHY: marker passes in a file and in a file new to the base, a new plain comment still fails", async () => {
     const root = scratch()
-    writeFileSync(join(root, "a.ts"), "// one\n// why: the base rounds down\nconst a = 1\n")
-    writeFileSync(join(root, "b.ts"), "const b = 2 // why: two is the floor\n")
+    writeFileSync(join(root, "a.ts"), "// one\n// WHY: the base rounds down\nconst a = 1\n")
+    writeFileSync(join(root, "b.ts"), "const b = 2 // WHY: two is the floor\n")
     const files = ["a.ts", "b.ts"]
     const base = await baseCounts(root, files, "canary")
     expect(checkCounts(await scanFiles(root, files), base)).toEqual([])

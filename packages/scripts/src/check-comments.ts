@@ -9,7 +9,7 @@ const DIRECTIVE =
 
 const LICENCE = /Apache License/
 
-const WHY = /^ why: \S/
+const WHY = /^ WHY: \S/
 
 const skipString = (text: string, from: number): number => {
   const quote = text[from]
