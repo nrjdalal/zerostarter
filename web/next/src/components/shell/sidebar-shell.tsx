@@ -22,7 +22,6 @@ export async function SidebarShell({
   nav,
   footer,
   children,
-  defaultOpen,
 }: {
   badge?: string
   homeHref?: string
@@ -30,9 +29,10 @@ export async function SidebarShell({
   nav?: React.ReactNode
   footer: React.ReactNode
   children: React.ReactNode
-  defaultOpen?: boolean
 }) {
-  defaultOpen ??= (await cookies()).get("sidebar_state")?.value !== "false"
+  const cookieStore = await cookies()
+  const sidebarStateCookie = cookieStore.get("sidebar_state")?.value
+  const defaultOpen = sidebarStateCookie ? sidebarStateCookie === "true" : true
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
