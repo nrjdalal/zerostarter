@@ -21,13 +21,10 @@ const description =
 export const Route = createFileRoute("/(marketing)/resume/")({
   component: Page,
   head: () => ({
-    links: [caveat, lora].map((href) => ({
-      as: "font",
-      crossOrigin: "anonymous" as const,
-      href,
-      rel: "preload",
-      type: "font/woff2",
-    })),
+    links: [
+      { as: "font", crossOrigin: "anonymous", href: caveat, rel: "preload", type: "font/woff2" },
+      { as: "font", crossOrigin: "anonymous", href: lora, rel: "preload", type: "font/woff2" },
+    ],
     meta: [
       { title },
       { content: description, name: "description" },

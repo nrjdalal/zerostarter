@@ -214,7 +214,7 @@ vercel --prod
 # or the whole stack, anywhere
 docker compose up --build`
 
-const getHighlights = createServerFn().handler(() => {
+const getHtml = createServerFn().handler(() => {
   const highlight = (code: string, lang: "typescript" | "bash") =>
     codeToHtml(code, {
       lang,
@@ -232,10 +232,7 @@ const getHighlights = createServerFn().handler(() => {
   ])
 })
 
-export const Route = createFileRoute("/(marketing)/")({
-  component: Home,
-  loader: () => getHighlights(),
-})
+export const Route = createFileRoute("/(marketing)/")({ component: Home, loader: () => getHtml() })
 
 function Home() {
   const [initHtml, typescriptHtml, agentHtml, deployHtml] = Route.useLoaderData()
@@ -295,14 +292,12 @@ function Home() {
                       src={tech.icon.light}
                       alt=""
                       loading="lazy"
-                      decoding="async"
                       className="absolute inset-0 block size-full dark:hidden"
                     />
                     <img
                       src={tech.icon.dark}
                       alt=""
                       loading="lazy"
-                      decoding="async"
                       className="absolute inset-0 hidden size-full dark:block"
                     />
                   </span>
@@ -443,14 +438,12 @@ function Home() {
                             src={tech.icon.light}
                             alt=""
                             loading="lazy"
-                            decoding="async"
                             className="absolute inset-0 block size-full dark:hidden"
                           />
                           <img
                             src={tech.icon.dark}
                             alt=""
                             loading="lazy"
-                            decoding="async"
                             className="absolute inset-0 hidden size-full dark:block"
                           />
                         </span>
@@ -510,7 +503,6 @@ function Home() {
                     width={1200}
                     height={630}
                     loading="lazy"
-                    decoding="async"
                     className="h-auto w-full"
                   />
                 </div>

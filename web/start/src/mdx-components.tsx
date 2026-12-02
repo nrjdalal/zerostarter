@@ -14,7 +14,12 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ...defaultMdxComponents,
     BlogPostList,
     img: (props) => (
-      <defaultMdxComponents.img {...props} srcSet={srcSets[`../public${props.src}`]} />
+      <defaultMdxComponents.img
+        {...props}
+        width={props.width && Math.round(+props.width)}
+        height={props.height && Math.round(+props.height)}
+        srcSet={srcSets[`../public${props.src}`]}
+      />
     ),
     ...components,
   }
