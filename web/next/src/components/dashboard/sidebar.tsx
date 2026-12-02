@@ -4,7 +4,7 @@ import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { type User } from "better-auth/types"
 import Link from "next/link"
-import { lazy, Suspense, useState } from "react"
+import { lazy, startTransition, Suspense, useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
@@ -102,14 +102,17 @@ export function OrgSwitcher() {
               {org.name}
             </DropdownMenuItem>
           ))}
-        <DropdownMenuItem disabled={isOrgTransitioning} onClick={() => setCreateDialogOpen(true)}>
+        <DropdownMenuItem
+          disabled={isOrgTransitioning}
+          onClick={() => startTransition(() => setCreateDialogOpen(true))}
+        >
           <RiAddLine />
           Create organization
         </DropdownMenuItem>
       </SidebarDropdownMenu>
 
-      {createDialogOpen !== undefined && (
-        <Suspense>
+      <Suspense>
+        {createDialogOpen !== undefined && (
           <CreateOrgDialog
             onCreated={(organizationId) => {
               if (session?.user.id) setLastOrgId(session.user.id, organizationId)
@@ -120,8 +123,8 @@ export function OrgSwitcher() {
             setOpen={setCreateDialogOpen}
             setIsOrgTransitioning={setIsOrgTransitioning}
           />
-        </Suspense>
-      )}
+        )}
+      </Suspense>
     </>
   )
 }
