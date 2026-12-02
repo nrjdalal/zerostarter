@@ -15,10 +15,10 @@ That builds and starts both services, **web** on [localhost:3000](http://localho
 
 ## How the containers talk: INTERNAL_API_URL
 
-Inside the Compose network the web container can't reach the api at `localhost`: that address is its own container. `INTERNAL_API_URL=http://api:4000` (set on every service in `docker-compose.yml`, and baked into the web image) is the one Docker-specific knob, and it does three jobs:
+Inside the Compose network the web container can't reach the api at `localhost`: that address is its own container. `INTERNAL_API_URL=http://api:4000` (set on every service in `docker-compose.yml`) is the one Docker-specific knob, and it does three jobs:
 
-- **web, build time**: baked into the Next.js rewrite in `next.config.ts`, so `/api/*` proxies to `http://api:4000`.
-- **web, runtime**: server-side API calls (SSR, server actions) in `src/lib/config.ts` hit the api container directly.
+- **web, proxy**: the `/api/*` route in `src/app/api/$/route.ts` reads it at run time and forwards each request to `http://api:4000`.
+- **web, runtime**: server-side API calls (SSR, server functions) in `src/lib/config.ts` hit the api container directly.
 - **api, runtime**: its presence flips `POSTGRES_URL` from `localhost` to `host.docker.internal` (`dockerHostUrl` in `packages/env/src/lib/postgres-url.ts`, applied by `db.ts`), so the container reaches a database running on your host.
 
 External clients still use the mapped ports (`localhost:3000`, `localhost:4000`). You don't set `INTERNAL_API_URL` by hand for Compose: it's already wired.

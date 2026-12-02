@@ -25,7 +25,7 @@ Both projects pin `"bunVersion": "1.4.x"` (Vercel accepts only `1.4.x` or `1.x` 
 
 <Callout type="warn" title="Bun at runtime needs Bun at build">
 
-Pinning the web functions to Bun while building for Node crashes every function on `next/dist/compiled/next-server`, and only prerendered output keeps serving, which hides the break until a dynamic route is hit. Docker and local builds keep the plain `build` script, since the standalone server picks its runtime at start, not at build.
+Pinning the web functions to Bun while building for Node crashes every function on `next/dist/compiled/next-server`, and only prerendered output keeps serving, which hides the break until a dynamic route is hit. Docker and local builds keep the plain `build` script. `web/start` has no Vercel build yet: its `build` script runs `vite build`, and `bun server.ts` serves the output.
 
 </Callout>
 
