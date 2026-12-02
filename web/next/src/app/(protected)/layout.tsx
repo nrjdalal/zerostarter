@@ -9,9 +9,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={
-        <SidebarShell footer={null} defaultOpen>
-          {null}
-        </SidebarShell>
+        <Suspense
+          fallback={
+            <SidebarShell footer={null} defaultOpen>
+              {null}
+            </SidebarShell>
+          }
+        >
+          <SidebarShell footer={null}>{null}</SidebarShell>
+        </Suspense>
       }
     >
       <Gate>{children}</Gate>

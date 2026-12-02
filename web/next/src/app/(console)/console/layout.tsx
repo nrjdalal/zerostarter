@@ -20,9 +20,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <Suspense
       fallback={
         <Suspense>
-          <SidebarShell badge="Console" homeHref="/console" footer={null} defaultOpen>
-            {null}
-          </SidebarShell>
+          <Suspense
+            fallback={
+              <SidebarShell badge="Console" homeHref="/console" footer={null} defaultOpen>
+                {null}
+              </SidebarShell>
+            }
+          >
+            <SidebarShell badge="Console" homeHref="/console" footer={null}>
+              {null}
+            </SidebarShell>
+          </Suspense>
         </Suspense>
       }
     >
