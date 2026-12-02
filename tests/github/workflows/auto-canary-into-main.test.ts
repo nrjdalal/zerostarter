@@ -4,7 +4,6 @@ import { join } from "node:path"
 
 import { canExecStubs, commit, git, repo, root, runStep, scratch, stepScript, stub } from "./step"
 
-// Each push to canary redrafts the window's changelog section beside its version, so the ship PR's head carries both. The step runs the real release-version, changelog-manager and changelogen (authors off, so no network) on a scratch repo; install and fmt are stubbed.
 const script = await stepScript(
   "auto-canary-into-main.yml",
   "Move the version and the changelog forward to what the window has earned",
@@ -17,6 +16,7 @@ let runner: string
 let stubs: string
 
 const push = (message: string): void => {
+  git(seed, "pull", "-q", "--ff-only", "origin", "canary")
   commit(seed, message)
   git(seed, "push", "-q", "origin", "canary")
 }

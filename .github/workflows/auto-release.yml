@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   update-changelog:
-    name: Update changelog branch
+    name: Tag the ship and level canary
     runs-on: ubuntu-latest
     if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary'
     steps:
@@ -32,87 +32,39 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Commit changelog to canary
+      - name: Tag the ship, publish its page and level canary
         run: |
-          # the changelog commit is mechanical (generated from already-reviewed PR titles),
-          # so it lands directly on canary instead of going through a PR
-          git checkout canary
-          # install first so every bunx below resolves the LOCKED versions
-          # (changelogen's output format is load-bearing for the content gate)
-          bun install --frozen-lockfile --ignore-scripts
-          # the boundary this changelog covers; tagged below so the next run starts exactly here
-          BOUNDARY=$(git rev-parse HEAD)
-          LAST_TAG=$(git describe --tags --abbrev=0 --match "v*" 2>/dev/null || echo "")
-          # the target: the larger of the tree and what the window earned from the last tag (a missing tag counts as v0.0.0); a hand-set ahead of the window stays, one that undercounts it is lifted, a tree below the tag stops here loudly. read before changelogen overwrites package.json below; the script itself touches no file
-          DECISION=$(bun packages/scripts/src/release-version.ts)
-          TARGET_VERSION=$(echo "$DECISION" | jq -r .next)
-          if [ -z "$TARGET_VERSION" ] || [ "$TARGET_VERSION" = "null" ]; then
-            echo "::error::release-version answered nothing usable: $DECISION"
-            exit 1
+          # the ship's head already carries its version and its changelog section, which auto-canary-into-main drafts on canary before the merge, so main has both on the merge itself
+          VERSION=$(git show "$HEAD_SHA:package.json" | jq -r .version)
+          TAG="v$VERSION"
+          NOTES=$(git show "$HEAD_SHA:CHANGELOG.md" | awk -v ver="## $TAG" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag')
+          REFS=()
+          if [ -z "$NOTES" ]; then
+            echo "The ship's head carries no changelog section for $TAG, so nothing is tagged or published"
+          elif ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            # the boundary: the ship's canary head, so the next window starts exactly here
+            git tag "$TAG" "$HEAD_SHA"
+            REFS=("refs/tags/$TAG")
           fi
-          if [ -n "$LAST_TAG" ]; then
-            # only changelog commits (or nothing) since the anchor: skip, but backfill the
-            # release if a previous run pushed the commit+tag and failed before publishing
-            if [ "$(git rev-list "$LAST_TAG"..HEAD --count --invert-grep --grep='^ci(changelog)' --grep='^ci(version)')" = "0" ]; then
-              if ! gh release view "$LAST_TAG" > /dev/null 2>&1; then
-                NOTES=$(awk -v ver="## $LAST_TAG" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md)
-                gh release create "$LAST_TAG" --title "$LAST_TAG" --notes "$NOTES" --latest
-              fi
-              echo "No releasable commits since $LAST_TAG, skipping changelog"
-              exit 0
+          # canary ends level with main: a fast-forward, or a merge of main when canary moved after the ship
+          git checkout -B canary origin/canary
+          git merge --ff --no-edit origin/main
+          if [ ${#REFS[@]} -gt 0 ]; then
+            # refresh the build-graph snapshot for this ship from a fresh CI build (env mirrors auto-check-build.yml so size labels match the PR-check build); it rides on canary, and main takes it with the next ship
+            bun install --frozen-lockfile --ignore-scripts
+            NODE_ENV=production SKIP_ENV_VALIDATION=true bunx turbo build
+            bun packages/scripts/src/build-sizes.ts --graph
+            git add .github/assets/graph-build.svg web/next/public/marketing/graph-build.svg
+            if ! git diff --cached --quiet; then
+              git commit -m "ci(changelog): refresh the build graph for $TAG"
             fi
-            bunx changelogen --bump --from "$LAST_TAG" --no-commit || true
-          elif [ -f CHANGELOG.md ] && [ -s CHANGELOG.md ]; then
-            # pre-tags fallback: anchor on the last commit that touched the changelog
-            FROM_COMMIT=$(git log -1 --format=%H -- CHANGELOG.md 2>/dev/null || echo "")
-            if [ -n "$FROM_COMMIT" ]; then
-              bunx changelogen --bump --from "$FROM_COMMIT" --no-commit || true
-            else
-              bunx changelogen --bump --no-commit || true
-            fi
-          else
-            bunx changelogen --bump --no-commit || true
           fi
-          # ship the target exactly: changelogen bumped from whatever package.json held, which differs from the target once the tree was moved or hand-set, so the number and the changelog header are rewritten to it
-          AUTO_VERSION=$(bun -e 'console.log(JSON.parse(await Bun.file("package.json").text()).version)')
-          if [ "$TARGET_VERSION" != "$AUTO_VERSION" ]; then
-            bunx json -I -f package.json -e "this.version=\"$TARGET_VERSION\""
-            AUTO_ESC=$(printf '%s' "$AUTO_VERSION" | sed 's/[.]/\\./g')
-            sed -i "s|v${AUTO_ESC}|v${TARGET_VERSION}|g" CHANGELOG.md
-          fi
-          bun fmt CHANGELOG.md
-          # refresh the build-graph snapshot for this release from a fresh CI build
-          # (env mirrors auto-check-build.yml so size labels match the PR-check build)
-          NODE_ENV=production SKIP_ENV_VALIDATION=true bunx turbo build
-          bun packages/scripts/src/build-sizes.ts --graph
-          GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }} bun packages/scripts/src/changelog-manager.ts
-          # gate intentionally ignores the svg: it only ships riding a real release
-          # (changelog or version change); alone it is never worth a commit.
-          # content check: a range of only filtered-out commit types still bumps,
-          # so also require at least one entry in the new section before releasing
-          SECTION=$(awk '/^## v/ { n++ } n == 1' CHANGELOG.md | sed '/^### ❤️ Contributors/,$d')
-          if [ -n "$(git status --porcelain CHANGELOG.md package.json)" ] && echo "$SECTION" | grep -q '^- '; then
-            git add CHANGELOG.md package.json .github/assets/graph-build.svg web/next/public/marketing/graph-build.svg
-            git commit -m "ci(changelog): update changelog and bump version"
-            NEW_VERSION=$(bun -e 'console.log(JSON.parse(await Bun.file("package.json").text()).version)')
-            # fail loudly on tag collision: proceeding would mislabel this changelog section
-            EXISTING=$(git rev-parse -q --verify "refs/tags/v$NEW_VERSION^{commit}" || true)
-            if [ -n "$EXISTING" ] && [ "$EXISTING" != "$BOUNDARY" ]; then
-              echo "::error::tag v$NEW_VERSION exists at $EXISTING but boundary is $BOUNDARY"
-              exit 1
-            fi
-            if [ -z "$EXISTING" ]; then
-              git tag "v$NEW_VERSION" "$BOUNDARY"
-            fi
-            # atomic: branch and tag land together or not at all, no corrupting middle state
-            git push --atomic https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git canary "refs/tags/v$NEW_VERSION"
-            # publish a GitHub release whose notes mirror the changelog section
-            NOTES=$(awk -v ver="## v$NEW_VERSION" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md)
-            if ! gh release view "v$NEW_VERSION" > /dev/null 2>&1; then
-              gh release create "v$NEW_VERSION" --title "v$NEW_VERSION" --notes "$NOTES" --latest
-            fi
-          else
-            echo "No releasable changelog content, skipping release"
+          # atomic: canary and a new tag land together or not at all, so a re-run starts from what landed
+          git push --atomic origin canary "${REFS[@]}"
+          # publish the page, or backfill it when a previous run pushed the tag and failed before publishing
+          if [ -n "$NOTES" ] && ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes "$NOTES" --latest
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}

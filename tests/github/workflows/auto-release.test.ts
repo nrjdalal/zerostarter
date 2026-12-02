@@ -4,7 +4,6 @@ import { join } from "node:path"
 
 import { canExecStubs, commit, git, repo, runStep, scratch, stepScript, stub } from "./step"
 
-// The ship is a merge of canary's head into main; the step tags that head, publishes its page from the changelog section the head already carries, and levels canary with main, with gh, bun and bunx stubbed.
 const script = await stepScript(
   "auto-release.yml",
   "Tag the ship, publish its page and level canary",
@@ -31,7 +30,6 @@ const calls = (): string[] => {
   return Bun.file(log).size === 0 ? [] : readFileSync(log, "utf8").trim().split("\n")
 }
 
-// A window from v0.1.0 whose last canary commit is the bot's draft of v0.1.1, merged into main with a merge commit; withSection false leaves the version moved but no section written.
 const setup = (withSection = true): void => {
   dir = scratch("auto-release-")
   origin = join(dir, "origin.git")
@@ -64,7 +62,6 @@ const setup = (withSection = true): void => {
   git(dir, "clone", "-q", origin, runner)
   repo(runner)
   git(runner, "checkout", "-q", "--detach", ship)
-  // one line per call, a newline inside an argument written as \\n
   const log = `args=("$@"); printf '%s %s\\n' "$(basename "$0")" "\${args[*]//$'\\n'/\\\\n}" >> ${join(dir, "calls.log")}`
   stub(
     stubs,

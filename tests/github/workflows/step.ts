@@ -8,7 +8,6 @@ export const root = join(import.meta.dir, "../../..")
 
 type Workflow = { jobs: Record<string, { steps: { name?: string; run?: string }[] }> }
 
-// A step's shell, lifted out of the workflow by its name; an expression inside run would be spliced in by Actions before bash reads it, so the steps under test take every value through env.
 export const stepScript = async (file: string, name: string): Promise<string> => {
   const workflow = YAML.parse(
     await Bun.file(join(root, ".github/workflows", file)).text(),
@@ -21,7 +20,6 @@ export const stepScript = async (file: string, name: string): Promise<string> =>
   return step.run
 }
 
-// The stubs are shebang scripts found through a colon-joined PATH, which Windows can neither exec nor split, so these runs hold on posix alone.
 export const canExecStubs = process.platform !== "win32"
 
 export const scratch = (prefix: string): string => mkdtempSync(join(tmpdir(), prefix))
@@ -38,7 +36,6 @@ export const commit = (cwd: string, message: string): string => {
   return git(cwd, "rev-parse", "HEAD")
 }
 
-// A repository with its own identity, so a commit made in it never reads the machine's git config.
 export const repo = (dir: string, ...init: string[]): string => {
   git(dir, "init", "-q", ...init)
   git(dir, "config", "user.name", "t")
@@ -52,7 +49,6 @@ export const stub = (dir: string, name: string, body: string): void => {
   writeFileSync(join(dir, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 })
 }
 
-// Runs the step as Actions does, bash with errexit and pipefail, the stubs first on PATH.
 export const runStep = (
   script: string,
   cwd: string,
