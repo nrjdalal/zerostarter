@@ -17,7 +17,7 @@ In the starter, `docker-compose.yml` also holds a **web-start** service, the ima
 
 ## How the containers talk: INTERNAL_API_URL
 
-Inside the Compose network the web container can't reach the api at `localhost`: that address is its own container. `INTERNAL_API_URL=http://api:4000` (set on both services in `docker-compose.yml`, and baked into the web image) is the one Docker-specific knob, and it does three jobs:
+Inside the Compose network the web container can't reach the api at `localhost`: that address is its own container. `INTERNAL_API_URL=http://api:4000` (set on every service in `docker-compose.yml`, and baked into the web image) is the one Docker-specific knob, and it does three jobs:
 
 - **web, build time**: baked into the Next.js rewrite in `next.config.ts`, so `/api/*` proxies to `http://api:4000`.
 - **web, runtime**: server-side API calls (SSR, server actions) in `src/lib/config.ts` hit the api container directly.
