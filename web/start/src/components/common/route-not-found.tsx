@@ -1,5 +1,4 @@
-import { Link } from "@tanstack/react-router"
-
+import { Link } from "@/components/common/foresight-link"
 import { Button } from "@/components/ui/button"
 import {
   Empty,

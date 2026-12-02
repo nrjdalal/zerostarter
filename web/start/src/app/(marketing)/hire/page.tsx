@@ -7,12 +7,12 @@ import {
   RiMailLine,
   RiTwitterXFill,
 } from "@remixicon/react"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { cn } from "cn"
-import type { Metadata } from "next"
-import Link from "next/link"
 
+import caveat from "@/fonts/marketing/caveat-latin-wght-normal.woff2?url"
+import lora from "@/fonts/marketing/lora-latin-wght-italic.woff2?url"
 import { config } from "@/lib/config"
-import { caveat, lora } from "@/lib/marketing/fonts"
 
 const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
   section: "Hire",
@@ -20,28 +20,31 @@ const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
   description: "AI-native product engineer",
 }).toString()}`
 
-export const metadata: Metadata = {
-  title: "Neeraj Dalal",
-  description:
-    "AI-native product engineer building SaaS, developer tools, and agent infrastructure.",
-  openGraph: {
-    type: "website",
-    siteName: site.name,
-    url: `${config.app.url}/hire`,
-    images: [
-      {
-        url: ogImageUrl,
-        width: 1200,
-        height: 630,
-        alt: "Neeraj Dalal - AI-native product engineer",
-      },
+const title = `Neeraj Dalal | ${site.name}`
+const description =
+  "AI-native product engineer building SaaS, developer tools, and agent infrastructure."
+
+export const Route = createFileRoute("/(marketing)/hire/")({
+  component: Page,
+  head: () => ({
+    links: [
+      { as: "font", crossOrigin: "anonymous", href: caveat, rel: "preload", type: "font/woff2" },
+      { as: "font", crossOrigin: "anonymous", href: lora, rel: "preload", type: "font/woff2" },
     ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: [ogImageUrl],
-  },
-}
+    meta: [
+      { title },
+      { content: description, name: "description" },
+      { content: title, property: "og:title" },
+      { content: description, property: "og:description" },
+      { content: `${config.app.url}/hire`, property: "og:url" },
+      { content: ogImageUrl, property: "og:image" },
+      { content: "Neeraj Dalal - AI-native product engineer", property: "og:image:alt" },
+      { content: title, name: "twitter:title" },
+      { content: description, name: "twitter:description" },
+      { content: ogImageUrl, name: "twitter:image" },
+    ],
+  }),
+})
 
 const proof: { value: string; label: string }[] = [
   { value: "6+ years", label: "shipping production software" },
@@ -155,21 +158,21 @@ const sections: {
 
 const buttonClass =
   "bg-secondary hover:bg-secondary/80 flex items-center gap-2 rounded-md px-4 py-2 text-sm transition-colors"
-const headingClass = `${caveat.className} text-muted-foreground text-3xl font-bold tracking-wide`
+const headingClass = `font-caveat text-muted-foreground text-3xl font-bold tracking-wide`
 const linkClass = "border-border hover:border-ring border-b transition-colors"
 
-export default function Page() {
+function Page() {
   return (
     <main className="min-h-svh space-y-16 bg-background py-24 text-lg text-foreground">
       {/* hook */}
       <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h1 className={cn(caveat.className, "text-3xl font-bold tracking-wide")}>nrjdalal</h1>
+        <h1 className={cn("font-caveat", "text-3xl font-bold tracking-wide")}>nrjdalal</h1>
 
         <div className="space-y-4">
           <p>
             AI-native product engineer building SaaS products, developer tools, and agent
             infrastructure.{" "}
-            <span className={cn(lora.className, "font-medium tracking-wide italic")}>
+            <span className={cn("font-lora", "font-medium tracking-wide italic")}>
               I learn by shipping.
             </span>
           </p>
@@ -190,7 +193,7 @@ export default function Page() {
           <p>
             Before that I helped take SaaS and AI products from 0 to 1, shipped scraping- and
             automation-heavy SaaS, and built open-source tools now used by projects including{" "}
-            <span className={cn(lora.className, "font-medium tracking-wide italic")}>
+            <span className={cn("font-lora", "font-medium tracking-wide italic")}>
               TanStack, SST, Electric SQL, and Storybook
             </span>
             . I care about clean systems, fast builds, strong types, useful docs, and software that
@@ -234,7 +237,7 @@ export default function Page() {
             <RiMailLine className="size-4" />
             nrjdalal.dev@gmail.com
           </a>
-          <Link href="/resume" className={buttonClass}>
+          <Link to="/resume" className={buttonClass}>
             <RiFileTextLine className="size-4" />
             Resume
           </Link>
@@ -261,7 +264,7 @@ export default function Page() {
             {section.projects.map((project) => (
               <div key={project.title} className="space-y-2">
                 {project.external === false ? (
-                  <Link href={project.href} className={linkClass}>
+                  <Link to={project.href} className={linkClass}>
                     {project.title}
                   </Link>
                 ) : (
@@ -288,7 +291,11 @@ export default function Page() {
       <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
         <h2 className={headingClass}>writing</h2>
         <div className="space-y-2">
-          <Link href="/blog/a-biography-written-in-code" className={linkClass}>
+          <Link
+            to="/blog/$"
+            params={{ _splat: "a-biography-written-in-code" }}
+            className={linkClass}
+          >
             A Biography Written in Code
           </Link>
           <p className="mt-2 text-muted-foreground">
@@ -313,7 +320,7 @@ export default function Page() {
           </p>
           <p className="text-muted-foreground">{roles.join(" · ")}</p>
           <p>
-            <span className={cn(lora.className, "font-medium tracking-wide italic")}>
+            <span className={cn("font-lora", "font-medium tracking-wide italic")}>
               The speed of a builder, the taste of someone who maintains tools for other developers,
               and the judgment that comes from shipping enough software to know where the sharp
               edges are.
@@ -328,7 +335,7 @@ export default function Page() {
         <div className="space-y-4">
           <p>
             When I'm not coding, you'll find me consuming content and playing games.{" "}
-            <span className={cn(lora.className, "font-medium tracking-wide italic")}>
+            <span className={cn("font-lora", "font-medium tracking-wide italic")}>
               This year, I want to travel more and explore new places
             </span>
             .

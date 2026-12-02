@@ -17,8 +17,9 @@ import {
   RiSpeedLine,
   RiStackLine,
 } from "@remixicon/react"
+import { createFileRoute } from "@tanstack/react-router"
+import { createServerFn } from "@tanstack/react-start"
 import { cn } from "cn"
-import Image from "next/image"
 import { Fragment, type ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
@@ -29,6 +30,12 @@ import { MarketingBackdrops } from "@/components/marketing/backdrops"
 import { CodeCard } from "@/components/marketing/code-card"
 import { CodeWindow } from "@/components/marketing/code-window"
 import { Button } from "@/components/ui/button"
+
+const fumadocs = import.meta.glob<string>("../../../public/marketing/fumadocs.png", {
+  eager: true,
+  import: "default",
+  query: "?w=32&format=webp&quality=75",
+})["../../../public/marketing/fumadocs.png"]
 
 type Tech = { name: string; icon: { light: string; dark: string } }
 
@@ -47,7 +54,7 @@ export const techStack: Tech[] = [
     name: "Drizzle ORM",
     icon: { light: "/marketing/drizzle-orm-light.svg", dark: "/marketing/drizzle-orm-dark.svg" },
   },
-  { name: "Fumadocs", icon: { light: "/marketing/fumadocs.png", dark: "/marketing/fumadocs.png" } },
+  { name: "Fumadocs", icon: { light: fumadocs, dark: fumadocs } },
   { name: "Hono", icon: { light: "/marketing/hono.svg", dark: "/marketing/hono.svg" } },
   { name: "Next.js", icon: { light: "/marketing/nextjs.svg", dark: "/marketing/nextjs.svg" } },
   { name: "Oxc", icon: { light: "/marketing/oxc.svg", dark: "/marketing/oxc.svg" } },
@@ -194,26 +201,26 @@ function NoBreakCompounds({ text }: { text: string }) {
   ))
 }
 
-export default async function Home() {
-  const initCode = `bunx zerostarter init
+const initCode = `bunx zerostarter init
 bun run dev`
 
-  const typescriptCode = `import { apiClient, unwrap } from "@/lib/api/client"
+const typescriptCode = `import { apiClient, unwrap } from "@/lib/api/client"
 
 // fully typed { data, error }
 const { data, error } = await unwrap(apiClient.health.$get())`
 
-  const agentCode = `# sign an agent in, drive the app
+const agentCode = `# sign an agent in, drive the app
 agent-browser open "$(bunx portless get zerostarter)"
 agent-browser snapshot   # read the UI
 agent-browser click "@e5"   # act`
 
-  const deployCode = `# two Vercel projects, one database
+const deployCode = `# two Vercel projects, one database
 vercel --prod
 
 # or the whole stack, anywhere
 docker compose up --build`
 
+const getHtml = createServerFn().handler(() => {
   const highlight = (code: string, lang: "typescript" | "bash") =>
     codeToHtml(code, {
       lang,
@@ -223,12 +230,18 @@ docker compose up --build`
       colorReplacements: { "github-dark": { "#6a737d": "#8b949e" } },
     })
 
-  const [initHtml, typescriptHtml, agentHtml, deployHtml] = await Promise.all([
+  return Promise.all([
     highlight(initCode, "bash"),
     highlight(typescriptCode, "typescript"),
     highlight(agentCode, "bash"),
     highlight(deployCode, "bash"),
   ])
+})
+
+export const Route = createFileRoute("/(marketing)/")({ component: Home, loader: () => getHtml() })
+
+function Home() {
+  const [initHtml, typescriptHtml, agentHtml, deployHtml] = Route.useLoaderData()
 
   return (
     <>
@@ -281,19 +294,17 @@ docker compose up --build`
                   className="flex items-center gap-2 whitespace-nowrap text-muted-foreground"
                 >
                   <span className="relative size-4 shrink-0">
-                    <Image
+                    <img
                       src={tech.icon.light}
                       alt=""
-                      fill
-                      sizes="1rem"
-                      className="block dark:hidden"
+                      loading="lazy"
+                      className="absolute inset-0 block size-full dark:hidden"
                     />
-                    <Image
+                    <img
                       src={tech.icon.dark}
                       alt=""
-                      fill
-                      sizes="1rem"
-                      className="hidden dark:block"
+                      loading="lazy"
+                      className="absolute inset-0 hidden size-full dark:block"
                     />
                   </span>
                   <span className="text-sm font-medium">{tech.name}</span>
@@ -429,19 +440,17 @@ docker compose up --build`
                         className="inline-flex items-center gap-1.5 rounded border bg-background px-2 py-1 font-mono text-xs text-muted-foreground"
                       >
                         <span className="relative size-3 shrink-0">
-                          <Image
+                          <img
                             src={tech.icon.light}
                             alt=""
-                            fill
-                            sizes="0.75rem"
-                            className="block dark:hidden"
+                            loading="lazy"
+                            className="absolute inset-0 block size-full dark:hidden"
                           />
-                          <Image
+                          <img
                             src={tech.icon.dark}
                             alt=""
-                            fill
-                            sizes="0.75rem"
-                            className="hidden dark:block"
+                            loading="lazy"
+                            className="absolute inset-0 hidden size-full dark:block"
                           />
                         </span>
                         {tech.name}
@@ -494,12 +503,12 @@ docker compose up --build`
                   </p>
                 </div>
                 <div className="relative overflow-hidden rounded-md border">
-                  <Image
+                  <img
                     src="/og/home"
                     alt="Open Graph preview for this page"
                     width={1200}
                     height={630}
-                    unoptimized
+                    loading="lazy"
                     className="h-auto w-full"
                   />
                 </div>

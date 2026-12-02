@@ -9,6 +9,7 @@ import viteReact from "@vitejs/plugin-react"
 import rsc from "@vitejs/plugin-rsc"
 import { fumadocsMdx } from "fumadocs-mdx/vite"
 import { defineConfig } from "vite"
+import { imagetools } from "vite-imagetools"
 
 getSafeEnv(env, "@web/next")
 
@@ -35,11 +36,12 @@ export default defineConfig({
   ),
   plugins: [
     fumadocsMdx(),
+    imagetools({ exclude: [] }),
     tanstackStart({
       rsc: { enabled: true },
       router: {
         indexToken: "page",
-        routeFileIgnorePattern: "^(\\(marketing\\)|components|(error|not-found|providers)\\.tsx?)$",
+        routeFileIgnorePattern: "^(components|(error|not-found|providers)\\.tsx?)$",
         routesDirectory: "app",
         routeToken: /layout|route/,
       },

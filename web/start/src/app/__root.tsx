@@ -34,6 +34,8 @@ export const Route = createRootRoute({
   head: ({ loaderData: ogImageUrl }) => ({
     links: [
       { href: globals, rel: "stylesheet" },
+      { href: "/favicon.ico", rel: "icon", sizes: "48x48", type: "image/x-icon" },
+      { href: "/icon.svg", rel: "icon", sizes: "any", type: "image/svg+xml" },
       ...[dmSans, dmSansItalic, jetbrainsMono].map((href) => ({
         as: "font",
         crossOrigin: "anonymous" as const,

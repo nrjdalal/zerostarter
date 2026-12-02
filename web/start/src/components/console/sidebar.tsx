@@ -11,8 +11,9 @@ import {
   RiMailLine,
   RiShieldKeyholeLine,
 } from "@remixicon/react"
-import { Link, useLocation } from "@tanstack/react-router"
+import { useLocation } from "@tanstack/react-router"
 
+import { Link } from "@/components/common/foresight-link"
 import { useConsoleRole } from "@/components/console/role"
 import { DocsNav, DocsSearch } from "@/components/docs/sidebar"
 import {

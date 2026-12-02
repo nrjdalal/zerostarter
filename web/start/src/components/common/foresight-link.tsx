@@ -1,8 +1,10 @@
 "use client"
 
 import { useForesight } from "@foresightjs/react"
-import { Link, useRouter } from "@tanstack/react-router"
+import { createLink, useRouter } from "@tanstack/react-router"
 import type { ComponentProps } from "react"
+
+export const Link = createLink((p: ComponentProps<"a">) => <a {...p} aria-current={undefined} />)
 
 export function ForesightLink({
   to,
