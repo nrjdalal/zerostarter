@@ -11,19 +11,8 @@
         "collections/*": ["./.source/*"],
         "generated/*": ["../../.generated/*"]
       },
-      "plugins": [
-        {
-          "name": "next"
-        }
-      ],
       "types": ["node", "vite/client"]
     },
-    "include": [
-      "**/*.ts",
-      "**/*.tsx",
-      ".next/types/**/*.ts",
-      ".next/dev/types/**/*.ts",
-      "next-env.d.ts"
-    ]
+    "include": ["**/*.ts", "**/*.tsx"]
   }
 }

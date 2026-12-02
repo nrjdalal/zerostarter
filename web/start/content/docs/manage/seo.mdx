@@ -86,7 +86,7 @@ Because the images are cached hard, the page metadata appends a per-deploy `?t=`
 
 <Callout type="warn" title="Keep the takumi binary traced for /og on Vercel">
 
-Vercel traces `/og` into its own serverless function, and the takumi core is a native binary loaded dynamically (it sits in `serverExternalPackages`, so tracing can't follow the import). `next.config.ts` force-includes the matching-libc `@takumi-rs/core` binary for the `/og` function through `outputFileTracingIncludes`; remove it and `/og` returns a `500` at runtime. It is redundant only in Docker standalone, where the whole `node_modules` ships in one image.
+Vercel traces `/og` into its own serverless function, and the takumi core is a native binary loaded dynamically (it sits in `serverExternalPackages`, so tracing can't follow the import). `next.config.ts` force-includes the matching-libc `@takumi-rs/core` binary for the `/og` function through `outputFileTracingIncludes`; remove it and `/og` returns a `500` at runtime. `web/start`'s Docker image needs no trace: `vite.config.ts` keeps takumi out of the bundle (`ssr.external`), and the Dockerfile copies the takumi packages `/og` loads into `dist/node_modules`.
 
 </Callout>
 
