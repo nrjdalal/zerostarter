@@ -1,7 +1,7 @@
 # Console not-found status and the white flash of a thrown notFound
 
 - Status: backlog
-- Links: PR #691 review; PR #758 review
+- Links: PR #691 review; PR #758 review; PR #1013 (the proxy)
 
 ## The status: a real 404 at every rung
 
@@ -15,7 +15,7 @@ A `notFound()` inside the `(console)` area answers HTTP 404, from the layout's g
 | `/console/users` (control)                 | 404        | 404            | 200   |
 | `/console/waitlist` with `waitlist: false` | 404        | not measured   | 404   |
 
-The last row is the build alone. Every 404 above carries the title `Console | ZeroStarter`.
+The last row is the build alone. Every 404 above carries the title `Console | ZeroStarter`. Since PR #1013 the signed-out column is answered by `web/next/src/proxy.ts` (below), under the site's default title.
 
 This entry first recorded a 200 for the page-level cases: a missing docs slug, an unknown path through the `[...unmatched]` catch-all, and a page whose feature flag is off. That no longer reproduces; which Next version changed it is not measured. The catch-all still exists so a forbidden page and a nonexistent one cannot be told apart, and both now answer 404.
 
@@ -25,9 +25,11 @@ The 404 holds only while nothing streams before the `notFound()`. Once a `<Suspe
 
 Every `notFound()` thrown during a render answers its 404 in Next's internal fallback: a document with `<html id="__next_error__">` and an empty body carrying `NEXT_HTTP_ERROR_FALLBACK;404`, with the not-found UI in the payload alone. The browser paints white, hydrates, and only then renders the 404. Measured on the build at the same head: the layout gate's refusal (signed-out `/console`), a page's own call at the owner's rung (`/console/nothing-here`, `/console/docs/does-not-exist`), and a page outside the console (`/docs/does-not-exist`, `/blog/does-not-exist`). The app-level `not-found.tsx` (which #758 added) reaches the HTML, in the themed root layout, only for a path no route matches (`/nothing-at-root`, `/dashboard/nothing-here`).
 
-Two exits for the gate's case, both rejected for now. Rendering the not-found from the layout instead of throwing removes the flash and themes it, at the cost of returning 200 where a real 404 is returned today. Gating in middleware removes the flash, with a real status and no React render, but adds a middleware layer and a session lookup per console request.
+Two exits for the gate's case. Rendering the not-found from the layout instead of throwing removes the flash and themes it, at the cost of returning 200 where a real 404 is returned today: rejected. Gating in middleware removes the flash, with a real status and no React render, and was first rejected because it adds a middleware layer and a session lookup per console request.
 
-Scope check: it is one white paint on a 404, for a visitor who typed or followed a dead address. Every console path still answers identically at every rung, so nothing is enumerable either way.
+PR #1013 takes the second exit for the signed-out visit, without the lookup. `web/next/src/proxy.ts` reads the request's cookies alone: a `/console` request with no session cookie is rewritten to a path no route matches, so it gets the themed root not-found in its HTML with a real 404, and the console never renders. The layer is there for another reason too: once a gate streams, Proxy is where Next's docs put a request-time 404 or redirect. A visitor who holds a session cookie below the rung still reaches the layout's gate, and that 404, like a page's own, still arrives in the fallback document.
+
+Scope check for what remains: it is one white paint on a 404, for a visitor who typed or followed a dead address. Every console path still answers identically at every rung, so nothing is enumerable either way.
 
 Low severity: the correct not-found UI shows (no content leaks), and the status is a real 404, so there is no SEO cost. A real fix is framework-rooted (decide before the render, e.g. in middleware); not worth that surgery for one paint on a dead address.
 
