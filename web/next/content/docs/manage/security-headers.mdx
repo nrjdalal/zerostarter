@@ -62,7 +62,7 @@ Add a source when a report names one you trust. Rename the header to `Content-Se
 
 - **`'unsafe-inline'`, not nonces.** A nonce makes every page render on request, which loses static pages, ISR and CDN caching ([Next.js guide](https://nextjs.org/docs/app/guides/content-security-policy)).
 - **No COEP.** Nothing here needs cross-origin isolation (no `SharedArrayBuffer`, no high-resolution timers). Every cross-origin load would pass `require-corp` today: jsdelivr and the GitHub and Google avatars send `Cross-Origin-Resource-Policy: cross-origin`, and PostHog loads its scripts with `crossorigin="anonymous"` from hosts that send `Access-Control-Allow-Origin: *`. A new third-party image or script without those headers would break under it.
-- **Zod runs jitless.** `web/next/src/lib/zod.ts` sets `z.config({ jitless: true })`, and each browser module that imports Zod imports it too. Otherwise Zod's `Function("")` capability check shows as a CSP report on each page that parses a Zod object, such as the login dialog.
+- **Zod runs jitless.** `web/next/src/lib/zod.ts` sets `z.config({ jitless: true })`, and each browser module that imports Zod imports it too. Otherwise Zod's `Function("")` capability check shows as a CSP report on each page that builds a Zod object schema, such as the login dialog.
 
 ## HSTS
 
