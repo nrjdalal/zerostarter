@@ -40,6 +40,12 @@ export default defineConfig({
     fumadocsMdx(),
     imagetools({ exclude: [] }),
     tanstackStart({
+      prerender: {
+        enabled: true,
+        failOnError: false,
+        filter: ({ path }) => !/[.#]/.test(path),
+        maxRedirects: 1,
+      },
       rsc: { enabled: true },
       router: {
         indexToken: "page",

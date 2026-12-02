@@ -33,7 +33,7 @@ base → prepare → builder → runner
 
 `prepare` runs `turbo prune <workspace> --docker` to carve a workspace-only build context, so each image installs and builds just its own dependencies. The final `runner` stage runs as the non-root `USER bun`.
 
-- The **web** image, for `web/start`, ships the TanStack Start build: the builder copies the takumi packages `/og` loads into `dist/node_modules`, and the runner starts `bun --no-install server.ts`, the Bun server that serves `dist/client` and hands every other request to `dist/server/server.js`. Compose starts it only by name, on [localhost:3001](http://localhost:3001): `docker compose up api web-start`.
+- The **web** image, for `web/start`, ships the TanStack Start build: the builder copies the takumi packages `/og` loads into `dist/node_modules`, and the runner starts `bun --no-install server.ts`, the Bun server that serves `dist/client` and hands every other request to `dist/server/server.js`. The build prerenders every page that sends the root route's `Cache-Control: s-maxage=31536000` into `dist/client`, through `prerender` in `vite.config.ts`, and `server.ts` serves each at its own path; a route that sets a `Cache-Control` of its own in `headers()` renders on each request. A page that answers `500` while it prerenders fails the build, and the log names it: `prerender: /hire answered 500`. Compose starts it only by name, on [localhost:3001](http://localhost:3001): `docker compose up api web-start`.
 - The **api** image copies its `bundle/` output and runs `bun --no-install bundle/index.mjs`.
 
 <Callout type="info" title="Why the images stay small and self-contained">
