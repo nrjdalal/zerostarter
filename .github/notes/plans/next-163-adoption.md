@@ -57,7 +57,7 @@ Error: Route "/": Next.js encountered the unstable value `Date.now()` while prer
 
 **Blocker 4: the two authed surfaces, which are the ones worth speeding up.** Both `(console)` and `(protected)` block on `getConsoleSession()` / the session read, which runs `disableCookieCache: true`, deliberately, so a ban or a role change takes effect on the next request rather than up to five minutes later. An App Shell can only be prerendered above that read, so getting the session into the shell means accepting `stale >= 5 minutes` and giving that property up. Separately, moving `assertConsoleAccess()` under `<Suspense>` turns its real 404 into a soft 200, which widens the bug already recorded in [console-notfound-status](console-notfound-status.md) instead of leaving it where it is.
 
-Declined for now on that basis: it is a project with a caching design per route and two policy decisions attached (OG freshness, session staleness), not a config flag. Revisit as its own plan entry, and start from blockers 1 and 2, which are mechanical enough to land ahead of any shell work.
+Declined for now on that basis: it is a project with a caching design per route and a policy decision attached (session staleness; OG freshness is settled by Blocker 2), not a config flag. Revisit as its own plan entry, and start from blocker 1, which is mechanical enough to land ahead of any shell work.
 
 ## Assessed, not pursued
 
