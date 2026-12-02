@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { join } from "node:path"
 
 const script = join(import.meta.dir, "../../../../packages/scripts/src/first-load-js.ts")
 
 const manifest = (route: string, entryJSFiles: Record<string, string[]>) =>
   `globalThis.__RSC_MANIFEST = globalThis.__RSC_MANIFEST || {};globalThis.__RSC_MANIFEST["${route}"] = ${JSON.stringify({ entryJSFiles })}`
 
-test("prints each route's first-load JS, each file counted once", () => {
+test("prints each route's first-load JS, each file counted once", async () => {
   const dir = mkdtempSync(join(tmpdir(), "first-load-js-"))
   try {
     const files = {
@@ -25,10 +25,7 @@ test("prints each route's first-load JS, each file counted once", () => {
       "static/page.js": "p".repeat(300),
       "static/root.js": "r".repeat(1000),
     }
-    for (const [file, text] of Object.entries(files)) {
-      mkdirSync(join(dir, dirname(file)), { recursive: true })
-      writeFileSync(join(dir, file), text)
-    }
+    for (const [file, text] of Object.entries(files)) await Bun.write(join(dir, file), text)
     const out = Bun.spawnSync(["bun", script, dir], { stderr: "pipe" })
     expect(out.stderr.toString()).toBe("")
     const lines = out.stdout.toString().trim().split("\n")
