@@ -111,13 +111,13 @@ export function OrgSwitcher() {
       {createDialogOpen !== undefined && (
         <Suspense>
           <CreateOrgDialog
-            createDialogOpen={createDialogOpen}
             onCreated={(organizationId) => {
               if (session?.user.id) setLastOrgId(session.user.id, organizationId)
               refetchOrgs()
               refetchActiveOrg()
             }}
-            setCreateDialogOpen={setCreateDialogOpen}
+            open={createDialogOpen}
+            setOpen={setCreateDialogOpen}
             setIsOrgTransitioning={setIsOrgTransitioning}
           />
         </Suspense>
