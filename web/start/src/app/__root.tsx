@@ -65,13 +65,16 @@ export const Route = createRootRoute({
       { content: ogImageUrl, name: "twitter:image" },
     ],
   }),
+  headers: () => ({ "Cache-Control": "s-maxage=31536000" }),
   loader: () => getOgImageUrl(),
   notFoundComponent: NotFound,
   server: {
     middleware: [
       createMiddleware().server(async ({ next }) => {
         try {
-          return await next()
+          const result = await next()
+          if (result.response.status >= 400) result.response.headers.delete("Cache-Control")
+          return result
         } catch (error) {
           if (isNotFound(error)) return new Response(null, { status: 404 })
           throw error
