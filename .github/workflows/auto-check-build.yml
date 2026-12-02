@@ -6,7 +6,7 @@ on:
   # which surfaces on the PR as a cancelled check
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: ["canary", "main"]
+    branches: ["canary", "main", "web-start-stack"]
   # a push to canary saves Next's build cache, which a pull request into canary restores on its first run
   push:
     branches: ["canary"]
