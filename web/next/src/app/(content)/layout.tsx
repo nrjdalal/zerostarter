@@ -1,1 +1,1 @@
-export { default } from "@/app/(marketing)/layout"
+export { default } from "@/components/common/navbar-layout"

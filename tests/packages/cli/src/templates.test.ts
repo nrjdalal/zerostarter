@@ -47,6 +47,7 @@ test("homeTemplate branches between the waitlist and a plain landing", () => {
   expect(out).toContain('from "next/navigation"')
   expect(out).toContain('if (features.waitlist) redirect("/waitlist")')
   expect(out).toContain("{site.name}")
+  expect(out).toContain("<NavbarLayout>")
   expect(out).not.toContain("zerostarter")
 })
 
