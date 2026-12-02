@@ -41,6 +41,11 @@ describe("commentLines", () => {
     expect(commentLines(text)).toBe(1)
   })
 
+  test("keeps an uppercase WHY: marker and counts a lowercase why:", () => {
+    expect(commentLines("// WHY: the API sends dates as strings")).toBe(0)
+    expect(commentLines("// why: the API sends dates as strings")).toBe(1)
+  })
+
   test("leaves out a one-line why marker, in a line comment, after code and in JSX", () => {
     const text = [
       "// why: the API sends dates as strings",
