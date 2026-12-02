@@ -1,17 +1,47 @@
-// Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; a transparent pass-through when PORTLESS_URL is unset (PORTLESS=0, CI).
+// Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; with PORTLESS_URL unset (PORTLESS=0, CI) it passes the command through, giving a labelled web app its own fixed port when none is set.
 
-export function deriveUrls(portlessUrl: string): { web: string; api: string } {
+import { basename, resolve } from "node:path"
+
+import { Glob } from "bun"
+
+import { webApp } from "./web-app"
+
+export const labelledWebs = (root = resolve(import.meta.dir, "../../..")): string[] =>
+  [...new Glob("*/package.json").scanSync({ cwd: resolve(root, "web") })]
+    .map((file) => file.split(/[\\/]/)[0])
+    .filter((name) => name !== "next")
+    .toSorted()
+
+export const fixedPort = (app: string, webs: string[] = labelledWebs()): string | undefined =>
+  webs.includes(app) ? String(3001 + webs.indexOf(app)) : undefined
+
+export function deriveUrls(
+  portlessUrl: string,
+  webs: string[] = labelledWebs(),
+): {
+  api: string
+  app: string
+  web: string
+  webs: string[]
+} {
   const labels = new URL(portlessUrl).hostname.split(".")
-  const apiIdx = labels.length - 3
-  const isApi = apiIdx >= 0 && labels[apiIdx] === "api"
-  const webLabels = isApi ? labels.toSpliced(apiIdx, 1) : labels
-  const apiLabels = isApi ? labels : labels.toSpliced(labels.length - 2, 0, "api")
+  const appIdx = labels.length - 3
+  const label = appIdx >= 0 ? labels[appIdx] : ""
+  const hasApp = label === "api" || webs.includes(label)
+  const webLabels = hasApp ? labels.toSpliced(appIdx, 1) : labels
   const toOrigin = (host: string[]) => {
     const url = new URL(portlessUrl)
     url.hostname = host.join(".")
     return url.origin
   }
-  return { web: toOrigin(webLabels), api: toOrigin(apiLabels) }
+  const withApp = (app: string) => toOrigin(webLabels.toSpliced(webLabels.length - 2, 0, app))
+  const web = toOrigin(webLabels)
+  return {
+    api: withApp("api"),
+    app: webs.includes(label) ? withApp(label) : web,
+    web,
+    webs: [web, ...webs.map(withApp)],
+  }
 }
 
 if (import.meta.main) {
@@ -24,12 +54,14 @@ if (import.meta.main) {
   const overrides: Record<string, string> = {}
   const portlessUrl = process.env.PORTLESS_URL
   if (portlessUrl) {
-    const { web, api } = deriveUrls(portlessUrl)
-    overrides.NEXT_PUBLIC_APP_URL = web
+    const { api, app, webs } = deriveUrls(portlessUrl)
+    overrides.NEXT_PUBLIC_APP_URL = app
     overrides.NEXT_PUBLIC_API_URL = api
     overrides.HONO_APP_URL = api
-    overrides.HONO_TRUSTED_ORIGINS = web
+    overrides.HONO_TRUSTED_ORIGINS = webs.join(",")
   }
+  const port = fixedPort(basename(webApp()))
+  if (port && !process.env.PORT) overrides.PORT = port
 
   const proc = Bun.spawn(cmd, {
     env: { ...process.env, ...overrides },

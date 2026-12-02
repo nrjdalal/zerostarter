@@ -28,7 +28,7 @@ These name a version no `package.json` range covers:
 
 | Pin | Where it lives | Latest release |
 | --- | --- | --- |
-| Bun | `packageManager` in the root `package.json`, `FROM oven/bun:<version>-alpine` in both Dockerfiles, `bun-version:` in every workflow job | `npm view bun version` |
+| Bun | `packageManager` in the root `package.json`, `FROM oven/bun:<version>-alpine` in every Dockerfile, `bun-version:` in every workflow job | `npm view bun version` |
 | CLI-executed packages (canonical starter only) | `GITPICK` in `packages/cli/src/git.ts`, `PGLAUNCH` in `packages/cli/src/db.ts` | `npm view <name> version` |
 | GitHub Actions | every `uses:` in `.github/workflows/` | `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name` |
 | Node (canonical starter only) | `node-version:` in `.github/workflows/cli-release.yml` | the newest LTS line at https://nodejs.org/en/about/previous-releases |
