@@ -8,7 +8,7 @@ import {
   checkCounts,
   commentLines,
   isStarter,
-  sourceFiles,
+  renamedFiles,
   resolveBase,
   scanFiles,
 } from "../../../../packages/scripts/src/check-comments"
@@ -109,45 +109,14 @@ describe("against a base commit", () => {
     expect(await scanFiles(root, ["a.ts"])).toEqual({})
   })
 
-  test("the generated route tree is skipped", async () => {
-    const root = scratch()
-    const file = "web/start/src/routeTree.gen.ts"
-    await Bun.write(join(root, file), "// generated\n")
-    expect(await scanFiles(root, [file])).toEqual({})
-  })
-
   test("a renamed file is compared with its old path", async () => {
     const root = scratch()
     git(root, "mv", "a.ts", "c.ts")
     const files = ["c.ts"]
-    const renames = sourceFiles(root, "canary")
+    const renames = renamedFiles(root, "canary")
     expect(renames).toEqual({ "c.ts": "a.ts" })
     const base = await baseCounts(root, files, "canary", renames)
     expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
-  })
-
-  test("an exact copy is compared with the file it copies", async () => {
-    const root = scratch()
-    writeFileSync(join(root, "c.ts"), "// one\nconst a = 1\n")
-    git(root, "add", ".")
-    const files = ["c.ts"]
-    const sources = sourceFiles(root, "canary")
-    expect(sources).toEqual({ "c.ts": "a.ts" })
-    const base = await baseCounts(root, files, "canary", sources)
-    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
-  })
-
-  test("a copy that was edited is a new file, which holds none", async () => {
-    const root = scratch()
-    writeFileSync(join(root, "c.ts"), "// one\nconst a = 1\nconst b = 2\n")
-    git(root, "add", ".")
-    const files = ["c.ts"]
-    const sources = sourceFiles(root, "canary")
-    expect(sources).toEqual({})
-    const base = await baseCounts(root, files, "canary", sources)
-    expect(checkCounts(await scanFiles(root, files), base)).toEqual([
-      "c.ts: 1 comment line, 0 on canary",
-    ])
   })
 
   test("only a tree holding .gitpickignore is the starter, since gitpick never copies it into a fork", async () => {
