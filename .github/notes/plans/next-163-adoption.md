@@ -1,7 +1,7 @@
 # Next.js 16.3 adoption
 
 - Status: backlog
-- Links: PR #786 (`agentRules: false`); #783 (the 16.3 bump); #784 (web functions on Node)
+- Links: PR #786 (`agentRules: false`); #783 (the 16.3 bump); #784 (web functions on Node); PR #1010 (the Rust React Compiler)
 
 `canary` runs `next@^16.3.0`, so the zero-config wins are already banked: lower dev memory, cached repeat builds, faster server rendering, fewer prefetch requests. This records what was assessed on top of that, and what was decided, so none of it gets re-litigated from the blog post alone.
 
@@ -9,9 +9,7 @@
 
 **`agentRules: false`** (PR #786). Since 16.3, `next dev` upserts a managed agent-rules block, and creates `AGENTS.md` plus a `CLAUDE.md` holding `@AGENTS.md` when neither exists. `next dev` runs in `web/next/`, where neither exists, so it would create a second unmanaged pair beside the generated, symlinked root pair. Verified by calling the writer against an empty directory shaped like `web/next`: `{"agentsMd":"created","claudeMd":"created"}`.
 
-## Measured and declined
-
-**`experimental.turbopackRustReactCompiler`.** The React Compiler runs inside Turbopack instead of through Babel. The release claims 34% cold and 46% warm off `next dev` time-to-ready on a large app.
+**`experimental.turbopackRustReactCompiler`** (PR #1010). The React Compiler runs inside Turbopack instead of through Babel. The release claims 34% cold and 46% warm off `next dev` time-to-ready on a large app.
 
 Measured here as cold `.next` to first `/console/users` render, three runs per arm, same warm turbo cache so package builds could not skew it:
 
@@ -22,7 +20,7 @@ Measured here as cold `.next` to first `/console/users` render, three runs per a
 
 About 6%, consistently in the Rust arm's favour but nowhere near the claimed figures, and the ranges overlap. Next reports the key as valid (`✓ turbopackRustReactCompiler`), so this is a real measurement, not a rejected flag.
 
-Declined because the gain does not carry an experimental flag in a starter: every fork inherits `next.config.ts`, and the repo already avoids `unstable_`-grade APIs for that reason. Revisit when the Rust path leaves experimental, or if a later release makes the gap material here.
+First declined on that figure, since every fork inherits `next.config.ts` and the gain did not carry an experimental flag in a starter. Adopted since, on the owner's pick of the web/next modernization plan, which measured a cold `next build` at 10.16 s to 9.41 s wall (medians of 6 runs, minus 0.75 s, about 7%) with the client JavaScript equal to 0.1 KB. It is still an experimental flag.
 
 A first measurement showed a 60% improvement and was wrong: the baseline arm built the workspace packages cold while the second read them from the turbo cache. Warm the cache in both arms before trusting any number from this.
 
