@@ -39,6 +39,29 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('bun.lock') }}-
 
+      # temporary: this pull request's proof, removed once its run is read
+      - name: Docker build cache proof
+        run: |
+          sed -e 's|^BETTER_AUTH_SECRET=$|BETTER_AUTH_SECRET=dummy|' -e 's|^POSTGRES_URL=$|POSTGRES_URL=postgres://dummy:dummy@localhost:5432/dummy|' -e 's|^NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=$|NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=phc_stalea|' .env.example > .env
+          build() { echo "$1"; docker build --progress=plain --secret id=dotenv,src=.env -f "$2" -t proof . > /tmp/build.log 2>&1 || { tail -80 /tmp/build.log; exit 1; }; grep -E "Compiled|turbo run build" /tmp/build.log; }
+          edit() { sed -i "s#$1 between#$2 between#" web/next/src/components/common/mode-toggle.tsx; }
+          docker version --format 'docker {{.Server.Version}}'
+          docker buildx version
+          git show origin/canary:web/next/Dockerfile > /tmp/base.Dockerfile
+          build "base 1: cold" /tmp/base.Dockerfile
+          edit Switch Toggle
+          build "base 2: after a one-line client edit" /tmp/base.Dockerfile
+          git checkout web/next/src/components/common/mode-toggle.tsx
+          build "head 1: cold, fills the cache mount" web/next/Dockerfile
+          edit Switch Toggle
+          build "head 2: after a one-line client edit" web/next/Dockerfile
+          edit Toggle Change
+          sed -i 's|phc_stalea|phc_freshb|' .env
+          build "head 3: after a changed .env value and one more client edit, cache mount kept" web/next/Dockerfile
+          docker run --rm --entrypoint sh proof -c 'echo "files in the image with the old value: $(grep -rl phc_stalea /app | wc -l), with the new value: $(grep -rl phc_freshb /app | wc -l)"; ! grep -rq phc_stalea /app'
+          git checkout web/next/src/components/common/mode-toggle.tsx
+          rm .env
+
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
