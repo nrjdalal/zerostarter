@@ -69,7 +69,8 @@
     "tailwindcss": "catalog:",
     "tw-animate-css": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-imagetools": "catalog:"
   },
   "optionalDependencies": {
     "@takumi-rs/core-darwin-arm64": "catalog:",
