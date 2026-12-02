@@ -1,13 +1,11 @@
 import { site } from "@packages/config/site"
+import { cacheLife } from "next/cache"
 import { notFound } from "next/navigation"
 
 import docsMeta from "@/../content/docs/meta.json"
 import { config } from "@/lib/config"
 import { contentSource } from "@/lib/content"
 import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
-
-export const dynamic = "force-static"
-export const revalidate = 60
 
 const docs = contentSource("docs")
 const blog = contentSource("blog")
@@ -27,8 +25,16 @@ async function createPageResponse(page: Parameters<typeof getLLMText>[0], isDocs
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
-  const { slug } = await params
+  return new Response(await text((await params).slug), { headers: llmTextHeaders })
+}
 
+async function text(slug: string[] | undefined) {
+  "use cache"
+  cacheLife("blog")
+  return (await respond(slug)).text()
+}
+
+async function respond(slug: string[] | undefined) {
   if (!slug || slug.length === 0) {
     const docsSection = docs.enabled
       ? `
