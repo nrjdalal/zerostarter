@@ -26,7 +26,7 @@ export async function renderOgImage(options: RenderOgImageOptions): Promise<Resp
 }
 
 // The PNG bytes are cached, so a prerendered image route stays static and each image renders once per set of options.
-async function renderPng(options: RenderOgImageOptions): Promise<Uint8Array> {
+async function renderPng(options: RenderOgImageOptions): Promise<Uint8Array<ArrayBuffer>> {
   "use cache"
   cacheLife("max")
   const { sectionName, title, description } = options
