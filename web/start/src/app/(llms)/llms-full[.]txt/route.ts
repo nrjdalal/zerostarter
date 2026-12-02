@@ -1,13 +1,11 @@
 import { site } from "@packages/config/site"
+import { createFileRoute } from "@tanstack/react-router"
 
 import docsMeta from "@/../content/docs/meta.json"
 import { contentSource } from "@/lib/content"
 import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
 
-export const dynamic = "force-static"
-export const revalidate = 60
-
-export async function GET() {
+async function GET() {
   // pages() already applies each kind's feature gate and blog publish policy, returning [] when off.
   const pages = [
     ...sortByMeta(contentSource("docs").pages(), docsMeta.pages, "/docs"),
@@ -31,3 +29,5 @@ ${scanned.join("\n\n---\n\n")}`,
     },
   )
 }
+
+export const Route = createFileRoute("/(llms)/llms-full.txt")({ server: { handlers: { GET } } })

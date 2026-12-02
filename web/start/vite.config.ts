@@ -39,8 +39,7 @@ export default defineConfig({
       rsc: { enabled: true },
       router: {
         indexToken: "page",
-        routeFileIgnorePattern:
-          "^(\\((llms\\.txt|marketing)\\)|components|og|(error|not-found|providers|robots|sitemap)\\.tsx?)$",
+        routeFileIgnorePattern: "^(\\(marketing\\)|components|(error|not-found|providers)\\.tsx?)$",
         routesDirectory: "app",
         routeToken: /layout|route/,
       },
@@ -50,4 +49,5 @@ export default defineConfig({
   ],
   resolve: { tsconfigPaths: true },
   server: { port: Number(process.env.PORT), strictPort: true },
+  ssr: { external: ["@takumi-rs/core", "takumi-js"] },
 })

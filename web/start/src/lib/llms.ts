@@ -9,6 +9,7 @@ type LLMPage = {
 }
 
 export const llmTextHeaders = {
+  "Cache-Control": "s-maxage=60, stale-while-revalidate=31535940",
   "Content-Type": "text/markdown; charset=utf-8",
 } as const
 

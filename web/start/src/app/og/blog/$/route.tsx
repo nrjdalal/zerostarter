@@ -1,20 +1,13 @@
 import { site } from "@packages/config/site"
+import { createFileRoute } from "@tanstack/react-router"
 
 import { contentSource } from "@/lib/content"
 import { renderOgImage } from "@/lib/og-image"
 
-export const dynamic = "force-static"
-export const revalidate = 60
-
 const blog = contentSource("blog")
 
-export function generateStaticParams() {
-  return blog.params()
-}
-
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
-  const { slug } = await params
-  const page = blog.getPageOr404(slug)
+async function GET({ params }: { params: { _splat?: string } }) {
+  const page = blog.getPageOr404(params._splat?.split("/"))
 
   return renderOgImage({
     sectionName: "Blog",
@@ -22,3 +15,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug?: 
     description: page.data.description || `Blog post from ${site.name}`,
   })
 }
+
+export const Route = createFileRoute("/og/blog/$")({ server: { handlers: { GET } } })
