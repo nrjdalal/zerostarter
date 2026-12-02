@@ -36,6 +36,37 @@ describe.skipIf(!canExecStubs)("auto-canary-into-main's version and changelog st
     ])
   })
 
+  test("a canary push landing during the run is drafted once more at its new head", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    const once = `${w.dir}/moved`
+    const run = w.draft({
+      MIDDRAFT: `[ -f ${once} ] || { touch ${once}; ${w.seedPush("fix(api): land mid-draft")}; }`,
+    })
+    ok(run)
+    expect(run.output).toContain("canary moved under this run; drafting once more at its new head.")
+    expect(git(w.origin, "log", "-2", "--format=%s", "canary").split("\n")).toEqual([
+      "ci(changelog): update changelog and bump version",
+      "fix(api): land mid-draft",
+    ])
+    expect(w.headers()).toEqual(["## v0.1.1", "## v0.1.0"])
+    expect(w.show("canary", "CHANGELOG.md")).toContain("- **web:** Add a thing")
+    expect(w.show("canary", "CHANGELOG.md")).toContain("- **api:** Land mid-draft")
+  })
+
+  test("a second canary push during the same run stands down for that push to recompute", async () => {
+    w = await world()
+    w.push("feat(web): add a thing")
+    const run = w.draft({ MIDDRAFT: w.seedPush("fix(api): land mid-draft") })
+    ok(run)
+    expect(run.output).toContain("canary moved under this run; the next push recomputes it.")
+    expect(git(w.origin, "log", "-2", "--format=%s", "canary").split("\n")).toEqual([
+      "fix(api): land mid-draft",
+      "fix(api): land mid-draft",
+    ])
+    expect(w.botPushes()).toEqual([])
+  })
+
   test("redrafts the section on the next push rather than stacking a second", async () => {
     w = await world()
     w.push("feat(web): add a thing")

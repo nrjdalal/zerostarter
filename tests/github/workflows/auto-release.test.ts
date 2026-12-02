@@ -89,8 +89,7 @@ describe.skipIf(!canExecStubs)("auto-release's ship step", () => {
 
     test("a push refused because canary moved during the run is levelled once more", async () => {
       const { head, merged } = await shipped()
-      const midrun = `git -C ${w.seed} pull -q --ff-only origin canary && git -C ${w.seed} commit -q --allow-empty -m "fix(api): land mid-run" && git -C ${w.seed} push -q origin canary`
-      ok(w.ship(head, { MIDRUN: midrun }))
+      ok(w.ship(head, { MIDRUN: w.seedPush("fix(api): land mid-run") }))
       levelled(merged)
       expect(log("canary")).toContain("fix(api): land mid-run")
       expect(w.tag("v0.1.1")).toBe(head)
@@ -136,7 +135,7 @@ describe.skipIf(!canExecStubs)("auto-release's ship step", () => {
       expect(w.show("canary", "CHANGELOG.md").split("## v0.2.0")[1]).toContain("Drop a route")
     })
 
-    test("the same when the ship lands before the late draft, whose push then stands down", async () => {
+    test("the same when the ship lands before the late draft, whose second try then finds nothing to change", async () => {
       const { head, merged } = await stale()
       const late = w.draftLater()
       ok(w.ship(head))
@@ -162,6 +161,23 @@ describe.skipIf(!canExecStubs)("auto-release's ship step", () => {
     expect(shippedSection).not.toContain("Mend during the ship")
     expect(later).toContain("Mend during the ship")
     expect(later).toContain("Mend after")
+  })
+
+  test("a draft for a push during the ship run, beaten by the run's level, drafts once more after the ship", async () => {
+    const { head, merged } = await shipped()
+    w.push("fix(api): mend during the ship")
+    const late = w.draftLater()
+    ok(w.ship(head))
+    const run = late()
+    ok(run)
+    expect(run.output).toContain("A ship of v0.1.1 is in flight; drafting the window after it.")
+    expect(run.output).toContain("canary moved under this run; drafting once more at its new head.")
+    levelled(merged)
+    expect(w.headers()).toEqual(["## v0.1.2", "## v0.1.1", "## v0.1.0"])
+    const [later, shippedSection] = w.show("canary", "CHANGELOG.md").split("## v0.1.1")
+    expect(later).toContain("Mend during the ship")
+    expect(shippedSection).not.toContain("Mend during the ship")
+    expect(w.tag("v0.1.1")).toBe(head)
   })
 
   test("a ship squashed into main still tags, publishes and levels canary", async () => {

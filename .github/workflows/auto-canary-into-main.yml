@@ -69,40 +69,53 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           STARTED_FROM=$(git rev-parse HEAD)
-          # a ship whose run has not yet levelled canary is in flight: its version, untagged until that run pushes the tag, is tagged at the ship's head in this checkout alone (never pushed), so the draft starts after it and never rewrites the shipped section
-          MAIN_VERSION=$(git show origin/main:package.json | jq -r .version)
-          if ! git merge-base --is-ancestor origin/main HEAD && ! git rev-parse -q --verify "refs/tags/v$MAIN_VERSION" > /dev/null && git show origin/main:CHANGELOG.md 2> /dev/null | grep -qx "## v$MAIN_VERSION"; then
-            git tag "v$MAIN_VERSION" "$(git merge-base origin/main HEAD)"
-            echo "A ship of v$MAIN_VERSION is in flight; drafting the window after it."
-          fi
-          DRAFT=$(bun packages/scripts/src/changelog-draft.ts | tail -n 1)
-          echo "$DRAFT"
-          NEXT=$(echo "$DRAFT" | jq -r .next)
-          if [ -z "$NEXT" ] || [ "$NEXT" = "null" ]; then
-            echo "::error::changelog-draft answered nothing usable: $DRAFT"
-            exit 1
-          fi
-          if [ -z "$(git status --porcelain package.json CHANGELOG.md)" ]; then
-            echo "package.json and CHANGELOG.md already carry what the window has earned."
-            exit 0
-          fi
-          git add package.json
-          [ -f CHANGELOG.md ] && git add CHANGELOG.md
-          if git diff --cached --quiet -- CHANGELOG.md; then
-            git commit -m "ci(version): bump to v$NEXT"
-          else
-            git commit -m "ci(changelog): update changelog and bump version"
-          fi
-          # the one push this step makes: canary alone, a fast-forward of what origin holds; a human push landing during this run is the one failure that is fine, since that push recomputes; anything else is real
-          git fetch --quiet origin canary
-          if ! git merge-base --is-ancestor origin/canary HEAD || ! git push origin HEAD:refs/heads/canary; then
+          # a second try when canary moved under the first: a ship run's level pushes with the workflow token, which starts no run, so its window would otherwise wait undrafted for the next human push; a second move stands down, since that push recomputes
+          for ATTEMPT in 1 2; do
+            # a ship whose run has not yet levelled canary is in flight: its version, untagged until that run pushes the tag, is tagged at the ship's head in this checkout alone (never pushed), so the draft starts after it and never rewrites the shipped section
+            MAIN_VERSION=$(git show origin/main:package.json | jq -r .version)
+            INFLIGHT=""
+            if ! git merge-base --is-ancestor origin/main HEAD && ! git rev-parse -q --verify "refs/tags/v$MAIN_VERSION" > /dev/null && git show origin/main:CHANGELOG.md 2> /dev/null | grep -qx "## v$MAIN_VERSION"; then
+              INFLIGHT="v$MAIN_VERSION"
+              git tag "$INFLIGHT" "$(git merge-base origin/main HEAD)"
+              echo "A ship of v$MAIN_VERSION is in flight; drafting the window after it."
+            fi
+            DRAFT=$(bun packages/scripts/src/changelog-draft.ts | tail -n 1)
+            echo "$DRAFT"
+            NEXT=$(echo "$DRAFT" | jq -r .next)
+            if [ -z "$NEXT" ] || [ "$NEXT" = "null" ]; then
+              echo "::error::changelog-draft answered nothing usable: $DRAFT"
+              exit 1
+            fi
+            if [ -z "$(git status --porcelain package.json CHANGELOG.md)" ]; then
+              echo "package.json and CHANGELOG.md already carry what the window has earned."
+              exit 0
+            fi
+            git add package.json
+            [ -f CHANGELOG.md ] && git add CHANGELOG.md
+            if git diff --cached --quiet -- CHANGELOG.md; then
+              git commit -m "ci(version): bump to v$NEXT"
+            else
+              git commit -m "ci(changelog): update changelog and bump version"
+            fi
+            # the one push this step makes: canary alone, a fast-forward of what origin holds
             git fetch --quiet origin canary
-            if [ "$(git rev-parse origin/canary)" != "$STARTED_FROM" ]; then
+            if git merge-base --is-ancestor origin/canary HEAD && git push origin HEAD:refs/heads/canary; then
+              exit 0
+            fi
+            git fetch --quiet origin canary main
+            if [ "$(git rev-parse origin/canary)" = "$STARTED_FROM" ]; then
+              echo "::error::could not push the version and changelog to canary"
+              exit 1
+            fi
+            if [ "$ATTEMPT" = 2 ]; then
               echo "canary moved under this run; the next push recomputes it."
               exit 0
             fi
-            echo "::error::could not push the version and changelog to canary"
-            exit 1
-          fi
+            echo "canary moved under this run; drafting once more at its new head."
+            [ -n "$INFLIGHT" ] && git tag -d "$INFLIGHT" > /dev/null
+            git fetch --quiet --tags origin
+            git checkout -q -f -B canary origin/canary
+            STARTED_FROM=$(git rev-parse HEAD)
+          done
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

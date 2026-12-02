@@ -136,6 +136,7 @@ export const world = async (options: { changelog?: boolean; first?: string } = {
       `case "$1" in`,
       `  install|fmt) exit 0 ;;`,
       `  packages/scripts/src/build-sizes.ts) for f in ${SVGS.join(" ")}; do echo "<svg>$(git rev-parse --short HEAD)</svg>" > "$f"; done ;;`,
+      `  packages/scripts/src/changelog-draft.ts) [ -n "$MIDDRAFT" ] && eval "$MIDDRAFT"; exec "${bun}" "${root}/$1" ;;`,
       `  packages/*) s="$1"; shift; exec "${bun}" "${root}/$s" "$@" ;;`,
       `  -e) shift; exec "${bun}" -e "$(echo "$1" | sed "s|./packages/|${root}/packages/|g")" ;;`,
       `  *) exec "${bun}" "$@" ;;`,
@@ -203,10 +204,10 @@ export const world = async (options: { changelog?: boolean; first?: string } = {
     calls: (): string[] => readFileSync(log, "utf8").trim().split("\n").filter(Boolean),
     clearCalls: (): void => writeFileSync(log, ""),
     dir,
-    draft: (): Run => {
+    draft: (extra: Record<string, string> = {}): Run => {
       git(runner, "fetch", "-q", "--tags", "--prune", "--prune-tags", "origin")
       git(runner, "checkout", "-q", "-f", "-B", "canary", "origin/canary")
-      return runStep(runner, draftStep, {})
+      return runStep(runner, draftStep, extra)
     },
     draftLater: (): (() => Run) => {
       git(runner, "fetch", "-q", "--tags", "--prune", "--prune-tags", "origin")
@@ -239,6 +240,8 @@ export const world = async (options: { changelog?: boolean; first?: string } = {
       return git(seed, "rev-parse", "HEAD")
     },
     seed,
+    seedPush: (message: string): string =>
+      `git -C ${seed} checkout -q canary && git -C ${seed} pull -q --ff-only origin canary && git -C ${seed} commit -q --allow-empty -m "${message}" && PUSHER=harness git -C ${seed} push -q origin canary`,
     ship: (head: string, extra: Record<string, string> = {}): Run => {
       git(shipper, "fetch", "-q", "--tags", "--prune", "--prune-tags", "origin")
       git(shipper, "checkout", "-q", "-f", "--detach", "origin/main")
