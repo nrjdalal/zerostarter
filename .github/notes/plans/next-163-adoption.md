@@ -57,13 +57,13 @@ Error: Route "/": Next.js encountered the unstable value `Date.now()` while prer
 
 **Blocker 3: the shape the app does not have.** 0 `<Suspense>` boundaries, 0 `use cache`, 0 `loading.tsx` (the two authed ones were removed in #790). The payoff is a prerendered shell streaming into dynamic holes, so every dynamic route needs a shell designed for it. Nothing to migrate; something to design.
 
-**Blocker 4: the two authed surfaces, which are the ones worth speeding up.** Both `(console)` and `(protected)` block on `getConsoleSession()` / the session read, which runs `disableCookieCache: true`, deliberately, so a ban or a role change takes effect on the next request rather than up to five minutes later. An App Shell can only be prerendered above that read, so getting the session into the shell means accepting `stale >= 5 minutes` and giving that property up. Separately, moving `assertConsoleAccess()` under `<Suspense>` turns its real 404 into a soft 200, which widens the bug already recorded in [console-notfound-status](console-notfound-status.md) instead of leaving it where it is.
+**Blocker 4: the two authed surfaces, which are the ones worth speeding up.** Both `(console)` and `(protected)` block on `getConsoleSession()` / the session read, which runs `disableCookieCache: true`, deliberately, so a ban or a role change takes effect on the next request rather than up to five minutes later. An App Shell can only be prerendered above that read, so getting the session into the shell means accepting `stale >= 5 minutes` and giving that property up. Separately, moving `assertConsoleAccess()` under `<Suspense>` turns its real 404 into a soft 200, the streaming caveat recorded in [console-notfound-status](console-notfound-status.md).
 
 Declined for now on that basis: it is a project with a caching design per route and two policy decisions attached (OG freshness, session staleness), not a config flag. Revisit as its own plan entry, and start from blockers 1 and 2, which are mechanical enough to land ahead of any shell work.
 
 ## Assessed, not pursued
 
-- **`catchError` custom error boundaries** - see [console-notfound-status](console-notfound-status.md); spiked against the soft-404 and it does not fix it.
+- **`catchError` custom error boundaries** - see [console-notfound-status](console-notfound-status.md); spiked on 16.3 against the soft-404 that entry then recorded, and it changed nothing.
 - **Root params** (`next/root-params`) - no `[lang]` segment, no i18n.
 - **Playwright `instant()` helper** - UI here is verified with agent-browser, not Playwright.
 - **`experimental.useOffline`** - no offline requirement.
