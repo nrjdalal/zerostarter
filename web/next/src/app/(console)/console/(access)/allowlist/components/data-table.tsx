@@ -126,7 +126,7 @@ export function AllowlistDataTable() {
             <Button
               aria-expanded={addOpen ?? false}
               aria-haspopup="dialog"
-              onClick={() => setAddOpen(true)}
+              onClick={() => React.startTransition(() => setAddOpen(true))}
             >
               Add rule
             </Button>
@@ -181,11 +181,11 @@ export function AllowlistDataTable() {
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
-      {addOpen !== undefined && (
-        <React.Suspense>
+      <React.Suspense>
+        {addOpen !== undefined && (
           <AddRuleDialog onAdded={refresh} open={addOpen} setOpen={setAddOpen} />
-        </React.Suspense>
-      )}
+        )}
+      </React.Suspense>
     </div>
   )
 }
