@@ -4,8 +4,9 @@ import { resolve } from "node:path"
 import { getSafeEnv } from "@packages/env"
 import "@packages/env/load-dotenv"
 import { env } from "@packages/env/web-next"
+import babel from "@rolldown/plugin-babel"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
-import viteReact from "@vitejs/plugin-react"
+import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react"
 import rsc from "@vitejs/plugin-rsc"
 import { fumadocsMdx } from "fumadocs-mdx/vite"
 import { defineConfig } from "vite"
@@ -49,6 +50,7 @@ export default defineConfig({
     }),
     rsc(),
     viteReact(),
+    babel({ presets: [reactCompilerPreset()] }),
   ],
   resolve: { tsconfigPaths: true },
   server: { port: Number(process.env.PORT), strictPort: true },
