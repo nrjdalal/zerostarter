@@ -80,6 +80,7 @@ export function AllowlistDataTable() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
   const [addOpen, setAddOpen] = React.useState<boolean>()
+  const addLoaded = React.useDeferredValue(addOpen !== undefined)
   const [pendingDelete, setPendingDelete] = React.useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
@@ -124,9 +125,9 @@ export function AllowlistDataTable() {
         actions={
           canWrite ? (
             <Button
-              aria-expanded={addOpen ?? false}
+              aria-expanded={addLoaded && addOpen}
               aria-haspopup="dialog"
-              onClick={() => React.startTransition(() => setAddOpen(true))}
+              onClick={() => setAddOpen(true)}
             >
               Add rule
             </Button>
@@ -182,8 +183,8 @@ export function AllowlistDataTable() {
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
       <React.Suspense>
-        {addOpen !== undefined && (
-          <AddRuleDialog onAdded={refresh} open={addOpen} setOpen={setAddOpen} />
+        {addLoaded && (
+          <AddRuleDialog onAdded={refresh} open={addOpen ?? false} setOpen={setAddOpen} />
         )}
       </React.Suspense>
     </div>

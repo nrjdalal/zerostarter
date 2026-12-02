@@ -4,7 +4,7 @@ import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { type User } from "better-auth/types"
 import Link from "next/link"
-import { lazy, startTransition, Suspense, useState } from "react"
+import { lazy, Suspense, useDeferredValue, useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
@@ -37,6 +37,7 @@ const CreateOrgDialog = lazy(() => import("@/components/dashboard/create-org-dia
 
 export function OrgSwitcher() {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
+  const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
 
   const { data: session } = authClient.useSession()
@@ -102,24 +103,21 @@ export function OrgSwitcher() {
               {org.name}
             </DropdownMenuItem>
           ))}
-        <DropdownMenuItem
-          disabled={isOrgTransitioning}
-          onClick={() => startTransition(() => setCreateDialogOpen(true))}
-        >
+        <DropdownMenuItem disabled={isOrgTransitioning} onClick={() => setCreateDialogOpen(true)}>
           <RiAddLine />
           Create organization
         </DropdownMenuItem>
       </SidebarDropdownMenu>
 
       <Suspense>
-        {createDialogOpen !== undefined && (
+        {createDialogLoaded && (
           <CreateOrgDialog
             onCreated={(organizationId) => {
               if (session?.user.id) setLastOrgId(session.user.id, organizationId)
               refetchOrgs()
               refetchActiveOrg()
             }}
-            open={createDialogOpen}
+            open={createDialogOpen ?? false}
             setOpen={setCreateDialogOpen}
             setIsOrgTransitioning={setIsOrgTransitioning}
           />
