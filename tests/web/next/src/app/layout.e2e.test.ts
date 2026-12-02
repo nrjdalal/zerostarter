@@ -15,6 +15,7 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
 
   test("the home og:image URL carries the build stamp", async () => {
     const html = await (await new Client(WEB).fetch("/")).text()
-    expect(html).toMatch(/property="og:image" content="[^"]*\/og\/home\?v=\d+\.\d+\.\d+/)
+    const image = html.match(/property="og:image" content="([^"]*)"/)?.[1]
+    expect(image).toMatch(/\/og\/home\?v=\d+\.\d+\.\d+/)
   })
 })
