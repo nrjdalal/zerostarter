@@ -10,7 +10,6 @@ FROM base AS builder
 COPY --from=prepare /app/out/json/ .
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY --from=prepare /app/out/full/ .
-ENV INTERNAL_API_URL=http://api:4000
 RUN --mount=type=secret,id=dotenv,target=/app/.env,required=true bunx turbo run build --filter=@web/start
 RUN mkdir /app/web/start/dist/node_modules && cp -rL /app/node_modules/.bun/takumi-js@*/node_modules/. /app/node_modules/.bun/@takumi-rs+core@*/node_modules/. /app/web/start/dist/node_modules
 
