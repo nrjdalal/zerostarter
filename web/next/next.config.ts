@@ -89,7 +89,7 @@ const contentSecurityPolicy = Object.entries({
   "worker-src": ["'self'", "blob:"],
   "object-src": ["'none'"],
   "base-uri": ["'self'"],
-  "form-action": ["'self'"],
+  "form-action": ["'self'", ...(process.env.NODE_ENV === "production" ? [] : [apiOrigin])],
   "frame-ancestors": ["'none'"],
 })
   .map(([directive, sources]) => [directive, ...new Set(sources.filter(Boolean))].join(" "))

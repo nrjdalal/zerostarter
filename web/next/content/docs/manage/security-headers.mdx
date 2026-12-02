@@ -48,7 +48,7 @@ The CSP allows only what the app loads:
 | `connect-src` | `'self'`, the API origin and its `ws` form, PostHog                                | API calls, the health WebSocket and analytics              |
 | `worker-src`  | `'self' blob:`                                                                     | PostHog's recorder worker                                  |
 
-PostHog means `https://*.posthog.com` plus your `NEXT_PUBLIC_POSTHOG_HOST` origin. The API origin comes from `NEXT_PUBLIC_API_URL` at build time. `next dev` adds `'unsafe-eval'`, which React needs in development.
+PostHog means `https://*.posthog.com` plus your `NEXT_PUBLIC_POSTHOG_HOST` origin. The API origin comes from `NEXT_PUBLIC_API_URL` at build time. `next dev` adds `'unsafe-eval'`, which React needs in development, and the API origin to `form-action`, where the agents' sign-in form posts.
 
 The CSP also sets `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` and `frame-ancestors 'none'`.
 
