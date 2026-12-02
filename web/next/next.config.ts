@@ -61,7 +61,6 @@ const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
   cacheComponents: true,
-  // The blog's scheduled-post window: a post whose publish time passes shows within a minute, and an untouched entry lives a year, as revalidate = 60 gave before Cache Components.
   cacheLife: { blog: { revalidate: 60, expire: 31536000 } },
   compiler: { defineServer: { "process.env.BUILD_TIME": String(Date.now()) } },
   env: { NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },

@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test"
 
 import { Client, enabled, WEB } from "../../stack"
 
-// The pages the build prerenders under web/next/next.config.ts: each answers from Next's prerender cache (x-nextjs-cache), while the query-string image renders per request.
-
 const PRERENDERED = [
   "/",
   "/blog",

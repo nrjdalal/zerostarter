@@ -20,7 +20,6 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
     })
   })
 
-  // Under Cache Components the shell's 200 goes out before the gate runs, so below the rung the not-found page arrives under a 200 with noindex; the agent is demoted for the request and put back as owner.
   test.skipIf(!POSTGRES_URL)(
     "below the rung the page is not found, under a 200 with noindex",
     async () => {
