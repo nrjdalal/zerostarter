@@ -13,13 +13,13 @@ import { dmSans, jetbrainsMono } from "@/lib/fonts"
 
 import "@/app/globals.css"
 
-// Intentional cache-bust (same rationale as generatePageMetadata): the build stamp ties the home OG URL to each shipped version so scrapers refetch the regenerated image; not a bug.
+// Intentional cache-bust (same rationale as generatePageMetadata): the build time next.config.ts fixes ties the home OG URL to each deploy so scrapers refetch the regenerated image; not a bug.
 function getOgImageUrl(): string {
   const staticOgPath = join(process.cwd(), "public", "og", "home.png")
   if (existsSync(staticOgPath)) {
-    return `${config.app.url}/og/home.png?v=${config.app.version}`
+    return `${config.app.url}/og/home.png?t=${process.env.BUILD_TIME}`
   }
-  return `${config.app.url}/og/home?v=${config.app.version}`
+  return `${config.app.url}/og/home?t=${process.env.BUILD_TIME}`
 }
 
 const ogImageUrl = getOgImageUrl()

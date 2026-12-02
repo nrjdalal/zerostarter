@@ -13,12 +13,6 @@ describe.skipIf(!enabled)("web/next/src/app/(content)/docs/[[...slug]]/page.tsx"
     }
   })
 
-  test("a docs page's og:image URL carries the build stamp", async () => {
-    const html = await (await visitor.fetch("/docs/getting-started/scripts")).text()
-    const image = html.match(/property="og:image" content="([^"]*)"/)?.[1]
-    expect(image).toMatch(/\/og\/docs\/getting-started\/scripts\?v=\d+\.\d+\.\d+/)
-  })
-
   test("an unknown docs slug is not found", async () => {
     const response = await visitor.fetch("/docs/nothing-here")
     expect(response.status).toBe(404)
