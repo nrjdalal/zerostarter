@@ -15,10 +15,10 @@ That builds and starts both services, **web** on [localhost:3000](http://localho
 
 ## How the containers talk: INTERNAL_API_URL
 
-Inside the Compose network the web container can't reach the api at `localhost`: that address is its own container. `INTERNAL_API_URL=http://api:4000` (set on both services in `docker-compose.yml`, and baked into the web image) is the one Docker-specific knob, and it does three jobs:
+Inside the Compose network the web container can't reach the api at `localhost`: that address is its own container. `INTERNAL_API_URL=http://api:4000` (set on every service in `docker-compose.yml`) is the one Docker-specific knob, and it does three jobs:
 
-- **web, build time**: baked into the Next.js rewrite in `next.config.ts`, so `/api/*` proxies to `http://api:4000`.
-- **web, runtime**: server-side API calls (SSR, server actions) in `src/lib/config.ts` hit the api container directly.
+- **web, proxy**: the `/api/*` route in `src/app/api/$/route.ts` reads it at run time and forwards each request to `http://api:4000`.
+- **web, runtime**: server-side API calls (SSR, server functions) in `src/lib/config.ts` hit the api container directly.
 - **api, runtime**: its presence flips `POSTGRES_URL` from `localhost` to `host.docker.internal` (`dockerHostUrl` in `packages/env/src/lib/postgres-url.ts`, applied by `db.ts`), so the container reaches a database running on your host.
 
 External clients still use the mapped ports (`localhost:3000`, `localhost:4000`). You don't set `INTERNAL_API_URL` by hand for Compose: it's already wired.
@@ -33,12 +33,12 @@ base → prepare → builder → runner
 
 `prepare` runs `turbo prune <workspace> --docker` to carve a workspace-only build context, so each image installs and builds just its own dependencies. The final `runner` stage runs as the non-root `USER bun`.
 
-- The **web** image uses Next.js `output: "standalone"`: the builder copies `.next/static` and `public` into the standalone bundle, and the runner starts `bun server.js`. `next.config.ts` sets it for every build except Vercel's, which packages its own output through a Next adapter and writes no trace files for the standalone step to copy.
+- The **web** image, for `web/start`, ships the TanStack Start build: the builder copies the takumi packages `/og` loads into `dist/node_modules`, and the runner starts `bun --no-install server.ts`, the Bun server that serves `dist/client` and hands every other request to `dist/server/server.js`. Compose starts it only by name, on [localhost:3001](http://localhost:3001): `docker compose up api web-start`.
 - The **api** image copies its `bundle/` output and runs `bun --no-install bundle/index.mjs`.
 
 <Callout type="info" title="Why the images stay small and self-contained">
 
-The api runner ships only its bundle, no `node_modules`, and module resolution never reaches npm: everything the bundle needs is inside it, and with Bun's runtime auto-install off (`--no-install`) a bare specifier the bundle does not carry fails at once instead of being fetched. There are two such specifiers, and each is guarded and falls back: the optional telemetry import inside Better Auth, where a running container used to reach npm on its first sign-in, and `zod-to-json-schema`, which the OpenAPI schema converter tries to load and needs only for zod 3 schemas. The web build prunes the native binaries it will never run: `next.config.ts` detects the image's libc (alpine is musl) and drops the other-libc `sharp` and `@takumi-rs` binaries from output tracing, keeping only the takumi core `/og` needs. It also drops the `@takumi-rs/wasm` binary, which the native core never reads, and keeps that package's JavaScript, which takumi-js imports at load. That keeps a single libc stack in the standalone output instead of both.
+The api runner ships only its bundle, no `node_modules`, and module resolution never reaches npm: everything the bundle needs is inside it, and with Bun's runtime auto-install off (`--no-install`) a bare specifier the bundle does not carry fails at once instead of being fetched. There are two such specifiers, and each is guarded and falls back: the optional telemetry import inside Better Auth, where a running container used to reach npm on its first sign-in, and `zod-to-json-schema`, which the OpenAPI schema converter tries to load and needs only for zod 3 schemas. The web runner works the same way: `vite.config.ts` bundles every import but takumi, whose native core cannot be bundled, so the takumi packages are the only `node_modules` the image carries, and `--no-install` fails a missing import at once there too.
 
 </Callout>
 

@@ -1,12 +1,12 @@
 import { site } from "@packages/config/site"
 import { RiArrowRightUpLine, RiDownloadLine } from "@remixicon/react"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { cn } from "cn"
-import type { Metadata } from "next"
-import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
+import caveat from "@/fonts/marketing/caveat-latin-wght-normal.woff2?url"
+import lora from "@/fonts/marketing/lora-latin-wght-italic.woff2?url"
 import { config } from "@/lib/config"
-import { caveat, lora } from "@/lib/marketing/fonts"
 
 const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
   section: "Résumé",
@@ -14,18 +14,31 @@ const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
   description: "AI-native engineer & SaaS architect",
 }).toString()}`
 
-export const metadata: Metadata = {
-  title: "Résumé - Neeraj Dalal",
-  description:
-    "AI-native Product Engineer building SaaS, developer tools, and AI agent infrastructure. Experience, projects, skills.",
-  openGraph: {
-    type: "website",
-    siteName: site.name,
-    url: `${config.app.url}/resume`,
-    images: [{ url: ogImageUrl, width: 1200, height: 630, alt: "Neeraj Dalal - Résumé" }],
-  },
-  twitter: { card: "summary_large_image", images: [ogImageUrl] },
-}
+const title = `Résumé - Neeraj Dalal | ${site.name}`
+const description =
+  "AI-native Product Engineer building SaaS, developer tools, and AI agent infrastructure. Experience, projects, skills."
+
+export const Route = createFileRoute("/(marketing)/resume/")({
+  component: Page,
+  head: () => ({
+    links: [
+      { as: "font", crossOrigin: "anonymous", href: caveat, rel: "preload", type: "font/woff2" },
+      { as: "font", crossOrigin: "anonymous", href: lora, rel: "preload", type: "font/woff2" },
+    ],
+    meta: [
+      { title },
+      { content: description, name: "description" },
+      { content: title, property: "og:title" },
+      { content: description, property: "og:description" },
+      { content: `${config.app.url}/resume`, property: "og:url" },
+      { content: ogImageUrl, property: "og:image" },
+      { content: "Neeraj Dalal - Résumé", property: "og:image:alt" },
+      { content: title, name: "twitter:title" },
+      { content: description, name: "twitter:description" },
+      { content: ogImageUrl, name: "twitter:image" },
+    ],
+  }),
+})
 
 const strengths = [
   "AI product engineering and agent tooling",
@@ -186,15 +199,15 @@ const skills: { group: string; items: string }[] = [
   },
 ]
 
-const sectionHeading = `${caveat.className} text-muted-foreground text-3xl font-bold tracking-wide`
+const sectionHeading = `font-caveat text-muted-foreground text-3xl font-bold tracking-wide`
 const linkClass = "border-border hover:border-ring border-b transition-colors"
 
-export default function Page() {
+function Page() {
   return (
     <main className="min-h-svh space-y-16 bg-background py-24 text-base text-foreground">
       {/* header */}
       <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h1 className={cn(caveat.className, "text-3xl font-bold tracking-wide")}>résumé</h1>
+        <h1 className={cn("font-caveat", "text-3xl font-bold tracking-wide")}>résumé</h1>
         <p className="text-lg">
           AI-native product engineer building SaaS, developer tools and agent infrastructure, with
           6+ years in full-stack TypeScript. At LightWork AI, I help build an AI-powered
@@ -204,7 +217,7 @@ export default function Page() {
           Author of open-source tools with 1,100+ GitHub stars across 250+ repositories, 13,500+ VS
           Code installs and 30,000+ weekly npm downloads, used by projects including TanStack, SST,
           Electric SQL, and Storybook.{" "}
-          <span className={cn(lora.className, "font-medium tracking-wide italic")}>
+          <span className={cn("font-lora", "font-medium tracking-wide italic")}>
             I learn by shipping, and I sweat build performance, type safety, and release automation.
           </span>
         </p>
@@ -346,11 +359,15 @@ export default function Page() {
           years of learning in public, and the path from shell scripts to systems like ZeroStarter,
           release automation, and AI-agent infrastructure. Read it if you want to understand how I
           think, not just what I shipped:{" "}
-          <Link href="/blog/a-biography-written-in-code" className={linkClass}>
+          <Link
+            to="/blog/$"
+            params={{ _splat: "a-biography-written-in-code" }}
+            className={linkClass}
+          >
             A Biography Written in Code
           </Link>
           . Or head{" "}
-          <Link href="/hire" className={linkClass}>
+          <Link to="/hire" className={linkClass}>
             back home
           </Link>
           .

@@ -2,9 +2,87 @@
 @import "tw-animate-css";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "fumadocs-ui/css/generated/docs.css";
+@import "fumadocs-ui/css/generated/home.css";
+@import "fumadocs-ui/css/generated/notebook.css";
+@import "fumadocs-ui/css/generated/flux.css";
+@import "fumadocs-ui/css/generated/shared.css";
 @import "./shadcn.css";
 
 @custom-variant dark (&:is(.dark *));
+
+@font-face {
+  font-family: "DM Sans";
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url("../fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-display: swap;
+  font-style: italic;
+  font-weight: 100 1000;
+  src: url("../fonts/dm-sans-latin-wght-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("../fonts/marketing/caveat-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Lora";
+  font-display: swap;
+  font-style: italic;
+  font-weight: 400 700;
+  src: url("../fonts/marketing/lora-latin-wght-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans Fallback";
+  src: local("Arial");
+  ascent-override: 94.36%;
+  descent-override: 29.49%;
+  line-gap-override: 0%;
+  size-adjust: 105.13%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Arial");
+  ascent-override: 77.57%;
+  descent-override: 22.82%;
+  line-gap-override: 0%;
+  size-adjust: 131.49%;
+}
+
+@font-face {
+  font-family: "Caveat Fallback";
+  src: local("Arial");
+  ascent-override: 128.4%;
+  descent-override: 40.12%;
+  line-gap-override: 0%;
+  size-adjust: 74.77%;
+}
+
+@font-face {
+  font-family: "Lora Fallback";
+  src: local("Times New Roman");
+  ascent-override: 90.22%;
+  descent-override: 24.57%;
+  line-gap-override: 0%;
+  size-adjust: 111.51%;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -12,6 +90,8 @@
   --font-sans: var(--font-dm-sans), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
   --font-heading: var(--font-sans);
+  --font-caveat: "Caveat", "Caveat Fallback";
+  --font-lora: "Lora", "Lora Fallback";
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,6 +132,8 @@
 }
 
 :root {
+  --font-dm-sans: "DM Sans", "DM Sans Fallback";
+  --font-jetbrains-mono: "JetBrains Mono", "JetBrains Mono Fallback";
   --radius: 0.625rem;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);

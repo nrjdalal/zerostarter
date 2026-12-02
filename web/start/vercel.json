@@ -1,7 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "installCommand": "cd ../.. && bun install --frozen-lockfile --ignore-scripts",
-  "buildCommand": "cd ../.. && SKIP_ENV_VALIDATION_SERVER=true turbo build:vercel --filter=@web/start",
-  "bunVersion": "1.4.x"
-}

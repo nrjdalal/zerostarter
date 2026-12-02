@@ -21,6 +21,13 @@ docker compose logs -f api
 docker compose down
 ```
 
+In the starter, `web-start` is the image of `web/start`. It sits under the `start` profile, so the full-stack command above leaves it out; name it to build and start it, on port 3001:
+
+```bash
+docker compose build --no-cache web-start && docker compose up -d api web-start
+curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3001/
+```
+
 ## .env
 
 - **Where it comes from.** The build reads `.env` as a BuildKit secret (compose wires `secrets: dotenv` from `./.env`; a plain build passes `--secret id=dotenv,src=.env`) and validates it in full; `up` loads it via `env_file: .env`. The secret mounts only during the build RUN and never lands in a layer. A missing `.env` fails fast: compose reports "secret file not found", docker build "secret not provided"; invalid runtime env crashes the container loudly at boot.
@@ -43,7 +50,7 @@ docker compose down
 - **`NODE_ENV` is read at runtime.** The API bundle is built with `bun build --env disable`, so bun does not bake `process.env.NODE_ENV` from the build shell, where `.env` is never sourced and the value would always be "development". What `up` loads from `.env` wins: `/api/health` reports it as `environment`, and `NODE_ENV=local` with `AGENT_SIGNIN_ENABLED=true` mounts the agent sign-in inside the container.
 - **Database.** Without a reachable `POSTGRES_URL`, DB-backed routes (e.g. `/api/v1/user`) return 500 while `/api/health` stays green. The end-to-end suite below needs one: a disposable container (`bunx pglaunch -k`), written into `.env` as `host.docker.internal:<port>` so the containers reach it, and migrated first with `POSTGRES_URL=<the localhost form> bun run db:migrate`.
 - **Direct `docker run --env-file`** does not strip inline comments: `HONO_RATE_LIMIT=60 # note` arrives as `"60 # note"`, coerces to NaN, and validation rejects it. Compose's parser strips them; for `docker run`, sanitize first: `sed 's/ #.*//' .env > .env.docker`.
-- **Ports** `4000` and `3000` collide with a running dev stack; for side-by-side testing bump the compose mappings (e.g. `14000:4000`) in a scratch checkout.
+- **Ports** `4000`, `3000` and, for `web-start`, `3001` collide with a running dev stack; for side-by-side testing bump the compose mappings (e.g. `14000:4000`) in a scratch checkout.
 
 ## Self-containment check (catches runtime auto-install)
 

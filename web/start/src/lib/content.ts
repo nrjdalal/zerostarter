@@ -1,7 +1,7 @@
 import { features } from "@packages/config/site"
+import { notFound } from "@tanstack/react-router"
 import type { Root } from "fumadocs-core/page-tree"
 import { createRelativeLink } from "fumadocs-ui/mdx"
-import { notFound } from "next/navigation"
 
 import {
   generatePublicBlogParams,
@@ -48,9 +48,9 @@ export function contentSource<K extends ContentKind>(kind: K): ContentSource<K> 
   const isBlog = kind === "blog"
 
   const getPageOr404 = (slug: string[] | undefined): PageOf<K> => {
-    if (!enabled) notFound()
+    if (!enabled) throw notFound()
     const page = source.getPage(slug)
-    if (!page || (isBlog && !isPublicBlogPage(page as PageOf<"blog">))) notFound()
+    if (!page || (isBlog && !isPublicBlogPage(page as PageOf<"blog">))) throw notFound()
     return page as PageOf<K>
   }
 
