@@ -20,4 +20,4 @@ What the code does, and where (the files it governs).
 What it costs, and what it rules out.
 ```
 
-A decision that changes takes a new ADR whose Status of the old one reads `superseded by NNNN`. A one-line why that explains a single line stays in the code as `// why: <fact>` (see the `delete-comment` skill).
+A decision that changes takes a new ADR whose Status of the old one reads `superseded by NNNN`. A one-line why that explains a single line stays in the code as `// WHY: <fact>` (see the `delete-comment` skill).
