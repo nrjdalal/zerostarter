@@ -5,6 +5,7 @@ import { site } from "@packages/config/site"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
+import { Suspense } from "react"
 
 import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
@@ -13,13 +14,13 @@ import { dmSans, jetbrainsMono } from "@/lib/fonts"
 
 import "@/app/globals.css"
 
-// Intentional cache-bust (same rationale as generatePageMetadata): the timestamp ties the home OG URL to each deploy so scrapers refetch the regenerated image; not a bug.
+// Intentional cache-bust (same rationale as generatePageMetadata): the build time next.config.ts fixes ties the home OG URL to each deploy so scrapers refetch the regenerated image; not a bug.
 function getOgImageUrl(): string {
   const staticOgPath = join(process.cwd(), "public", "og", "home.png")
   if (existsSync(staticOgPath)) {
-    return `${config.app.url}/og/home.png?t=${Date.now()}`
+    return `${config.app.url}/og/home.png?t=${process.env.BUILD_TIME}`
   }
-  return `${config.app.url}/og/home?t=${Date.now()}`
+  return `${config.app.url}/og/home?t=${process.env.BUILD_TIME}`
 }
 
 const ogImageUrl = getOgImageUrl()
@@ -61,20 +62,22 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <OuterProvider>
-      <html
-        className={cn(dmSans.variable, jetbrainsMono.variable, "antialiased")}
-        lang="en"
-        suppressHydrationWarning
-      >
-        <body className="min-h-svh">
+    <html
+      className={cn(dmSans.variable, jetbrainsMono.variable, "antialiased")}
+      lang="en"
+      suppressHydrationWarning
+    >
+      <body className="min-h-svh">
+        <OuterProvider>
           <InnerProvider>
-            <Navbar />
+            <Suspense>
+              <Navbar />
+            </Suspense>
             {children}
           </InnerProvider>
-          {onVercel && <SpeedInsights />}
-        </body>
-      </html>
-    </OuterProvider>
+        </OuterProvider>
+        {onVercel && <SpeedInsights />}
+      </body>
+    </html>
   )
 }
