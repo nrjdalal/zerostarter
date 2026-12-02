@@ -75,6 +75,7 @@ export function Navbar() {
 
   const [toDashboard, setToDashboard] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  const [fade] = useState(isPending ? "animate-in duration-1000 fade-in" : undefined)
 
   useEffect(() => {
     setToDashboard(false)
@@ -159,14 +160,10 @@ export function Navbar() {
               onClick={() => setToDashboard(true)}
               render={<Link href="/dashboard" />}
             >
-              {toDashboard ? (
-                <Spinner />
-              ) : (
-                <span className="animate-in duration-1000 fade-in">Dashboard</span>
-              )}
+              {toDashboard ? <Spinner /> : <span className={fade}>Dashboard</span>}
             </Button>
           ) : (
-            <Access labelClassName="animate-in fade-in duration-1000" />
+            <Access labelClassName={fade} />
           )}
 
           <div className="lg:-mr-2.5">
