@@ -39,35 +39,34 @@ The lone exception is the `canary` → `main` release PR below, which merges wit
 
 ### A draft PR opens itself
 
-Every push to `canary` runs `auto-canary-into-main.yml`, which opens a draft PR (`canary` → `main`, titled `ci(release): 🚀 merge canary into main`) if one isn't already open, and moves the root `package.json` version forward to what the window has earned so far, as a `ci(version)` commit on `canary`. That is why previews show the upcoming number, and why production shows it the moment you merge.
+Every push to `canary` runs `auto-canary-into-main.yml`, which opens a draft PR (`canary` → `main`, titled `ci(release): 🚀 merge canary into main`) if one isn't already open, and moves the root `package.json` version forward to what the window has earned so far, with that version's `CHANGELOG.md` section redrafted from the window, as a `ci(changelog)` commit on `canary` (`ci(version)` when only the number moves, none when nothing does). That is why previews show the upcoming number, and why production and `main` show it, with its changelog, the moment you merge.
 
 </Step>
 <Step>
 
 ### You review and merge with a merge commit
 
-Mark the draft ready, review it, and merge with a **merge commit**. That merge is what triggers `auto-release.yml`. When the release PR's head is a commit the workflow pushed (the version bump, most often), GitHub holds its build for approval rather than running it: approve that run under the PR's checks (or `gh api -X POST repos/<owner>/<repo>/actions/runs/<id>/approve`) and let it pass before you merge. A head you merged yourself builds without the hold.
+Mark the draft ready, review it, and merge with a **merge commit**. That merge is what triggers `auto-release.yml`. When the release PR's head is a commit the workflow pushed (the version and changelog commit, most often), GitHub holds its build for approval rather than running it: approve that run under the PR's checks (or `gh api -X POST repos/<owner>/<repo>/actions/runs/<id>/approve`) and let it pass before you merge. A head you merged yourself builds without the hold.
 
 </Step>
 <Step>
 
-### Changelog, version, and release (automatic)
+### Tag, release, and canary (automatic)
 
-`auto-release.yml` checks out `canary` and:
+`auto-release.yml`:
 
-- generates `CHANGELOG.md` from the last `v*` tag,
-- ships the version already in `package.json`: what the window earned, or the larger version you hand-set (see [Pinning a version](#pinning-a-version)),
-- refreshes the build-graph snapshot at `.github/assets/graph-build.svg` and its site copy at `web/next/public/marketing/graph-build.svg`, from one render,
-- commits `ci(changelog): update changelog and bump version` directly onto `canary`,
-- tags `v<version>` and pushes branch and tag atomically,
-- publishes a GitHub release whose notes mirror the new `CHANGELOG.md` section.
+- tags `v<version>` at the release PR's head, the last `canary` commit the merge took, for the version already in `package.json`: what the window earned, or the larger version you hand-set (see [Pinning a version](#pinning-a-version)),
+- levels `canary` with `main` (a fast-forward, or a merge of `main` when `canary` moved after the merge), so the compare page shows `main` 0 commits ahead,
+- refreshes the build-graph snapshot at `.github/assets/graph-build.svg` and its site copy at `web/next/public/marketing/graph-build.svg`, from one render, committed onto `canary` (it reaches `main` with the next release),
+- pushes `canary` and the tag atomically,
+- publishes a GitHub release whose notes mirror the head's `CHANGELOG.md` section.
 
-If the commit range holds only filtered-out types, it skips the release. That is `ci`, which `changelog.config.json` turns off, and non-breaking `chore(deps)`, which changelogen drops on its own whatever the config says: title a dependency refresh `build(deps)` so it earns a line and a version.
+If the window holds only filtered-out types, it gets no section, and the merge tags and publishes nothing. That is `ci`, which `changelog.config.json` turns off, and non-breaking `chore(deps)`, which changelogen drops on its own whatever the config says: title a dependency refresh `build(deps)` so it earns a line and a version.
 
 </Step>
 </Steps>
 
-The changelog commit lands directly on `canary` rather than through a second PR because it's mechanical, generated from PR titles you already reviewed. If a run tags the version but fails before publishing, the next run backfills the missing GitHub release.
+The changelog commit lands directly on `canary` rather than through a second PR because it's mechanical, generated from PR titles you already reviewed, and it reaches `main` inside the release PR. If a run tags the version but fails before publishing, a re-run backfills the missing GitHub release.
 
 ## The CLI rides the same release
 
@@ -86,7 +85,7 @@ Publishing authenticates through [npm Trusted Publishing](https://docs.npmjs.com
 
 ## Pinning a version
 
-Ordinary releases carry what the window earned: at 0.x a feature is a patch (`0.1.0 -> 0.1.1 -> ...`) and a breaking commit a minor; past 1.0 the usual semver, all computed by changelogen from the last tag and written into `package.json` as the window grows. To cut something bigger (a minor like `0.2.0` or a major like `1.0.0`), set the `version` in the root `package.json` yourself on `canary` before you merge the release PR. `auto-release.yml` ships a hand-set version as long as it is ahead of what the window earned; a breaking window lifts a smaller pin to the minor it earns (retargeting the generated changelog section to it), and the window after it moves forward from there.
+Ordinary releases carry what the window earned: at 0.x a feature is a patch (`0.1.0 -> 0.1.1 -> ...`) and a breaking commit a minor; past 1.0 the usual semver, all computed by changelogen from the last tag and written into `package.json` as the window grows. To cut something bigger (a minor like `0.2.0` or a major like `1.0.0`), set the `version` in the root `package.json` yourself on `canary` before you merge the release PR. A hand-set version ships as long as it is ahead of what the window earned, its changelog section drafted under it; a breaking window lifts a smaller pin to the minor it earns (redrafting the section under it), and the window after it moves forward from there.
 
 ## How it deploys
 
