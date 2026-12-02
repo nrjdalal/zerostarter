@@ -3,12 +3,10 @@ import { join, resolve } from "node:path"
 import * as fontkit from "fontkit"
 import wawoff2 from "wawoff2"
 
-import { webApp } from "./web-app"
-
 // Generates the data-table font metrics: per-character advances for the app header font's whole character set plus a sparse kerning-pair table, in px at 500 14px, so any header label (current or future) measures by pure arithmetic on the server and the client alike; nothing touches a canvas and SSR ships final widths. wawoff2 decompresses the woff2 first: fontkit's own woff2 path loses the cmap under getVariation, while the decompressed TTF at wght 500 matches browser canvas metrics exactly.
-// Runs in each web app's build, dev, and check-types chains, reading the font of the app it runs in; the output lands in repo-root .generated/ (git-ignored) and is regenerated on every run, so swapping the sans font (see the fonts skill) re-measures automatically. Output depends only on the font file and this script.
+// Runs in the web/next build, dev, and check-types chains; the output lands in repo-root .generated/ (git-ignored) and is regenerated on every run, so swapping the sans font (see the fonts skill) re-measures automatically. Output depends only on the font file and this script.
 
-const WEB = webApp()
+const WEB = resolve(import.meta.dir, "../../../web/next")
 const FONT = join(WEB, "src/fonts/dm-sans-latin-wght-normal.woff2")
 // Mirrors what a header cell actually renders: Table's text-sm (14px) and TableHead's font-medium (500). Restyling either without updating these silently drifts every auto width.
 const HEADER_FONT_PX = 14

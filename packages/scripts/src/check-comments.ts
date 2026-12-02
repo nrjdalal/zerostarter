@@ -2,7 +2,7 @@ import { join } from "node:path"
 
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
-const SKIPPED = ["web/next/src/components/ui/", "web/start/src/routeTree.gen.ts"]
+const SKIPPED = ["web/next/src/components/ui/"]
 
 const DIRECTIVE =
   /^\s*(?:oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)/
@@ -103,14 +103,13 @@ export const resolveBase = (root: string): string | null => {
   return git(root, ["merge-base", "HEAD", "origin/canary"]) ?? tip
 }
 
-export const sourceFiles = (root: string, ref: string): Record<string, string> => {
-  const sources: Record<string, string> = {}
-  const diff = git(root, ["diff", "-M", "--find-copies-harder", "--name-status", ref]) ?? ""
-  for (const line of diff.split("\n")) {
+export const renamedFiles = (root: string, ref: string): Record<string, string> => {
+  const renames: Record<string, string> = {}
+  for (const line of (git(root, ["diff", "-M", "--name-status", ref]) ?? "").split("\n")) {
     const [status, from, to] = line.split("\t")
-    if (status && /^(?:R|C100)/.test(status) && from && to) sources[to] = from
+    if (status?.startsWith("R") && from && to) renames[to] = from
   }
-  return sources
+  return renames
 }
 
 export const baseCounts = async (
@@ -154,7 +153,7 @@ if (import.meta.main) {
   const found = await scanFiles(root, tracked)
   const problems = checkCounts(
     found,
-    await baseCounts(root, Object.keys(found), base, sourceFiles(root, base)),
+    await baseCounts(root, Object.keys(found), base, renamedFiles(root, base)),
   )
   for (const problem of problems) console.error(problem)
   process.exit(problems.length > 0 ? 1 : 0)

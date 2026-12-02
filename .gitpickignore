@@ -20,7 +20,6 @@ web/next/src/components/marketing/
 web/next/src/fonts/marketing/
 web/next/src/lib/marketing/
 web/next/public/
-web/start/
 
 # custom files
 # the sync ledger records what the CLI wrote into a given fork, so it is per-fork state: a fork must never receive one from the starter, which would overwrite its own and make every skill read as untracked.
@@ -35,6 +34,5 @@ packages/config/src/site.ts
 # sync:config patches for the excluded packages/cli and tests/ above
 packages/scripts/src/sync-config/packages-cli.json
 packages/scripts/src/sync-config/tests-github-workflows.json
-packages/scripts/src/sync-config/web-start.json
 README.md
 web/next/src/app/icon.svg
