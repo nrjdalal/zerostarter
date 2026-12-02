@@ -61,20 +61,20 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <OuterProvider>
-      <html
-        className={cn(dmSans.variable, jetbrainsMono.variable, "antialiased")}
-        lang="en"
-        suppressHydrationWarning
-      >
-        <body className="min-h-svh">
+    <html
+      className={cn(dmSans.variable, jetbrainsMono.variable, "antialiased")}
+      lang="en"
+      suppressHydrationWarning
+    >
+      <body className="min-h-svh">
+        <OuterProvider>
           <InnerProvider>
             <Navbar />
             {children}
           </InnerProvider>
-          {onVercel && <SpeedInsights />}
-        </body>
-      </html>
-    </OuterProvider>
+        </OuterProvider>
+        {onVercel && <SpeedInsights />}
+      </body>
+    </html>
   )
 }
