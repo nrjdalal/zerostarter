@@ -49,7 +49,7 @@ function GET() {
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("")}</urlset>\n`,
     {
       headers: {
-        "Cache-Control": "s-maxage=60, stale-while-revalidate=31535940",
+        "Cache-Control": "public, max-age=0, must-revalidate",
         "Content-Type": "application/xml",
       },
     },
