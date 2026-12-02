@@ -98,7 +98,7 @@ The api needs a reachable `POSTGRES_URL`; without one, DB-backed routes like `/a
 
 - **Stale values after an env change**: rebuild with `docker compose build --no-cache` (see the callout above).
 - **`docker run --env-file` keeps inline comments**: `HONO_RATE_LIMIT=60 # note` arrives as `"60 # note"` and fails validation. Compose's `env_file` strips comments; for a direct `docker run`, sanitize first: `sed 's/ #.*//' .env > .env.docker`.
-- **Port already in use**: `3000`/`4000` collide with a running `bun run dev` stack. Stop it, or remap the compose ports (e.g. `14000:4000`) in a scratch checkout.
+- **Port already in use**: `3000`/`4000`, and `3001` for `web-start`, collide with a running `bun run dev` stack. Stop it, or remap the compose ports (e.g. `14000:4000`) in a scratch checkout.
 
 ## Next
 
