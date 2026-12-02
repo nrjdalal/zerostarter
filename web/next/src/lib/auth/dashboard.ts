@@ -1,10 +1,11 @@
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { cache } from "react"
 
 import { auth } from "@/lib/auth"
 import { config } from "@/lib/config"
 
-export async function assertDashboardAccess() {
+export const assertDashboardAccess = cache(async () => {
   const session = await auth.api.getSession({ disableCookieCache: true })
 
   if (!session?.user) redirect("/")
@@ -33,4 +34,4 @@ export async function assertDashboardAccess() {
   }
 
   return session
-}
+})

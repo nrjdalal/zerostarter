@@ -1,7 +1,10 @@
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
+import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-export default function Page() {
+export default async function Page() {
+  await assertDashboardAccess()
+
   return (
     <PageShell>
       <PageHeader
