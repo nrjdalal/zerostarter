@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { rmSync } from "node:fs"
 
-import { canExecStubs, git, world, type World } from "./step"
+import { BOT_REFS, canExecStubs, git, world, type World } from "./step"
 
 let w: World
 
@@ -13,7 +13,12 @@ const ok = (run: { code: number; output: string }): void => {
 }
 
 describe.skipIf(!canExecStubs)("auto-canary-into-main's version and changelog step", () => {
-  afterEach(() => rmSync(w.dir, { force: true, recursive: true }))
+  afterEach(() => {
+    const pushes = w.botPushes()
+    rmSync(w.dir, { force: true, recursive: true })
+    for (const push of pushes) expect(push).toEqual({ kind: "ff", ref: push.ref })
+    for (const push of pushes) expect(push.ref).toMatch(BOT_REFS)
+  })
 
   test("commits the window's section with its version, touching those two files alone", async () => {
     w = await world()

@@ -100,8 +100,9 @@ jobs:
                 git commit -m "ci(changelog): refresh the build graph for $TAG"
               fi
             fi
-            # atomic: canary and a new tag land together or not at all, so a re-run starts from what landed
-            if git push --atomic origin canary "${REFS[@]}"; then
+            # the one push this step makes: canary, a fast-forward of what origin holds, and a new tag, atomically, so a re-run starts from what landed; main is never pushed
+            git fetch --quiet origin canary
+            if git merge-base --is-ancestor origin/canary HEAD && git push --atomic origin HEAD:refs/heads/canary "${REFS[@]}"; then
               break
             fi
             if [ "$ATTEMPT" = 2 ]; then

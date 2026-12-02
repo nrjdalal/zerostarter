@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { rmSync } from "node:fs"
 
-import { canExecStubs, git, SVGS, world, type World } from "./step"
+import { BOT_REFS, canExecStubs, git, SVGS, world, type World } from "./step"
 
 let w: World
 
@@ -40,7 +40,12 @@ const levelled = (merged: string): void => {
 }
 
 describe.skipIf(!canExecStubs)("auto-release's ship step", () => {
-  afterEach(() => rmSync(w.dir, { force: true, recursive: true }))
+  afterEach(() => {
+    const pushes = w.botPushes()
+    rmSync(w.dir, { force: true, recursive: true })
+    for (const push of pushes) expect(push).toEqual({ kind: "ff", ref: push.ref })
+    for (const push of pushes) expect(push.ref).toMatch(BOT_REFS)
+  })
 
   describe("the normal path, the head carrying its own draft", () => {
     test("main carries vN's section and version at the merge itself", async () => {
@@ -176,6 +181,20 @@ describe.skipIf(!canExecStubs)("auto-release's ship step", () => {
     expect(w.tag("v0.1.1")).toBe(head)
     expect(notes("v0.1.1")).toContain("- **web:** Add a thing")
     levelled(squashed)
+  })
+
+  test("the bot pushes canary as a fast-forward and the version tag alone, and main moves only by the merge", async () => {
+    const { head, merged } = await shipped()
+    ok(w.ship(head))
+    w.push("fix(api): mend after")
+    ok(w.draft())
+    expect(w.botPushes()).toEqual([
+      { kind: "ff", ref: "refs/heads/canary" },
+      { kind: "ff", ref: "refs/heads/canary" },
+      { kind: "ff", ref: "refs/tags/v0.1.1" },
+      { kind: "ff", ref: "refs/heads/canary" },
+    ])
+    expect(w.at("main")).toBe(merged)
   })
 
   test("a ship with no entry tags nothing and still levels canary", async () => {

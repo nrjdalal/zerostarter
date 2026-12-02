@@ -32,6 +32,8 @@ export const canExecStubs = process.platform !== "win32"
 
 export const DRAFT_STEP = "Move the version and the changelog forward to what the window has earned"
 export const SHIP_STEP = "Tag the ship, publish its page and level canary"
+export const BOT_REFS = /^refs\/(heads\/canary|tags\/v\d+\.\d+\.\d+)$/
+
 export const SVGS = [".github/assets/graph-build.svg", "web/next/public/marketing/graph-build.svg"]
 
 const EPOCH = 1_767_225_600
@@ -107,7 +109,21 @@ export const world = async (options: { changelog?: boolean; first?: string } = {
     git(dir, "clone", "-q", origin, clone)
     repo(clone)
   }
-  write(origin, "hooks/pre-receive", `#!/bin/bash\n[ ! -f ${join(dir, "refuse")} ]\n`)
+  const pushes = join(dir, "pushes.log")
+  writeFileSync(pushes, "")
+  write(
+    origin,
+    "hooks/pre-receive",
+    [
+      "#!/bin/bash",
+      `[ ! -f ${join(dir, "refuse")} ] || exit 1`,
+      "while read -r old new ref; do",
+      `  kind=ff; case "$old" in *[!0]*) git merge-base --is-ancestor "$old" "$new" || kind=rewrite ;; esac`,
+      `  echo "\${PUSHER:-harness} $ref $kind" >> ${pushes}`,
+      "done",
+      "",
+    ].join("\n"),
+  )
   chmodSync(join(origin, "hooks/pre-receive"), 0o755)
   const bun = process.execPath
   const record = `args=("$@"); printf '%s %s\\n' "$(basename "$0")" "\${args[*]//$'\\n'/\\\\n}" >> ${log}`
@@ -161,7 +177,13 @@ export const world = async (options: { changelog?: boolean; first?: string } = {
     writeFileSync(clock, `${tick}\n`)
     const proc = Bun.spawnSync(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
       cwd,
-      env: { ...process.env, ...env, ...extra, PATH: `${stubs}:${process.env.PATH}` },
+      env: {
+        ...process.env,
+        ...env,
+        ...extra,
+        PATH: `${stubs}:${process.env.PATH}`,
+        PUSHER: "bot",
+      },
       stderr: "pipe",
       stdout: "pipe",
     })
@@ -170,6 +192,14 @@ export const world = async (options: { changelog?: boolean; first?: string } = {
   }
   return {
     at: (ref: string): string => git(origin, "rev-parse", ref),
+    botPushes: (): { kind: string; ref: string }[] =>
+      readFileSync(pushes, "utf8")
+        .split("\n")
+        .filter((line) => line.startsWith("bot "))
+        .map((line) => {
+          const [, ref, kind] = line.split(" ")
+          return { kind, ref }
+        }),
     calls: (): string[] => readFileSync(log, "utf8").trim().split("\n").filter(Boolean),
     clearCalls: (): void => writeFileSync(log, ""),
     dir,

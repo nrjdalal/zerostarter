@@ -93,8 +93,9 @@ jobs:
           else
             git commit -m "ci(changelog): update changelog and bump version"
           fi
-          if ! git push origin canary; then
-            # a human push landing during this run is the one failure that is fine: that push recomputes; anything else is real
+          # the one push this step makes: canary alone, a fast-forward of what origin holds; a human push landing during this run is the one failure that is fine, since that push recomputes; anything else is real
+          git fetch --quiet origin canary
+          if ! git merge-base --is-ancestor origin/canary HEAD || ! git push origin HEAD:refs/heads/canary; then
             git fetch --quiet origin canary
             if [ "$(git rev-parse origin/canary)" != "$STARTED_FROM" ]; then
               echo "canary moved under this run; the next push recomputes it."
