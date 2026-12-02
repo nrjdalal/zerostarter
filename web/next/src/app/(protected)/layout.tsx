@@ -5,12 +5,15 @@ import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-// Allowed to block: the gate streams under its Suspense fallback and gets no instant shell of its own yet.
-export const instant = false
-
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<SidebarShell footer={null}>{null}</SidebarShell>}>
+    <Suspense
+      fallback={
+        <SidebarShell footer={null} defaultOpen>
+          {null}
+        </SidebarShell>
+      }
+    >
       <Gate>{children}</Gate>
     </Suspense>
   )

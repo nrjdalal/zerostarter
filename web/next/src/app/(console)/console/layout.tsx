@@ -1,5 +1,6 @@
 import { consoleRole } from "@packages/auth/access"
 import type { Metadata } from "next"
+import { Suspense } from "react"
 
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
@@ -9,15 +10,28 @@ import { SidebarMenu } from "@/components/ui/sidebar"
 import { assertConsoleAccess } from "@/lib/auth/console"
 import { resolveDocsNav } from "@/lib/docs"
 
-// Allowed to block: the access check reads the session on every request and gets no shell of its own yet.
-export const instant = false
-
 export const metadata: Metadata = {
   title: "Console",
   robots: { index: false, follow: false },
 }
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <Suspense>
+          <SidebarShell badge="Console" homeHref="/console" footer={null} defaultOpen>
+            {null}
+          </SidebarShell>
+        </Suspense>
+      }
+    >
+      <Gate>{children}</Gate>
+    </Suspense>
+  )
+}
+
+async function Gate({ children }: { children: React.ReactNode }) {
   // Single server-side gate for the entire /console area (every nested route).
   const session = await assertConsoleAccess()
 
