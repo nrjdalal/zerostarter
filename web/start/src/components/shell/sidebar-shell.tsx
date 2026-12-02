@@ -1,6 +1,6 @@
 import { site } from "@packages/config/site"
-import { Link } from "@tanstack/react-router"
 
+import { Link } from "@/components/common/foresight-link"
 import { SidebarAdaptive } from "@/components/shell/sidebar-adaptive"
 import { SidebarFloatingTrigger } from "@/components/shell/sidebar-floating-trigger"
 import { Badge } from "@/components/ui/badge"

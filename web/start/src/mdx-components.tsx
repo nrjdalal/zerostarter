@@ -16,6 +16,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     img: (props) => (
       <defaultMdxComponents.img
         {...props}
+        loading="lazy"
         width={props.width && Math.round(+props.width)}
         height={props.height && Math.round(+props.height)}
         srcSet={srcSets[`../public${props.src}`]}

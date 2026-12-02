@@ -31,6 +31,12 @@ import { CodeCard } from "@/components/marketing/code-card"
 import { CodeWindow } from "@/components/marketing/code-window"
 import { Button } from "@/components/ui/button"
 
+const fumadocs = import.meta.glob<string>("../../../public/marketing/fumadocs.png", {
+  eager: true,
+  import: "default",
+  query: "?w=32&format=webp&quality=75",
+})["../../../public/marketing/fumadocs.png"]
+
 type Tech = { name: string; icon: { light: string; dark: string } }
 
 export const techStack: Tech[] = [
@@ -48,7 +54,7 @@ export const techStack: Tech[] = [
     name: "Drizzle ORM",
     icon: { light: "/marketing/drizzle-orm-light.svg", dark: "/marketing/drizzle-orm-dark.svg" },
   },
-  { name: "Fumadocs", icon: { light: "/marketing/fumadocs.png", dark: "/marketing/fumadocs.png" } },
+  { name: "Fumadocs", icon: { light: fumadocs, dark: fumadocs } },
   { name: "Hono", icon: { light: "/marketing/hono.svg", dark: "/marketing/hono.svg" } },
   { name: "Next.js", icon: { light: "/marketing/nextjs.svg", dark: "/marketing/nextjs.svg" } },
   { name: "Oxc", icon: { light: "/marketing/oxc.svg", dark: "/marketing/oxc.svg" } },
