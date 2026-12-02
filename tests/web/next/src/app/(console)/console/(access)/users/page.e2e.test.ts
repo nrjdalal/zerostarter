@@ -31,7 +31,12 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
           expect(owner).toContain("LocalAgent")
           await sql`update "user" set role = 'user' where email = ${AGENT_EMAIL}`
           const answers = []
-          for (const path of ["/console/users", "/console/nothing-here"]) {
+          for (const path of [
+            "/console/users",
+            "/console/nothing-here",
+            "/console",
+            "/console/docs/does-not-exist",
+          ]) {
             const response = await agent.fetch(`${WEB}${path}`)
             const html = await response.text()
             expect(html).toMatch(/<meta name="robots" content="noindex"/)
@@ -45,7 +50,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
             200,
             "private, no-cache, no-store, max-age=0, must-revalidate",
           ])
-          expect(answers[1]).toEqual(answers[0])
+          for (const answer of answers) expect(answer).toEqual(answers[0])
         } finally {
           await sql`update "user" set role = 'owner' where email = ${AGENT_EMAIL}`
           await sql.end()
