@@ -43,7 +43,8 @@ export default defineConfig({
       prerender: {
         enabled: true,
         failOnError: false,
-        filter: ({ path }) => /^\/((docs(\/[^#.?]*)?|hire|resume|waitlist)\/?)?$/.test(path),
+        filter: ({ path }) => !/[.#]/.test(path),
+        maxRedirects: 1,
       },
       rsc: { enabled: true },
       router: {
