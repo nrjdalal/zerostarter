@@ -34,8 +34,22 @@ export const DRAFT_STEP = "Move the version and the changelog forward to what th
 export const SHIP_STEP = "Tag the ship, publish its page and level canary"
 export const SVGS = [".github/assets/graph-build.svg", "web/next/public/marketing/graph-build.svg"]
 
+const EPOCH = 1_767_225_600
+let tick = 0
+
+const dated = (): Record<string, string> => {
+  tick += 1
+  const at = `@${EPOCH + tick} +0000`
+  return { GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at }
+}
+
 export const git = (cwd: string, ...args: string[]): string => {
-  const proc = Bun.spawnSync(["git", ...args], { cwd, stderr: "pipe", stdout: "pipe" })
+  const proc = Bun.spawnSync(["git", ...args], {
+    cwd,
+    env: { ...process.env, ...dated() },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
   if (proc.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${proc.stderr.toString()}`)
   return proc.stdout.toString().trim()
 }
@@ -132,14 +146,26 @@ export const world = async (options: { changelog?: boolean; first?: string } = {
       `if [ "$1 $2" = "release create" ]; then [ -n "$GH_FAIL" ] && exit 1; echo "$3" >> ${released}; fi`,
     ].join("\n"),
   )
+  const clock = join(dir, "clock")
+  stub(
+    stubs,
+    "git",
+    [
+      `n=$(( $(cat ${clock}) + 1 )); echo "$n" > ${clock}`,
+      `export GIT_AUTHOR_DATE="@$((${EPOCH} + n)) +0000" GIT_COMMITTER_DATE="@$((${EPOCH} + n)) +0000"`,
+      `exec "${Bun.which("git")}" "$@"`,
+    ].join("\n"),
+  )
   const env = { GH_TOKEN: "t", GITHUB_REPOSITORY: "o/r", GITHUB_TOKEN: "" }
   const runStep = (cwd: string, script: string, extra: Record<string, string>): Run => {
+    writeFileSync(clock, `${tick}\n`)
     const proc = Bun.spawnSync(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
       cwd,
       env: { ...process.env, ...env, ...extra, PATH: `${stubs}:${process.env.PATH}` },
       stderr: "pipe",
       stdout: "pipe",
     })
+    tick = Number(readFileSync(clock, "utf8"))
     return { code: proc.exitCode ?? 1, output: proc.stdout.toString() + proc.stderr.toString() }
   }
   return {
