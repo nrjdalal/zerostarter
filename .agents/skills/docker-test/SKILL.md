@@ -21,6 +21,13 @@ docker compose logs -f api
 docker compose down
 ```
 
+In the starter, `web-start` is the image of `web/start`. It sits under the `start` profile, so the full-stack command above leaves it out; name it to build and start it, on port 3001:
+
+```bash
+docker compose build --no-cache web-start && docker compose up -d api web-start
+curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3001/
+```
+
 ## .env
 
 - **Where it comes from.** The build reads `.env` as a BuildKit secret (compose wires `secrets: dotenv` from `./.env`; a plain build passes `--secret id=dotenv,src=.env`) and validates it in full; `up` loads it via `env_file: .env`. The secret mounts only during the build RUN and never lands in a layer. A missing `.env` fails fast: compose reports "secret file not found", docker build "secret not provided"; invalid runtime env crashes the container loudly at boot.

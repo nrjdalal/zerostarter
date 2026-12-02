@@ -13,6 +13,8 @@ docker compose up
 
 That builds and starts both services, **web** on [localhost:3000](http://localhost:3000) and **api** on [localhost:4000](http://localhost:4000), reading config from a root `.env` you provide (see [Environment Variables](/docs/manage/environment)). Compose lives in `docker-compose.yml` at the repo root.
 
+In the starter, `docker-compose.yml` also holds a **web-start** service, the image of `web/start`, the web's copy on TanStack Start. It sits under the `start` profile, so `docker compose up` leaves it out. Start it by name, and it answers on [localhost:3001](http://localhost:3001): `docker compose up api web-start`.
+
 ## How the containers talk: INTERNAL_API_URL
 
 Inside the Compose network the web container can't reach the api at `localhost`: that address is its own container. `INTERNAL_API_URL=http://api:4000` (set on both services in `docker-compose.yml`, and baked into the web image) is the one Docker-specific knob, and it does three jobs:
