@@ -73,7 +73,9 @@ const onVercel = process.env.VERCEL === "1"
 <body className="min-h-svh">
   <OuterProvider>
     <InnerProvider>
-      <Navbar />
+      <Suspense>
+        <Navbar />
+      </Suspense>
       {children}
     </InnerProvider>
   </OuterProvider>
