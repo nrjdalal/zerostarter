@@ -8,6 +8,8 @@ import { createMiddleware, createServerFn } from "@tanstack/react-start"
 import { SpeedInsights } from "@vercel/speed-insights/react"
 
 import RootError from "@/app/error"
+import favicon from "@/app/favicon.ico?url"
+import icon from "@/app/icon.svg?no-inline"
 import NotFound from "@/app/not-found"
 import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
@@ -34,6 +36,8 @@ export const Route = createRootRoute({
   head: ({ loaderData: ogImageUrl }) => ({
     links: [
       { href: globals, rel: "stylesheet" },
+      { href: favicon, rel: "icon", sizes: "48x48", type: "image/x-icon" },
+      { href: icon, rel: "icon", sizes: "any", type: "image/svg+xml" },
       ...[dmSans, dmSansItalic, jetbrainsMono].map((href) => ({
         as: "font",
         crossOrigin: "anonymous" as const,
@@ -47,7 +51,7 @@ export const Route = createRootRoute({
       { content: "width=device-width, initial-scale=1", name: "viewport" },
       { title: `${site.name} - ${site.tagline}` },
       { content: site.description, name: "description" },
-      { content: `${config.app.url}/favicon.ico`, name: "og:logo" },
+      { content: `${config.app.url}${favicon}`, name: "og:logo" },
       { content: `${site.name} - ${site.tagline}`, property: "og:title" },
       { content: site.description, property: "og:description" },
       { content: config.app.url, property: "og:url" },

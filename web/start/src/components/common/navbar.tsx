@@ -8,12 +8,12 @@ import {
   RiMenuLine,
   RiTwitterXFill,
 } from "@remixicon/react"
-import { Link, useLocation } from "@tanstack/react-router"
+import { useLocation } from "@tanstack/react-router"
 import { cn } from "cn"
 import { useEffect, useState } from "react"
 
 import { Access } from "@/components/common/access"
-import { ForesightLink } from "@/components/common/foresight-link"
+import { ForesightLink, Link } from "@/components/common/foresight-link"
 import { ModeToggle } from "@/components/common/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -99,9 +99,9 @@ export function Navbar() {
   return (
     <header className="fixed top-0 left-0 z-50 w-full border-b bg-background">
       <div className="flex min-h-14 items-center justify-between pr-5 pl-3.5">
-        <a href="/" className="flex items-center gap-2 font-bold">
+        <Link to="/" className="flex items-center gap-2 font-bold">
           {site.name}
-        </a>
+        </Link>
         <div className="flex items-center gap-2.5">
           {/* Desktop Navigation */}
           <nav aria-label="Main navigation" className="mx-5 hidden items-center gap-8 lg:flex">
@@ -190,8 +190,8 @@ export function Navbar() {
               <SheetHeader>
                 <SheetTitle
                   render={
-                    <a
-                      href="/"
+                    <Link
+                      to="/"
                       className="-mt-1 flex items-center gap-2 text-2xl font-bold"
                       onClick={() => setIsOpen(false)}
                     />

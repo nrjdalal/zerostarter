@@ -17,6 +17,7 @@ import { Route as consoleConsoleLayoutRouteImport } from './app/(console)/consol
 import { Route as contentBlogLayoutRouteImport } from './app/(content)/blog/layout'
 import { Route as contentDocsLayoutRouteImport } from './app/(content)/docs/layout'
 import { Route as llmsLlmsFullDottxtRouteRouteImport } from './app/(llms)/llms-full[.]txt/route'
+import { Route as marketingPageRouteImport } from './app/(marketing)/page'
 import { Route as ApiSplatRouteRouteImport } from './app/api/$/route'
 import { Route as ApiSearchRouteRouteImport } from './app/api/search/route'
 import { Route as OgHomeRouteRouteImport } from './app/og/home/route'
@@ -25,6 +26,8 @@ import { Route as consoleConsolePageRouteImport } from './app/(console)/console/
 import { Route as consoleConsoleAccessLayoutRouteImport } from './app/(console)/console/_access/layout'
 import { Route as consoleConsoleDocsLayoutRouteImport } from './app/(console)/console/docs/layout'
 import { Route as llmsLlmsDottxtSplatRouteRouteImport } from './app/(llms)/llms[.]txt/$/route'
+import { Route as marketingHirePageRouteImport } from './app/(marketing)/hire/page'
+import { Route as marketingResumePageRouteImport } from './app/(marketing)/resume/page'
 import { Route as ProtectedDashboardPageRouteImport } from './app/_protected/dashboard/page'
 import { Route as ApiConsoleSearchRouteRouteImport } from './app/api/console/search/route'
 import { Route as OgBlogSplatRouteRouteImport } from './app/og/blog/$/route'
@@ -77,6 +80,11 @@ const llmsLlmsFullDottxtRouteRoute = llmsLlmsFullDottxtRouteRouteImport.update({
   path: '/llms-full.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const marketingPageRoute = marketingPageRouteImport.update({
+  id: '/(marketing)/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRouteRoute = ApiSplatRouteRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -119,6 +127,16 @@ const llmsLlmsDottxtSplatRouteRoute =
     path: '/llms.txt/$',
     getParentRoute: () => rootRouteImport,
   } as any)
+const marketingHirePageRoute = marketingHirePageRouteImport.update({
+  id: '/(marketing)/hire/',
+  path: '/hire/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const marketingResumePageRoute = marketingResumePageRouteImport.update({
+  id: '/(marketing)/resume/',
+  path: '/resume/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProtectedDashboardPageRoute = ProtectedDashboardPageRouteImport.update({
   id: '/dashboard/',
   path: '/dashboard/',
@@ -186,7 +204,7 @@ const consoleConsoleDocsSplatPageRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof ProtectedLayoutRouteWithChildren
+  '/': typeof marketingPageRoute
   '/og': typeof OgRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -204,6 +222,8 @@ export interface FileRoutesByFullPath {
   '/og/blog/$': typeof OgBlogSplatRouteRoute
   '/og/docs/$': typeof OgDocsSplatRouteRoute
   '/console/': typeof consoleConsolePageRoute
+  '/hire/': typeof marketingHirePageRoute
+  '/resume/': typeof marketingResumePageRoute
   '/dashboard/': typeof ProtectedDashboardPageRoute
   '/console/$/': typeof consoleConsoleSplatPageRoute
   '/console/activity/': typeof consoleConsoleActivityPageRoute
@@ -215,7 +235,7 @@ export interface FileRoutesByFullPath {
   '/console/docs/$/': typeof consoleConsoleDocsSplatPageRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof ProtectedLayoutRouteWithChildren
+  '/': typeof marketingPageRoute
   '/og': typeof OgRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -232,6 +252,8 @@ export interface FileRoutesByTo {
   '/api/console/search': typeof ApiConsoleSearchRouteRoute
   '/og/blog/$': typeof OgBlogSplatRouteRoute
   '/og/docs/$': typeof OgDocsSplatRouteRoute
+  '/hire': typeof marketingHirePageRoute
+  '/resume': typeof marketingResumePageRoute
   '/dashboard': typeof ProtectedDashboardPageRoute
   '/console/$': typeof consoleConsoleSplatPageRoute
   '/console/activity': typeof consoleConsoleActivityPageRoute
@@ -255,6 +277,7 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRouteRoute
   '/api/search': typeof ApiSearchRouteRoute
   '/og/home': typeof OgHomeRouteRoute
+  '/(marketing)/': typeof marketingPageRoute
   '/waitlist/': typeof WaitlistPageRoute
   '/(console)/console/_access': typeof consoleConsoleAccessLayoutRouteWithChildren
   '/(console)/console/docs': typeof consoleConsoleDocsLayoutRouteWithChildren
@@ -263,6 +286,8 @@ export interface FileRoutesById {
   '/og/blog/$': typeof OgBlogSplatRouteRoute
   '/og/docs/$': typeof OgDocsSplatRouteRoute
   '/(console)/console/': typeof consoleConsolePageRoute
+  '/(marketing)/hire/': typeof marketingHirePageRoute
+  '/(marketing)/resume/': typeof marketingResumePageRoute
   '/_protected/dashboard/': typeof ProtectedDashboardPageRoute
   '/(console)/console/$/': typeof consoleConsoleSplatPageRoute
   '/(console)/console/activity/': typeof consoleConsoleActivityPageRoute
@@ -294,6 +319,8 @@ export interface FileRouteTypes {
     | '/og/blog/$'
     | '/og/docs/$'
     | '/console/'
+    | '/hire/'
+    | '/resume/'
     | '/dashboard/'
     | '/console/$/'
     | '/console/activity/'
@@ -322,6 +349,8 @@ export interface FileRouteTypes {
     | '/api/console/search'
     | '/og/blog/$'
     | '/og/docs/$'
+    | '/hire'
+    | '/resume'
     | '/dashboard'
     | '/console/$'
     | '/console/activity'
@@ -344,6 +373,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/search'
     | '/og/home'
+    | '/(marketing)/'
     | '/waitlist/'
     | '/(console)/console/_access'
     | '/(console)/console/docs'
@@ -352,6 +382,8 @@ export interface FileRouteTypes {
     | '/og/blog/$'
     | '/og/docs/$'
     | '/(console)/console/'
+    | '/(marketing)/hire/'
+    | '/(marketing)/resume/'
     | '/_protected/dashboard/'
     | '/(console)/console/$/'
     | '/(console)/console/activity/'
@@ -374,9 +406,12 @@ export interface RootRouteChildren {
   llmsLlmsFullDottxtRouteRoute: typeof llmsLlmsFullDottxtRouteRoute
   ApiSplatRouteRoute: typeof ApiSplatRouteRoute
   ApiSearchRouteRoute: typeof ApiSearchRouteRoute
+  marketingPageRoute: typeof marketingPageRoute
   WaitlistPageRoute: typeof WaitlistPageRoute
   llmsLlmsDottxtSplatRouteRoute: typeof llmsLlmsDottxtSplatRouteRoute
   ApiConsoleSearchRouteRoute: typeof ApiConsoleSearchRouteRoute
+  marketingHirePageRoute: typeof marketingHirePageRoute
+  marketingResumePageRoute: typeof marketingResumePageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -437,6 +472,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof llmsLlmsFullDottxtRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(marketing)/': {
+      id: '/(marketing)/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof marketingPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -491,6 +533,20 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt/$'
       fullPath: '/llms.txt/$'
       preLoaderRoute: typeof llmsLlmsDottxtSplatRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(marketing)/hire/': {
+      id: '/(marketing)/hire/'
+      path: '/hire'
+      fullPath: '/hire/'
+      preLoaderRoute: typeof marketingHirePageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(marketing)/resume/': {
+      id: '/(marketing)/resume/'
+      path: '/resume'
+      fullPath: '/resume/'
+      preLoaderRoute: typeof marketingResumePageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_protected/dashboard/': {
@@ -692,9 +748,12 @@ const rootRouteChildren: RootRouteChildren = {
   llmsLlmsFullDottxtRouteRoute: llmsLlmsFullDottxtRouteRoute,
   ApiSplatRouteRoute: ApiSplatRouteRoute,
   ApiSearchRouteRoute: ApiSearchRouteRoute,
+  marketingPageRoute: marketingPageRoute,
   WaitlistPageRoute: WaitlistPageRoute,
   llmsLlmsDottxtSplatRouteRoute: llmsLlmsDottxtSplatRouteRoute,
   ApiConsoleSearchRouteRoute: ApiConsoleSearchRouteRoute,
+  marketingHirePageRoute: marketingHirePageRoute,
+  marketingResumePageRoute: marketingResumePageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

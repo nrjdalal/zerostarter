@@ -2,10 +2,11 @@
 
 import { env } from "@packages/env/web-next-client"
 import { RiArrowRightSLine, RiSearchLine } from "@remixicon/react"
-import { Link, useLocation } from "@tanstack/react-router"
+import { useLocation } from "@tanstack/react-router"
 import { cn } from "cn"
 import { useCallback, useEffect, useState } from "react"
 
+import { Link } from "@/components/common/foresight-link"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Kbd } from "@/components/ui/kbd"
 import {
