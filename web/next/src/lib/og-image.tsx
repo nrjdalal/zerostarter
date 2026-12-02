@@ -1,5 +1,5 @@
 import { site } from "@packages/config/site"
-import type { ReactElement } from "react"
+import { cacheLife } from "next/cache"
 import { render } from "takumi-js"
 
 interface RenderOgImageOptions {
@@ -8,10 +8,9 @@ interface RenderOgImageOptions {
   description: string
 }
 
-export async function renderOgElement(element: ReactElement): Promise<Response> {
+export async function renderOgImage(options: RenderOgImageOptions): Promise<Response> {
   try {
-    const png = await render(element, { width: 1200, height: 630, format: "png" })
-    return new Response(new Uint8Array(png), {
+    return new Response(await renderPng(options), {
       headers: {
         "Cache-Control": "public, immutable, no-transform, max-age=31536000",
         "Content-Type": "image/png",
@@ -26,7 +25,10 @@ export async function renderOgElement(element: ReactElement): Promise<Response> 
   }
 }
 
-export async function renderOgImage(options: RenderOgImageOptions): Promise<Response> {
+// The PNG bytes are cached, so a prerendered image route stays static and each image renders once per set of options.
+async function renderPng(options: RenderOgImageOptions): Promise<Uint8Array> {
+  "use cache"
+  cacheLife("max")
   const { sectionName, title, description } = options
   const label = sectionName ? `${site.name} - ${sectionName}` : site.name
   const titleFontSize = title.length > 50 ? 52 : title.length > 30 ? 64 : 72
@@ -87,5 +89,5 @@ export async function renderOgImage(options: RenderOgImageOptions): Promise<Resp
     </div>
   )
 
-  return renderOgElement(element)
+  return new Uint8Array(await render(element, { width: 1200, height: 630, format: "png" }))
 }

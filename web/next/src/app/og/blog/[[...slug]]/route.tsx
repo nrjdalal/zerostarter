@@ -3,9 +3,6 @@ import { site } from "@packages/config/site"
 import { contentSource } from "@/lib/content"
 import { renderOgImage } from "@/lib/og-image"
 
-export const dynamic = "force-static"
-export const revalidate = 60
-
 const blog = contentSource("blog")
 
 export function generateStaticParams() {

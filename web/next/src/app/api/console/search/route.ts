@@ -3,8 +3,7 @@ import { createFromSource } from "fumadocs-core/search/server"
 import { getConsoleSession } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
 
-// Gated console docs search: 404 for anyone without console access so the index never leaks; never statically cached.
-export const dynamic = "force-dynamic"
+// Gated console docs search: 404 for anyone without console access so the index never leaks; it reads the session, so it is never statically cached.
 
 const consoleDocs = contentSource("console")
 
