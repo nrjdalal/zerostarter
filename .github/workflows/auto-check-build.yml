@@ -63,4 +63,4 @@ jobs:
           git diff --quiet origin/${{ github.base_ref }}... -- web/start docker-compose.yml '*Dockerfile' '*.dockerignore' && exit 0
           printf 'NODE_ENV=production\nSKIP_ENV_VALIDATION=true\n' > .env
           docker compose up -d --build web-start
-          for r in / /waitlist /og/home; do curl -sfo /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3001$r; done
+          for r in / /waitlist /og/home; do curl -sfo /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3001$r || { docker compose logs web-start; exit 1; }; done
