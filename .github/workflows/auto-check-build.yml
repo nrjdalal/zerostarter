@@ -56,3 +56,11 @@ jobs:
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
+
+      - name: Build and smoke-test the web/start image
+        if: github.event_name == 'pull_request' && hashFiles('web/start/Dockerfile') != ''
+        run: |
+          git diff --quiet origin/${{ github.base_ref }}... -- web/start docker-compose.yml '*Dockerfile' '*.dockerignore' && exit 0
+          printf 'NODE_ENV=production\nSKIP_ENV_VALIDATION=true\n' > .env
+          docker compose up -d --build web-start
+          for r in / /waitlist /og/home; do curl -sfo /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3001$r || { docker compose logs web-start; exit 1; }; done

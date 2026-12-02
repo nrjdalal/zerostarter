@@ -9,7 +9,7 @@
     "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && fumadocs-mdx && bun check",
     "dev": "portless",
     "dev:app": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun ../../packages/scripts/src/portless.ts vite dev",
-    "start": "bun ../../packages/scripts/src/portless.ts bun .next/standalone/web/start/server.js"
+    "start": "bun ../../packages/scripts/src/portless.ts bun server.ts"
   },
   "dependencies": {
     "@api/hono": "workspace:*",

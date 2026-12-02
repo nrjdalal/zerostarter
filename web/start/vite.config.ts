@@ -34,6 +34,7 @@ export default defineConfig({
       .filter(([key]) => /^(NEXT_PUBLIC_|VERCEL$)/.test(key))
       .map(([key, value]) => [`process.env.${key}`, JSON.stringify(value ?? "")]),
   ),
+  environments: { rsc: { resolve: { noExternal: true } } },
   plugins: [
     fumadocsMdx(),
     imagetools({ exclude: [] }),
