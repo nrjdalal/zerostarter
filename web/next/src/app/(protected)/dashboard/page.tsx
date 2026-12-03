@@ -5,7 +5,7 @@ import { PageShell } from "@/components/shell/page-shell"
 import { auth } from "@/lib/auth"
 
 export default async function Page() {
-  if (!(await auth.api.getSession({ disableCookieCache: true }))?.user) redirect("/")
+  if (!(await auth.api.getSession())?.user) redirect("/")
   return (
     <PageShell>
       <PageHeader

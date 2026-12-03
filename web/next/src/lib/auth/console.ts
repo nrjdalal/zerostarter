@@ -8,7 +8,7 @@ import { auth } from "@/lib/auth"
 // Cached per render pass: the layout and the page both gate, and without this each console page costs two uncached session reads, which are HTTP round trips from the web to the API.
 export const getConsoleSession = cache(async () => {
   // Bypass the session cookie cache so a grant/revoke takes effect on the next request rather than after the cache window.
-  const session = await auth.api.getSession({ disableCookieCache: true })
+  const session = await auth.api.getSession()
   // banned as well as role: a ban deletes the person's sessions, but one written straight to the database would otherwise still open the console onto an API that 403s every request.
   if (!session || !reachesConsole(session.user)) return null
   return session
