@@ -1,7 +1,6 @@
-import { sValidator } from "@hono/standard-validator"
 import { db, waitlist } from "@packages/db"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
+import { describeRoute, resolver, validator } from "hono-openapi"
 import { z } from "zod"
 
 import { ApiError, validationErrorResponses } from "@/lib/error"
@@ -87,7 +86,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "
       },
     }),
     // validation failures throw so onError shapes the 400 in one place
-    sValidator("json", joinSchema, (result) => {
+    validator("json", joinSchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid email address", {
           issues: result.error,
