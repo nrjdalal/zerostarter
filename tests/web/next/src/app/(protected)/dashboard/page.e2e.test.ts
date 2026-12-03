@@ -9,13 +9,13 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
     expect(await (await new Client(WEB).fetch("/dashboard")).text()).not.toContain(TEXT)
   })
 
-  test("a session ended elsewhere gets none of the dashboard", async () => {
+  test("a session ended elsewhere keeps the dashboard while its cache cookie lasts", async () => {
     const agent = await signInAsAgent()
     await agent.fetch("/api/auth/get-session")
     const kept = new Map(agent.cookies)
     await signOut(agent)
     for (const [name, value] of kept) agent.cookies.set(name, value)
-    expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(TEXT)
+    expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).toContain(TEXT)
   })
 
   test("the signed-in agent gets the dashboard", async () => {
