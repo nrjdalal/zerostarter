@@ -16,6 +16,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
+import { useWarmOnIntent } from "@/hooks/use-warm-on-intent"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
 
@@ -33,12 +34,14 @@ function setLastOrgId(userId: string, orgId: string) {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const CreateOrgDialog = lazy(() => import("@/components/dashboard/create-org-dialog"))
+const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
+const CreateOrgDialog = lazy(loadCreateOrgDialog)
 
 export function OrgSwitcher() {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
+  const warmCreateOrg = useWarmOnIntent<HTMLButtonElement>(loadCreateOrgDialog, "create-org")
 
   const { data: session } = authClient.useSession()
   const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
@@ -68,6 +71,7 @@ export function OrgSwitcher() {
   return (
     <>
       <SidebarDropdownMenu
+        triggerRef={warmCreateOrg}
         align="start"
         mobileSide="bottom"
         trigger={{

@@ -23,6 +23,7 @@ import {
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { useWarmOnIntent } from "@/hooks/use-warm-on-intent"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
@@ -45,9 +46,9 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = 254
 
-const AddRuleDialog = React.lazy(
-  () => import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog"),
-)
+const loadAddRuleDialog = () =>
+  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
+const AddRuleDialog = React.lazy(loadAddRuleDialog)
 
 async function fetchRules({
   filters,
@@ -81,6 +82,7 @@ export function AllowlistDataTable() {
   const queryClient = useQueryClient()
   const [addOpen, setAddOpen] = React.useState<boolean>()
   const addLoaded = React.useDeferredValue(addOpen !== undefined)
+  const warmAddRule = useWarmOnIntent<HTMLButtonElement>(loadAddRuleDialog, "add-rule")
   const [pendingDelete, setPendingDelete] = React.useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
@@ -125,6 +127,7 @@ export function AllowlistDataTable() {
         actions={
           canWrite ? (
             <Button
+              ref={warmAddRule}
               aria-expanded={addLoaded && addOpen}
               aria-haspopup="dialog"
               onClick={() => setAddOpen(true)}
