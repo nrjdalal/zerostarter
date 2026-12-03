@@ -68,7 +68,7 @@ Capable in the backend, but with no UI (and no email) yet:
 
 <Callout type="warn" title="Role and org changes can lag ~5 minutes">
 
-Better Auth caches the session in a cookie for `maxAge: 300`, so a role or active-org change made elsewhere can take up to five minutes to appear unless the cache is bypassed. The console gate reads the session with the cache disabled for exactly this reason; the org switcher refetches its queries after each mutation so the UI stays current.
+Better Auth caches the session in a cookie for `maxAge: 300`, so a role or active-org change made elsewhere can take up to five minutes to appear unless the cache is bypassed. The API's console middleware reads the session with the cache disabled for exactly this reason; the org switcher refetches its queries after each mutation so the UI stays current.
 
 </Callout>
 
