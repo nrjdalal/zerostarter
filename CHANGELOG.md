@@ -1,3 +1,32 @@
+## v0.1.49
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.48...v0.1.49)
+
+### 🚀 Enhancements
+
+- **scripts:** Ratchet comment lines per file in lint ([#959](https://github.com/nrjdalal/zerostarter/pull/959))
+
+### 🔥 Performance
+
+- **web:** Load posthog-js after the page loads, off every route's first load ([#935](https://github.com/nrjdalal/zerostarter/pull/935))
+- **web:** Predict docs and blog prefetch with ForesightJS ([#979](https://github.com/nrjdalal/zerostarter/pull/979))
+- **web:** Load the sign-in dialog on demand and warm it with ForesightJS ([#980](https://github.com/nrjdalal/zerostarter/pull/980))
+- **web:** Keep zod off every route with a zod-free env module and slugify ([#981](https://github.com/nrjdalal/zerostarter/pull/981))
+
+### 🩹 Fixes
+
+- **tests:** Build web-next-client's repo root with join, so it holds on windows ([#982](https://github.com/nrjdalal/zerostarter/pull/982))
+
+### 🏡 Chore
+
+- Delete tautology and stale comments in packages and api ([#961](https://github.com/nrjdalal/zerostarter/pull/961))
+- **scripts:** Draw the readme and site build graphs from one render ([#969](https://github.com/nrjdalal/zerostarter/pull/969))
+- **web,tests:** Delete comments that restate the code ([#970](https://github.com/nrjdalal/zerostarter/pull/970))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.48
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.47...v0.1.48)
