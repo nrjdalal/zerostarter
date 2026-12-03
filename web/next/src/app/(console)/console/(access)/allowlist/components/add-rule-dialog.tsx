@@ -23,12 +23,12 @@ import * as z from "@/lib/zod"
 const RULE_MAX = 254
 
 const formSchema = z.object({
-  value: z
-    .string()
-    .max(RULE_MAX)
-    .refine((input) => parseAllowlistRule(input) !== null, {
+  value: z.string().check(
+    z.maxLength(RULE_MAX),
+    z.refine((input) => parseAllowlistRule(input) !== null, {
       message: "Enter a domain like @example.com or a full email address.",
     }),
+  ),
 })
 
 function describeRule(rule: AllowlistRule) {

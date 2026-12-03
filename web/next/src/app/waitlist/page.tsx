@@ -16,7 +16,7 @@ import { apiClient, unwrap } from "@/lib/api/client"
 import * as z from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z.email({ error: "Please enter a valid email address." }).max(254),
+  email: z.email({ error: "Please enter a valid email address." }).check(z.maxLength(254)),
   // honeypot: unconstrained so it never blocks submission; the server silently drops bots
   subject: z.string(),
 })
