@@ -6,7 +6,6 @@ import { useForm } from "@tanstack/react-form"
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
 import { type RefObject, useEffect, useState } from "react"
-import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -17,6 +16,7 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
+import * as z from "@/lib/zod"
 
 const formSchema = z.object({
   email: z.email({ error: "Please enter a valid email address." }),

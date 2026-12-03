@@ -1,7 +1,6 @@
 "use client"
 
 import { useForm } from "@tanstack/react-form"
-import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +16,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { slugify } from "@/lib/utils"
+import * as z from "@/lib/zod"
 
 const formSchema = z.object({
   name: z.string().min(2).max(32),

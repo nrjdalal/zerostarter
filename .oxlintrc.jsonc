@@ -1,3 +1,28 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": ["web/next/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "message": "Import Zod from @/lib/zod, which sets jitless first.", "name": "zod" },
+            ],
+            "patterns": [
+              {
+                "group": ["zod/*"],
+                "message": "Import Zod from @/lib/zod, which sets jitless first.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "files": ["web/next/src/lib/zod.ts"],
+      "rules": { "no-restricted-imports": "off" },
+    },
+  ],
 }

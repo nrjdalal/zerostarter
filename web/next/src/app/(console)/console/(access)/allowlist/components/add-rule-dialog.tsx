@@ -3,7 +3,6 @@
 import { type AllowlistRule, parseAllowlistRule } from "@packages/auth/access"
 import { useForm } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
-import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +18,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
+import * as z from "@/lib/zod"
 
 const RULE_MAX = 254
 
