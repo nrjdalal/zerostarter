@@ -1,7 +1,11 @@
+import { redirect } from "next/navigation"
+
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
+import { auth } from "@/lib/auth"
 
-export default function Page() {
+export default async function Page() {
+  if (!(await auth.api.getSession({ disableCookieCache: true }))?.user) redirect("/")
   return (
     <PageShell>
       <PageHeader
