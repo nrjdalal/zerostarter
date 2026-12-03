@@ -8,7 +8,6 @@ export const auth = {
     getSession: async () => {
       try {
         const url = apiClient.auth["get-session"].$url()
-        // Bypass the 300s session cookie cache so a just-changed role takes effect immediately (used by the console gate).
         const response = await fetch(url, {
           headers: Object.fromEntries((await headers()).entries()),
         })
