@@ -9,6 +9,7 @@ import {
   refuseRoleChange,
 } from "@packages/auth/access"
 import { ACTIVITY_ACTIONS } from "@packages/config/console"
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import {
   activity,
   type ActivityEvent,
@@ -55,7 +56,7 @@ const listQueryShape = {
   dir: z.enum(["asc", "desc"]).default("desc"),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(10),
-  q: z.string().trim().max(254).optional(),
+  q: z.string().trim().max(MAX_EMAIL_LENGTH).optional(),
 }
 
 // A comma-separated facet, deduped and held to the values the endpoint accepts, so a hand-written query degrades to unfiltered rather than 400ing the table.
@@ -169,7 +170,7 @@ const activityQuerySchema = z.object({
 })
 
 const allowlistCreateSchema = z.object({
-  value: z.string().trim().min(1).max(254),
+  value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH),
 })
 
 // What a set route reads back from a write: the email, to word the record of what happened. A set answers with outcomes rather than rows, so returning the documented user shape would be breadth nothing consumes.

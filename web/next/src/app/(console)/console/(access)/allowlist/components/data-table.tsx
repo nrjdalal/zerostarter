@@ -2,6 +2,7 @@
 "use no memo"
 
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
 import * as React from "react"
@@ -43,7 +44,7 @@ const SORT_FIELDS = {
 // Derived from the shared list rather than restated, the same argument the users table makes for its role facet.
 const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
-const Q_MAX = 254
+const Q_MAX = MAX_EMAIL_LENGTH
 
 const AddRuleDialog = React.lazy(
   () => import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog"),

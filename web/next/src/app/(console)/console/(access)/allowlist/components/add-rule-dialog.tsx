@@ -1,6 +1,7 @@
 "use client"
 
 import { type AllowlistRule, parseAllowlistRule } from "@packages/auth/access"
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useForm } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 
@@ -20,7 +21,7 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import * as z from "@/lib/zod"
 
-const RULE_MAX = 254
+const RULE_MAX = MAX_EMAIL_LENGTH
 
 const formSchema = z.object({
   value: z.string().check(
