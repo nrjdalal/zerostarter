@@ -25,10 +25,20 @@ describe("the sign-in shell in the layout", () => {
 })
 
 describe("the warm-up", () => {
-  test("the shell warms the chunk and the providers query through the shared hook", () => {
-    expect(shell.includes(`useWarmOnIntent<HTMLButtonElement>(warm, "login")`)).toBe(true)
+  test("the shell warms the chunk and the providers query when ForesightJS predicts a click", () => {
+    expect(shell.includes("useForesight<HTMLButtonElement>({")).toBe(true)
+    expect(shell.includes(`name: "login"`)).toBe(true)
     expect(shell.includes("warmAccess")).toBe(true)
     expect(shell.includes("ForesightManager")).toBe(false)
+  })
+
+  test("a touch device warms through ForesightJS's viewport setting, with no timer of its own", async () => {
+    const providers = await Bun.file(
+      new URL("../../../../../../web/next/src/app/providers.tsx", import.meta.url),
+    ).text()
+    expect(providers).toContain(`ForesightManager.initialize({ touchDeviceStrategy: "viewport" })`)
+    for (const gone of ["matchMedia", "requestIdleCallback", "setTimeout", "enabled:"])
+      expect(shell.includes(gone)).toBe(false)
   })
 
   test("a pointer device keeps its hover and focus warm-up to ForesightJS alone", () => {
