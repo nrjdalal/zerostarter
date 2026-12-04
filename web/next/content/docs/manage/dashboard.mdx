@@ -35,7 +35,7 @@ The console layout is the same shell with two props flipped: a `badge` ("Console
 
 ### Org switcher and active-org persistence
 
-The org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the user's organizations, switches between them, and offers a Create Organization dialog (`web/next/src/components/dashboard/create-org-dialog.tsx`, warmed when the pointer heads for the org switcher, or after the page loads on a touch screen, and loaded at the latest on the first click that opens it; the slug is auto-generated from the name). The active org survives reloads:
+The org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the user's organizations, switches between them, and offers a Create Organization dialog (`web/next/src/components/dashboard/create-org-dialog.tsx`, warmed when the pointer heads for the org switcher, or when the switcher comes into view on a touch screen, and loaded at the latest on the first click that opens it; the slug is auto-generated from the name). The active org survives reloads:
 
 1. On switch, the component writes a `last-active-org_{userId}` cookie.
 2. On load, the dashboard reads that cookie and calls `POST /api/auth/organization/set-active` to restore it.
