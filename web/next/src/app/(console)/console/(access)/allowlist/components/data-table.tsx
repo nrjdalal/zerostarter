@@ -1,6 +1,7 @@
 "use client"
 "use no memo"
 
+import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
@@ -23,7 +24,6 @@ import {
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { useWarmOnIntent } from "@/hooks/use-warm-on-intent"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
@@ -82,7 +82,10 @@ export function AllowlistDataTable() {
   const queryClient = useQueryClient()
   const [addOpen, setAddOpen] = React.useState<boolean>()
   const addLoaded = React.useDeferredValue(addOpen !== undefined)
-  const warmAddRule = useWarmOnIntent<HTMLButtonElement>(loadAddRuleDialog, "add-rule")
+  const { elementRef: warmAddRule } = useForesight<HTMLButtonElement>({
+    callback: loadAddRuleDialog,
+    name: "add-rule",
+  })
   const [pendingDelete, setPendingDelete] = React.useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]

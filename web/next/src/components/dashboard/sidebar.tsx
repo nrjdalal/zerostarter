@@ -1,5 +1,6 @@
 "use client"
 
+import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { type User } from "better-auth/types"
@@ -16,7 +17,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
-import { useWarmOnIntent } from "@/hooks/use-warm-on-intent"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
 
@@ -41,7 +41,10 @@ export function OrgSwitcher() {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
-  const warmCreateOrg = useWarmOnIntent<HTMLButtonElement>(loadCreateOrgDialog, "create-org")
+  const { elementRef: warmCreateOrg } = useForesight<HTMLButtonElement>({
+    callback: loadCreateOrgDialog,
+    name: "create-org",
+  })
 
   const { data: session } = authClient.useSession()
   const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
