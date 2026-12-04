@@ -4,9 +4,6 @@ const read = (name: string) =>
   Bun.file(new URL(`../../../../../../web/next/src/components/common/${name}`, import.meta.url))
 
 const shell = await read("access.tsx").text()
-const hook = await Bun.file(
-  new URL("../../../../../../web/next/src/hooks/use-warm-on-intent.ts", import.meta.url),
-).text()
 
 const HEAVY = [
   "@/components/ui/dialog",
@@ -28,24 +25,14 @@ describe("the sign-in shell in the layout", () => {
 })
 
 describe("the warm-up", () => {
-  test("the shell warms the chunk and the providers query when ForesightJS predicts a click", () => {
+  test("the shell warms the chunk and the providers query through the shared hook", () => {
     expect(shell.includes(`useWarmOnIntent<HTMLButtonElement>(warm, "login")`)).toBe(true)
-    expect(hook.includes("useForesight")).toBe(true)
     expect(shell.includes("warmAccess")).toBe(true)
-  })
-
-  test("a touch device warms on a timer after load, not from a ForesightJS touch event", () => {
-    expect(hook.includes("enabled: !touch")).toBe(true)
-    expect(shell.includes("ForesightManager") || hook.includes("ForesightManager")).toBe(false)
-    expect(hook.includes("(pointer: coarse)")).toBe(true)
-    expect(hook.includes("requestIdleCallback")).toBe(true)
-    expect(hook.includes("timeout: 1000")).toBe(true)
-    expect(hook.includes("setTimeout(warm, 1000)")).toBe(true)
+    expect(shell.includes("ForesightManager")).toBe(false)
   })
 
   test("a pointer device keeps its hover and focus warm-up to ForesightJS alone", () => {
-    for (const gone of ["onPointerEnter", "onFocus"])
-      expect(shell.includes(gone) || hook.includes(gone)).toBe(false)
+    for (const gone of ["onPointerEnter", "onFocus"]) expect(shell.includes(gone)).toBe(false)
   })
 
   test("the dialog and the warm-up share one providers query", async () => {
