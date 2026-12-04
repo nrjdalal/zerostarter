@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 
-// The endpoint's own cap on a rule value. The same number as Q_MAX today and deliberately its own constant: one bounds a search term, the other an email address.
 const RULE_MAX = 254
 
 const formSchema = z.object({
@@ -38,7 +37,6 @@ function describeRule(rule: AllowlistRule) {
     : `${rule.value} gets console access`
 }
 
-// One field, because a rule is one string. The preview says who it will admit before it is added.
 export default function AddRuleDialog({
   onAdded,
   open,
@@ -65,7 +63,6 @@ export default function AddRuleDialog({
     },
   })
 
-  // The schema is parseAllowlistRule itself, so the field accepts exactly what the API will: one rule, written once, checked on both sides of the request.
   const form = useForm({
     defaultValues: { value: "" },
     onSubmit: async ({ value }) => {
@@ -83,7 +80,6 @@ export default function AddRuleDialog({
         if (!next) form.reset()
       }}
     >
-      {/* The form IS the popup: DialogContent lays its children out and DialogFooter bleeds to the popup edges, so wrapping them in a form instead would collapse every gap and misalign that bleed. */}
       <DialogContent
         render={
           <form
