@@ -1,4 +1,5 @@
 import { site } from "@packages/config/site"
+import { getBuildVersion } from "@packages/env/web-next-client"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
 import type { Metadata } from "next"
@@ -70,7 +71,7 @@ export async function generatePageMetadata<K extends ContentKind>(
   // Only kinds with an /og route (docs, blog) get an OG image; console has none, so omit it rather than link a nonexistent /og/console/docs.
   // Intentional cache-bust: the build time next.config.ts fixes ties the OG URL to each deploy so social and CDN scrapers refetch the regenerated image instead of serving a stale one; not a bug.
   const imageUrl = cs.og
-    ? `${config.app.url}/og${cs.baseUrl}${slugPath ? `/${slugPath}` : ""}?t=${process.env.BUILD_TIME}`
+    ? `${config.app.url}/og${cs.baseUrl}${slugPath ? `/${slugPath}` : ""}?v=${getBuildVersion()}`
     : undefined
   const article = blogArticle(cs, page)
   const publishedTime = article?.data.publishedAt
