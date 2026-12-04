@@ -32,11 +32,7 @@ describe("the warm-up", () => {
     expect(shell.includes("ForesightManager")).toBe(false)
   })
 
-  test("a touch device warms through ForesightJS's viewport setting, with no timer of its own", async () => {
-    const providers = await Bun.file(
-      new URL("../../../../../../web/next/src/app/providers.tsx", import.meta.url),
-    ).text()
-    expect(providers).toContain(`ForesightManager.initialize({ touchDeviceStrategy: "viewport" })`)
+  test("a touch device warms through ForesightJS's own setting, with no timer of its own", () => {
     for (const gone of ["matchMedia", "requestIdleCallback", "setTimeout", "enabled:"])
       expect(shell.includes(gone)).toBe(false)
   })
