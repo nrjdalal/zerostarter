@@ -88,7 +88,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
               await authClient.signOut()
               router.push("/")
             } catch {
-              toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
+              toast.error("Failed to sign out. Please try again.")
               setSigningOut(false)
             }
           }}

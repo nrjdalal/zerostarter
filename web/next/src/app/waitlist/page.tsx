@@ -74,7 +74,7 @@ export default function WaitlistPage() {
       queryClient.invalidateQueries({ queryKey: ["waitlist-count"] })
     },
     onError: (error) => {
-      toast.add({ title: error.message, type: "error" })
+      toast.error(error.message)
     },
   })
 

@@ -1,32 +1,45 @@
-import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
 import { RiArrowDownSLine, RiArrowUpSLine } from "@remixicon/react"
+import {
+  AccordionHeader as AccordionHeaderPrimitive,
+  AccordionItem as AccordionItemPrimitive,
+  AccordionPanel as AccordionPanelPrimitive,
+  Accordion as AccordionPrimitive,
+  AccordionTrigger as AccordionTriggerPrimitive,
+} from "@ui-sdk/react/accordion"
 import { cn } from "cn"
+import * as React from "react"
 
-function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
+function Accordion({
+  className,
+  collapsible = true,
+  ...props
+}: React.ComponentProps<typeof AccordionPrimitive>) {
   return (
-    <AccordionPrimitive.Root
-      data-slot="accordion"
+    <AccordionPrimitive
+      collapsible={collapsible}
       className={cn("flex w-full flex-col", className)}
       {...props}
     />
   )
 }
 
-function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
-  return (
-    <AccordionPrimitive.Item
-      data-slot="accordion-item"
-      className={cn("not-last:border-b", className)}
-      {...props}
-    />
-  )
+function AccordionItem({
+  className,
+  ...props
+}: React.ComponentProps<typeof AccordionItemPrimitive>) {
+  return <AccordionItemPrimitive className={cn("not-last:border-b", className)} {...props} />
 }
 
-function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.Trigger.Props) {
+function AccordionTrigger({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof AccordionTriggerPrimitive>, "children"> & {
+  children?: React.ReactNode
+}) {
   return (
-    <AccordionPrimitive.Header className="flex">
-      <AccordionPrimitive.Trigger
-        data-slot="accordion-trigger"
+    <AccordionHeaderPrimitive className="flex">
+      <AccordionTriggerPrimitive
         className={cn(
           "group/accordion-trigger relative flex flex-1 items-start justify-between rounded-lg border border-transparent py-2.5 text-left text-sm font-medium transition-all outline-none hover:underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:after:border-ring aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground",
           className,
@@ -42,15 +55,20 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
           data-slot="accordion-trigger-icon"
           className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
         />
-      </AccordionPrimitive.Trigger>
-    </AccordionPrimitive.Header>
+      </AccordionTriggerPrimitive>
+    </AccordionHeaderPrimitive>
   )
 }
 
-function AccordionContent({ className, children, ...props }: AccordionPrimitive.Panel.Props) {
+function AccordionContent({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof AccordionPanelPrimitive>, "children"> & {
+  children?: React.ReactNode
+}) {
   return (
-    <AccordionPrimitive.Panel
-      data-slot="accordion-content"
+    <AccordionPanelPrimitive
       className="overflow-hidden text-sm data-open:animate-accordion-down data-closed:animate-accordion-up"
       {...props}
     >
@@ -62,7 +80,7 @@ function AccordionContent({ className, children, ...props }: AccordionPrimitive.
       >
         {children}
       </div>
-    </AccordionPrimitive.Panel>
+    </AccordionPanelPrimitive>
   )
 }
 
