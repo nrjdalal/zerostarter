@@ -42,7 +42,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
 
   const avatar = (
     <Avatar className="size-8 rounded-md after:hidden">
-      <AvatarImage src={user.image ?? ""} alt={user.name} className="rounded-md" />
+      <AvatarImage src={user.image ?? undefined} alt={user.name} className="rounded-md" />
       <AvatarFallback className="rounded-md">{getInitials(user.name)}</AvatarFallback>
     </Avatar>
   )

@@ -849,7 +849,7 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
       <PopoverContent align="start" className="w-48 p-0">
         <Command>
           <CommandInput placeholder={title} />
-          <CommandEmpty>No results found.</CommandEmpty>
+          <CommandEmpty className="empty:py-0">No results found.</CommandEmpty>
           <CommandList>
             <CommandGroup>
               {options.map((option) => {
