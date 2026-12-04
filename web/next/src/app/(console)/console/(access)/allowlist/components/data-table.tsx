@@ -8,7 +8,6 @@ import type { InferRequestType } from "hono/client"
 import * as React from "react"
 import { z } from "zod"
 
-import "@/lib/zod"
 import {
   allowlistColumnConfig,
   allowlistColumns,
