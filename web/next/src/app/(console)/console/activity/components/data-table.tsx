@@ -2,6 +2,7 @@
 "use no memo"
 
 import { ACTIVITY_ACTIONS } from "@packages/config/console"
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 
 import {
   activityColumnConfig,
@@ -26,7 +27,7 @@ import { acceptedFacet } from "@/lib/data-table-layout"
 // Newest first, and the only order the log is read in.
 const DEFAULT_SORT = { desc: true, id: "createdAt" }
 const DEFAULT_SORTING = [DEFAULT_SORT]
-const Q_MAX = 254
+const Q_MAX = MAX_EMAIL_LENGTH
 
 async function fetchActivity({
   filters,

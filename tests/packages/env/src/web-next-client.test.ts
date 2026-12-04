@@ -51,7 +51,7 @@ describe("web-next-client", () => {
       "web/next/src/lib/config.ts",
       "web/next/src/lib/utils.ts",
     ]
-    const imports = /from\s+"(zod|@packages\/env|@packages\/env\/web-next)"/
+    const imports = /from\s+"(zod|@\/lib\/zod|@packages\/env|@packages\/env\/web-next)"/
     const found: string[] = []
     for (const file of files) {
       const match = (await Bun.file(join(root, file)).text()).match(imports)
@@ -65,7 +65,7 @@ describe("web-next-client", () => {
     const dialog = await Bun.file(
       join(root, "web/next/src/components/common/access-dialog.tsx"),
     ).text()
-    expect(dialog).toMatch(/from\s+"zod"/)
+    expect(dialog).toMatch(/from\s+"@\/lib\/zod"/)
     expect(access).toMatch(/import\("\.\/access-dialog"\)/)
     expect(access).not.toMatch(/from\s+"\.\/access-dialog"/)
   })
