@@ -1,0 +1,69 @@
+---
+slug: /docs/manage/security-headers
+title: Security Headers
+description: The security headers both hosts send, and a Content Security Policy in report-only mode.
+---
+
+Both hosts send a set of security headers on every response. The API sets them with Hono's [`secureHeaders`](https://hono.dev/docs/middleware/builtin/secure-headers) middleware in `api/hono/src/lib/secure-headers.ts`. The web sets them with [`headers()`](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers) in `web/next/next.config.ts`.
+
+## The API
+
+`secureHeaders` runs on every route, right after CORS. It keeps Hono's defaults, with these changes:
+
+- `X-Frame-Options: DENY`, since no page frames another.
+- `Permissions-Policy: camera=(), geolocation=(), microphone=()`.
+- No `Strict-Transport-Security` (see [HSTS](#hsts)).
+- A report-only CSP of `default-src 'none'; frame-ancestors 'none'`, since a JSON route loads nothing.
+
+`GET` and `HEAD /api/health` on Bun skip Hono ([Middleware](/docs/manage/api-conventions#middleware)), so their prebuilt headers take the same set. The set is read once at start, from one request through `secureHeaders`, so the two paths always match.
+
+The Scalar page at `/api/docs` sets its own report-only CSP:
+
+- Its one inline script is allowed by its SHA-256 hash, which is computed at start.
+- Scalar's bundle loads from `https://cdn.jsdelivr.net`.
+- Styles allow `'unsafe-inline'`, since Scalar injects its own.
+- `connect-src 'self'` covers the spec and **Test Request**.
+
+## The web
+
+`headers()` covers every path except `/api/*`. Those requests go to the API through the rewrite, so they keep the API's headers. The web sends:
+
+- `Content-Security-Policy-Report-Only` (below)
+- `Cross-Origin-Opener-Policy: same-origin`. Social sign-in is a full-page redirect, not a popup, so it needs no opener.
+- `Permissions-Policy: camera=(), geolocation=(), microphone=(), browsing-topics=()`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+
+`poweredByHeader: false` also drops `X-Powered-By: Next.js`.
+
+The CSP allows only what the app loads:
+
+| Directive     | Sources                                                                            | Why                                                        |
+| ------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `script-src`  | `'self' 'unsafe-inline'`, PostHog                                                  | Next's inline bootstrap, and PostHog's lazy-loaded scripts |
+| `style-src`   | `'self' 'unsafe-inline'`                                                           | next/font and the theme write inline styles                |
+| `img-src`     | `'self' data: blob:`, `avatars.githubusercontent.com`, `lh3.googleusercontent.com` | The GitHub or Google avatar of the signed-in user          |
+| `font-src`    | `'self'`                                                                           | Fonts are self-hosted with next/font                       |
+| `connect-src` | `'self'`, the API origin and its `ws` form, PostHog                                | API calls, the health WebSocket and analytics              |
+| `worker-src`  | `'self' blob:`                                                                     | PostHog's recorder worker                                  |
+
+PostHog means `https://*.posthog.com` plus your `NEXT_PUBLIC_POSTHOG_HOST` origin. The API origin comes from `NEXT_PUBLIC_API_URL` at build time. `next dev` adds `'unsafe-eval'`, which React needs in development, and the API origin to `form-action`, where the agents' sign-in form posts.
+
+The CSP also sets `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` and `frame-ancestors 'none'`.
+
+## Report-only
+
+Both CSPs are sent as `Content-Security-Policy-Report-Only`. A browser reports each violation and blocks nothing. With no `report-to`, the reports go to the browser console only.
+
+Add a source when a report names one you trust. Rename the header to `Content-Security-Policy` once a deploy shows no reports, and add `upgrade-insecure-requests` then: a report-only policy ignores it.
+
+## Trade-offs
+
+- **`'unsafe-inline'`, not nonces.** A nonce makes every page render on request, which loses static pages, ISR and CDN caching ([Next.js guide](https://nextjs.org/docs/app/guides/content-security-policy)).
+- **No COEP.** Nothing here needs cross-origin isolation (no `SharedArrayBuffer`, no high-resolution timers). Every cross-origin load would pass `require-corp` today: jsdelivr and the GitHub and Google avatars send `Cross-Origin-Resource-Policy: cross-origin`, and PostHog loads its scripts with `crossorigin="anonymous"` from hosts that send `Access-Control-Allow-Origin: *`. A new third-party image or script without those headers would break under it.
+- **Zod runs jitless.** `web/next/src/lib/zod.ts` sets `z.config({ jitless: true })`, and each browser module that imports Zod imports it too. Otherwise Zod's `Function("")` capability check shows as a CSP report on each page that builds a Zod object schema, such as the login dialog.
+
+## HSTS
+
+Neither host sends `Strict-Transport-Security`. Vercel already sends it on its domains, and a browser ignores it over local http. Hono's default adds `includeSubDomains`, and Next's example adds `preload`. On your domain, either one can break an http-only subdomain, and `preload` is hard to undo. Behind your own TLS, set `strictTransportSecurity` in `api/hono/src/lib/secure-headers.ts` and add the header in `headers()`.

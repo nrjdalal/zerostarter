@@ -8,6 +8,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { z } from "zod"
 
+import "@/lib/zod"
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { Button } from "@/components/ui/button"

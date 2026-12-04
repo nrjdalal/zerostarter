@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation"
 import { type RefObject, useEffect, useState } from "react"
 import { z } from "zod"
 
+import "@/lib/zod"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"

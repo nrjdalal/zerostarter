@@ -7,6 +7,7 @@ import { notFound } from "next/navigation"
 import { useState } from "react"
 import { z } from "zod"
 
+import "@/lib/zod"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
