@@ -494,6 +494,9 @@ function SidebarMenuButton({
     tooltip?: string | React.ComponentProps<typeof TooltipContent>
   } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const { isMobile, state } = useSidebar()
+  const hide = state !== "collapsed" || isMobile
+  const [open, setOpen] = React.useState(false)
+  if (hide && open) setOpen(false)
   const comp = renderElement(
     "button",
     mergeProps(
@@ -522,14 +525,9 @@ function SidebarMenuButton({
   }
 
   return (
-    <Tooltip>
+    <Tooltip disabled={hide} open={open} onOpenChange={setOpen}>
       {comp}
-      <TooltipContent
-        side="right"
-        align="center"
-        hidden={state !== "collapsed" || isMobile}
-        {...tooltip}
-      />
+      <TooltipContent side="right" align="center" {...tooltip} />
     </Tooltip>
   )
 }

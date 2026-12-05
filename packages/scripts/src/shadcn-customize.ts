@@ -110,7 +110,7 @@ function patchSpinner() {
   log(`patched: ${SPINNER}`)
 }
 
-// sidebar.tsx: SidebarTrigger gains an optional children label.
+// sidebar.tsx: SidebarTrigger gains an optional children label, and SidebarMenuButton's tooltip turns off while the sidebar is expanded.
 function patchSidebar() {
   const sf = project.addSourceFileAtPath(SIDEBAR)
   const binding = sf.getFunctionOrThrow("SidebarTrigger").getParameters()[0]?.getNameNode()
@@ -143,6 +143,45 @@ function patchSidebar() {
     ?.getJsxChildren()
     .some((c) => Node.isJsxExpression(c) && c.getExpression()?.getText() === "children")
   if (!already) sf.insertText(icon.getEnd(), "\n{children}")
+
+  // WHY: the registry hides SidebarMenuButton's tooltips in an expanded sidebar with `hidden` on TooltipContent, but UI SDK removes that attribute itself on open and leaves React to restore it on close, which a prop pinned to true never does. `disabled` on the Tooltip stops it opening instead, and a controlled `open` closes one already open when the sidebar expands, since `disabled` alone leaves it open.
+  const button = sf.getFunctionOrThrow("SidebarMenuButton")
+  const content = button
+    .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
+    .find((el) => el.getTagNameNode().getText() === "TooltipContent")
+  const tooltip = content?.getParentIfKind(SyntaxKind.JsxElement)?.getOpeningElement()
+  if (!content || tooltip?.getTagNameNode().getText() !== "Tooltip")
+    throw new Error(
+      "shadcn-customize: <Tooltip><TooltipContent /></Tooltip> not found in SidebarMenuButton; shape changed",
+    )
+  const hidden = content.getAttribute("hidden")
+  if (hidden && Node.isJsxAttribute(hidden)) {
+    const initializer = hidden.getInitializer()
+    const expression = Node.isJsxExpression(initializer)
+      ? initializer.getExpression()?.getText()
+      : undefined
+    if (!expression)
+      throw new Error("shadcn-customize: TooltipContent's hidden is not {condition}; shape changed")
+    const sidebar = button.getStatements().findIndex((st) => st.getText().includes("useSidebar()"))
+    if (sidebar === -1)
+      throw new Error(
+        "shadcn-customize: useSidebar() not found in SidebarMenuButton; shape changed",
+      )
+    hidden.remove()
+    tooltip.addAttributes([
+      { name: "disabled", initializer: "{hide}" },
+      { name: "open", initializer: "{open}" },
+      { name: "onOpenChange", initializer: "{setOpen}" },
+    ])
+    button.insertStatements(sidebar + 1, [
+      `const hide = ${expression}`,
+      "const [open, setOpen] = React.useState(false)",
+      "if (hide && open) setOpen(false)",
+    ])
+  } else if (!tooltip.getAttribute("disabled"))
+    throw new Error(
+      "shadcn-customize: SidebarMenuButton's tooltip has neither hidden nor disabled; shape changed",
+    )
   sf.saveSync()
   log(`patched: ${SIDEBAR}`)
 }
