@@ -8,23 +8,23 @@ You restyle ZeroStarter by editing tokens, not components. Colors, fonts, and ra
 
 ## Dark mode
 
-[next-themes](https://github.com/pacocoursey/next-themes) toggles a `.dark` class on `<html>` and follows the OS by default:
+UI SDK's color scheme preference keeps the choice (`system`, `light` or `dark`) in localStorage and shows it as `data-color-scheme` on `<html>`:
 
 ```tsx
+// web/next/src/lib/color-scheme.ts
+export const colorScheme = createColorScheme({ global: true, storage: createLocalStorage("theme") })
+
 // web/next/src/app/providers.tsx
-<NextThemesProvider
-  attribute="class"
-  defaultTheme="system"
-  enableSystem
-  disableTransitionOnChange
->
+<Preferences preferences={[colorScheme]} />
 ```
+
+The server renders `data-color-scheme="system"`, and CSS resolves `system` from the OS with `prefers-color-scheme`, so the OS scheme is right from the first paint, even with JavaScript off. `Preferences` adds one inline script at the top of `<body>` that sets a saved `light` or `dark` before the page paints; it takes a `nonce` prop for a Content Security Policy. Read the choice with `usePreference(colorScheme)` (`value`, `system`, `resolved`) and change it with `colorScheme.set("dark")`.
 
 The `ModeToggle` (`web/next/src/components/common/mode-toggle.tsx`) is a smart three-state toggle: from `system` it jumps to the opposite of the OS preference, flips between `light` and `dark` while they diverge, and snaps back to `system` once the explicit choice matches the OS again.
 
 ## Design tokens
 
-Colors live in `:root` and `.dark` blocks as [OKLCH](https://oklch.com) values:
+Colors live in `:root` and its `@variant dark` block as [OKLCH](https://oklch.com) values:
 
 ```css
 :root {
@@ -35,10 +35,12 @@ Colors live in `:root` and `.dark` blocks as [OKLCH](https://oklch.com) values:
   --success: oklch(0.627 0.194 149.214);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
+:root {
+  @variant dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+  }
 }
 ```
 
@@ -46,10 +48,19 @@ OKLCH is perceptually uniform. Its first channel is lightness, so a dark variant
 
 ## Wiring tokens to Tailwind
 
-Two declarations in `globals.css` connect the custom properties to Tailwind v4. A custom variant teaches Tailwind that `.dark` triggers `dark:` utilities, and an `@theme inline` block maps `--color-*` utilities onto the tokens:
+Two declarations in `globals.css` connect the custom properties to Tailwind v4. A custom variant teaches Tailwind that `data-color-scheme="dark"`, or `"system"` on a dark OS, triggers `dark:` utilities, and an `@theme inline` block maps `--color-*` utilities onto the tokens:
 
 ```css
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  &:where([data-color-scheme="dark"], [data-color-scheme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-color-scheme="system"], [data-color-scheme="system"] *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
