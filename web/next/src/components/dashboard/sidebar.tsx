@@ -150,7 +150,7 @@ export function OrgSwitcher() {
             <DropdownMenuItem
               key={org.id}
               disabled={isOrgTransitioning}
-              onSelect={() => handleSetActive(org.id)}
+              onSelect={() => void handleSetActive(org.id)}
             >
               <RiBuildingLine />
               {org.name}
