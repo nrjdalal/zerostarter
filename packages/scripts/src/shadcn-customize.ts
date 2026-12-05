@@ -12,7 +12,6 @@ import { vendorShadcnCss } from "@/shadcn-css"
 const log = (msg: string) => console.log(`[shadcn-customize] ${msg}`)
 
 const UI = "web/next/src/components/ui"
-const BUTTON = `${UI}/button.tsx`
 const CHECKBOX = `${UI}/checkbox.tsx`
 const SPINNER = `${UI}/spinner.tsx`
 const SIDEBAR = `${UI}/sidebar.tsx`
@@ -40,42 +39,7 @@ const project = new Project({
   skipFileDependencyResolution: true,
 })
 
-// button.tsx: Base UI render wiring (registry ships a plain native button).
-function patchButton() {
-  const sf = project.addSourceFileAtPath(BUTTON)
-  const binding = sf.getFunctionOrThrow("Button").getParameters()[0]?.getNameNode()
-  if (!binding || !Node.isObjectBindingPattern(binding))
-    throw new Error(
-      "shadcn-customize: Button params are not an object pattern; shadcn shape changed",
-    )
-  if (!binding.getElements().some((e) => e.getName() === "render")) {
-    if (!binding.getElements().some((e) => e.getDotDotDotToken()))
-      throw new Error("shadcn-customize: no `...props` rest in Button params; shape changed")
-    binding.replaceWithText(binding.getText().replace("...props", "render, ...props"))
-  }
-
-  const el =
-    sf.getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement).find(isButtonPrimitive) ??
-    sf.getDescendantsOfKind(SyntaxKind.JsxOpeningElement).find(isButtonPrimitive)
-  if (!el)
-    throw new Error("shadcn-customize: <ButtonPrimitive> not found in button.tsx; shape changed")
-  const add = []
-  if (!el.getAttribute("nativeButton")) add.push({ name: "nativeButton", initializer: "{!render}" })
-  if (!el.getAttribute("render")) add.push({ name: "render", initializer: "{render}" })
-  if (add.length) {
-    // keep our explicit attrs before `{...props}`, exactly as the committed file has them
-    const spread = el.getAttributes().findIndex((a) => Node.isJsxSpreadAttribute(a))
-    el.insertAttributes(spread === -1 ? el.getAttributes().length : spread, add)
-  }
-  sf.saveSync()
-  log(`patched: ${BUTTON}`)
-}
-
-function isButtonPrimitive(el: { getTagNameNode(): { getText(): string } }) {
-  return el.getTagNameNode().getText() === "ButtonPrimitive"
-}
-
-// checkbox.tsx: indeterminate. Base UI renders the indicator for checked OR indeterminate but sets data-indeterminate (never data-checked), so the registry's check-only indicator paints a partial selection as a check on an unfilled box; fill the box and swap the glyph to a minus. Both keyed off the data attribute rather than the prop, since Base UI also derives the state itself for a parent checkbox in a CheckboxGroup, where the prop is undefined.
+// checkbox.tsx: indeterminate. UI SDK renders the indicator for checked OR indeterminate but sets data-indeterminate (never data-checked), so the registry's check-only indicator paints a partial selection as a check on an unfilled box; fill the box and swap the glyph to a minus. Both keyed off the data attribute rather than the prop, since UI SDK also derives the state itself for a parent checkbox in a group, where the prop is undefined.
 const INDETERMINATE_CLASSES =
   "data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:data-indeterminate:bg-primary"
 const INDETERMINATE_ICON =
@@ -93,19 +57,17 @@ function patchCheckbox() {
 
   const root = sf
     .getDescendantsOfKind(SyntaxKind.JsxOpeningElement)
-    .find((el) => el.getTagNameNode().getText() === "CheckboxPrimitive.Root")
+    .find((el) => el.getTagNameNode().getText() === "CheckboxPrimitive")
   if (!root)
     throw new Error(
-      "shadcn-customize: <CheckboxPrimitive.Root> not found in checkbox.tsx; shape changed",
+      "shadcn-customize: <CheckboxPrimitive> not found in checkbox.tsx; shape changed",
     )
   const classes = root
     .getAttribute("className")
     ?.getFirstDescendantByKind(SyntaxKind.CallExpression)
     ?.getArguments()[0]
   if (!classes || !Node.isStringLiteral(classes))
-    throw new Error(
-      'shadcn-customize: CheckboxPrimitive.Root className is not cn("..."); shape changed',
-    )
+    throw new Error('shadcn-customize: CheckboxPrimitive className is not cn("..."); shape changed')
   if (!classes.getLiteralValue().includes("data-indeterminate:bg-primary"))
     classes.setLiteralValue(`${classes.getLiteralValue()} ${INDETERMINATE_CLASSES}`)
 
@@ -164,6 +126,13 @@ function patchSidebar() {
     binding.replaceWithText(binding.getText().replace("...props", "children, ...props"))
   }
 
+  const type = sf.getFunctionOrThrow("SidebarTrigger").getParameters()[0]?.getTypeNode()
+  const BUTTON_PROPS = "React.ComponentProps<typeof Button>"
+  const NODE_CHILDREN = `Omit<${BUTTON_PROPS}, "children"> & { children?: React.ReactNode }`
+  if (type?.getText() === BUTTON_PROPS) type.replaceWithText(NODE_CHILDREN)
+  else if (type?.getText() !== NODE_CHILDREN)
+    throw new Error(`shadcn-customize: SidebarTrigger props are not ${BUTTON_PROPS}; shape changed`)
+
   const icon = sf
     .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
     .find((el) => el.getTagNameNode().getText() === "RiSideBarLine")
@@ -201,7 +170,6 @@ async function patchGlobals() {
   log(`patched: ${GLOBALS}`)
 }
 
-patchButton()
 patchCheckbox()
 patchSpinner()
 patchSidebar()
