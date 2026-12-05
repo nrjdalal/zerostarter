@@ -35,7 +35,7 @@ const run = (cmd: string[], cwd = ".") => {
 await rm("web/next/components.json", { force: true })
 await rm("web/next/src/components/ui", { force: true, recursive: true })
 run(
-  ["bunx", "shadcn@latest", "init", "--template", "next", "--preset", "a16C8", "--base", "base"],
+  ["bunx", "shadcn@latest", "init", "--template", "next", "--preset", "a16C8", "--base", "ui-sdk"],
   "web/next",
 )
 run(["bunx", "shadcn@latest", "add", "-a", "--overwrite"], "web/next")

@@ -62,7 +62,7 @@ export function OrgSwitcher() {
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch (error) {
       console.error("Failed to set active organization", error)
-      toast.add({ title: "Failed to switch organization", type: "error" })
+      toast.error("Failed to switch organization")
     } finally {
       setIsOrgTransitioning(false)
     }

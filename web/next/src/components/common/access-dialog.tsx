@@ -75,10 +75,10 @@ export function AccessDialog({
         callbackURL: `${config.app.url}/dashboard`,
       })
       if (res.error) {
-        toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
+        toast.error(res.error.message || "Provider Not Found")
         setLoader(null)
       } else {
-        toast.add({ title: "Check your email for the magic link!", type: "success" })
+        toast.success("Check your email for the magic link!")
         setLoader(null)
       }
       form.reset()
@@ -87,7 +87,7 @@ export function AccessDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" initialFocus={false} finalFocus={triggerRef}>
+      <DialogContent className="max-w-md" initialFocus="none" finalFocus={() => triggerRef.current}>
         <DialogHeader className="sr-only">
           <DialogTitle className="text-center">Sign in/up</DialogTitle>
         </DialogHeader>
@@ -175,10 +175,7 @@ export function AccessDialog({
                       callbackURL: `${config.app.url}/dashboard`,
                     })
                     if (res.error) {
-                      toast.add({
-                        title: res.error.message || "Could not sign in with GitHub",
-                        type: "error",
-                      })
+                      toast.error(res.error.message || "Could not sign in with GitHub")
                       setLoader(null)
                     }
                   }}
@@ -200,10 +197,7 @@ export function AccessDialog({
                       callbackURL: `${config.app.url}/dashboard`,
                     })
                     if (res.error) {
-                      toast.add({
-                        title: res.error.message || "Could not sign in with Google",
-                        type: "error",
-                      })
+                      toast.error(res.error.message || "Could not sign in with Google")
                       setLoader(null)
                     }
                   }}
