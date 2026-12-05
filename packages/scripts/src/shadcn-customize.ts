@@ -15,6 +15,7 @@ const UI = "web/next/src/components/ui"
 const CHECKBOX = `${UI}/checkbox.tsx`
 const SPINNER = `${UI}/spinner.tsx`
 const SIDEBAR = `${UI}/sidebar.tsx`
+const CHART = `${UI}/chart.tsx`
 const GLOBALS = "web/next/src/app/globals.css"
 
 // init/add re-scaffold these with shadcn defaults we keep none of: a next/font/google layout, a stripped utils.ts, catalog->pinned dep drift in web/next/package.json and bun.lock, and registry-declared deps nothing imports added to the root catalog (calendar's date-fns). Reset to HEAD; a dep a component really needs fails check-types and is bumped by hand.
@@ -147,6 +148,38 @@ function patchSidebar() {
   log(`patched: ${SIDEBAR}`)
 }
 
+// WHY: chart.tsx keys a series' dark colour on a .dark class the app never sets; key it on data-color-scheme, dark or system on a dark OS, as globals.css's dark variant does
+const SYSTEM_DARK = '[data-color-scheme="system"]'
+const CHART_RULE = "${prefix} [data-chart=${id}]"
+
+function patchChart() {
+  const sf = project.addSourceFileAtPath(CHART)
+  const dark = sf
+    .getVariableDeclarationOrThrow("THEMES")
+    .getFirstDescendantByKind(SyntaxKind.ObjectLiteralExpression)
+    ?.getProperty("dark")
+    ?.getFirstDescendantByKind(SyntaxKind.StringLiteral)
+  if (dark?.getLiteralValue() === ".dark") dark.setLiteralValue('[data-color-scheme="dark"]')
+  else if (dark?.getLiteralValue() !== '[data-color-scheme="dark"]')
+    throw new Error('shadcn-customize: THEMES.dark is not ".dark" in chart.tsx; shape changed')
+
+  const rule = sf
+    .getDescendantsOfKind(SyntaxKind.ArrowFunction)
+    .find((fn) => fn.getParameters()[0]?.getText() === "[theme, prefix]")
+  const body = rule?.getBody()
+  if (body && Node.isTemplateExpression(body) && body.getText().includes(CHART_RULE)) {
+    const template = body.getText().replace(CHART_RULE, "${selector} [data-chart=${id}]")
+    body.replaceWithText(
+      `{\nconst rule = (selector: string) => ${template}\nreturn theme === "dark" ? \`\${rule(prefix)}@media (prefers-color-scheme: dark) {\${rule('${SYSTEM_DARK}')}}\` : rule(prefix)\n}`,
+    )
+  } else if (!body || !body.getText().includes("prefers-color-scheme: dark"))
+    throw new Error(
+      "shadcn-customize: ChartStyle's ([theme, prefix]) => `...` rule not found in chart.tsx; shape changed",
+    )
+  sf.saveSync()
+  log(`patched: ${CHART}`)
+}
+
 // globals.css: three overrides init reverts. --font-sans repoints at its own Inter variable; the dark tokens land in a .dark block where the app keys them on data-color-scheme; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566).
 async function patchGlobals() {
   let css = await Bun.file(GLOBALS).text()
@@ -192,6 +225,7 @@ async function patchGlobals() {
 patchCheckbox()
 patchSpinner()
 patchSidebar()
+patchChart()
 await patchGlobals()
 await vendorShadcnCss("web/next")
 log("vendored: web/next/src/app/shadcn.css")
