@@ -148,7 +148,7 @@ function patchSidebar() {
   log(`patched: ${SIDEBAR}`)
 }
 
-// tooltip.tsx: Tooltip drops the registry's delay = 0, so a tooltip waits for UI SDK's own 600 ms default, as it did under Base UI, instead of opening on any pointer pass.
+// WHY: Tooltip drops the registry's delay = 0, so a tooltip waits for UI SDK's own 600 ms, as it did under Base UI, instead of opening on any pointer pass.
 function patchTooltip() {
   const sf = project.addSourceFileAtPath(TOOLTIP)
   const fn = sf.getFunctionOrThrow("Tooltip")
