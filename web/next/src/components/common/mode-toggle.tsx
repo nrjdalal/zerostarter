@@ -14,7 +14,7 @@ export function ModeToggle() {
     style.textContent = "*,*::before,*::after{transition:none!important}"
     colorScheme.set(value)
     document.documentElement.setAttribute("data-color-scheme", value)
-    getComputedStyle(document.body)
+    void getComputedStyle(document.body).opacity
     setTimeout(() => style.remove(), 1)
   }
 
