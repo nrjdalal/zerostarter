@@ -30,6 +30,7 @@ Three strategies. Each guard is idempotent and throws when its target is absent,
 **Patch in place**, registry components we extend, located by AST shape with ts-morph (so attribute or param reordering can't break them) plus one guarded string swap for CSS:
 
 - `checkbox.tsx`, the indeterminate state: UI SDK sets `data-indeterminate` (never `data-checked`), so the registry's check-only indicator paints a partial selection identically to a checked one. Fills the box on `data-indeterminate` and swaps the glyph to a minus. The guard tests for the patch before the target, since the swapped-in ternary still contains the `<RiCheckLine />` it replaced.
+- `dropdown-menu.tsx`, `DropdownMenuItem` props without `onClick`: UI SDK runs an item's `onSelect` for a pointer and for Enter or Space, and `onClick` for the pointer alone, so callers pass `onSelect` and a new `onClick` fails check-types.
 - `spinner.tsx`, `React.ComponentProps<RemixiconComponentType>` typing
 - `sidebar.tsx`, optional `children` label on `SidebarTrigger`, typed as a React node, since UI SDK's `Button` also takes a render function there
 - `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)` (PR #566)
