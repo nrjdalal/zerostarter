@@ -12,7 +12,7 @@ const config = {
   url: "/api/openapi.json",
 }
 
-// Copied from @scalar/hono-api-reference 0.12.26: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), kept so the page looks as it did; listed in packages/scripts/src/pins.json.
+// Copied from @scalar/hono-api-reference 0.12.28: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), kept so the page looks as it did; listed in packages/scripts/src/pins.json.
 const darkTheme = `
 .dark-mode {
   --scalar-color-1: rgba(255, 255, 245, .86);
