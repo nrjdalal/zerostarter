@@ -21,11 +21,10 @@ const FOOTER_TOKEN = /^(?:BREAKING CHANGE|[\w-]+)(?::\s+|\s+(?:#)).+/i
 const SEMVER =
   /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][a-zA-Z0-9-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][a-zA-Z0-9-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/
 
-// Copied from @commitlint/is-ignored 21.2.3: commitlint's default ignores for merges, reverts, fixups and a bare version (MIT); listed in packages/scripts/src/pins.json
+// Copied from @commitlint/is-ignored 21.3.0: commitlint's default ignores for merges, reverts, fixups and a bare version (MIT); listed in packages/scripts/src/pins.json
 const IGNORES: ((message: string) => boolean)[] = [
-  (m) =>
-    /^((Merge pull request)|(Merge (.*?) into (.*?)|(Merge branch (.*?)))(?:\r?\n)*$)/m.test(m),
-  (m) => /^(Merge tag (.*?))(?:\r?\n)*$/m.test(m),
+  (m) => /^((Merge pull request)|(Merge (.*?) into (.*?)|(Merge branch (.*?)))(?:\r?\n|$))/.test(m),
+  (m) => /^(Merge tag (.*?))(?:\r?\n|$)/.test(m),
   (m) => /^(R|r)evert (.*)/.test(m),
   (m) => /^(R|r)eapply (.*)/.test(m),
   (m) => /^(amend|fixup|squash)!/.test(m),

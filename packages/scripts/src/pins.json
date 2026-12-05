@@ -18,10 +18,10 @@
   {
     "file": "packages/scripts/src/commit-msg.ts",
     "id": "commitlint-default-ignores",
-    "marker": "@commitlint/is-ignored 21.2.3",
+    "marker": "@commitlint/is-ignored 21.3.0",
     "package": "@commitlint/is-ignored",
     "recopy": "read the new release's defaults.js into IGNORES in commit-msg.ts and the rows in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment above it",
-    "version": "21.2.3"
+    "version": "21.3.0"
   },
   {
     "file": "packages/cli/src/vendor/nano-spawn.ts",

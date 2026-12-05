@@ -145,6 +145,16 @@ export const CASES: Case[] = [
   { errors: [], message: "Merge branch 'canary' into feat/x", name: "a merge is ignored" },
   {
     errors: [],
+    message: "Merge branch 'canary' into feat/x\n\nbody",
+    name: "a merge with a body is ignored",
+  },
+  {
+    errors: ["subject-case"],
+    message: "feat: Add a page\n\nMerge branch 'x'",
+    name: "a merge line below the header is linted, not ignored",
+  },
+  {
+    errors: [],
     message: 'Revert "feat: add a page"\n\nThis reverts commit abc.',
     name: "a revert is ignored",
   },
