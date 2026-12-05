@@ -8,7 +8,15 @@ import { colorScheme } from "@/lib/color-scheme"
 
 export function ModeToggle() {
   const { value: theme } = usePreference(colorScheme)
-  const setTheme = colorScheme.set
+  const setTheme = (value: "system" | "light" | "dark") => {
+    // WHY: no colour transition runs while the scheme flips, as next-themes' disableTransitionOnChange did
+    const style = document.head.appendChild(document.createElement("style"))
+    style.textContent = "*,*::before,*::after{transition:none!important}"
+    colorScheme.set(value)
+    document.documentElement.setAttribute("data-color-scheme", value)
+    getComputedStyle(document.body)
+    setTimeout(() => style.remove(), 1)
+  }
 
   const smartToggle = () => {
     /* The smart toggle by @nrjdalal */
