@@ -4,8 +4,8 @@ import * as TooltipPrimitive from "@ui-sdk/react/tooltip"
 import { cn } from "cn"
 import * as React from "react"
 
-function Tooltip({ delay = 0, ...props }: React.ComponentProps<typeof TooltipPrimitive.Tooltip>) {
-  return <TooltipPrimitive.Tooltip delay={delay} {...props} />
+function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Tooltip>) {
+  return <TooltipPrimitive.Tooltip {...props} />
 }
 
 function TooltipTrigger({

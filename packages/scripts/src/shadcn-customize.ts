@@ -15,6 +15,7 @@ const UI = "web/next/src/components/ui"
 const CHECKBOX = `${UI}/checkbox.tsx`
 const SPINNER = `${UI}/spinner.tsx`
 const SIDEBAR = `${UI}/sidebar.tsx`
+const TOOLTIP = `${UI}/tooltip.tsx`
 const GLOBALS = "web/next/src/app/globals.css"
 
 // init/add re-scaffold these with shadcn defaults we keep none of: a next/font/google layout, a stripped utils.ts, catalog->pinned dep drift in web/next/package.json and bun.lock, and registry-declared deps nothing imports added to the root catalog (calendar's date-fns). Reset to HEAD; a dep a component really needs fails check-types and is bumped by hand.
@@ -147,6 +148,31 @@ function patchSidebar() {
   log(`patched: ${SIDEBAR}`)
 }
 
+// tooltip.tsx: Tooltip drops the registry's delay = 0, so a tooltip waits for UI SDK's own 600 ms default, as it did under Base UI, instead of opening on any pointer pass.
+function patchTooltip() {
+  const sf = project.addSourceFileAtPath(TOOLTIP)
+  const fn = sf.getFunctionOrThrow("Tooltip")
+  const binding = fn.getParameters()[0]?.getNameNode()
+  if (!binding || !Node.isObjectBindingPattern(binding))
+    throw new Error("shadcn-customize: Tooltip params are not an object pattern; shape changed")
+  const kept = binding.getElements().filter((e) => e.getName() !== "delay")
+  if (kept.length < binding.getElements().length)
+    binding.replaceWithText(`{ ${kept.map((e) => e.getText()).join(", ")} }`)
+  fn.getDescendantsOfKind(SyntaxKind.JsxAttribute)
+    .find((a) => a.getNameNode().getText() === "delay")
+    ?.remove()
+  if (
+    !fn
+      .getDescendantsOfKind(SyntaxKind.JsxSpreadAttribute)
+      .some((a) => a.getExpression().getText() === "props")
+  )
+    throw new Error(
+      "shadcn-customize: <TooltipPrimitive.Tooltip {...props} /> not found in tooltip.tsx; shape changed",
+    )
+  sf.saveSync()
+  log(`patched: ${TOOLTIP}`)
+}
+
 // globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566).
 async function patchGlobals() {
   let css = await Bun.file(GLOBALS).text()
@@ -173,6 +199,7 @@ async function patchGlobals() {
 patchCheckbox()
 patchSpinner()
 patchSidebar()
+patchTooltip()
 await patchGlobals()
 await vendorShadcnCss("web/next")
 log("vendored: web/next/src/app/shadcn.css")
