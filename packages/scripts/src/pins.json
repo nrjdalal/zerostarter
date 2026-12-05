@@ -35,10 +35,10 @@
   {
     "file": ".oxfmtrc.jsonc",
     "id": "oxfmt-schema",
-    "marker": "oxfmt@0.80.0",
+    "marker": "oxfmt@0.81.0",
     "package": "oxfmt",
     "recopy": "set the version in the $schema URL",
-    "version": "0.80.0"
+    "version": "0.81.0"
   },
   {
     "file": "web/next/src/components/marketing/background-gradient.tsx",
