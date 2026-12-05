@@ -85,7 +85,7 @@ function patchCheckbox() {
   log(`patched: ${CHECKBOX}`)
 }
 
-// dropdown-menu.tsx: DropdownMenuItem drops onClick from its props. UI SDK runs an item's onSelect for a pointer and for Enter or Space, but onClick for the pointer alone, so a caller's onClick fails check-types instead of skipping keyboard users.
+// WHY: UI SDK runs a menu item's onSelect for a pointer and for Enter or Space, but onClick for the pointer alone, so DropdownMenuItem drops onClick and a caller's onClick fails check-types.
 function patchDropdownMenu() {
   const sf = project.addSourceFileAtPath(DROPDOWN_MENU)
   const type = sf.getFunctionOrThrow("DropdownMenuItem").getParameters()[0]?.getTypeNode()

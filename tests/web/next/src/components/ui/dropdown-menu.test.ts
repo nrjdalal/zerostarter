@@ -5,7 +5,7 @@ import { Glob } from "bun"
 const web = new URL("../../../../../../web/next/src/", import.meta.url).pathname
 const wrapper = await Bun.file(`${web}components/ui/dropdown-menu.tsx`).text()
 
-// UI SDK's MenuItem runs onSelect for a pointer and for Enter or Space; onClick fires on the pointer alone.
+// WHY: UI SDK's MenuItem runs onSelect for a pointer and for Enter or Space; onClick fires on the pointer alone.
 const itemsWithOnClick = async () => {
   const hits: string[] = []
   for await (const rel of new Glob("**/*.tsx").scan(web)) {
