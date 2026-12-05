@@ -12,7 +12,7 @@ import {
   allowlistColumns,
   type AllowlistRuleRow,
 } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
-import { ConfirmDialog } from "@/components/common/confirm-dialog"
+import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
@@ -46,9 +46,9 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = 254
 
-const loadAddRuleDialog = () =>
-  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
-const AddRuleDialog = React.lazy(loadAddRuleDialog)
+const loadDialogAddRule = () =>
+  import("@/app/(console)/console/(access)/allowlist/components/dialog-add-rule")
+const DialogAddRule = React.lazy(loadDialogAddRule)
 
 async function fetchRules({
   filters,
@@ -83,7 +83,7 @@ export function AllowlistDataTable() {
   const [addOpen, setAddOpen] = React.useState<boolean>()
   const addLoaded = React.useDeferredValue(addOpen !== undefined)
   const { elementRef: warmAddRule } = useForesight<HTMLButtonElement>({
-    callback: loadAddRuleDialog,
+    callback: loadDialogAddRule,
     name: "add-rule",
   })
   const [pendingDelete, setPendingDelete] = React.useState<{
@@ -174,7 +174,7 @@ export function AllowlistDataTable() {
           </Empty>
         }
       />
-      <ConfirmDialog
+      <DialogConfirm
         action="Remove"
         variant="destructive"
         open={pendingDelete !== null}
@@ -190,7 +190,7 @@ export function AllowlistDataTable() {
       />
       <React.Suspense>
         {addLoaded && (
-          <AddRuleDialog onAdded={refresh} open={addOpen ?? false} setOpen={setAddOpen} />
+          <DialogAddRule onAdded={refresh} open={addOpen ?? false} setOpen={setAddOpen} />
         )}
       </React.Suspense>
     </div>

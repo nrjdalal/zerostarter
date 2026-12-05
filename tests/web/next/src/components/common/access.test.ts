@@ -20,7 +20,7 @@ describe("the sign-in shell in the layout", () => {
 
   test("loads the dialog with next/dynamic", () => {
     expect(shell).toContain(`from "next/dynamic"`)
-    expect(shell).toContain(`import("./access-dialog")`)
+    expect(shell).toContain(`import("./dialog-access")`)
   })
 })
 
@@ -42,7 +42,7 @@ describe("the warm-up", () => {
   })
 
   test("the dialog and the warm-up share one providers query", async () => {
-    const dialog = await read("access-dialog.tsx").text()
+    const dialog = await read("dialog-access.tsx").text()
     expect(dialog.includes("export const providersQuery")).toBe(true)
     expect(dialog.includes("useQuery(providersQuery)")).toBe(true)
     expect(dialog.includes("prefetchQuery(providersQuery)")).toBe(true)
@@ -51,7 +51,7 @@ describe("the warm-up", () => {
 
 describe("the dialog chunk", () => {
   test("holds the form and the providers query", async () => {
-    const dialog = await read("access-dialog.tsx").text()
+    const dialog = await read("dialog-access.tsx").text()
     for (const mod of [...HEAVY, "@tanstack/react-query"])
       expect(dialog.includes(`from "${mod}"`)).toBe(true)
   })

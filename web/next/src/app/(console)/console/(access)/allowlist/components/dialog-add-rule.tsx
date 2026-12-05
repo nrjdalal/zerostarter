@@ -37,7 +37,7 @@ function describeRule(rule: AllowlistRule) {
     : `${rule.value} gets console access`
 }
 
-export default function AddRuleDialog({
+export default function DialogAddRule({
   onAdded,
   open,
   setOpen,

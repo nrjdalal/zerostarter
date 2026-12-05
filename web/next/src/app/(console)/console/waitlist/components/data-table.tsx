@@ -10,7 +10,7 @@ import {
   waitlistColumns,
   type WaitlistSignup,
 } from "@/app/(console)/console/waitlist/components/data-columns"
-import { ConfirmDialog } from "@/components/common/confirm-dialog"
+import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
@@ -150,7 +150,7 @@ export function WaitlistDataTable() {
           </Empty>
         }
       />
-      <ConfirmDialog
+      <DialogConfirm
         action="Remove"
         variant="destructive"
         open={pendingDelete !== null}

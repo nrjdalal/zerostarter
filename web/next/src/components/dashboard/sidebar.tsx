@@ -34,15 +34,15 @@ function setLastOrgId(userId: string, orgId: string) {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
-const CreateOrgDialog = lazy(loadCreateOrgDialog)
+const loadDialogCreateOrg = () => import("@/components/dashboard/dialog-create-org")
+const DialogCreateOrg = lazy(loadDialogCreateOrg)
 
 export function OrgSwitcher() {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
   const { elementRef: warmCreateOrg } = useForesight<HTMLButtonElement>({
-    callback: loadCreateOrgDialog,
+    callback: loadDialogCreateOrg,
     name: "create-org",
   })
 
@@ -118,7 +118,7 @@ export function OrgSwitcher() {
 
       <Suspense>
         {createDialogLoaded && (
-          <CreateOrgDialog
+          <DialogCreateOrg
             onCreated={(organizationId) => {
               if (session?.user.id) setLastOrgId(session.user.id, organizationId)
               refetchOrgs()

@@ -63,10 +63,10 @@ describe("web-next-client", () => {
   test("the sign-in dialog, which imports zod, loads only on demand", async () => {
     const access = await Bun.file(join(root, "web/next/src/components/common/access.tsx")).text()
     const dialog = await Bun.file(
-      join(root, "web/next/src/components/common/access-dialog.tsx"),
+      join(root, "web/next/src/components/common/dialog-access.tsx"),
     ).text()
     expect(dialog).toMatch(/from\s+"zod"/)
-    expect(access).toMatch(/import\("\.\/access-dialog"\)/)
-    expect(access).not.toMatch(/from\s+"\.\/access-dialog"/)
+    expect(access).toMatch(/import\("\.\/dialog-access"\)/)
+    expect(access).not.toMatch(/from\s+"\.\/dialog-access"/)
   })
 })
