@@ -34,6 +34,10 @@ type Tech = { name: string; icon: { light: string; dark: string } }
 
 export const techStack: Tech[] = [
   {
+    name: "Base UI",
+    icon: { light: "/marketing/base-ui-light.svg", dark: "/marketing/base-ui-dark.svg" },
+  },
+  {
     name: "Better Auth",
     icon: { light: "/marketing/better-auth-light.svg", dark: "/marketing/better-auth-dark.svg" },
   },

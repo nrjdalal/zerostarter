@@ -1,5 +1,3 @@
-@layer ui-sdk;
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "fumadocs-ui/css/neutral.css";

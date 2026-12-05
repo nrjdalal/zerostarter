@@ -111,7 +111,7 @@ test.skipIf(!canExecStubs)(
           "--preset",
           "a16C8",
           "--base",
-          "ui-sdk",
+          "base",
         ],
         cmd: "bunx",
         cwd: web,
