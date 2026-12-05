@@ -22,7 +22,7 @@ function CopyButton({ code, label }: { code: string; label: string }) {
       setCopied(true)
     } catch {
       setCopied(false)
-      toast.error("Could not copy to clipboard")
+      toast.add({ title: "Could not copy to clipboard", type: "error" })
     }
   }
 

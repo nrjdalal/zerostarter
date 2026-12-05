@@ -57,7 +57,7 @@ A refresh touches every surface, so verify every surface:
 1. **Gates:** the audit command `lefthook.yml` runs, then `bun run format:check`, `bun run lint`, `bun run check-types`, `bun run test`, and `bun run build`, with `TURBO_FORCE=true` set so every turbo task executes, since a cache hit replays an old green.
 2. **End to end (canonical starter only):** the golden suite against a local stack, twice (the `docker-test` skill).
 3. **Docker:** when Bun or anything in the image moved, build both images with `--no-cache` and run the single-libc and offline checks (the `docker-test` skill).
-4. **Browser:** drive the pages built on the packages that moved (the `ui-verify` skill), for example the docs search after Fumadocs moves, or the console tables and their menus after UI SDK moves.
+4. **Browser:** drive the pages built on the packages that moved (the `ui-verify` skill), for example the docs search after Fumadocs moves, or the console tables and their menus after Base UI moves.
 
 When something breaks, bisect: pin one package group back to the base branch's versions, keep every other update, and retest. Packages that release together, such as `fumadocs-core`, `fumadocs-ui`, and `fumadocs-mdx`, move back together. Fix the code where the fix is ours; a group that has to stay back keeps its older versions, with the reason in the PR body and, in the canonical starter, an entry under `## Held versions` in `.github/notes/dependencies.md`, and its packages, with the versions the release age keeps back (marked `*`), are the only rows `bun outdated -r` is then expected to print. Done when every gate is green, the suite passes twice, and the browser pass is clean.
 
