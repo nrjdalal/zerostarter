@@ -1,3 +1,36 @@
+## v0.1.51
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.50...v0.1.51)
+
+### 🚀 Enhancements
+
+- **web:** Serve optimized images as AVIF, then WebP ([#1024](https://github.com/nrjdalal/zerostarter/pull/1024))
+- **web:** Move the shadcn components from base-nova to ui-sdk-nova ([#1026](https://github.com/nrjdalal/zerostarter/pull/1026))
+
+### 🔥 Performance
+
+- **web:** Og image urls take the commit version and providers wrap children ([#1012](https://github.com/nrjdalal/zerostarter/pull/1012))
+
+### 🩹 Fixes
+
+- **web:** Trail the user menu's external Feedback link, not its in-app links ([#1023](https://github.com/nrjdalal/zerostarter/pull/1023))
+
+### 📦 Build
+
+- **deps:** Refresh every dependency to its latest, next 16.5 first ([#1025](https://github.com/nrjdalal/zerostarter/pull/1025))
+
+### 🏡 Chore
+
+- **skills:** Default the agent-browser viewport to 1366x768 ([#1017](https://github.com/nrjdalal/zerostarter/pull/1017))
+
+### ✅ Tests
+
+- **web:** Pin the gates' answers, and correct the docs on the console's 404 ([#1011](https://github.com/nrjdalal/zerostarter/pull/1011))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.50
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.49...v0.1.50)
