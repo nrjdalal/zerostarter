@@ -37,7 +37,7 @@ const withImports = async (file: string): Promise<string> => {
   return [css, ...parts].join("\n")
 }
 
-test("globals.css keys every Fumadocs .dark rule on data-color-scheme too", async () => {
+test("globals.css keys exactly Fumadocs' .dark rules on data-color-scheme too", async () => {
   const css = dirname(Bun.resolveSync("fumadocs-ui/css/preset.css", web))
   const fumadocs = rules(
     (await withImports(join(css, "neutral.css"))) + (await withImports(join(css, "preset.css"))),
@@ -51,17 +51,23 @@ test("globals.css keys every Fumadocs .dark rule on data-color-scheme too", asyn
       ours.set(selector.trim(), [...(ours.get(selector.trim()) ?? []), ...rule.decls])
   }
 
-  const dark = fumadocs.filter(
-    (r) => r.path[0]?.startsWith(".dark") && !r.path[0].includes("#nd-sidebar") && r.decls.length,
-  )
-  expect(dark.length).toBeGreaterThan(0)
-  for (const rule of dark) {
+  const theirs = new Map<string, string[]>()
+  for (const rule of fumadocs) {
+    if (!rule.path[0]?.startsWith(".dark") || rule.path[0].includes("#nd-sidebar")) continue
     const selector =
       rule.path
         .join(" ")
         .replace(/^\.dark( |$)/, "")
         .trim() || ":root"
-    const missing = rule.decls.filter((d) => !light.has(d) && !ours.get(selector)?.includes(d))
-    expect({ missing, selector }).toEqual({ missing: [], selector })
+    const decls = rule.decls.filter((d) => !light.has(d))
+    if (decls.length) theirs.set(selector, [...(theirs.get(selector) ?? []), ...decls])
+  }
+  expect(theirs.size).toBeGreaterThan(0)
+  for (const [selector, decls] of theirs) {
+    const missing = decls.filter((d) => !ours.get(selector)?.includes(d))
+    const stale = (ours.get(selector) ?? []).filter(
+      (d) => (selector !== ":root" || d.startsWith("--color-fd-")) && !decls.includes(d),
+    )
+    expect({ missing, selector, stale }).toEqual({ missing: [], selector, stale: [] })
   }
 })
