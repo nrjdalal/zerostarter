@@ -3,6 +3,7 @@ import { join } from "node:path"
 
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
+import { preferencesScript } from "@ui-sdk/core"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
@@ -10,6 +11,7 @@ import { Suspense } from "react"
 
 import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
+import { colorScheme } from "@/lib/color-scheme"
 import { config } from "@/lib/config"
 import { dmSans, jetbrainsMono } from "@/lib/fonts"
 
@@ -65,9 +67,14 @@ export default function RootLayout({
   return (
     <html
       className={cn(dmSans.variable, jetbrainsMono.variable, "antialiased")}
+      data-color-scheme="system"
       lang="en"
       suppressHydrationWarning
     >
+      <head>
+        {/* WHY: a streamed page can paint before Preferences' script at the top of <body> runs; this sets the saved choice first */}
+        <script dangerouslySetInnerHTML={{ __html: preferencesScript([colorScheme]) }} />
+      </head>
       <body className="min-h-svh">
         <OuterProvider>
           <InnerProvider>

@@ -1,12 +1,22 @@
 "use client"
 
 import { RiMoonLine, RiSunLine } from "@remixicon/react"
-import { useTheme } from "next-themes"
+import { usePreference } from "@ui-sdk/react/preferences"
 
 import { Button } from "@/components/ui/button"
+import { colorScheme } from "@/lib/color-scheme"
 
 export function ModeToggle() {
-  const { theme, setTheme } = useTheme()
+  const { value: theme } = usePreference(colorScheme)
+  const setTheme = (value: "system" | "light" | "dark") => {
+    // WHY: no colour transition runs while the scheme flips, as next-themes' disableTransitionOnChange did; the attribute is set here, not left to Preferences' re-render, so the forced style pass sees it
+    const style = document.head.appendChild(document.createElement("style"))
+    style.textContent = "*,*::before,*::after{transition:none!important}"
+    colorScheme.set(value)
+    document.documentElement.setAttribute("data-color-scheme", value)
+    void getComputedStyle(document.body).opacity
+    setTimeout(() => style.remove(), 1)
+  }
 
   const smartToggle = () => {
     /* The smart toggle by @nrjdalal */
