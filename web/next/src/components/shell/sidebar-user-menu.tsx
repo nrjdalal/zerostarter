@@ -2,8 +2,8 @@
 
 import { env } from "@packages/env/web-next-client"
 import {
-  RiArrowRightSLine,
   RiDashboardLine,
+  RiExternalLinkLine,
   RiHome4Line,
   RiLogoutBoxLine,
   RiMessage2Line,
@@ -42,7 +42,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
 
   const avatar = (
     <Avatar className="size-8 rounded-md after:hidden">
-      <AvatarImage src={user.image ?? ""} alt={user.name} className="rounded-md" />
+      <AvatarImage src={user.image ?? undefined} alt={user.name} className="rounded-md" />
       <AvatarFallback className="rounded-md">{getInitials(user.name)}</AvatarFallback>
     </Avatar>
   )
@@ -55,13 +55,11 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
         <DropdownMenuItem render={<Link href="/" className="cursor-pointer" />}>
           <RiHome4Line />
           Home
-          <RiArrowRightSLine className="ml-auto size-4 text-muted-foreground" />
         </DropdownMenuItem>
         {crossLink && (
           <DropdownMenuItem render={<Link href={crossLink.href} className="cursor-pointer" />}>
             {crossLink.icon}
             {crossLink.label}
-            <RiArrowRightSLine className="ml-auto size-4 text-muted-foreground" />
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
@@ -78,6 +76,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
           >
             <RiMessage2Line />
             Feedback
+            <RiExternalLinkLine className="ml-auto size-4 text-muted-foreground" />
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -89,7 +88,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
               await authClient.signOut()
               router.push("/")
             } catch {
-              toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
+              toast.error("Failed to sign out. Please try again.")
               setSigningOut(false)
             }
           }}
