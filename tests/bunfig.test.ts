@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { join } from "node:path"
 
+import { MIN_AGE_MS } from "../packages/scripts/src/sync-deps"
+
 type Entry = [string, string, { optionalDependencies?: Record<string, string> }?]
 
 const lock = Bun.JSONC.parse(await Bun.file(join(import.meta.dir, "../bun.lock")).text()) as {
@@ -22,4 +24,11 @@ describe("bunfig.toml", () => {
       ).toEqual([])
     },
   )
+
+  test("sync:deps reads the same minimum package age", async () => {
+    const { install } = Bun.TOML.parse(
+      await Bun.file(join(import.meta.dir, "../bunfig.toml")).text(),
+    ) as { install: { minimumReleaseAge: number } }
+    expect(MIN_AGE_MS).toBe(install.minimumReleaseAge * 1000)
+  })
 })
