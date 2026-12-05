@@ -204,9 +204,11 @@
 
 "use client"
 
+import { usePreference } from "@ui-sdk/react/preferences"
 import { cn } from "cn"
-import { useTheme } from "next-themes"
 import { useEffect, useRef } from "react"
+
+import { colorScheme } from "@/lib/color-scheme"
 
 // A subtle, animated grain gradient for the landing backdrop, ported from paper.design's grain-gradient shader in @paper-design/shaders 0.0.82 (Apache-2.0, the licence block above; Paper Shaders, Copyright 2026 Paper, Powered by Paper Shaders: https://shaders.paper.design). Changed by ZeroStarter: the noise texture is a procedural hash, so nothing is fetched and no runtime dependency is added; listed in packages/scripts/src/pins.json.
 
@@ -465,7 +467,7 @@ function readStops(): Float32Array {
 
 export function BackgroundGradient({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const { resolvedTheme } = useTheme()
+  const { resolved: resolvedTheme } = usePreference(colorScheme)
   const themeRef = useRef(resolvedTheme)
   themeRef.current = resolvedTheme
   const paintRef = useRef<() => void>(() => {})

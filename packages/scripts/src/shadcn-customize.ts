@@ -157,7 +157,19 @@ async function patchGlobals() {
   else if (!css.includes(FONT_TO))
     throw new Error("shadcn-customize: --font-sans anchor not found in globals.css; shape changed")
 
-  // one --sidebar line in :root, one in .dark; both flush to --background regardless of the default
+  // WHY: init writes the dark tokens to a .dark block, but the app keys dark mode on data-color-scheme: move them under :root's @variant dark
+  const DARK = /^\.dark \{\n([\s\S]*?)^\}\n/m
+  const VARIANT = /^:root \{\n {2}@variant dark \{\n[\s\S]*?^ {2}\}\n\}\n/m
+  const dark = css.match(DARK)
+  if (dark) {
+    if (!VARIANT.test(css))
+      throw new Error(
+        "shadcn-customize: :root's @variant dark block not found in globals.css; shape changed",
+      )
+    css = css.replace(DARK, "").replace(VARIANT, `:root {\n  @variant dark {\n${dark[1]}  }\n}\n`)
+  }
+
+  // one --sidebar line in :root, one in its @variant dark; both flush to --background regardless of the default
   const SIDEBAR_LINE = /^(\s*)--sidebar: .+;$/gm
   const sidebarLines = css.match(SIDEBAR_LINE)
   if (!sidebarLines || sidebarLines.length !== 2)

@@ -65,6 +65,7 @@ export default function RootLayout({
   return (
     <html
       className={cn(dmSans.variable, jetbrainsMono.variable, "antialiased")}
+      data-color-scheme="system"
       lang="en"
       suppressHydrationWarning
     >

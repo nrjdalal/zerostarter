@@ -1,12 +1,14 @@
 "use client"
 
 import { RiMoonLine, RiSunLine } from "@remixicon/react"
-import { useTheme } from "next-themes"
+import { usePreference } from "@ui-sdk/react/preferences"
 
 import { Button } from "@/components/ui/button"
+import { colorScheme } from "@/lib/color-scheme"
 
 export function ModeToggle() {
-  const { theme, setTheme } = useTheme()
+  const { value: theme } = usePreference(colorScheme)
+  const setTheme = colorScheme.set
 
   const smartToggle = () => {
     /* The smart toggle by @nrjdalal */
