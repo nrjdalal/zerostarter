@@ -36,7 +36,7 @@ export function CopyAsMarkdown({ url }: CopyAsMarkdownProps) {
       }, 2000)
     } catch (error) {
       console.error("Failed to copy markdown:", error)
-      toast.error("Failed to copy markdown")
+      toast.add({ title: "Failed to copy markdown", type: "error" })
     } finally {
       setIsLoading(false)
     }

@@ -1,4 +1,5 @@
-import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
@@ -42,7 +43,7 @@ const itemVariants = cva(
       size: {
         default: "gap-2.5 px-3 py-2.5",
         sm: "gap-2.5 px-3 py-2.5",
-        xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0 in-data-[slot=menu-content]:p-0",
+        xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
       },
     },
     defaultVariants: {
@@ -58,18 +59,22 @@ function Item({
   size = "default",
   render,
   ...props
-}: React.ComponentProps<"div"> & { render?: RenderProp } & VariantProps<typeof itemVariants>) {
-  return renderElement(
-    "div",
-    mergeProps(
-      { "data-slot": "item", "data-variant": variant, "data-size": size },
+}: useRender.ComponentProps<"div"> & VariantProps<typeof itemVariants>) {
+  return useRender({
+    defaultTagName: "div",
+    props: mergeProps<"div">(
       {
         className: cn(itemVariants({ variant, size, className })),
       },
       props,
     ),
     render,
-  )
+    state: {
+      slot: "item",
+      variant,
+      size,
+    },
+  })
 }
 
 const itemMediaVariants = cva(
