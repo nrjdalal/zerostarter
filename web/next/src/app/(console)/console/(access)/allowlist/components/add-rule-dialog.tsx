@@ -54,11 +54,11 @@ export default function AddRuleDialog({
       if (error) throw new Error(error.message)
       return data
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.add({ title: error.message, type: "error" }),
     onSuccess: (data) => {
       setOpen(false)
       form.reset()
-      toast.success(`${data.rule.value} added`)
+      toast.add({ title: `${data.rule.value} added`, type: "success" })
       onAdded()
     },
   })

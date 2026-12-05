@@ -1,5 +1,6 @@
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
 import { RiArrowRightSLine, RiMoreLine } from "@remixicon/react"
-import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
 import { cn } from "cn"
 import * as React from "react"
 
@@ -30,22 +31,20 @@ function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
   )
 }
 
-function BreadcrumbLink({
-  className,
-  render,
-  ...props
-}: React.ComponentProps<"a"> & { render?: RenderProp }) {
-  return renderElement(
-    "a",
-    mergeProps(
-      { "data-slot": "breadcrumb-link" },
+function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">) {
+  return useRender({
+    defaultTagName: "a",
+    props: mergeProps<"a">(
       {
         className: cn("transition-colors hover:text-foreground", className),
       },
       props,
     ),
     render,
-  )
+    state: {
+      slot: "breadcrumb-link",
+    },
+  })
 }
 
 function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {

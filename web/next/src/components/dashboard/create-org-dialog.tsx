@@ -52,7 +52,10 @@ export default function CreateOrgDialog({
         })
 
         if (result.error) {
-          toast.error(result.error.message || "Failed to create organization")
+          toast.add({
+            title: result.error.message || "Failed to create organization",
+            type: "error",
+          })
           return
         }
 
@@ -61,7 +64,7 @@ export default function CreateOrgDialog({
           onCreated(result.data.id)
           setOpen(false)
           form.reset()
-          toast.success("Organization created!")
+          toast.add({ title: "Organization created!", type: "success" })
         }
       } finally {
         setIsOrgTransitioning(false)

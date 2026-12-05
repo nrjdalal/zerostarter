@@ -4,8 +4,8 @@ import { toast } from "@/components/ui/toast"
 export async function copyToClipboard(value: string, message: string) {
   try {
     await navigator.clipboard.writeText(value)
-    toast.success(message)
+    toast.add({ title: message, type: "success" })
   } catch {
-    toast.error("Copy failed")
+    toast.add({ title: "Copy failed", type: "error" })
   }
 }
