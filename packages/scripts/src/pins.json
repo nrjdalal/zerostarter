@@ -60,10 +60,10 @@
   {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-dark-theme",
-    "marker": "@scalar/hono-api-reference 0.12.28",
+    "marker": "@scalar/hono-api-reference 0.12.30",
     "package": "@scalar/hono-api-reference",
     "recopy": "copy the dark theme from the new release's source into darkTheme and update the comment above it",
-    "version": "0.12.28"
+    "version": "0.12.30"
   },
   {
     "file": "web/next/src/app/shadcn.css",
