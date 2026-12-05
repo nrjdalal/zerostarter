@@ -157,16 +157,23 @@ async function patchGlobals() {
   else if (!css.includes(FONT_TO))
     throw new Error("shadcn-customize: --font-sans anchor not found in globals.css; shape changed")
 
-  // WHY: init writes the dark tokens to a .dark block, but the app keys dark mode on data-color-scheme: move them under :root's @variant dark
-  const DARK = /^\.dark \{\n([\s\S]*?)^\}\n/m
-  const VARIANT = /^:root \{\n {2}@variant dark \{\n[\s\S]*?^ {2}\}\n\}\n/m
+  // WHY: init writes the dark tokens to a new .dark block, but the app keys dark mode on data-color-scheme: set each in :root's @variant dark, keeping the app's own (--success)
+  const DARK = /^\.dark \{\n([\s\S]*?)^\}\n?/m
+  const VARIANT = /^(:root \{\n {2}@variant dark \{\n)([\s\S]*?)(^ {2}\}\n\})/m
   const dark = css.match(DARK)
   if (dark) {
     if (!VARIANT.test(css))
       throw new Error(
         "shadcn-customize: :root's @variant dark block not found in globals.css; shape changed",
       )
-    css = css.replace(DARK, "").replace(VARIANT, `:root {\n  @variant dark {\n${dark[1]}  }\n}\n`)
+    css = css.replace(DARK, "").replace(VARIANT, (_, open: string, body: string, close: string) => {
+      for (const [, name, value] of dark[1]!.matchAll(/^\s*(--[\w-]+): (.+);$/gm)) {
+        const line = new RegExp(`^(\\s*)${name}: .+;$`, "m")
+        const set = `    ${name}: ${value};`
+        body = line.test(body) ? body.replace(line, () => set) : `${body}${set}\n`
+      }
+      return open + body + close
+    })
   }
 
   // one --sidebar line in :root, one in its @variant dark; both flush to --background regardless of the default
