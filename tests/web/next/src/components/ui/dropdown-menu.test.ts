@@ -10,7 +10,7 @@ const itemsWithOnClick = async () => {
   const hits: string[] = []
   for await (const rel of new Glob("**/*.tsx").scan(web)) {
     const source = await Bun.file(`${web}${rel}`).text()
-    for (const item of source.match(/<DropdownMenuItem\b[^>]*>/g) ?? [])
+    for (const item of source.match(/<DropdownMenuItem\b(?:=>|[^>])*>/g) ?? [])
       if (/\sonClick=/.test(item)) hits.push(rel)
   }
   return hits
