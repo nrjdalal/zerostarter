@@ -9,7 +9,7 @@ import { colorScheme } from "@/lib/color-scheme"
 export function ModeToggle() {
   const { value: theme } = usePreference(colorScheme)
   const setTheme = (value: "system" | "light" | "dark") => {
-    // WHY: no colour transition runs while the scheme flips, as next-themes' disableTransitionOnChange did
+    // WHY: no colour transition runs while the scheme flips, as next-themes' disableTransitionOnChange did; the attribute is set here, not left to Preferences' re-render, so the forced style pass sees it
     const style = document.head.appendChild(document.createElement("style"))
     style.textContent = "*,*::before,*::after{transition:none!important}"
     colorScheme.set(value)
