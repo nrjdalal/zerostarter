@@ -110,7 +110,7 @@ pre-push:
 
 **pre-commit**: when a skill changed, `skills-manager` regenerates the AGENTS.md skills tables first. Then lefthook's own jobs run on your staged files (`{staged_files}`): `deps-manager` when a `package.json` is staged, `sync-ignore` when `.gitignore` is staged (it writes `.dockerignore` from it and stages that), `bun fmt`, `oxlint`, then `compress-images.ts` when an image under `web/next/public` is staged, and `stage_fixed` stages their fixes again, so they ride along in the same commit. A file with both staged and unstaged changes is fine: lefthook hides the unstaged part while the jobs run. A commit that lands is formatted and linted. The hook leaves the build to CI, which builds every push to a pull request (below), so a commit takes well under a second rather than a full build.
 
-**commit-msg**: `packages/scripts/src/commit-msg.ts` checks the message against Conventional Commits (below), with the 12 rules of commitlint's [`config-conventional`](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional) and no dependency.
+**commit-msg**: `packages/scripts/src/commit-msg.ts` checks the message against Conventional Commits (below), with the 13 rules of commitlint's [`config-conventional`](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional) and no dependency.
 
 **pre-push**: `bun audit --audit-level high` runs, but only from `canary` (`only: ref: canary`), so a vulnerable dependency is caught before the branch leaves your machine without blocking your offline commits. `ensure-remote-branches.ts` seeds the release branches (default `main`) that drive the release PR (see [Releases](/docs/manage/release)).
 

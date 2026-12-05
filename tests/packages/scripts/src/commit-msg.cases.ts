@@ -1,4 +1,4 @@
-// Messages and the rules commitlint 21.2.4 with config-conventional fails or warns on for each, the table commit-msg.test.ts holds the hook to; each row's verdict was read from commitlint itself at canary
+// Messages and the rules commitlint 21.3.0 with config-conventional fails or warns on for each, the table commit-msg.test.ts holds the hook to; each row's verdict was read from commitlint itself at canary
 export type Case = { errors: string[]; message: string; name: string; warnings?: string[] }
 
 const long = (n: number) => "x".repeat(n)
@@ -55,7 +55,27 @@ export const CASES: Case[] = [
     message: `feat: a\n\nbody\n\nRefs: https://example.com/${long(100)}`,
     name: "footer-max-line-length skips a URL line",
   },
-  // header-max-length
+  {
+    errors: [],
+    message: `feat: a\n\nbody\n\nSigned-off-by: ${long(100)} <a@example.com>`,
+    name: "footer-max-line-length skips a trailer with an email",
+  },
+  {
+    errors: ["footer-max-line-length"],
+    message: `feat: a\n\nbody\n\nRefs: ${long(100)} a@example.com`,
+    name: "footer-max-line-length counts an email outside angle brackets",
+  },
+  // header-breaking-change and header-max-length
+  {
+    errors: ["header-breaking-change", "subject-empty", "type-empty"],
+    message: "BREAKING CHANGE: drop node 18",
+    name: "header-breaking-change on a header that opens with the note",
+  },
+  {
+    errors: ["header-breaking-change", "subject-empty", "type-empty"],
+    message: "BREAKING-CHANGE: drop node 18",
+    name: "header-breaking-change on the hyphen form",
+  },
   { errors: ["header-max-length"], message: `feat: ${long(95)}`, name: "header-max-length at 101" },
   { errors: [], message: `feat: ${long(94)}`, name: "header-max-length at 100" },
   // header-trim
@@ -77,6 +97,11 @@ export const CASES: Case[] = [
     name: "subject-case skips a subject that starts with a digit",
   },
   { errors: [], message: "feat: iOS support", name: "subject-case passes camel case" },
+  {
+    errors: ["subject-case"],
+    message: "feat:  Add a page",
+    name: "subject-case reads past a second space",
+  },
   // subject-empty
   {
     errors: ["subject-empty", "type-empty"],
@@ -110,6 +135,11 @@ export const CASES: Case[] = [
   { errors: ["type-empty"], message: ": add a page", name: "type-empty on an empty type" },
   // type-enum
   { errors: ["type-enum"], message: "feature: add a page", name: "type-enum on an unknown type" },
+  {
+    errors: ["type-enum"],
+    message: "功能: 新增登录",
+    name: "type-enum reads a type in any script",
+  },
   { errors: [], message: "revert: undo the page", name: "type-enum takes revert" },
   // what commitlint skips or strips
   { errors: [], message: "Merge branch 'canary' into feat/x", name: "a merge is ignored" },

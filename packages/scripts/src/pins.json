@@ -10,10 +10,10 @@
   {
     "file": "packages/scripts/src/commit-msg.ts",
     "id": "commitlint-conventional-rules",
-    "marker": "@commitlint/config-conventional 21.2.4",
+    "marker": "@commitlint/config-conventional 21.3.0",
     "package": "@commitlint/config-conventional",
     "recopy": "read the new release's rules into commit-msg.ts and the table in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment at the top of the file",
-    "version": "21.2.4"
+    "version": "21.3.0"
   },
   {
     "file": "packages/scripts/src/commit-msg.ts",
