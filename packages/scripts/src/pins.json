@@ -52,10 +52,10 @@
   {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-api-reference",
-    "marker": "@scalar/api-reference@1.85.0",
+    "marker": "@scalar/api-reference@1.86.1",
     "package": "@scalar/api-reference",
     "recopy": "set the version in SCALAR_ESM_URL",
-    "version": "1.85.0"
+    "version": "1.86.1"
   },
   {
     "file": "api/hono/src/lib/api-reference.ts",
