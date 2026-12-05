@@ -77,10 +77,12 @@ export const waitlistColumns = (
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
+              <DropdownMenuItem
+                onSelect={() => copyToClipboard(row.original.email, "Email copied")}
+              >
                 Copy email
               </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onClick={() => onRemove(row.original)}>
+              <DropdownMenuItem variant="destructive" onSelect={() => onRemove(row.original)}>
                 Remove
               </DropdownMenuItem>
             </DropdownMenuGroup>

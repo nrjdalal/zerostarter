@@ -239,7 +239,7 @@ export function UsersDataTable() {
                       <DropdownMenuItem
                         key={role}
                         className="capitalize"
-                        onClick={() => setPendingRole(role)}
+                        onSelect={() => setPendingRole(role)}
                       >
                         {role}
                       </DropdownMenuItem>

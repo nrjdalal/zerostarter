@@ -64,7 +64,7 @@ function DropdownMenuItem({
   inset,
   variant = "default",
   ...props
-}: React.ComponentProps<typeof MenuPrimitive.MenuItem> & {
+}: Omit<React.ComponentProps<typeof MenuPrimitive.MenuItem>, "onClick"> & {
   inset?: boolean
   variant?: "default" | "destructive"
 }) {

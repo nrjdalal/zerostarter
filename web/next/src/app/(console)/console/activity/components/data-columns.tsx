@@ -96,11 +96,11 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
           <DropdownMenuGroup>
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuItem
-              onClick={() => copyToClipboard(activityJson([row.original]), "Event copied")}
+              onSelect={() => copyToClipboard(activityJson([row.original]), "Event copied")}
             >
               Copy event
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => copyToClipboard(row.original.actor, "Actor copied")}>
+            <DropdownMenuItem onSelect={() => copyToClipboard(row.original.actor, "Actor copied")}>
               Copy actor
             </DropdownMenuItem>
           </DropdownMenuGroup>

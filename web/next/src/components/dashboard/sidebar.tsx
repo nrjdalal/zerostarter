@@ -150,13 +150,13 @@ export function OrgSwitcher() {
             <DropdownMenuItem
               key={org.id}
               disabled={isOrgTransitioning}
-              onClick={() => handleSetActive(org.id)}
+              onSelect={() => handleSetActive(org.id)}
             >
               <RiBuildingLine />
               {org.name}
             </DropdownMenuItem>
           ))}
-        <DropdownMenuItem disabled={isOrgTransitioning} onClick={() => setCreateDialogOpen(true)}>
+        <DropdownMenuItem disabled={isOrgTransitioning} onSelect={() => setCreateDialogOpen(true)}>
           <RiAddLine />
           Create organization
         </DropdownMenuItem>

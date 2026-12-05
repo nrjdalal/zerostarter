@@ -13,6 +13,7 @@ const log = (msg: string) => console.log(`[shadcn-customize] ${msg}`)
 
 const UI = "web/next/src/components/ui"
 const CHECKBOX = `${UI}/checkbox.tsx`
+const DROPDOWN_MENU = `${UI}/dropdown-menu.tsx`
 const SPINNER = `${UI}/spinner.tsx`
 const SIDEBAR = `${UI}/sidebar.tsx`
 const GLOBALS = "web/next/src/app/globals.css"
@@ -82,6 +83,20 @@ function patchCheckbox() {
   }
   sf.saveSync()
   log(`patched: ${CHECKBOX}`)
+}
+
+// dropdown-menu.tsx: DropdownMenuItem drops onClick from its props. UI SDK runs an item's onSelect for a pointer and for Enter or Space, but onClick for the pointer alone, so a caller's onClick fails check-types instead of skipping keyboard users.
+function patchDropdownMenu() {
+  const sf = project.addSourceFileAtPath(DROPDOWN_MENU)
+  const type = sf.getFunctionOrThrow("DropdownMenuItem").getParameters()[0]?.getTypeNode()
+  const ITEM_PROPS = "React.ComponentProps<typeof MenuPrimitive.MenuItem>"
+  const NO_ON_CLICK = `Omit<${ITEM_PROPS}, "onClick">`
+  const left = type && Node.isIntersectionTypeNode(type) ? type.getTypeNodes()[0] : type
+  if (left?.getText() === ITEM_PROPS) left.replaceWithText(NO_ON_CLICK)
+  else if (left?.getText() !== NO_ON_CLICK)
+    throw new Error(`shadcn-customize: DropdownMenuItem props are not ${ITEM_PROPS}; shape changed`)
+  sf.saveSync()
+  log(`patched: ${DROPDOWN_MENU}`)
 }
 
 // spinner.tsx: type props off the Remixicon component (registry retypes to "svg").
@@ -171,6 +186,7 @@ async function patchGlobals() {
 }
 
 patchCheckbox()
+patchDropdownMenu()
 patchSpinner()
 patchSidebar()
 await patchGlobals()

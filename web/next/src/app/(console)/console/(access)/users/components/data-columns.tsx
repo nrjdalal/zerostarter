@@ -140,21 +140,23 @@ export const usersColumns = (
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => copyToClipboard(row.original.id, "User ID copied")}>
+              <DropdownMenuItem onSelect={() => copyToClipboard(row.original.id, "User ID copied")}>
                 Copy user ID
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
+              <DropdownMenuItem
+                onSelect={() => copyToClipboard(row.original.email, "Email copied")}
+              >
                 Copy email
               </DropdownMenuItem>
               {canBan &&
                 (row.original.banned ? (
-                  <DropdownMenuItem onClick={() => onSetStatus([row.original], false)}>
+                  <DropdownMenuItem onSelect={() => onSetStatus([row.original], false)}>
                     Unban
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem
                     variant="destructive"
-                    onClick={() => onSetStatus([row.original], true)}
+                    onSelect={() => onSetStatus([row.original], true)}
                   >
                     Ban
                   </DropdownMenuItem>

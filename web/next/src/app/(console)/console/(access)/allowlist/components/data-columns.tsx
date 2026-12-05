@@ -100,10 +100,10 @@ export const allowlistColumns = (
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => copyToClipboard(row.original.value, "Rule copied")}>
+              <DropdownMenuItem onSelect={() => copyToClipboard(row.original.value, "Rule copied")}>
                 Copy rule
               </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
+              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(row.original)}>
                 Remove
               </DropdownMenuItem>
             </DropdownMenuGroup>

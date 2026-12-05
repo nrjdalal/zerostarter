@@ -81,7 +81,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
         )}
         <DropdownMenuItem
           disabled={signingOut}
-          onClick={async () => {
+          onSelect={async () => {
             if (signingOut) return
             setSigningOut(true)
             try {
