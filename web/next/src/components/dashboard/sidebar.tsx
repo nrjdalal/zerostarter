@@ -82,10 +82,7 @@ export function OrgSwitcher() {
         })
 
         if (result.error) {
-          toast.add({
-            title: result.error.message || "Failed to create organization",
-            type: "error",
-          })
+          toast.error(result.error.message || "Failed to create organization")
           return
         }
 
@@ -96,7 +93,7 @@ export function OrgSwitcher() {
           refetchActiveOrg()
           setCreateDialogOpen(false)
           form.reset()
-          toast.add({ title: "Organization created!", type: "success" })
+          toast.success("Organization created!")
         }
       } finally {
         setIsOrgTransitioning(false)
@@ -112,7 +109,7 @@ export function OrgSwitcher() {
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch (error) {
       console.error("Failed to set active organization", error)
-      toast.add({ title: "Failed to switch organization", type: "error" })
+      toast.error("Failed to switch organization")
     } finally {
       setIsOrgTransitioning(false)
     }

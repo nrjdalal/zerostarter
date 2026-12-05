@@ -201,9 +201,12 @@ export function selectColumn<TData extends RowData>(
     header: ({ table }) => (
       <Checkbox
         aria-label="Select all"
-        checked={table.getIsAllPageRowsSelected()}
         // v9's getIsSomePageRowsSelected is true when every row is selected, not only when some are, so it cannot express the third state on its own; without the second half the header box reads indeterminate at a full selection.
-        indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
+        checked={
+          table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()
+            ? "indeterminate"
+            : table.getIsAllPageRowsSelected()
+        }
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
       />
     ),
@@ -846,8 +849,8 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
       <PopoverContent align="start" className="w-48 p-0">
         <Command>
           <CommandInput placeholder={title} />
+          <CommandEmpty className="empty:py-0">No results found.</CommandEmpty>
           <CommandList>
-            <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value)
@@ -855,6 +858,8 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
                 return (
                   <CommandItem
                     key={option.value}
+                    value={option.value}
+                    label={option.label}
                     onSelect={() => {
                       // Read the live filter rather than mutating the set this render closed over, so rapid clicks do not depend on that set being shared.
                       const current = column.getFilterValue()

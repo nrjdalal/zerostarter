@@ -1,7 +1,7 @@
 # Next.js 16.3 adoption
 
 - Status: backlog
-- Links: PR #786 (`agentRules: false`); #783 (the 16.3 bump); #784 (web functions on Node)
+- Links: PR #786 (`agentRules: false`); #783 (the 16.3 bump); #784 (web functions on Node); PR #1010 (the Rust React Compiler)
 
 `canary` runs `next@^16.3.0`, so the zero-config wins are already banked: lower dev memory, cached repeat builds, faster server rendering, fewer prefetch requests. This records what was assessed on top of that, and what was decided, so none of it gets re-litigated from the blog post alone.
 
@@ -9,9 +9,7 @@
 
 **`agentRules: false`** (PR #786). Since 16.3, `next dev` upserts a managed agent-rules block, and creates `AGENTS.md` plus a `CLAUDE.md` holding `@AGENTS.md` when neither exists. `next dev` runs in `web/next/`, where neither exists, so it would create a second unmanaged pair beside the generated, symlinked root pair. Verified by calling the writer against an empty directory shaped like `web/next`: `{"agentsMd":"created","claudeMd":"created"}`.
 
-## Measured and declined
-
-**`experimental.turbopackRustReactCompiler`.** The React Compiler runs inside Turbopack instead of through Babel. The release claims 34% cold and 46% warm off `next dev` time-to-ready on a large app.
+**`experimental.turbopackRustReactCompiler`** (PR #1010). The React Compiler runs inside Turbopack instead of through Babel. The release claims 34% cold and 46% warm off `next dev` time-to-ready on a large app.
 
 Measured here as cold `.next` to first `/console/users` render, three runs per arm, same warm turbo cache so package builds could not skew it:
 
@@ -22,7 +20,7 @@ Measured here as cold `.next` to first `/console/users` render, three runs per a
 
 About 6%, consistently in the Rust arm's favour but nowhere near the claimed figures, and the ranges overlap. Next reports the key as valid (`✓ turbopackRustReactCompiler`), so this is a real measurement, not a rejected flag.
 
-Declined because the gain does not carry an experimental flag in a starter: every fork inherits `next.config.ts`, and the repo already avoids `unstable_`-grade APIs for that reason. Revisit when the Rust path leaves experimental, or if a later release makes the gap material here.
+First declined on that figure, since every fork inherits `next.config.ts` and the gain did not carry an experimental flag in a starter. Adopted since, on the owner's pick of the web/next modernization plan, which measured a cold `next build` at 10.16 s to 9.41 s wall (medians of 6 runs, minus 0.75 s, about 7%) with the client JavaScript equal to 0.1 KB. It is still an experimental flag.
 
 A first measurement showed a 60% improvement and was wrong: the baseline arm built the workspace packages cold while the second read them from the turbo cache. Warm the cache in both arms before trusting any number from this.
 
@@ -53,13 +51,13 @@ Error: Route "/": Next.js encountered the unstable value `Date.now()` while prer
 | `app/og/route.tsx`                             | `dynamic`                  |
 | `app/sitemap.ts`                               | `dynamic`, `revalidate`    |
 
-**Blocker 2: three `Date.now()` calls that are deliberate.** `app/layout.tsx` (twice) and `lib/fumadocs.tsx` append `?t=${Date.now()}` to OG image URLs as a cache-buster. Under `cacheComponents` an unstable value read during prerender is an error, so the buster has to go or move behind a cached boundary, and losing it means stale OG images. That is a real trade to argue, not a lint fix.
+**Blocker 2: three `Date.now()` calls that were deliberate. Settled.** `app/layout.tsx` (twice) and `lib/fumadocs.tsx` appended `?t=${Date.now()}` to OG image URLs as a cache-buster, and under `cacheComponents` an unstable value read during prerender is an error. The buster stays and its source changes: each URL ends in `?v=` and the commit version, `getBuildVersion()` in `packages/env/src/lib/constants.ts`, which `/api/health` reports too, so no time is read during a prerender. The trade is small: the URL moves per commit, not per render, so a blog page's URL no longer moves on each 60 second revalidation, and a Docker image, built with no git history, moves it per version alone.
 
-**Blocker 3: the shape the app does not have.** 0 `<Suspense>` boundaries, 0 `use cache`, 0 `loading.tsx` (the two authed ones were removed in #790). The payoff is a prerendered shell streaming into dynamic holes, so every dynamic route needs a shell designed for it. Nothing to migrate; something to design.
+**Blocker 3: the shape the app does not have.** 1 `<Suspense>` boundary (around the root layout's navbar, whose `usePathname` read would otherwise block the prerender), 0 `use cache`, 0 `loading.tsx` (the two authed ones were removed in #790). The payoff is a prerendered shell streaming into dynamic holes, so every dynamic route needs a shell designed for it. Nothing to migrate; something to design.
 
 **Blocker 4: the two authed surfaces, which are the ones worth speeding up.** Both `(console)` and `(protected)` block on `getConsoleSession()` / the session read, which runs `disableCookieCache: true`, deliberately, so a ban or a role change takes effect on the next request rather than up to five minutes later. An App Shell can only be prerendered above that read, so getting the session into the shell means accepting `stale >= 5 minutes` and giving that property up. Separately, moving `assertConsoleAccess()` under `<Suspense>` turns its real 404 into a soft 200, the streaming caveat recorded in [console-notfound-status](console-notfound-status.md).
 
-Declined for now on that basis: it is a project with a caching design per route and two policy decisions attached (OG freshness, session staleness), not a config flag. Revisit as its own plan entry, and start from blockers 1 and 2, which are mechanical enough to land ahead of any shell work.
+Declined for now on that basis: it is a project with a caching design per route and a policy decision attached (session staleness; OG freshness is settled by Blocker 2), not a config flag. Revisit as its own plan entry, and start from blocker 1, which is mechanical enough to land ahead of any shell work.
 
 ## Assessed, not pursued
 
