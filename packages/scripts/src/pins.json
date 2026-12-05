@@ -68,9 +68,9 @@
   {
     "file": "web/next/src/app/shadcn.css",
     "id": "shadcn-tailwind-css",
-    "marker": "Vendored from shadcn@4.23.1,",
+    "marker": "Vendored from shadcn@4.24.1,",
     "package": "shadcn",
     "recopy": "run `bun run sync:shadcn`, then set both the version and the marker here",
-    "version": "4.23.1"
+    "version": "4.24.1"
   }
 ]
