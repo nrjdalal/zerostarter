@@ -680,7 +680,6 @@ export function DataTableCellText<TData extends RowData, TValue>({
   column?: Column<Features, TData, TValue>
 }) {
   const ref = React.useRef<HTMLSpanElement>(null)
-  const [truncated, setTruncated] = React.useState(false)
 
   const wrap = Boolean(column && column.columnDef.meta && column.columnDef.meta.wrap)
   if (wrap) {
@@ -689,21 +688,18 @@ export function DataTableCellText<TData extends RowData, TValue>({
     )
   }
 
-  const measure = () => {
-    const element = ref.current
-    if (element) setTruncated(element.scrollWidth > element.clientWidth)
-  }
-
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span ref={ref} onMouseEnter={measure} className={cn("min-w-0 truncate", className)} />
-        }
-      >
+    <Tooltip
+      type="label"
+      onOpenChange={(open, details) => {
+        const element = ref.current
+        if (open && element && element.scrollWidth <= element.clientWidth) details.cancel()
+      }}
+    >
+      <TooltipTrigger render={<span ref={ref} className={cn("min-w-0 truncate", className)} />}>
         {children}
       </TooltipTrigger>
-      {truncated && <TooltipContent>{children}</TooltipContent>}
+      <TooltipContent>{children}</TooltipContent>
     </Tooltip>
   )
 }
