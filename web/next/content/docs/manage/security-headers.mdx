@@ -30,7 +30,7 @@ The Scalar page at `/api/docs` sets its own report-only CSP:
 
 - `Content-Security-Policy-Report-Only` (below)
 - `Cross-Origin-Opener-Policy: same-origin`. Social sign-in is a full-page redirect, not a popup, so it needs no opener.
-- `Permissions-Policy: camera=(), geolocation=(), microphone=(), browsing-topics=()`
+- `Permissions-Policy: browsing-topics=(), camera=(), geolocation=(), microphone=()`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
