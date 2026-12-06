@@ -10,7 +10,7 @@ import {
   type ConsoleUser,
   usersColumnConfig,
   usersColumns,
-} from "@/app/(console)/console/(access)/users/components/data-columns"
+} from "@/app/(console)/console/(access)/users/components/data-columns-users"
 import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
@@ -82,7 +82,7 @@ async function fetchUsers({
 }
 
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
-export function UsersDataTable() {
+export function DataTableUsers() {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingRole, setPendingRole] = React.useState<ConsoleRole | null>(null)

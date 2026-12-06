@@ -1,6 +1,6 @@
 import { ACCESS_ROLE } from "@packages/auth/access"
 
-import { UsersDataTable } from "@/app/(console)/console/(access)/users/components/data-table"
+import { DataTableUsers } from "@/app/(console)/console/(access)/users/components/data-table-users"
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 import { assertConsoleAccess } from "@/lib/auth/console"
@@ -14,7 +14,7 @@ export default async function Page() {
         title="Users"
         description="Everyone with an account, newest first. Search by name or email, filter by role, or sort by any column."
       />
-      <UsersDataTable />
+      <DataTableUsers />
     </PageShell>
   )
 }

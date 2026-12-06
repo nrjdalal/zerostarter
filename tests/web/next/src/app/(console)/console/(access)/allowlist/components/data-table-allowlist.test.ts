@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 const shell = await Bun.file(
   new URL(
-    "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-table.tsx",
+    "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-table-allowlist.tsx",
     import.meta.url,
   ),
 ).text()

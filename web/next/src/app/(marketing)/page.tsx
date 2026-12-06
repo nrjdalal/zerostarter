@@ -194,7 +194,7 @@ function NoBreakCompounds({ text }: { text: string }) {
   ))
 }
 
-export default async function Home() {
+export default async function Page() {
   const initCode = `bunx zerostarter init
 bun run dev`
 

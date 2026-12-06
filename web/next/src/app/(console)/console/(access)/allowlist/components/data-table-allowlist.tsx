@@ -11,7 +11,7 @@ import {
   allowlistColumnConfig,
   allowlistColumns,
   type AllowlistRuleRow,
-} from "@/app/(console)/console/(access)/allowlist/components/data-columns"
+} from "@/app/(console)/console/(access)/allowlist/components/data-columns-allowlist"
 import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
@@ -77,7 +77,7 @@ async function fetchRules({
 }
 
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
-export function AllowlistDataTable() {
+export function DataTableAllowlist() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
   const [addOpen, setAddOpen] = React.useState<boolean>()
