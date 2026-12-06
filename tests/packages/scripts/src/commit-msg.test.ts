@@ -9,7 +9,7 @@ import { CASES } from "./commit-msg.cases"
 const script = join(import.meta.dir, "../../../../packages/scripts/src/commit-msg.ts")
 const rules = (lines: string[]) => lines.map((line) => line.match(/\[([\w-]+)\]$/)![1]).sort()
 
-describe("lint holds config-conventional's 12 rules as commitlint reads them", () => {
+describe("lint holds config-conventional's 13 rules as commitlint reads them", () => {
   for (const row of CASES)
     test(row.name, () => {
       const verdict = lint(row.message)

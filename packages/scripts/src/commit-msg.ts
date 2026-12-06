@@ -1,4 +1,4 @@
-// The commit-msg hook. Copied from @commitlint/config-conventional 21.2.4: its rules, read with commitlint's own parser settings (MIT, Copyright (c) 2016 - present Mario Nebl); listed in packages/scripts/src/pins.json
+// The commit-msg hook. Copied from @commitlint/config-conventional 21.3.0: its rules, read with commitlint's own parser settings (MIT, Copyright (c) 2016 - present Mario Nebl); listed in packages/scripts/src/pins.json
 const TYPES = [
   "build",
   "chore",
@@ -14,17 +14,17 @@ const TYPES = [
 ]
 const MAX = 100
 const URL = /\bhttps?:\/\/\S+/
+const TRAILER_EMAIL = /^[\w-]+:\s.*<[^<>\s@]+@[^<>\s@]+>\s*$/
 const SCISSOR = "------------------------ >8 ------------------------"
 const NOTE = /^(?:\*\s+)?(BREAKING CHANGE|BREAKING-CHANGE):\s*(.*)/i
 const FOOTER_TOKEN = /^(?:BREAKING CHANGE|[\w-]+)(?::\s+|\s+(?:#)).+/i
 const SEMVER =
   /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][a-zA-Z0-9-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][a-zA-Z0-9-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/
 
-// Copied from @commitlint/is-ignored 21.2.3: commitlint's default ignores for merges, reverts, fixups and a bare version (MIT); listed in packages/scripts/src/pins.json
+// Copied from @commitlint/is-ignored 21.3.0: commitlint's default ignores for merges, reverts, fixups and a bare version (MIT); listed in packages/scripts/src/pins.json
 const IGNORES: ((message: string) => boolean)[] = [
-  (m) =>
-    /^((Merge pull request)|(Merge (.*?) into (.*?)|(Merge branch (.*?)))(?:\r?\n)*$)/m.test(m),
-  (m) => /^(Merge tag (.*?))(?:\r?\n)*$/m.test(m),
+  (m) => /^((Merge pull request)|(Merge (.*?) into (.*?)|(Merge branch (.*?)))(?:\r?\n|$))/.test(m),
+  (m) => /^(Merge tag (.*?))(?:\r?\n|$)/.test(m),
   (m) => /^(R|r)evert (.*)/.test(m),
   (m) => /^(R|r)eapply (.*)/.test(m),
   (m) => /^(amend|fixup|squash)!/.test(m),
@@ -47,10 +47,20 @@ const IGNORES: ((message: string) => boolean)[] = [
   (m) => /^Auto-merged (.*?) into (.*)/.test(m),
 ]
 
+const headerParts = (header: string | null, unicode = false) => {
+  const type = unicode ? "[\\p{L}\\p{M}\\p{N}_]*" : "\\w*"
+  const flags = unicode ? "u" : ""
+  return (
+    header?.match(new RegExp(`^(${type})(?:\\((.*)\\))?!: (.*)$`, flags)) ??
+    header?.match(new RegExp(`^(${type})(?:\\((.*)\\))?!?: (.*)$`, flags))
+  )
+}
 const trimNewLines = (s: string) => s.replace(/^[\r\n]+|[\r\n]+$/g, "")
 const append = (src: string | null, line: string) => (src ? `${src}\n${line}` : line)
 const fits = (text: string) =>
-  text.split(/\r?\n/).every((line) => URL.test(line) || line.length <= MAX)
+  text
+    .split(/\r?\n/)
+    .every((line) => URL.test(line) || TRAILER_EMAIL.test(line) || line.length <= MAX)
 
 export type Verdict = { errors: string[]; warnings: string[] }
 
@@ -112,12 +122,19 @@ export function lint(message: string, commentChar = "#"): Verdict {
     )
   if (header && header.trim() !== header)
     errors.push("header must not be surrounded by whitespace [header-trim]")
+  if (header && /^BREAKING[ -]CHANGE:/.test(header))
+    errors.push(
+      "header must not start with BREAKING CHANGE; mark breaking changes with ! after the type or a BREAKING CHANGE footer [header-breaking-change]",
+    )
+  // WHY: commitlint 21.3.0's parser reads a non-ASCII header no ASCII type matched again, with a type of any script.
   const parts =
-    header?.match(/^(\w*)(?:\((.*)\))?!: (.*)$/) ?? header?.match(/^(\w*)(?:\((.*)\))?!?: (.*)$/)
+    headerParts(header) ?? (/\P{ASCII}/u.test(header ?? "") ? headerParts(header, true) : undefined)
   const type = parts?.[1] || null
   const subject = parts?.[3] || null
-  if (subject && /^[\p{Ll}\p{Lu}\p{Lt}]/iu.test(subject)) {
-    const text = subject.replace(/`.*?`|".*?"|'.*?'/g, "").trim()
+  if (subject && /^[\p{Ll}\p{Lu}\p{Lt}]/iu.test(subject.trimStart())) {
+    const text = subject
+      .replace(/`.*?`|".*?"|(?<![\p{L}\p{M}\p{N}])'.*?'(?![\p{L}\p{M}\p{N}])/gu, "")
+      .trim()
     if (text.substring(0, 1).toUpperCase() + text.substring(1) === text)
       errors.push(
         "subject must not be sentence-case, start-case, pascal-case, upper-case [subject-case]",

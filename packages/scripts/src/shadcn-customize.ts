@@ -40,7 +40,7 @@ const project = new Project({
   skipFileDependencyResolution: true,
 })
 
-// button.tsx: Base UI render wiring (registry ships a plain native button).
+// WHY: button.tsx: Base UI render wiring (registry ships a plain native button).
 function patchButton() {
   const sf = project.addSourceFileAtPath(BUTTON)
   const binding = sf.getFunctionOrThrow("Button").getParameters()[0]?.getNameNode()
@@ -63,7 +63,7 @@ function patchButton() {
   if (!el.getAttribute("nativeButton")) add.push({ name: "nativeButton", initializer: "{!render}" })
   if (!el.getAttribute("render")) add.push({ name: "render", initializer: "{render}" })
   if (add.length) {
-    // keep our explicit attrs before `{...props}`, exactly as the committed file has them
+    // WHY: keep our explicit attrs before `{...props}`, exactly as the committed file has them
     const spread = el.getAttributes().findIndex((a) => Node.isJsxSpreadAttribute(a))
     el.insertAttributes(spread === -1 ? el.getAttributes().length : spread, add)
   }

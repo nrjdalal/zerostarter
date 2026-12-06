@@ -3,7 +3,7 @@ import { join } from "node:path"
 import pins from "./pins.json"
 
 // The mechanical part of a dependency refresh: update the npm tree, install again, then name each copy of outside code that has a newer version.
-// "Latest" is the newest stable version at least 3 days old, the same gate as bunfig's minimumReleaseAge, so it never asks for a re-copy the install gate would refuse.
+// "Latest" is the newest stable version at least 1 day old, the same gate as bunfig's minimumReleaseAge, so it never asks for a re-copy the install gate would refuse.
 
 export type Pin = {
   file: string
@@ -36,7 +36,7 @@ type Sync = Options & {
   log?: (line: string) => void
 }
 
-const MIN_AGE_MS = 3 * 86_400_000
+export const MIN_AGE_MS = 86_400_000
 
 const STABLE = /^\d+\.\d+\.\d+$/
 

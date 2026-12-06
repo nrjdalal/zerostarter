@@ -2,8 +2,8 @@ import { site } from "@packages/config/site"
 import type { Context } from "hono"
 import { html, raw } from "hono/html"
 
-// Inlined from @scalar/api-reference 1.85.0, listed in packages/scripts/src/pins.json, which `bun run sync:deps` reads to name a newer Scalar: move both together (https://www.jsdelivr.com/package/npm/@scalar/api-reference).
-const SCALAR_ESM_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.85.0/esm.js"
+// Inlined from @scalar/api-reference 1.87.0, listed in packages/scripts/src/pins.json, which `bun run sync:deps` reads to name a newer Scalar: move both together (https://www.jsdelivr.com/package/npm/@scalar/api-reference).
+const SCALAR_ESM_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.0/esm.js"
 
 const config = {
   _integration: "hono",
@@ -12,9 +12,9 @@ const config = {
   url: "/api/openapi.json",
 }
 
-// Copied from @scalar/hono-api-reference 0.12.26: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), kept so the page looks as it did; listed in packages/scripts/src/pins.json.
+// Copied from @scalar/hono-api-reference 0.12.30: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), kept so the page looks as it did; listed in packages/scripts/src/pins.json.
 const darkTheme = `
-.dark-mode {
+:where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode {
   --scalar-color-1: rgba(255, 255, 245, .86);
   --scalar-color-2: rgba(255, 255, 245, .6);
   --scalar-color-3: rgba(255, 255, 245, .38);
@@ -42,7 +42,7 @@ const darkTheme = `
   --scalar-color-orange: #ff8d4d;
   --scalar-color-purple: #b191f9;
 }
-.dark-mode .sidebar {
+:where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode .sidebar {
   --scalar-sidebar-background-1: #161618;
   --scalar-sidebar-item-hover-color: var(--scalar-color-accent);
   --scalar-sidebar-item-hover-background: transparent;
