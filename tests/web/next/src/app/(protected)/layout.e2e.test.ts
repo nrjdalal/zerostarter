@@ -11,6 +11,12 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
     expect(response.headers.get("location")).toBe("/")
   })
 
+  test("an anonymous visitor's client navigation is sent home", async () => {
+    const response = await new Client(WEB).fetch("/dashboard", { headers: { rsc: "1" } })
+    expect(response.status).toBe(307)
+    expect(response.headers.get("location")).toBe("/")
+  })
+
   test("the signed-in agent gets the dashboard", async () => {
     await withAgent(async (agent) => {
       const response = await agent.fetch(`${WEB}/dashboard`)

@@ -13,7 +13,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
     })
   })
 
-  test("a made-up session cookie, under any prefix, passes the proxy and gets none of the page", async () => {
+  test("a made-up session cookie, under any prefix, passes the routing table and gets none of the page", async () => {
     for (const name of [
       "__Secure-better-auth.session_token",
       "better-auth.session_token",
