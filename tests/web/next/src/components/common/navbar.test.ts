@@ -12,7 +12,7 @@ describe("navbar links", () => {
     for (const href of ["/docs", "/blog", "/hire"]) expect(entry(href)).toContain("predict: true")
   })
 
-  test("both link lists render a predicted entry as a ForesightLink", () => {
-    expect(source.match(/link\.predict \? ForesightLink : Link/g)?.length).toBe(2)
+  test("both link lists render a predicted entry as a LinkForesight", () => {
+    expect(source.match(/link\.predict \? LinkForesight : Link/g)?.length).toBe(2)
   })
 })

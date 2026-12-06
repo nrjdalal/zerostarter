@@ -8,7 +8,7 @@ import { cn } from "cn"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { InnerProvider, OuterProvider } from "@/app/providers"
+import { ProvidersInner, ProvidersOuter } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
 import { config } from "@/lib/config"
 import { dmSans, jetbrainsMono } from "@/lib/fonts"
@@ -76,14 +76,14 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-svh">
-        <OuterProvider>
-          <InnerProvider>
+        <ProvidersOuter>
+          <ProvidersInner>
             <Suspense>
               <Navbar />
             </Suspense>
             {children}
-          </InnerProvider>
-        </OuterProvider>
+          </ProvidersInner>
+        </ProvidersOuter>
         {onVercel && <SpeedInsights />}
       </body>
     </html>

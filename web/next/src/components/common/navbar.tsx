@@ -14,8 +14,8 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { Access } from "@/components/common/access"
-import { ForesightLink } from "@/components/common/foresight-link"
-import { ModeToggle } from "@/components/common/mode-toggle"
+import { LinkForesight } from "@/components/common/link-foresight"
+import { ToggleMode } from "@/components/common/toggle-mode"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
@@ -122,7 +122,7 @@ export function Navbar() {
                   </a>
                 )
               }
-              const NavLink = link.predict ? ForesightLink : Link
+              const NavLink = link.predict ? LinkForesight : Link
               return (
                 <NavLink
                   key={link.href}
@@ -170,7 +170,7 @@ export function Navbar() {
           )}
 
           <div className="lg:-mr-2.5">
-            <ModeToggle />
+            <ToggleMode />
           </div>
 
           {/* Mobile Navigation */}
@@ -219,7 +219,7 @@ export function Navbar() {
                       </a>
                     )
                   }
-                  const NavLink = link.predict ? ForesightLink : Link
+                  const NavLink = link.predict ? LinkForesight : Link
                   return (
                     <NavLink
                       key={link.href}
