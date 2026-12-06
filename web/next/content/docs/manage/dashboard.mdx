@@ -27,7 +27,7 @@ if (!session?.user) redirect("/")
 
 `auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. The read goes past the session cookie cache, like the console's gate, so someone just promoted sees the Console link on their next request.
 
-The layout renders that check under `<Suspense>`, with the empty sidebar shell as its fallback, so the shell streams at once and the session check no longer holds the first byte. A layout does not gate its pages, which render in parallel with it, so every page under `(protected)/` awaits `assertDashboardAccess()` itself; React's `cache()` keeps that to one session read per request. A request with a made-up session cookie passes the routing table, gets the empty shell under a `200`, and is then redirected in the browser: none of the page reaches it.
+The layout renders that check under `<Suspense>`, with the empty sidebar shell as its fallback, so the shell streams at once and the session check no longer holds the first byte. A layout renders beside its page, not before it, so the layout's redirect alone would still send the page's content in the response: `dashboard/page.tsx` awaits `assertDashboardAccess()` itself, and a page you add under `(protected)` takes the same line; React's `cache()` keeps that to one session read per request. A request with a made-up session cookie passes the routing table, gets the empty shell under a `200`, and is then redirected in the browser: none of the page reaches it.
 
 ## The sidebar
 

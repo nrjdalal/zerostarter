@@ -1,7 +1,9 @@
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
+import { assertConsoleAccess } from "@/lib/auth/console"
 
-export default function Page() {
+export default async function Page() {
+  await assertConsoleAccess()
   return (
     <PageShell>
       <PageHeader

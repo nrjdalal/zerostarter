@@ -1,7 +1,7 @@
 import { type NodeEnv } from "@/lib/node-env"
 import { polyfillClient } from "@/lib/polyfill"
 
-export { BUILD_VERSION, isProduction } from "@/lib/constants"
+export { BUILD_VERSION, getBuildVersion, isProduction } from "@/lib/constants"
 
 const optional = (value: string | undefined) => value || undefined
 

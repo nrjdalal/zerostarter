@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 
 import { site } from "@packages/config/site"
+import { getBuildVersion } from "@packages/env/web-next-client"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
@@ -14,13 +15,13 @@ import { dmSans, jetbrainsMono } from "@/lib/fonts"
 
 import "@/app/globals.css"
 
-// Intentional cache-bust (same rationale as generatePageMetadata): the build time next.config.ts fixes ties the home OG URL to each deploy so scrapers refetch the regenerated image; not a bug.
+// Intentional cache-bust (same rationale as generatePageMetadata): the commit version ties the home OG URL to each deployed commit so scrapers refetch the regenerated image; not a bug.
 function getOgImageUrl(): string {
   const staticOgPath = join(process.cwd(), "public", "og", "home.png")
   if (existsSync(staticOgPath)) {
-    return `${config.app.url}/og/home.png?t=${process.env.BUILD_TIME}`
+    return `${config.app.url}/og/home.png?v=${getBuildVersion()}`
   }
-  return `${config.app.url}/og/home?t=${process.env.BUILD_TIME}`
+  return `${config.app.url}/og/home?v=${getBuildVersion()}`
 }
 
 const ogImageUrl = getOgImageUrl()

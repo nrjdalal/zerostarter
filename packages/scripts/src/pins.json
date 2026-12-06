@@ -10,18 +10,18 @@
   {
     "file": "packages/scripts/src/commit-msg.ts",
     "id": "commitlint-conventional-rules",
-    "marker": "@commitlint/config-conventional 21.2.4",
+    "marker": "@commitlint/config-conventional 21.3.0",
     "package": "@commitlint/config-conventional",
     "recopy": "read the new release's rules into commit-msg.ts and the table in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment at the top of the file",
-    "version": "21.2.4"
+    "version": "21.3.0"
   },
   {
     "file": "packages/scripts/src/commit-msg.ts",
     "id": "commitlint-default-ignores",
-    "marker": "@commitlint/is-ignored 21.2.3",
+    "marker": "@commitlint/is-ignored 21.3.0",
     "package": "@commitlint/is-ignored",
     "recopy": "read the new release's defaults.js into IGNORES in commit-msg.ts and the rows in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment above it",
-    "version": "21.2.3"
+    "version": "21.3.0"
   },
   {
     "file": "packages/cli/src/vendor/nano-spawn.ts",
@@ -35,42 +35,42 @@
   {
     "file": ".oxfmtrc.jsonc",
     "id": "oxfmt-schema",
-    "marker": "oxfmt@0.80.0",
+    "marker": "oxfmt@0.81.0",
     "package": "oxfmt",
     "recopy": "set the version in the $schema URL",
-    "version": "0.80.0"
+    "version": "0.81.0"
   },
   {
     "file": "web/next/src/components/marketing/background-gradient.tsx",
     "id": "paper-grain-gradient",
-    "marker": "@paper-design/shaders 0.0.82",
+    "marker": "@paper-design/shaders 0.0.84",
     "package": "@paper-design/shaders",
     "recopy": "compare the new release's grain-gradient fragment shader with FRAG in the file, then update the version in the comment at the top",
     "starterOnly": true,
-    "version": "0.0.82"
+    "version": "0.0.84"
   },
   {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-api-reference",
-    "marker": "@scalar/api-reference@1.85.0",
+    "marker": "@scalar/api-reference@1.87.0",
     "package": "@scalar/api-reference",
     "recopy": "set the version in SCALAR_ESM_URL",
-    "version": "1.85.0"
+    "version": "1.87.0"
   },
   {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-dark-theme",
-    "marker": "@scalar/hono-api-reference 0.12.26",
+    "marker": "@scalar/hono-api-reference 0.12.30",
     "package": "@scalar/hono-api-reference",
     "recopy": "copy the dark theme from the new release's source into darkTheme and update the comment above it",
-    "version": "0.12.26"
+    "version": "0.12.30"
   },
   {
     "file": "web/next/src/app/shadcn.css",
     "id": "shadcn-tailwind-css",
-    "marker": "Vendored from shadcn@4.23.1,",
+    "marker": "Vendored from shadcn@4.24.1,",
     "package": "shadcn",
     "recopy": "run `bun run sync:shadcn`, then set both the version and the marker here",
-    "version": "4.23.1"
+    "version": "4.24.1"
   }
 ]

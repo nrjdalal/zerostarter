@@ -39,7 +39,7 @@ git commit -m "<type>(<scope>): <subject>"
 | **Subject** | Imperative, lowercase, no period. The commit-msg hook rejects a header over 100 chars or a capitalized subject (`subject-case`).                                                          |
 | **Body**    | Optional; explain "why", not "what". Wrap lines at 100 (the hook rejects longer).                                                                                                       |
 
-Never add `Co-authored-by` (repo rule). The commit-msg hook runs `packages/scripts/src/commit-msg.ts`, which holds `@commitlint/config-conventional`'s 12 rules; pre-commit regenerates the AGENTS.md skills tables when a skill changed, writes `.dockerignore` from `.gitignore` when `.gitignore` is staged, then formats the staged files with `bun fmt` and lints them with oxlint, and compresses any staged image under `web/next/public`. The build runs in CI, not in the hook.
+Never add `Co-authored-by` (repo rule). The commit-msg hook runs `packages/scripts/src/commit-msg.ts`, which holds `@commitlint/config-conventional`'s 13 rules; pre-commit regenerates the AGENTS.md skills tables when a skill changed, writes `.dockerignore` from `.gitignore` when `.gitignore` is staged, then formats the staged files with `bun fmt` and lints them with oxlint, and compresses any staged image under `web/next/public`. The build runs in CI, not in the hook.
 
 **Examples**:
 

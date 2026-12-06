@@ -163,6 +163,25 @@ export const seedUser = async (): Promise<void> => {
   await sql.end()
 }
 
+export const withAgentAs = async (
+  role: string,
+  step: (agent: Client) => Promise<void>,
+): Promise<void> => {
+  const sql = await openDisposable()
+  try {
+    await withAgent(async (agent) => {
+      await sql`update "user" set role = ${role} where email = ${AGENT_EMAIL}`
+      try {
+        await step(agent)
+      } finally {
+        await sql`update "user" set role = 'owner' where email = ${AGENT_EMAIL}`
+      }
+    })
+  } finally {
+    await sql.end()
+  }
+}
+
 export const removeSeededUser = async (): Promise<void> => {
   const sql = await openDisposable()
   await sql`delete from "user" where email = ${SEEDED_EMAIL}`
