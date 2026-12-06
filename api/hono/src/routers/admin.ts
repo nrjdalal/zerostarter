@@ -1,4 +1,3 @@
-import { sValidator } from "@hono/standard-validator"
 import type { Session } from "@packages/auth"
 import type { BanRefusal, RoleChangeRefusal } from "@packages/auth/access"
 import {
@@ -10,6 +9,7 @@ import {
   refuseRoleChange,
 } from "@packages/auth/access"
 import { ACTIVITY_ACTIONS } from "@packages/config/console"
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import {
   activity,
   type ActivityEvent,
@@ -28,7 +28,7 @@ import {
 } from "@packages/db"
 import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
+import { describeRoute, resolver, validator } from "hono-openapi"
 import { z } from "zod"
 
 import {
@@ -56,7 +56,7 @@ const listQueryShape = {
   dir: z.enum(["asc", "desc"]).default("desc"),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(10),
-  q: z.string().trim().max(254).optional(),
+  q: z.string().trim().max(MAX_EMAIL_LENGTH).optional(),
 }
 
 // A comma-separated facet, deduped and held to the values the endpoint accepts, so a hand-written query degrades to unfiltered rather than 400ing the table.
@@ -170,7 +170,7 @@ const activityQuerySchema = z.object({
 })
 
 const allowlistCreateSchema = z.object({
-  value: z.string().trim().min(1).max(254),
+  value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH),
 })
 
 // What a set route reads back from a write: the email, to word the record of what happened. A set answers with outcomes rather than rows, so returning the documented user shape would be breadth nothing consumes.
@@ -274,7 +274,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("query", usersQuerySchema, (result) => {
+    validator("query", usersQuerySchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -360,7 +360,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("json", roleBatchSchema, (result) => {
+    validator("json", roleBatchSchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -464,7 +464,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("json", statusBatchSchema, (result) => {
+    validator("json", statusBatchSchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -599,7 +599,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("query", activityQuerySchema, (result) => {
+    validator("query", activityQuerySchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -700,7 +700,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("query", allowlistQuerySchema, (result) => {
+    validator("query", allowlistQuerySchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -789,7 +789,7 @@ const { data, error } = await unwrap(
         ...conflictErrorResponses,
       },
     }),
-    sValidator("json", allowlistCreateSchema, (result) => {
+    validator("json", allowlistCreateSchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -883,7 +883,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("json", allowlistBatchSchema, (result) => {
+    validator("json", allowlistBatchSchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -957,7 +957,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("query", waitlistQuerySchema, (result) => {
+    validator("query", waitlistQuerySchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }
@@ -1021,7 +1021,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
         ...forbiddenErrorResponses,
       },
     }),
-    sValidator("json", waitlistBatchSchema, (result) => {
+    validator("json", waitlistBatchSchema, (result) => {
       if (!result.success) {
         throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
       }

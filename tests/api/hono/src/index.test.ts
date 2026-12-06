@@ -25,8 +25,8 @@ server.stop(true)
 console.log(JSON.stringify(out))
 `
 
-test("Bun answers GET /api/health before Hono, as cors() would, and the preflight and other methods still reach Hono", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
+const runProbe = async (probe: string) => {
+  const proc = Bun.spawn([process.execPath, "-e", probe], {
     cwd: API,
     env: {
       ...process.env,
@@ -48,9 +48,11 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
   expect(err).toBe("")
   expect(code).toBe(0)
   // logger() prints each request Hono sees to stdout, so the probe's answer is the last line
-  const { trusted, untrusted, none, head, preflight, post } = JSON.parse(
-    out.trim().split("\n").at(-1)!,
-  )
+  return JSON.parse(out.trim().split("\n").at(-1)!)
+}
+
+test("Bun answers GET /api/health before Hono, as cors() would, and the preflight and other methods still reach Hono", async () => {
+  const { trusted, untrusted, none, head, preflight, post } = await runProbe(PROBE)
 
   for (const res of [trusted, untrusted, none]) {
     expect(res.status).toBe(200)
@@ -83,4 +85,40 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
   expect(post.status).toBe(404)
   expect(JSON.parse(post.body)).toEqual({ error: { code: "NOT_FOUND", message: "Not Found" } })
   expect(post.headers["ratelimit-limit"]).toBeDefined()
+}, 15_000)
+
+const SPEC_PROBE = `
+import options from "./src/index"
+
+const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
+const spec = await (await fetch(server.url + "api/openapi.json")).json()
+server.stop(true)
+const documented: Record<string, string[]> = {}
+for (const [path, methods] of Object.entries<Record<string, any>>(spec.paths)) {
+  for (const [method, op] of Object.entries<any>(methods)) {
+    const parts = [
+      ...(op.parameters ?? []).map((p: { in: string; name: string }) => p.in + ":" + p.name),
+      ...Object.keys(op.requestBody?.content ?? {}).map((type) => "body:" + type),
+    ]
+    if (parts.length) documented[method.toUpperCase() + " " + path] = parts
+  }
+}
+console.log(JSON.stringify(documented))
+`
+
+test("the OpenAPI spec documents the query params and the body of every validated request", async () => {
+  const query = (...names: string[]) => names.map((name) => "query:" + name)
+  const json = ["body:application/json"]
+  expect(await runProbe(SPEC_PROBE)).toEqual({
+    "DELETE /api/v1/admin/allowlist": json,
+    "DELETE /api/v1/admin/waitlist": json,
+    "GET /api/v1/admin/activity": query("dir", "page", "perPage", "q", "action"),
+    "GET /api/v1/admin/allowlist": query("dir", "page", "perPage", "q", "kind", "sort"),
+    "GET /api/v1/admin/users": query("dir", "page", "perPage", "q", "role", "sort"),
+    "GET /api/v1/admin/waitlist": query("dir", "page", "perPage", "q", "sort"),
+    "PATCH /api/v1/admin/users/role": json,
+    "PATCH /api/v1/admin/users/status": json,
+    "POST /api/v1/admin/allowlist": json,
+    "POST /api/waitlist": json,
+  })
 }, 15_000)
