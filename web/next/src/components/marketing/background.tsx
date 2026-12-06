@@ -8,16 +8,16 @@ const BackgroundGradient = dynamic(
   { ssr: false },
 )
 
-const LandingBackground = dynamic(
-  () => import("@/components/marketing/landing-background").then((m) => m.LandingBackground),
+const BackgroundLanding = dynamic(
+  () => import("@/components/marketing/background-landing").then((m) => m.BackgroundLanding),
   { ssr: false },
 )
 
-export function MarketingBackdrops() {
+export function Background() {
   return (
     <>
       <BackgroundGradient />
-      <LandingBackground />
+      <BackgroundLanding />
     </>
   )
 }

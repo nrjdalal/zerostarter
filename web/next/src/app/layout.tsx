@@ -8,7 +8,7 @@ import { cn } from "cn"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { InnerProvider, OuterProvider } from "@/app/providers"
+import { ProvidersInner, ProvidersOuter } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
 import { config } from "@/lib/config"
 import { dmSans, jetbrainsMono } from "@/lib/fonts"
@@ -68,15 +68,22 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=document.documentElement,t=localStorage.getItem("theme")||"system";if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.classList.add(t);d.style.colorScheme=t}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className="min-h-svh">
-        <OuterProvider>
-          <InnerProvider>
+        <ProvidersOuter>
+          <ProvidersInner>
             <Suspense>
               <Navbar />
             </Suspense>
             {children}
-          </InnerProvider>
-        </OuterProvider>
+          </ProvidersInner>
+        </ProvidersOuter>
         {onVercel && <SpeedInsights />}
       </body>
     </html>

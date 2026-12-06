@@ -8,7 +8,7 @@ source: local
 
 `bun run sync:shadcn` tears the whole `ui/` layer down to the registry and re-applies every local override programmatically. It is **self-reconciling**: a clean tree goes in, a clean tree comes back. The only diff you should ever see is **the residual**, a genuine registry change: a component update, or a new item with its files.
 
-Under the hood the command is `bun packages/scripts/src/sync-shadcn.ts && bun i`. The script, in `web/next`, removes `components.json` and `src/components/ui` -> `shadcn init` -> `shadcn add -a --overwrite`; then, at repo root, `packages/scripts/src/shadcn-customize.ts` -> `bun run format` (bun fmt). It stops at the first step that fails. The trailing `bun i` belongs to the wrapper, not the script: it reconciles the lockfile after `customize.ts` restores it from HEAD.
+Under the hood the command is `bun packages/scripts/src/sync-shadcn.ts && bun i`. The script, in `web/next`, removes `components.json` and `src/components/ui` -> `shadcn init` -> `shadcn add -a --overwrite`; then, at repo root, `packages/scripts/src/sync-shadcn-customize.ts` -> `bun run format` (bun fmt). It stops at the first step that fails. The trailing `bun i` belongs to the wrapper, not the script: it reconciles the lockfile after `sync-shadcn-customize.ts` restores it from HEAD.
 
 ## Procedure
 
@@ -17,7 +17,7 @@ Under the hood the command is `bun packages/scripts/src/sync-shadcn.ts && bun i`
 3. **Type-check**: `cd web/next && bun run build` (or `bun run check-types`), which covers every `.tsx`, including unused ones like `calendar.tsx`. Must pass.
 4. **Commit** only the residual registry deltas.
 
-## What `shadcn-customize.ts` reconciles
+## What `sync-shadcn-customize.ts` reconciles
 
 Three strategies. Each guard is idempotent and throws when its target is absent, so an upstream shape change **fails loudly** rather than silently dropping an override.
 
@@ -35,11 +35,11 @@ Three strategies. Each guard is idempotent and throws when its target is absent,
 - `sidebar.tsx`, optional `children` label on `SidebarTrigger`
 - `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)` (PR #566)
 
-**Vendor**, `web/next/src/app/shadcn.css` (`packages/scripts/src/shadcn-css.ts`): the app's own copy of `shadcn/tailwind.css`, so the app has no `shadcn` dependency. Each run rewrites it from the shadcn package `init` installed, with that version, licence and copyright in its header. It points the `@import "shadcn/tailwind.css"` that `init` re-adds at `./shadcn.css`, or drops it when that import is already there, so one copy stays. Then it removes the package from `node_modules`. It throws when the package no longer exports `tailwind.css` or is no longer MIT. Its usual diff is the header's version line.
+**Vendor**, `web/next/src/app/shadcn.css` (`packages/scripts/src/sync-shadcn-css.ts`): the app's own copy of `shadcn/tailwind.css`, so the app has no `shadcn` dependency. Each run rewrites it from the shadcn package `init` installed, with that version, licence and copyright in its header. It points the `@import "shadcn/tailwind.css"` that `init` re-adds at `./shadcn.css`, or drops it when that import is already there, so one copy stays. Then it removes the package from `node_modules`. It throws when the package no longer exports `tailwind.css` or is no longer MIT. Its usual diff is the header's version line.
 
 `calendar.tsx` carries no override and tracks the registry as-is (we pin `react-day-picker` to `^10`; the registry component is v10-compatible).
 
 ## Notes
 
-- **Add overrides only through `shadcn-customize.ts`**, never by hand, because `add -a` overwrites `ui/` every run. Extend the `RESTORE` list, or add a fail-loud ts-morph patch (or guarded CSS string swap).
+- **Add overrides only through `sync-shadcn-customize.ts`**, never by hand, because `add -a` overwrites `ui/` every run. Extend the `RESTORE` list, or add a fail-loud ts-morph patch (or guarded CSS string swap).
 - `add -a` re-adds ALL components, so unused ones (`calendar.tsx`, `chart.tsx`, …) reappear every run. That is expected; do not delete them to chase a dead-code report.

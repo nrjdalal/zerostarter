@@ -10,8 +10,8 @@ import {
   type ConsoleUser,
   usersColumnConfig,
   usersColumns,
-} from "@/app/(console)/console/(access)/users/components/data-columns"
-import { ConfirmDialog } from "@/components/common/confirm-dialog"
+} from "@/app/(console)/console/(access)/users/components/data-columns-users"
+import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
@@ -82,7 +82,7 @@ async function fetchUsers({
 }
 
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
-export function UsersDataTable() {
+export function DataTableUsers() {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingRole, setPendingRole] = React.useState<ConsoleRole | null>(null)
@@ -251,7 +251,7 @@ export function UsersDataTable() {
           ) : undefined
         }
       />
-      <ConfirmDialog
+      <DialogConfirm
         action={shownStatus && shownStatus.banned ? "Ban" : "Unban"}
         variant={shownStatus && shownStatus.banned ? "destructive" : "default"}
         open={pendingStatus !== null}
@@ -278,7 +278,7 @@ export function UsersDataTable() {
           </>
         }
       />
-      <ConfirmDialog
+      <DialogConfirm
         action="Set role"
         open={pendingRole !== null}
         pending={setRole.isPending}

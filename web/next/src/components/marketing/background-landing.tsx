@@ -36,7 +36,7 @@ const PULL = 0.4 // how far a nearby icon slides toward the cursor
 const BASE_OPACITY = 0
 const PEAK_OPACITY = 0.1
 
-export function LandingBackground() {
+export function BackgroundLanding() {
   const [dims, setDims] = useState({ cols: 0, rows: 0 })
   const ref = useRef<HTMLDivElement>(null)
 

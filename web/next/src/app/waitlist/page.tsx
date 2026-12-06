@@ -58,7 +58,7 @@ function WaitlistCount() {
   )
 }
 
-export default function WaitlistPage() {
+export default function Page() {
   if (!features.waitlist) notFound()
 
   const [joined, setJoined] = useState(false)

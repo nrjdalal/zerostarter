@@ -90,6 +90,33 @@ Run `bun packages/scripts/src/skills-manager.ts --outdated` in your fork to see 
 
 A fork scaffolded before the guide shipped has the short stub older CLIs wrote. If that stub is untouched, the next sync replaces it with the full guide. If you have written your own rules into it, sync leaves it alone; to take the starter's guide, delete `AGENTS.md`, commit that on its own, and sync again. On its own matters: the pre-commit hook regenerates the skills tables inside `AGENTS.md` whenever a skill is staged, so a commit that touches a skill while the guide is missing fails.
 
+### Renamed files stay behind
+
+The overlay adds each file at its new path but never deletes the old one, so after a sync that crosses a rename your fork holds both. Nothing imports the old copy and your build still passes, but an edit you made to it no longer runs. Move any edit of yours into the new file, then delete the old one with `git rm <old path>` and commit that with the sync.
+
+**The kind-first names.** Files now name their kind first, and each component file exports its own name. A sync that brings this change leaves these old paths in your fork; delete each one:
+
+| Old path                                                                            | New path                                              | New export                 |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------- |
+| `web/next/src/app/(console)/console/(access)/allowlist/components/data-columns.tsx` | `.../allowlist/components/data-columns-allowlist.tsx` | unchanged                  |
+| `web/next/src/app/(console)/console/(access)/allowlist/components/data-table.tsx`   | `.../allowlist/components/data-table-allowlist.tsx`   | `DataTableAllowlist`       |
+| `web/next/src/app/(console)/console/(access)/users/components/data-columns.tsx`     | `.../users/components/data-columns-users.tsx`         | unchanged                  |
+| `web/next/src/app/(console)/console/(access)/users/components/data-table.tsx`       | `.../users/components/data-table-users.tsx`           | `DataTableUsers`           |
+| `web/next/src/app/(console)/console/(access)/users/components/role-select.tsx`      | `.../users/components/select-user-role.tsx`           | `SelectUserRole`           |
+| `web/next/src/app/(console)/console/activity/components/data-columns.tsx`           | `.../activity/components/data-columns-activity.tsx`   | unchanged                  |
+| `web/next/src/app/(console)/console/activity/components/data-table.tsx`             | `.../activity/components/data-table-activity.tsx`     | `DataTableActivity`        |
+| `web/next/src/app/(console)/console/waitlist/components/data-columns.tsx`           | `.../waitlist/components/data-columns-waitlist.tsx`   | unchanged                  |
+| `web/next/src/app/(console)/console/waitlist/components/data-table.tsx`             | `.../waitlist/components/data-table-waitlist.tsx`     | `DataTableWaitlist`        |
+| `web/next/src/components/blog/post-list.tsx`                                        | `web/next/src/components/blog/blog-post-list.tsx`     | unchanged (`BlogPostList`) |
+| `web/next/src/components/common/access-dialog.tsx`                                  | `web/next/src/components/common/dialog-access.tsx`    | `DialogAccess`             |
+| `web/next/src/components/common/confirm-dialog.tsx`                                 | `web/next/src/components/common/dialog-confirm.tsx`   | `DialogConfirm`            |
+| `web/next/src/components/common/foresight-link.tsx`                                 | `web/next/src/components/common/link-foresight.tsx`   | `LinkForesight`            |
+| `web/next/src/components/common/mode-toggle.tsx`                                    | `web/next/src/components/common/toggle-mode.tsx`      | `ToggleMode`               |
+| `packages/scripts/src/shadcn-css.ts`                                                | `packages/scripts/src/sync-shadcn-css.ts`             | unchanged                  |
+| `packages/scripts/src/shadcn-customize.ts`                                          | `packages/scripts/src/sync-shadcn-customize.ts`       | none (a script)            |
+
+These exports changed name in a file that kept its path, so only an import of your own needs the new name: `OuterProvider` and `InnerProvider` in `app/providers.tsx` are `ProvidersOuter` and `ProvidersInner`; `DevTools` in `components/common/devtools.tsx` is `Devtools`; and the sidebar slots in `components/{console,dashboard,docs}/sidebar.tsx` take a `Sidebar` prefix (`SidebarConsoleHeader`, `SidebarConsoleNav`, `SidebarOrgSwitcher`, `SidebarDashboardFooter`, `SidebarDocsNav`, `SidebarDocsFooter`, `SidebarDocsSearch`).
+
 ## The fork boundary
 
 All three commands fetch with gitpick, which reads the repo's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, and author-only workflows), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to gitpick fetches; a plain `git clone` still gets the whole repository.

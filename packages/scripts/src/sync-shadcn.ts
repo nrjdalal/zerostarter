@@ -1,9 +1,9 @@
 import { rm } from "node:fs/promises"
 import { join } from "node:path"
 
-// Rescaffolds web/next's shadcn components, then reapplies shadcn-customize.ts and formats. Runs from the repo root (cwd).
+// Rescaffolds web/next's shadcn components, then reapplies sync-shadcn-customize.ts and formats. Runs from the repo root (cwd).
 
-// shadcn init and add -a rewrite these paths, and shadcn-customize.ts resets some to HEAD. An uncommitted change here can be lost, so the script stops.
+// shadcn init and add -a rewrite these paths, and sync-shadcn-customize.ts resets some to HEAD. An uncommitted change here can be lost, so the script stops.
 const GUARDED = [
   "web/next/src/components/ui",
   "web/next/components.json",
@@ -39,5 +39,5 @@ run(
   "web/next",
 )
 run(["bunx", "shadcn@latest", "add", "-a", "--overwrite"], "web/next")
-run(["bun", join(import.meta.dir, "shadcn-customize.ts")])
+run(["bun", join(import.meta.dir, "sync-shadcn-customize.ts")])
 run(["bun", "run", "format"])

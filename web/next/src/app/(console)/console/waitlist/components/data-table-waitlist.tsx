@@ -9,8 +9,8 @@ import {
   waitlistColumnConfig,
   waitlistColumns,
   type WaitlistSignup,
-} from "@/app/(console)/console/waitlist/components/data-columns"
-import { ConfirmDialog } from "@/components/common/confirm-dialog"
+} from "@/app/(console)/console/waitlist/components/data-columns-waitlist"
+import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
@@ -65,7 +65,7 @@ async function fetchSignups({
 }
 
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
-export function WaitlistDataTable() {
+export function DataTableWaitlist() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingDelete, setPendingDelete] = React.useState<{
@@ -150,7 +150,7 @@ export function WaitlistDataTable() {
           </Empty>
         }
       />
-      <ConfirmDialog
+      <DialogConfirm
         action="Remove"
         variant="destructive"
         open={pendingDelete !== null}

@@ -1,15 +1,15 @@
 import { Node, Project, SyntaxKind } from "ts-morph"
 
-import { vendorShadcnCss } from "@/shadcn-css"
+import { vendorShadcnCss } from "@/sync-shadcn-css"
 
 // Re-applies every local override after `sync-shadcn.ts` wipes ui/ and re-scaffolds the app.
 // Three strategies:
 //   restore, files we own outright; shadcn's version carries nothing we want, so reset to HEAD.
 //   patch  , registry components we extend; ts-morph locates the TSX nodes by shape (not text) so attribute/param reordering can't break them.
-//   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (shadcn-css.ts).
+//   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (sync-shadcn-css.ts).
 // Each patch is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
 
-const log = (msg: string) => console.log(`[shadcn-customize] ${msg}`)
+const log = (msg: string) => console.log(`[sync-shadcn-customize] ${msg}`)
 
 const UI = "web/next/src/components/ui"
 const BUTTON = `${UI}/button.tsx`
@@ -32,7 +32,7 @@ const restore = Bun.spawnSync(["git", "checkout", "HEAD", "--", ...RESTORE], {
   stderr: "inherit",
 })
 if (restore.exitCode !== 0)
-  throw new Error(`shadcn-customize: git checkout exited ${restore.exitCode}`)
+  throw new Error(`sync-shadcn-customize: git checkout exited ${restore.exitCode}`)
 log(`restored from HEAD: ${RESTORE.join(", ")}`)
 
 const project = new Project({
@@ -46,11 +46,11 @@ function patchButton() {
   const binding = sf.getFunctionOrThrow("Button").getParameters()[0]?.getNameNode()
   if (!binding || !Node.isObjectBindingPattern(binding))
     throw new Error(
-      "shadcn-customize: Button params are not an object pattern; shadcn shape changed",
+      "sync-shadcn-customize: Button params are not an object pattern; shadcn shape changed",
     )
   if (!binding.getElements().some((e) => e.getName() === "render")) {
     if (!binding.getElements().some((e) => e.getDotDotDotToken()))
-      throw new Error("shadcn-customize: no `...props` rest in Button params; shape changed")
+      throw new Error("sync-shadcn-customize: no `...props` rest in Button params; shape changed")
     binding.replaceWithText(binding.getText().replace("...props", "render, ...props"))
   }
 
@@ -58,7 +58,9 @@ function patchButton() {
     sf.getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement).find(isButtonPrimitive) ??
     sf.getDescendantsOfKind(SyntaxKind.JsxOpeningElement).find(isButtonPrimitive)
   if (!el)
-    throw new Error("shadcn-customize: <ButtonPrimitive> not found in button.tsx; shape changed")
+    throw new Error(
+      "sync-shadcn-customize: <ButtonPrimitive> not found in button.tsx; shape changed",
+    )
   const add = []
   if (!el.getAttribute("nativeButton")) add.push({ name: "nativeButton", initializer: "{!render}" })
   if (!el.getAttribute("render")) add.push({ name: "render", initializer: "{render}" })
@@ -86,7 +88,7 @@ function patchCheckbox() {
   const imp = sf.getImportDeclaration((d) => d.getModuleSpecifierValue() === "@remixicon/react")
   if (!imp)
     throw new Error(
-      "shadcn-customize: @remixicon/react import not found in checkbox.tsx; shape changed",
+      "sync-shadcn-customize: @remixicon/react import not found in checkbox.tsx; shape changed",
     )
   if (!imp.getNamedImports().some((n) => n.getName() === "RiSubtractLine"))
     imp.addNamedImport({ name: "RiSubtractLine" })
@@ -96,7 +98,7 @@ function patchCheckbox() {
     .find((el) => el.getTagNameNode().getText() === "CheckboxPrimitive.Root")
   if (!root)
     throw new Error(
-      "shadcn-customize: <CheckboxPrimitive.Root> not found in checkbox.tsx; shape changed",
+      "sync-shadcn-customize: <CheckboxPrimitive.Root> not found in checkbox.tsx; shape changed",
     )
   const classes = root
     .getAttribute("className")
@@ -104,7 +106,7 @@ function patchCheckbox() {
     ?.getArguments()[0]
   if (!classes || !Node.isStringLiteral(classes))
     throw new Error(
-      'shadcn-customize: CheckboxPrimitive.Root className is not cn("..."); shape changed',
+      'sync-shadcn-customize: CheckboxPrimitive.Root className is not cn("..."); shape changed',
     )
   if (!classes.getLiteralValue().includes("data-indeterminate:bg-primary"))
     classes.setLiteralValue(`${classes.getLiteralValue()} ${INDETERMINATE_CLASSES}`)
@@ -115,7 +117,9 @@ function patchCheckbox() {
       .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
       .find((el) => el.getTagNameNode().getText() === "RiCheckLine")
     if (!icon)
-      throw new Error("shadcn-customize: <RiCheckLine /> not found in checkbox.tsx; shape changed")
+      throw new Error(
+        "sync-shadcn-customize: <RiCheckLine /> not found in checkbox.tsx; shape changed",
+      )
     icon.replaceWithText(INDETERMINATE_ICON)
   }
   sf.saveSync()
@@ -128,7 +132,7 @@ function patchSpinner() {
   const imp = sf.getImportDeclaration((d) => d.getModuleSpecifierValue() === "@remixicon/react")
   if (!imp)
     throw new Error(
-      "shadcn-customize: @remixicon/react import not found in spinner.tsx; shape changed",
+      "sync-shadcn-customize: @remixicon/react import not found in spinner.tsx; shape changed",
     )
   if (!imp.getNamedImports().some((n) => n.getName() === "RemixiconComponentType"))
     imp.addNamedImport({ name: "RemixiconComponentType", isTypeOnly: true })
@@ -142,7 +146,7 @@ function patchSpinner() {
     !refs.some((t) => t.getTypeArguments().some((a) => a.getText() === "RemixiconComponentType"))
   )
     throw new Error(
-      'shadcn-customize: React.ComponentProps<"svg"> not found in spinner.tsx; shape changed',
+      'sync-shadcn-customize: React.ComponentProps<"svg"> not found in spinner.tsx; shape changed',
     )
   sf.saveSync()
   log(`patched: ${SPINNER}`)
@@ -154,12 +158,12 @@ function patchSidebar() {
   const binding = sf.getFunctionOrThrow("SidebarTrigger").getParameters()[0]?.getNameNode()
   if (!binding || !Node.isObjectBindingPattern(binding))
     throw new Error(
-      "shadcn-customize: SidebarTrigger params are not an object pattern; shape changed",
+      "sync-shadcn-customize: SidebarTrigger params are not an object pattern; shape changed",
     )
   if (!binding.getElements().some((e) => e.getName() === "children")) {
     if (!binding.getElements().some((e) => e.getDotDotDotToken()))
       throw new Error(
-        "shadcn-customize: no `...props` rest in SidebarTrigger params; shape changed",
+        "sync-shadcn-customize: no `...props` rest in SidebarTrigger params; shape changed",
       )
     binding.replaceWithText(binding.getText().replace("...props", "children, ...props"))
   }
@@ -168,7 +172,9 @@ function patchSidebar() {
     .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
     .find((el) => el.getTagNameNode().getText() === "RiSideBarLine")
   if (!icon)
-    throw new Error("shadcn-customize: <RiSideBarLine /> not found in sidebar.tsx; shape changed")
+    throw new Error(
+      "sync-shadcn-customize: <RiSideBarLine /> not found in sidebar.tsx; shape changed",
+    )
   const already = icon
     .getParentIfKind(SyntaxKind.JsxElement)
     ?.getJsxChildren()
@@ -186,14 +192,16 @@ async function patchGlobals() {
   const FONT_TO = "--font-sans: var(--font-dm-sans), sans-serif;"
   if (css.includes(FONT_FROM)) css = css.replace(FONT_FROM, FONT_TO)
   else if (!css.includes(FONT_TO))
-    throw new Error("shadcn-customize: --font-sans anchor not found in globals.css; shape changed")
+    throw new Error(
+      "sync-shadcn-customize: --font-sans anchor not found in globals.css; shape changed",
+    )
 
   // one --sidebar line in :root, one in .dark; both flush to --background regardless of the default
   const SIDEBAR_LINE = /^(\s*)--sidebar: .+;$/gm
   const sidebarLines = css.match(SIDEBAR_LINE)
   if (!sidebarLines || sidebarLines.length !== 2)
     throw new Error(
-      `shadcn-customize: expected 2 --sidebar lines in globals.css, found ${sidebarLines ? sidebarLines.length : 0}; shape changed`,
+      `sync-shadcn-customize: expected 2 --sidebar lines in globals.css, found ${sidebarLines ? sidebarLines.length : 0}; shape changed`,
     )
   css = css.replace(SIDEBAR_LINE, "$1--sidebar: var(--background);")
 

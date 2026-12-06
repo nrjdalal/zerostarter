@@ -3,7 +3,7 @@
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react"
 import { useEffect, useState } from "react"
 
-import { ShikiRegion } from "@/components/marketing/shiki-region"
+import { CodeRegion } from "@/components/marketing/code-region"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 
@@ -55,7 +55,7 @@ export function CodeWindow({ label, html, code }: { label: string; html: string;
           <CopyButton code={code} label={label} />
         </span>
       </div>
-      <ShikiRegion html={html} label={label} className="[&_pre]:leading-relaxed!" />
+      <CodeRegion html={html} label={label} className="[&_pre]:leading-relaxed!" />
     </div>
   )
 }

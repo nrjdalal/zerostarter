@@ -2,7 +2,7 @@ import { reachesConsole } from "@packages/auth/access"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
+import { SidebarDashboardFooter, SidebarOrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { auth } from "@/lib/auth"
 import { config } from "@/lib/config"
@@ -38,9 +38,12 @@ export default async function Layout({ children }: { children: React.ReactNode }
 
   return (
     <SidebarShell
-      header={<OrgSwitcher />}
+      header={<SidebarOrgSwitcher />}
       footer={
-        <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
+        <SidebarDashboardFooter
+          user={session.user}
+          canAccessConsole={reachesConsole(session.user)}
+        />
       }
     >
       {children}

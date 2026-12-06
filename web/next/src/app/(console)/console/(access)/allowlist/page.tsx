@@ -2,7 +2,7 @@ import { ACCESS_ROLE } from "@packages/auth/access"
 import { features } from "@packages/config/site"
 import { notFound } from "next/navigation"
 
-import { AllowlistDataTable } from "@/app/(console)/console/(access)/allowlist/components/data-table"
+import { DataTableAllowlist } from "@/app/(console)/console/(access)/allowlist/components/data-table-allowlist"
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 import { assertConsoleAccess } from "@/lib/auth/console"
@@ -17,7 +17,7 @@ export default async function Page() {
         title="Allowlist"
         description="Who gets into the console. Anyone can sign up and use the dashboard; a rule here lifts matching people to member on their next sign-in."
       />
-      <AllowlistDataTable />
+      <DataTableAllowlist />
     </PageShell>
   )
 }
