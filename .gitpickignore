@@ -13,7 +13,7 @@
 .github/notes/
 .github/rulesets/
 packages/cli/
-tests/
+.tests/
 web/next/content/
 web/next/src/app/(marketing)/
 web/next/src/components/marketing/
@@ -28,10 +28,12 @@ web/next/public/
 .github/FUNDING.yml
 .infisical.json
 .coderabbit.yaml
+# .gitattributes only marks the excluded .tests/ as generated; leaving it out keeps a fork's own .gitattributes, which a sync would otherwise overwrite.
+.gitattributes
 CHANGELOG.md
 LICENSE.md
 packages/config/src/site.ts
-# sync:config patches for the excluded packages/cli and tests/ above
+# sync:config patches for the excluded packages/cli and .tests/ above
 packages/scripts/src/sync-config/packages-cli.json
 packages/scripts/src/sync-config/tests-github-workflows.json
 README.md

@@ -26,7 +26,7 @@ import {
   withSpinner,
 } from "./_prompt"
 
-// The optional surfaces init can toggle, their CLI flags (--<flag> / --no-<flag>), the line each gets in --help, and prompt labels. Alphabetical, to match the config's features export. Kept in lockstep with @packages/config/site's `features` by tests/packages/cli/features-consistency.test.ts. The parser's options and the help text below are both built from this list, so a flag cannot exist here and be rejected there, which is how --allowlist shipped documented and unusable.
+// The optional surfaces init can toggle, their CLI flags (--<flag> / --no-<flag>), the line each gets in --help, and prompt labels. Alphabetical, to match the config's features export. Kept in lockstep with @packages/config/site's `features` by .tests/packages/cli/features-consistency.test.ts. The parser's options and the help text below are both built from this list, so a flag cannot exist here and be rejected there, which is how --allowlist shipped documented and unusable.
 export const FEATURE_DEFS = [
   {
     value: "allowlist",
