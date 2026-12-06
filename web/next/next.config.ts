@@ -57,12 +57,66 @@ const appDevHost = (() => {
   }
 })()
 
+const originOf = (url: string | undefined) => {
+  try {
+    return url ? new URL(url).origin : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const apiOrigin = originOf(env.NEXT_PUBLIC_API_URL)
+const posthogSources = ["https://*.posthog.com", originOf(env.NEXT_PUBLIC_POSTHOG_HOST)]
+
+const contentSecurityPolicy = Object.entries({
+  "default-src": ["'self'"],
+  "script-src": [
+    "'self'",
+    "'unsafe-inline'",
+    ...(process.env.NODE_ENV === "production" ? [] : ["'unsafe-eval'"]),
+    ...posthogSources,
+  ],
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "img-src": [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://avatars.githubusercontent.com",
+    "https://lh3.googleusercontent.com",
+  ],
+  "font-src": ["'self'"],
+  "connect-src": ["'self'", apiOrigin, apiOrigin?.replace(/^http/, "ws"), ...posthogSources],
+  "worker-src": ["'self'", "blob:"],
+  "object-src": ["'none'"],
+  "base-uri": ["'self'"],
+  "form-action": ["'self'", ...(process.env.NODE_ENV === "production" ? [] : [apiOrigin])],
+  "frame-ancestors": ["'none'"],
+})
+  .map(([directive, sources]) => [directive, ...new Set(sources.filter(Boolean))].join(" "))
+  .join("; ")
+
 const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
   env: { NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },
   // WHY: since 16.5, next dev writes a second managed block into AGENTS.md on every start, off for the same reason as agentRules; this also turns off Next's upgrade and security reminders in next dev and next build.
   experimental: { agentUpgrade: false, turbopackRustReactCompiler: true },
+  headers: async () => [
+    {
+      source: "/((?!api/).*)",
+      headers: [
+        { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        {
+          key: "Permissions-Policy",
+          value: "browsing-topics=(), camera=(), geolocation=(), microphone=()",
+        },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+      ],
+    },
+  ],
   images: { formats: ["image/avif", "image/webp"] },
   // Standalone is the Docker runner's input only. Vercel builds through a Next adapter, and since 16.3.0 an adapter build writes no .nft.json trace files, so the standalone copy step reads next-server.js.nft.json and fails the build with ENOENT.
   ...(!process.env.VERCEL && { output: "standalone" as const }),
@@ -74,6 +128,7 @@ const nextConfig: NextConfig = {
       "/og": [`node_modules/@takumi-rs/core-linux-*-${{ glibc: "gnu", musl: "musl" }[libc]}/**`],
     },
   }),
+  poweredByHeader: false,
   reactCompiler: true,
   rewrites: async () => {
     return [

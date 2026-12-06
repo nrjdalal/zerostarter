@@ -76,4 +76,21 @@ const page = html`<!doctype html>
     </body>
   </html>`
 
-export const apiReference = (c: Context) => c.html(page)
+const inlineModule = String(page).match(/<script type="module">([\s\S]*?)<\/script>/)?.[1] ?? ""
+const inlineModuleHash = new Bun.CryptoHasher("sha256").update(inlineModule).digest("base64")
+
+export const apiReferencePolicy = [
+  "default-src 'none'",
+  `script-src 'sha256-${inlineModuleHash}' https://cdn.jsdelivr.net`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self'",
+  "connect-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ")
+
+export const apiReference = (c: Context) => {
+  c.header("Content-Security-Policy-Report-Only", apiReferencePolicy)
+  return c.html(page)
+}
