@@ -11,7 +11,7 @@ export async function vendorShadcnCss(web: string) {
     source = Bun.resolveSync("shadcn/tailwind.css", resolve(web))
   } catch {
     throw new Error(
-      `shadcn-css: shadcn/tailwind.css does not resolve from ${web}; init installs shadcn, so check its exports before vendoring`,
+      `sync-shadcn-css: shadcn/tailwind.css does not resolve from ${web}; init installs shadcn, so check its exports before vendoring`,
     )
   }
   const root = dirname(dirname(source))
@@ -21,7 +21,7 @@ export async function vendorShadcnCss(web: string) {
   const copyright = license.match(/^Copyright .+$/m)?.[0].trim()
   if (name !== "MIT License" || !copyright)
     throw new Error(
-      `shadcn-css: shadcn@${version}'s LICENSE.md is not the MIT License it was; check it before vendoring`,
+      `sync-shadcn-css: shadcn@${version}'s LICENSE.md is not the MIT License it was; check it before vendoring`,
     )
   const body = await Bun.file(source).text()
   const header = `/* Vendored from shadcn@${version}, https://github.com/shadcn-ui/ui/blob/shadcn@${version}/packages/shadcn/src/tailwind.css. ${name}, ${copyright}. bun run sync:shadcn rewrites this file; listed in packages/scripts/src/pins.json. */\n`
@@ -33,7 +33,9 @@ export async function vendorShadcnCss(web: string) {
   if (!hasLocal) {
     const at = lines.findIndex((l) => l.trim() === PACKAGE_IMPORT)
     if (at === -1)
-      throw new Error(`shadcn-css: neither ${PACKAGE_IMPORT} nor ${LOCAL_IMPORT} is in ${globals}`)
+      throw new Error(
+        `sync-shadcn-css: neither ${PACKAGE_IMPORT} nor ${LOCAL_IMPORT} is in ${globals}`,
+      )
     kept.splice(at, 0, LOCAL_IMPORT)
   }
 
