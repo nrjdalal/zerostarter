@@ -1,12 +1,12 @@
 ---
 name: sync-deps
-description: "Refresh every dependency and version pin to its latest release (npm: at least 3 days old), run the dependency security audit, and maintain .github/notes/dependencies.md. Use when updating dependencies or any version pin (Bun, a GitHub Action, a pinned CLI), when the canary pre-push audit hook fails, or when `bun audit` flags a high advisory."
+description: "Refresh every dependency and version pin to its latest release (npm: at least 1 day old), run the dependency security audit, and maintain .github/notes/dependencies.md. Use when updating dependencies or any version pin (Bun, a GitHub Action, a pinned CLI), when the canary pre-push audit hook fails, or when `bun audit` flags a high advisory."
 source: local
 ---
 
 # Dependency Refresh and Audit
 
-Two jobs share one record. A **refresh** moves everything to its latest release, an npm package to its latest that is at least 3 days old; an **audit** clears a high advisory. The pre-push hook runs the audit, on `canary` only (`lefthook.yml`). `.github/notes/dependencies.md` is the canonical record of every active override, ignored advisory and held version, and it stays in place even when there are none.
+Two jobs share one record. A **refresh** moves everything to its latest release, an npm package to its latest that is at least 1 day old; an **audit** clears a high advisory. The pre-push hook runs the audit, on `canary` only (`lefthook.yml`). `.github/notes/dependencies.md` is the canonical record of every active override, ignored advisory and held version, and it stays in place even when there are none.
 
 ## Refresh
 

@@ -30,11 +30,11 @@ export const features = {
 | `internalDocs` | `/console/docs` (internal docs, member and above)                                             | the console docs render the not-found page and their search (`/api/console/search`) 404s                                                            |
 | `waitlist`     | `/waitlist` page and its API, plus Console > Waitlist > Signups and `/api/v1/admin/waitlist*` | `/waitlist` and `/api/waitlist` 404, the console page renders the not-found, the nav drops it, and a fresh fork's home becomes a plain landing page |
 
-"Off" is not a stub: the route 404s (inside the console, as the not-found page below), the links and navigation entries disappear, and the surface is dropped from the sitemap, `llms.txt`, and search, so nothing points at a page that no longer exists.
+"Off" is not a stub: the route 404s, the links and navigation entries disappear, and the surface is dropped from the sitemap, `llms.txt`, and search, so nothing points at a page that no longer exists.
 
-<Callout type="info" title="Soft 404s in the console">
+<Callout type="info" title="404s in the console">
 
-The console area is `force-dynamic` (its gate runs per request), and Next commits a 200 status before a page-level `notFound()` fires mid-stream, so a disabled console page renders the not-found page with an HTTP 200, not a 404. The same is true of any unknown console path, which a catch-all routes into the same boundary on purpose, so a forbidden page and a nonexistent one cannot be told apart. The area is gated and `noindex` with no content leak, and the console docs search still returns a hard 404. Every disabled page inside the console behaves this way; every disabled surface outside it returns a real 404.
+A disabled console page renders the not-found page with a real HTTP 404, like every disabled surface outside the console. The same is true of any unknown console path, which a catch-all routes into the same boundary on purpose, so a forbidden page and a nonexistent one cannot be told apart. The 404 holds while nothing streams before the `notFound()`: once a `<Suspense>` boundary or a `loading.tsx` starts the response, Next has sent a 200 and a later `notFound()` cannot change it ([Streaming: the HTTP contract](https://nextjs.org/docs/app/guides/streaming#the-http-contract)).
 
 </Callout>
 
