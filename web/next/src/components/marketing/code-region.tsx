@@ -4,7 +4,7 @@ const shikiReset =
   "[&_pre]:m-0! [&_pre]:overflow-visible! [&_pre]:bg-transparent! [&_pre]:p-0! [&_pre]:font-mono! [&_pre]:text-sm!"
 
 // Focusable with an accessible name, since overflow no keyboard can reach is a dead focus stop.
-export function ShikiRegion({
+export function CodeRegion({
   html,
   label,
   className,

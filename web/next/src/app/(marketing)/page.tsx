@@ -25,7 +25,7 @@ import { codeToHtml } from "shiki"
 import { ForesightLink } from "@/components/common/foresight-link"
 import { ApiStatus } from "@/components/marketing/api-status"
 import { AppShellDiagram } from "@/components/marketing/app-shell-diagram"
-import { MarketingBackdrops } from "@/components/marketing/backdrops"
+import { Background } from "@/components/marketing/background"
 import { CodeCard } from "@/components/marketing/code-card"
 import { CodeWindow } from "@/components/marketing/code-window"
 import { Button } from "@/components/ui/button"
@@ -233,7 +233,7 @@ docker compose up --build`
   return (
     <>
       <main className="relative isolate flex flex-col">
-        <MarketingBackdrops />
+        <Background />
         {/* Hero */}
         <section aria-labelledby="hero-title" className="flex min-h-svh flex-col">
           <div className="flex flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
