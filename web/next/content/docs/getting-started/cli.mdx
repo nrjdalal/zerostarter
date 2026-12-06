@@ -90,6 +90,10 @@ Run `bun packages/scripts/src/skills-manager.ts --outdated` in your fork to see 
 
 A fork scaffolded before the guide shipped has the short stub older CLIs wrote. If that stub is untouched, the next sync replaces it with the full guide. If you have written your own rules into it, sync leaves it alone; to take the starter's guide, delete `AGENTS.md`, commit that on its own, and sync again. On its own matters: the pre-commit hook regenerates the skills tables inside `AGENTS.md` whenever a skill is staged, so a commit that touches a skill while the guide is missing fails.
 
+### Your own tests move to `.tests/`
+
+The starter's suite moved from `tests/` to `.tests/`. A fork never takes the starter's suite, so a sync leaves no old copy behind. A suite of your own needs a move: sync takes the starter's root `package.json` scripts, and their `test`, `test:e2e` and `check-types:tests` look in `.tests/` alone. Until you move it, a `tests/` folder of yours stops running and type-checking, with no error. Move it with `git mv tests .tests` and commit that with the sync.
+
 ## The fork boundary
 
 All three commands fetch with gitpick, which reads the repo's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, and author-only workflows), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to gitpick fetches; a plain `git clone` still gets the whole repository.

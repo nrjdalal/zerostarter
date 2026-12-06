@@ -47,7 +47,7 @@ bun run format:changed  # the same check, only on the files that differ from can
 
 ## bun check, not tsc
 
-[`bun check`](https://bun.com/docs/runtime/check) is Bun's built-in type checker, and it reports the same errors as `tsc` from TypeScript 7. `bun run check-types` runs it where `tsc` ran before: `bun check` in every workspace, then over each `tests/` project. It needs no install of its own and runs wherever Bun runs.
+[`bun check`](https://bun.com/docs/runtime/check) is Bun's built-in type checker, and it reports the same errors as `tsc` from TypeScript 7. `bun run check-types` runs it where `tsc` ran before: `bun check` in every workspace, then over each `.tests/` project. It needs no install of its own and runs wherever Bun runs.
 
 Here it only checks. `typescript` stays installed where something needs the compiler itself: tsdown emits each package's `.d.ts` through it, `next build` type-checks the web app with it, and your editor runs it.
 
