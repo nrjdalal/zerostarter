@@ -15,7 +15,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { useConsoleRole } from "@/components/console/role"
-import { DocsNav, DocsSearch } from "@/components/docs/sidebar"
+import { SidebarDocsNav, SidebarDocsSearch } from "@/components/docs/sidebar"
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -98,7 +98,7 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
   },
 ]
 
-export function ConsoleHeader() {
+export function SidebarConsoleHeader() {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
@@ -125,14 +125,14 @@ export function ConsoleHeader() {
       )}
       {isDocs && (
         <div className="group-data-[collapsible=icon]:hidden">
-          <DocsSearch />
+          <SidebarDocsSearch />
         </div>
       )}
     </>
   )
 }
 
-export function ConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
+export function SidebarConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
   // Read before any early return below: React.use tolerates a conditional call, but this reads as a hook and the first useState added inside it would break a docs -> users navigation.
   const { role } = useConsoleRole()
   const pathname = usePathname()
@@ -142,7 +142,7 @@ export function ConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
   }
 
   if (pathname?.startsWith("/console/docs")) {
-    return <DocsNav groups={docsGroups} />
+    return <SidebarDocsNav groups={docsGroups} />
   }
 
   const groups = navGroups

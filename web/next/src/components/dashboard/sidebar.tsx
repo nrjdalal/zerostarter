@@ -37,7 +37,7 @@ function setLastOrgId(userId: string, orgId: string) {
 const loadDialogCreateOrg = () => import("@/components/dashboard/dialog-create-org")
 const DialogCreateOrg = lazy(loadDialogCreateOrg)
 
-export function OrgSwitcher() {
+export function SidebarOrgSwitcher() {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
@@ -134,7 +134,7 @@ export function OrgSwitcher() {
   )
 }
 
-export function DashboardFooter({
+export function SidebarDashboardFooter({
   user,
   canAccessConsole,
 }: {

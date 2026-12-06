@@ -1,7 +1,7 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { RootProvider } from "fumadocs-ui/provider/next"
 
-import { DocsFooter, DocsNav, DocsSearch } from "@/components/docs/sidebar"
+import { SidebarDocsFooter, SidebarDocsNav, SidebarDocsSearch } from "@/components/docs/sidebar"
 import { SidebarFloatingTrigger } from "@/components/shell/sidebar-floating-trigger"
 import {
   Sidebar,
@@ -22,13 +22,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <Sidebar className="md:pt-12" collapsible="offcanvas">
         <SidebarHeader className="mt-2.5">
-          <DocsSearch />
+          <SidebarDocsSearch />
         </SidebarHeader>
         <SidebarContent>
-          <DocsNav groups={resolveDocsNav("docs")} />
+          <SidebarDocsNav groups={resolveDocsNav("docs")} />
         </SidebarContent>
         <SidebarFooter className="border-t">
-          <DocsFooter />
+          <SidebarDocsFooter />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>

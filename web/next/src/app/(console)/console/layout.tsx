@@ -2,7 +2,7 @@ import { consoleRole } from "@packages/auth/access"
 import type { Metadata } from "next"
 
 import { ConsoleRoleProvider } from "@/components/console/role"
-import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
+import { SidebarConsoleHeader, SidebarConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { SidebarMenu } from "@/components/ui/sidebar"
@@ -27,8 +27,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <SidebarShell
         badge="Console"
         homeHref="/console"
-        header={<ConsoleHeader />}
-        nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}
+        header={<SidebarConsoleHeader />}
+        nav={<SidebarConsoleNav docsGroups={resolveDocsNav("console")} />}
         footer={
           <SidebarMenu>
             <SidebarUserMenu user={session.user} area="console" />
