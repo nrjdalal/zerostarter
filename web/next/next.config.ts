@@ -57,9 +57,15 @@ const appDevHost = (() => {
   }
 })()
 
+const signedOut = [
+  { type: "header" as const, key: "cookie", value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
+]
+
 const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
+  cacheComponents: true,
+  cacheLife: { blog: { revalidate: 60, expire: 31536000 } },
   env: { NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },
   // WHY: since 16.5, next dev writes a second managed block into AGENTS.md on every start, off for the same reason as agentRules; this also turns off Next's upgrade and security reminders in next dev and next build.
   experimental: { agentUpgrade: false, turbopackRustReactCompiler: true },
@@ -74,9 +80,14 @@ const nextConfig: NextConfig = {
       "/og": [`node_modules/@takumi-rs/core-linux-*-${{ glibc: "gnu", musl: "musl" }[libc]}/**`],
     },
   }),
+  partialPrefetching: true,
   reactCompiler: true,
-  rewrites: async () => {
-    return [
+  redirects: async () => [
+    { source: "/dashboard/:path*", missing: signedOut, destination: "/", permanent: false },
+  ],
+  rewrites: async () => ({
+    beforeFiles: [{ source: "/console/:path*", missing: signedOut, destination: "/_404" }],
+    afterFiles: [
       {
         source: "/api/:path*",
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
@@ -97,8 +108,8 @@ const nextConfig: NextConfig = {
         source: "/docs/:path*.txt",
         destination: "/llms.txt/docs/:path*",
       },
-    ]
-  },
+    ],
+  }),
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 }
 

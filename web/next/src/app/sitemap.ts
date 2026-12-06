@@ -1,17 +1,17 @@
 import { MetadataRoute } from "next"
+import { cacheLife } from "next/cache"
 
 import { getPublishedBlogPosts } from "@/lib/blog"
 import { toBlogDate } from "@/lib/blog-policy"
 import { config } from "@/lib/config"
 import { contentSource } from "@/lib/content"
 
-export const dynamic = "force-static"
-export const revalidate = 60
-
 const docs = contentSource("docs")
 const blog = contentSource("blog")
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache"
+  cacheLife("blog")
   const baseUrl = config.app.url
 
   const staticRoutes: MetadataRoute.Sitemap = [
