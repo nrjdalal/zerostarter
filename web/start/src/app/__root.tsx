@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 
 import { site } from "@packages/config/site"
+import { getBuildVersion } from "@packages/env/web-next-client"
 import type { ErrorRouteComponent } from "@tanstack/react-router"
 import { createRootRoute, HeadContent, isNotFound, Scripts } from "@tanstack/react-router"
 import { createMiddleware, createServerFn } from "@tanstack/react-start"
@@ -18,13 +19,12 @@ import { config } from "@/lib/config"
 
 import globals from "@/app/globals.css?url"
 
-const startedAt = Date.now()
 const getOgImageUrl = createServerFn().handler(() => {
   const staticOgPath = join(process.cwd(), "public", "og", "home.png")
   if (existsSync(staticOgPath)) {
-    return `${config.app.url}/og/home.png?t=${startedAt}`
+    return `${config.app.url}/og/home.png?v=${getBuildVersion()}`
   }
-  return `${config.app.url}/og/home?t=${startedAt}`
+  return `${config.app.url}/og/home?v=${getBuildVersion()}`
 })
 
 const onVercel = process.env.VERCEL === "1"

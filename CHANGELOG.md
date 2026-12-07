@@ -1,3 +1,71 @@
+## v0.1.51
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.50...v0.1.51)
+
+### 🚀 Enhancements
+
+- **web:** Serve optimized images as AVIF, then WebP ([#1024](https://github.com/nrjdalal/zerostarter/pull/1024))
+- **web:** Move the shadcn components from base-nova to ui-sdk-nova ([#1026](https://github.com/nrjdalal/zerostarter/pull/1026))
+
+### 🔥 Performance
+
+- **web:** Og image urls take the commit version and providers wrap children ([#1012](https://github.com/nrjdalal/zerostarter/pull/1012))
+
+### 🩹 Fixes
+
+- **web:** Trail the user menu's external Feedback link, not its in-app links ([#1023](https://github.com/nrjdalal/zerostarter/pull/1023))
+
+### 📦 Build
+
+- **deps:** Refresh every dependency to its latest, next 16.5 first ([#1025](https://github.com/nrjdalal/zerostarter/pull/1025))
+
+### 🏡 Chore
+
+- **skills:** Default the agent-browser viewport to 1366x768 ([#1017](https://github.com/nrjdalal/zerostarter/pull/1017))
+
+### ✅ Tests
+
+- **web:** Pin the gates' answers, and correct the docs on the console's 404 ([#1011](https://github.com/nrjdalal/zerostarter/pull/1011))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
+## v0.1.50
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.49...v0.1.50)
+
+### 🚀 Enhancements
+
+- **web-start:** Baseline, an exact copy of web/next ([#987](https://github.com/nrjdalal/zerostarter/pull/987))
+- **web-start:** Serve the app with tanstack start, the root and /waitlist first ([#991](https://github.com/nrjdalal/zerostarter/pull/991))
+- **web-start:** The auth gate and the dashboard on tanstack start ([#995](https://github.com/nrjdalal/zerostarter/pull/995))
+- **web-start:** The docs pages and docs search on tanstack start ([#996](https://github.com/nrjdalal/zerostarter/pull/996))
+- **web-start:** The blog on tanstack start's server components ([#997](https://github.com/nrjdalal/zerostarter/pull/997))
+- **web-start:** The console on tanstack start's server components ([#998](https://github.com/nrjdalal/zerostarter/pull/998))
+- **scripts:** The comment ratchet lets a one-line // WHY: marker in ([#974](https://github.com/nrjdalal/zerostarter/pull/974))
+
+### 🔥 Performance
+
+- **web-next:** Run the react compiler as native code inside turbopack ([#1010](https://github.com/nrjdalal/zerostarter/pull/1010))
+- **docker:** Rebuild only what a change touches ([#985](https://github.com/nrjdalal/zerostarter/pull/985))
+
+### 🩹 Fixes
+
+- **web:** Check console access on each console page ([#1020](https://github.com/nrjdalal/zerostarter/pull/1020))
+
+### 📖 Documentation
+
+- **code-quality:** An exact copy keeps its source's comment count ([#993](https://github.com/nrjdalal/zerostarter/pull/993))
+
+### 🏡 Chore
+
+- **lint:** Check-comments skips the generated route tree ([#994](https://github.com/nrjdalal/zerostarter/pull/994))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.49
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.48...v0.1.49)

@@ -82,7 +82,7 @@ Expect `OK`. `! -type l` skips dangling glibc-named symlinks (expected leftovers
 
 ## End-to-end golden suite
 
-With the stack up on a fresh disposable database, run every `*.e2e.test.ts` under `tests/` against it:
+With the stack up on a fresh disposable database, run every `*.e2e.test.ts` under `.tests/` against it:
 
 ```bash
 E2E_POSTGRES_URL=postgres://postgres:postgres@localhost:<port>/postgres bun run test:e2e
