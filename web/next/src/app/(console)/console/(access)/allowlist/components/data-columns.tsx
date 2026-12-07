@@ -26,14 +26,14 @@ export type AllowlistRuleRow = InferResponseType<
   typeof apiClient.v1.admin.allowlist.$get
 >["data"]["rules"][number]
 
-// This table's layout, colocated with its columns and written in column order. Rule floors wide and grows, since a domain and a full address differ a lot in length.
+// This table's layout, colocated with its columns and keyed by column id. Rule floors wide and grows, since a domain and a full address differ a lot in length.
 export const allowlistColumnConfig: Record<string, ColumnConfig> = {
-  select: { width: 12 },
-  rule: { extra: 48, flex: true },
-  actor: { align: "right", extra: 24 },
-  kind: { align: "right", extra: 8 },
-  createdAt: { align: "right", extra: 15 },
   actions: { align: "center", width: 12 },
+  actor: { align: "right", extra: 24 },
+  createdAt: { align: "right", extra: 15 },
+  kind: { align: "right", extra: 8 },
+  rule: { extra: 48, flex: true },
+  select: { width: 12 },
 }
 
 export const allowlistColumns = (
@@ -41,48 +41,47 @@ export const allowlistColumns = (
 ): ColumnDef<Features, AllowlistRuleRow, unknown>[] => [
   selectColumn((row) => row.value),
   {
-    id: "rule",
     accessorKey: "value",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="font-medium">
         {row.original.value}
       </DataTableCellText>
     ),
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    id: "rule",
     meta: { label: "Rule" },
   },
   {
     accessorKey: "actor",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="text-muted-foreground">
         {row.original.actor ?? "Seeded"}
       </DataTableCellText>
     ),
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Added by" },
   },
   {
     accessorKey: "kind",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="capitalize">
         {row.original.kind}
       </DataTableCellText>
     ),
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Kind" },
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column}>
         {new Date(row.original.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
       </DataTableCellText>
     ),
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Added" },
   },
   {
-    id: "actions",
     // Defence in depth, as on the users table: the page is admin-gated, so this branch does not fire today.
     cell: ({ row }) => {
       const { canWrite } = useConsoleRole()
@@ -109,5 +108,6 @@ export const allowlistColumns = (
     },
     enableHiding: false,
     enableSorting: false,
+    id: "actions",
   },
 ]

@@ -66,7 +66,6 @@ export const enabledSocialProviders: SocialProvider[] = [
 
 export const auth = betterAuth({
   baseURL: webOrigin ?? env.HONO_APP_URL,
-  trustedOrigins: env.HONO_TRUSTED_ORIGINS,
   database: drizzleAdapter(db, {
     ...adapterConfig,
     schema: {
@@ -81,6 +80,9 @@ export const auth = betterAuth({
       verification,
     },
   }),
+  databaseHooks: {
+    session: { create: { before: grantConsoleAccessOnSignIn } },
+  },
   onAPIError: {
     throw: true,
   },
@@ -90,18 +92,8 @@ export const auth = betterAuth({
       maxAge: 300,
     },
   },
-  databaseHooks: {
-    session: { create: { before: grantConsoleAccessOnSignIn } },
-  },
+  trustedOrigins: env.HONO_TRUSTED_ORIGINS,
   ...schemaOptions,
-  socialProviders: {
-    ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
-      ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } }
-      : {}),
-    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
-      : {}),
-  },
   advanced: {
     // The environment name-prefix isolates cookie names across envs; it applies independent of the cookie-mode switch below (a private-suffix env would still want it).
     ...(cookiePrefix && { cookiePrefix }),
@@ -109,10 +101,18 @@ export const auth = betterAuth({
     ...(!isPrivate && cookieDomain
       ? {
           crossSubDomainCookies: {
-            enabled: true,
             domain: cookieDomain,
+            enabled: true,
           },
         }
+      : {}),
+  },
+  socialProviders: {
+    ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+      ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } }
+      : {}),
+    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
       : {}),
   },
 })

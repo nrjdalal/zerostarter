@@ -6,8 +6,8 @@ import { normalizeBlogTimestamp } from "@/lib/blog-policy"
 
 // docs.config.ts owns these fields; the generator syncs them into each MDX, so the schema must accept them (label defaults to title).
 const docsSchema = pageSchema.extend({
-  slug: z.string().optional(),
   label: z.string().optional(),
+  slug: z.string().optional(),
 })
 
 const blogTimestampSchema = z
@@ -24,31 +24,31 @@ const blogTimestampSchema = z
 
 // Blog posts own their own metadata in frontmatter; `publishedAt` drives publishing/order, and `draft` hides a post regardless of timestamps.
 const blogSchema = pageSchema.extend({
-  createdAt: blogTimestampSchema,
-  updatedAt: blogTimestampSchema.optional(),
-  publishedAt: blogTimestampSchema.optional(),
-  draft: z.boolean().optional(),
   author: z.string().optional(),
+  createdAt: blogTimestampSchema,
+  draft: z.boolean().optional(),
+  publishedAt: blogTimestampSchema.optional(),
   tags: z.array(z.string()).optional(),
+  updatedAt: blogTimestampSchema.optional(),
 })
 
 export const docs = defineDocs({
   dir: "content/docs",
   docs: {
-    schema: docsSchema,
     postprocess: {
       includeProcessedMarkdown: true,
     },
+    schema: docsSchema,
   },
 })
 
 export const blog = defineDocs({
   dir: "content/blog",
   docs: {
-    schema: blogSchema,
     postprocess: {
       includeProcessedMarkdown: true,
     },
+    schema: blogSchema,
   },
 })
 
@@ -56,10 +56,10 @@ export const blog = defineDocs({
 export const consoleDocs = defineDocs({
   dir: "content/console/docs",
   docs: {
-    schema: docsSchema,
     postprocess: {
       includeProcessedMarkdown: true,
     },
+    schema: docsSchema,
   },
 })
 

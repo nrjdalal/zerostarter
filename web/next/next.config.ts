@@ -78,24 +78,24 @@ const nextConfig: NextConfig = {
   rewrites: async () => {
     return [
       {
-        source: "/api/:path*",
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
+        source: "/api/:path*",
       },
       {
+        destination: "/llms.txt/blog/:path*",
         source: "/blog/:path*.md",
-        destination: "/llms.txt/blog/:path*",
       },
       {
+        destination: "/llms.txt/blog/:path*",
         source: "/blog/:path*.txt",
-        destination: "/llms.txt/blog/:path*",
       },
       {
+        destination: "/llms.txt/docs/:path*",
         source: "/docs/:path*.md",
-        destination: "/llms.txt/docs/:path*",
       },
       {
-        source: "/docs/:path*.txt",
         destination: "/llms.txt/docs/:path*",
+        source: "/docs/:path*.txt",
       },
     ]
   },

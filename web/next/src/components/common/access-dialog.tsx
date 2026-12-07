@@ -25,13 +25,13 @@ const formSchema = z.object({
 })
 
 export const providersQuery = queryOptions({
-  queryKey: ["auth-providers"],
-  staleTime: Infinity,
   queryFn: async () => {
     const { data, error } = await unwrap(apiClient.auth.providers.$get())
     if (error) throw new Error(error.message)
     return data
   },
+  queryKey: ["auth-providers"],
+  staleTime: Infinity,
 })
 
 export const warmAccess = (queryClient: QueryClient) => queryClient.prefetchQuery(providersQuery)
@@ -65,16 +65,11 @@ export function AccessDialog({
     defaultValues: {
       email: "",
     },
-    validators: {
-      onSubmit: formSchema,
-      onChange: formSchema,
-      onBlur: formSchema,
-    },
     onSubmit: async ({ value }) => {
       setLoader("email")
       const res = await authClient.signIn.magicLink({
-        email: value.email,
         callbackURL: `${config.app.url}/dashboard`,
+        email: value.email,
       })
       if (res.error) {
         toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
@@ -84,6 +79,11 @@ export function AccessDialog({
         setLoader(null)
       }
       form.reset()
+    },
+    validators: {
+      onBlur: formSchema,
+      onChange: formSchema,
+      onSubmit: formSchema,
     },
   })
 
@@ -173,8 +173,8 @@ export function AccessDialog({
                   onClick={async () => {
                     setLoader("github")
                     const res = await authClient.signIn.social({
-                      provider: "github",
                       callbackURL: `${config.app.url}/dashboard`,
+                      provider: "github",
                     })
                     if (res.error) {
                       toast.add({
@@ -198,8 +198,8 @@ export function AccessDialog({
                   onClick={async () => {
                     setLoader("google")
                     const res = await authClient.signIn.social({
-                      provider: "google",
                       callbackURL: `${config.app.url}/dashboard`,
+                      provider: "google",
                     })
                     if (res.error) {
                       toast.add({

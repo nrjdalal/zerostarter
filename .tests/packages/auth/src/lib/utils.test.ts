@@ -15,22 +15,22 @@ const host = (h: Partial<ParsedHost>): ParsedHost => ({
 
 test("cookieConfig scopes the cookie to the environment subdomain in production", () => {
   expect(
-    cookieConfig(host({ subdomain: "api", domain: "example.com", publicSuffix: "com" })),
+    cookieConfig(host({ domain: "example.com", publicSuffix: "com", subdomain: "api" })),
   ).toEqual({
     cookieDomain: ".example.com",
     cookiePrefix: undefined,
     isPrivate: false,
   })
   expect(
-    cookieConfig(host({ subdomain: "api.canary", domain: "example.com", publicSuffix: "com" })),
+    cookieConfig(host({ domain: "example.com", publicSuffix: "com", subdomain: "api.canary" })),
   ).toEqual({ cookieDomain: ".canary.example.com", cookiePrefix: "canary", isPrivate: false })
   expect(
-    cookieConfig(host({ subdomain: "api.dev", domain: "example.com", publicSuffix: "com" })),
+    cookieConfig(host({ domain: "example.com", publicSuffix: "com", subdomain: "api.dev" })),
   ).toEqual({ cookieDomain: ".dev.example.com", cookiePrefix: "dev", isPrivate: false })
 })
 
 test("cookieConfig is host-only for an apex, a bare host, an IP, and the null-host fallback", () => {
-  expect(cookieConfig(host({ subdomain: "", domain: "example.com", publicSuffix: "com" }))).toEqual(
+  expect(cookieConfig(host({ domain: "example.com", publicSuffix: "com", subdomain: "" }))).toEqual(
     {
       cookieDomain: undefined,
       cookiePrefix: undefined,
@@ -60,7 +60,7 @@ test("cookieConfig is host-only for an apex, a bare host, an IP, and the null-ho
 test("cookieConfig shares the cookie across web + api under portless (.localhost)", () => {
   for (const subdomain of ["", "api", "feat.api"]) {
     expect(
-      cookieConfig(host({ subdomain, domain: "zerostarter.localhost", publicSuffix: "localhost" })),
+      cookieConfig(host({ domain: "zerostarter.localhost", publicSuffix: "localhost", subdomain })),
     ).toEqual({ cookieDomain: ".zerostarter.localhost", cookiePrefix: undefined, isPrivate: false })
   }
 })
@@ -104,18 +104,18 @@ test("localhostHost returns null for bare localhost, real hosts, and unparseable
 
 test("cookieConfig treats a multi-level public suffix as an apex, not a shareable parent", () => {
   expect(
-    cookieConfig(host({ subdomain: "", domain: "example.co.uk", publicSuffix: "co.uk" })),
+    cookieConfig(host({ domain: "example.co.uk", publicSuffix: "co.uk", subdomain: "" })),
   ).toEqual({
     cookieDomain: undefined,
     cookiePrefix: undefined,
     isPrivate: false,
   })
   expect(
-    cookieConfig(host({ subdomain: "api", domain: "example.co.uk", publicSuffix: "co.uk" })),
+    cookieConfig(host({ domain: "example.co.uk", publicSuffix: "co.uk", subdomain: "api" })),
   ).toEqual({ cookieDomain: ".example.co.uk", cookiePrefix: undefined, isPrivate: false })
   // "example" is the registrable name on a ccTLD, not an environment prefix.
   expect(
-    cookieConfig(host({ subdomain: "api.canary", domain: "example.co.uk", publicSuffix: "co.uk" })),
+    cookieConfig(host({ domain: "example.co.uk", publicSuffix: "co.uk", subdomain: "api.canary" })),
   ).toEqual({ cookieDomain: ".canary.example.co.uk", cookiePrefix: "canary", isPrivate: false })
 })
 
@@ -123,30 +123,30 @@ test("cookieConfig passes isPrivate through for a public hosting suffix and stay
   expect(
     cookieConfig(
       host({
-        subdomain: "",
         domain: "myapp-api.vercel.app",
         isPrivate: true,
         publicSuffix: "vercel.app",
+        subdomain: "",
       }),
     ),
   ).toEqual({ cookieDomain: undefined, cookiePrefix: undefined, isPrivate: true })
   expect(
     cookieConfig(
       host({
-        subdomain: "",
         domain: "myapp.pages.dev",
         isPrivate: true,
         publicSuffix: "pages.dev",
+        subdomain: "",
       }),
     ),
   ).toEqual({ cookieDomain: undefined, cookiePrefix: undefined, isPrivate: true })
   expect(
     cookieConfig(
       host({
-        subdomain: "",
         domain: "myuser.github.io",
         isPrivate: true,
         publicSuffix: "github.io",
+        subdomain: "",
       }),
     ),
   ).toEqual({ cookieDomain: undefined, cookiePrefix: undefined, isPrivate: true })
@@ -157,10 +157,10 @@ test("cookieConfig still computes a domain under a private suffix with a subdoma
   expect(
     cookieConfig(
       host({
-        subdomain: "api",
         domain: "myapp.vercel.app",
         isPrivate: true,
         publicSuffix: "vercel.app",
+        subdomain: "api",
       }),
     ),
   ).toEqual({ cookieDomain: ".myapp.vercel.app", cookiePrefix: undefined, isPrivate: true })

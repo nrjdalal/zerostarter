@@ -41,6 +41,7 @@ export function activityJson<
 >(events: T[]) {
   const ordered = [...events]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    // oxlint-disable-next-line sort-keys -- the export reads as a sentence, who did what and when, with the ids last
     .map((event) => ({
       actor: event.actor,
       action: event.action,

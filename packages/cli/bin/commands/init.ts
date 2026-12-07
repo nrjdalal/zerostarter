@@ -30,25 +30,25 @@ import {
 // The optional surfaces init can toggle, their CLI flags (--<flag> / --no-<flag>), the line each gets in --help, and prompt labels. Alphabetical, to match the config's features export. Kept in lockstep with @packages/config/site's `features` by .tests/packages/cli/features-consistency.test.ts. The parser's options and the help text below are both built from this list, so a flag cannot exist here and be rejected there, which is how --allowlist shipped documented and unusable.
 export const FEATURE_DEFS = [
   {
-    value: "allowlist",
     flag: "allowlist",
     help: "Console access by email domain or address",
     label: "Allowlist (grant console access by domain)",
+    value: "allowlist",
   },
-  { value: "apiDocs", flag: "api-docs", help: "The /api/docs API reference", label: "API docs" },
-  { value: "blog", flag: "blog", help: "The /blog", label: "Blog" },
-  { value: "docs", flag: "docs", help: "The /docs", label: "Docs" },
+  { flag: "api-docs", help: "The /api/docs API reference", label: "API docs", value: "apiDocs" },
+  { flag: "blog", help: "The /blog", label: "Blog", value: "blog" },
+  { flag: "docs", help: "The /docs", label: "Docs", value: "docs" },
   {
-    value: "internalDocs",
     flag: "internal-docs",
     help: "The /console/docs internal docs",
     label: "Internal (console) docs",
+    value: "internalDocs",
   },
   {
-    value: "waitlist",
     flag: "waitlist",
     help: "The /waitlist (off leaves a plain landing home)",
     label: "Waitlist (else a plain landing home)",
+    value: "waitlist",
   },
 ] as const
 
@@ -215,9 +215,9 @@ export const init = async (argv: string[]) => {
       await promptMultiselect(
         "Which optional surfaces should this fork ship with?",
         FEATURE_DEFS.map((f) => ({
-          value: f.value,
-          label: f.label,
           checked: DEFAULT_FEATURES[f.value],
+          label: f.label,
+          value: f.value,
         })),
       ),
     )

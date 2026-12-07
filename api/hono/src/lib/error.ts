@@ -98,13 +98,13 @@ const validationErrorEnvelope = z.object({
 })
 
 const errorResponse = (code: string, message: string) => ({
-  description: message,
   content: {
     "application/json": {
-      schema: resolver(errorEnvelope),
       example: { error: { code, message } },
+      schema: resolver(errorEnvelope),
     },
   },
+  description: message,
 })
 
 // 429 + 500 can hit any matched route (global rate limiter + onError), so they apply everywhere.
@@ -130,10 +130,8 @@ export const notFoundErrorResponses: ResponsesWithResolver = {
 // Add to routes with a request validator, the only thing that returns 400; the 400 also carries the per-field issues.
 export const validationErrorResponses: ResponsesWithResolver = {
   400: {
-    description: "Invalid request payload",
     content: {
       "application/json": {
-        schema: resolver(validationErrorEnvelope),
         example: {
           error: {
             code: "VALIDATION_ERROR",
@@ -141,7 +139,9 @@ export const validationErrorResponses: ResponsesWithResolver = {
             message: "Invalid request payload",
           },
         },
+        schema: resolver(validationErrorEnvelope),
       },
     },
+    description: "Invalid request payload",
   },
 }

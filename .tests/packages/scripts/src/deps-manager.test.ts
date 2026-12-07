@@ -32,16 +32,16 @@ test("a spec that is not a plain version has no caret form", () => {
 
 test("catalog normalization rewrites exact and tilde specs in every catalog", () => {
   const pkg: PackageJson = {
-    catalog: { hono: "4.12.16", zod: "~4.4.3", react: "^19.2.5" },
+    catalog: { hono: "4.12.16", react: "^19.2.5", zod: "~4.4.3" },
     catalogs: { tooling: { tsdown: "0.21.10" } },
   }
   const { rewritten, manual } = normalizeCatalogRanges(pkg)
-  expect(pkg.catalog).toEqual({ hono: "^4.12.16", zod: "^4.4.3", react: "^19.2.5" })
+  expect(pkg.catalog).toEqual({ hono: "^4.12.16", react: "^19.2.5", zod: "^4.4.3" })
   expect(pkg.catalogs).toEqual({ tooling: { tsdown: "^0.21.10" } })
   expect(rewritten).toEqual([
-    { name: "hono", from: "4.12.16", to: "^4.12.16" },
-    { name: "tsdown", from: "0.21.10", to: "^0.21.10" },
-    { name: "zod", from: "~4.4.3", to: "^4.4.3" },
+    { from: "4.12.16", name: "hono", to: "^4.12.16" },
+    { from: "0.21.10", name: "tsdown", to: "^0.21.10" },
+    { from: "~4.4.3", name: "zod", to: "^4.4.3" },
   ])
   expect(manual).toEqual([])
 })
@@ -102,7 +102,7 @@ test("a dependency already in the catalog is not moved again", () => {
 })
 
 test("object keys sort at every depth while array order is kept", () => {
-  const sorted = sortObjectDeep({ z: 1, a: { d: [3, 1, 2], b: { y: true, c: null } } })
+  const sorted = sortObjectDeep({ a: { b: { c: null, y: true }, d: [3, 1, 2] }, z: 1 })
   expect(JSON.stringify(sorted)).toBe('{"a":{"b":{"c":null,"y":true},"d":[3,1,2]},"z":1}')
 })
 

@@ -84,6 +84,12 @@ export type { ColumnConfig, Features }
 
 // SortingState in the URL as "column.asc" or "column.desc". Tables sort by one column (enableMultiSort: false) and server fetchers read sorting[0], so a hand-written multi-sort URL clamps to its first entry instead of marking two columns aria-sort while only one reaches the server.
 const parseAsSorting = createParser<SortingState>({
+  eq(a, b) {
+    return (
+      a.length === b.length &&
+      a.every((entry, index) => entry.id === b[index].id && entry.desc === b[index].desc)
+    )
+  },
   parse(value) {
     const sorting: SortingState = []
     for (const part of value.split(",")) {
@@ -96,12 +102,6 @@ const parseAsSorting = createParser<SortingState>({
   },
   serialize(value) {
     return value.map((entry) => `${entry.id}.${entry.desc ? "desc" : "asc"}`).join(",")
-  },
-  eq(a, b) {
-    return (
-      a.length === b.length &&
-      a.every((entry, index) => entry.id === b[index].id && entry.desc === b[index].desc)
-    )
   },
 })
 
@@ -200,16 +200,6 @@ export function selectColumn<TData extends RowData>(
   label: (row: TData) => string,
 ): ColumnDef<Features, TData, unknown> {
   return {
-    id: "select",
-    header: ({ table }) => (
-      <Checkbox
-        aria-label="Select all"
-        checked={table.getIsAllPageRowsSelected()}
-        // v9's getIsSomePageRowsSelected is true when every row is selected, not only when some are, so it cannot express the third state on its own; without the second half the header box reads indeterminate at a full selection.
-        indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-      />
-    ),
     cell: ({ row }) => (
       <Checkbox
         aria-label={`Select ${label(row.original)}`}
@@ -219,6 +209,16 @@ export function selectColumn<TData extends RowData>(
     ),
     enableHiding: false,
     enableSorting: false,
+    header: ({ table }) => (
+      <Checkbox
+        aria-label="Select all"
+        checked={table.getIsAllPageRowsSelected()}
+        // v9's getIsSomePageRowsSelected is true when every row is selected, not only when some are, so it cannot express the third state on its own; without the second half the header box reads indeterminate at a full selection.
+        indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
+        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+      />
+    ),
+    id: "select",
   }
 }
 
@@ -287,7 +287,7 @@ export function useDataTable<TRow extends RowData>({
     return record
   }, [columnFilters])
 
-  // queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order.
+  // oxlint-disable-next-line sort-keys -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
   const query = useInfiniteQuery({
     queryKey: [queryKey, search, sorting, filters],
     queryFn: ({ pageParam }) =>
@@ -324,7 +324,6 @@ export function useDataTable<TRow extends RowData>({
   const table = useTable({
     columns: managedColumns,
     data: rows,
-    state: { columnFilters, globalFilter, rowSelection, sorting },
     // Sizes are Tailwind spacing units; tanstack's default minSize of 20 is meant for pixels and would clamp small units, so drop the floor.
     defaultColumn: { minSize: 0 },
     // Single-column sorting only: fetchPage sends one sort to the server, so shift-click multi-sort would silently drop the extra columns.
@@ -338,6 +337,7 @@ export function useDataTable<TRow extends RowData>({
     onGlobalFilterChange,
     onRowSelectionChange: setRowSelection,
     onSortingChange,
+    state: { columnFilters, globalFilter, rowSelection, sorting },
   })
 
   return {
@@ -348,8 +348,8 @@ export function useDataTable<TRow extends RowData>({
     selected: table.getFilteredSelectedRowModel().rows.map((row) => row.original),
     table,
     tableProps: {
-      hasMore: query.hasNextPage,
       errorMessage: query.error ? query.error.message : undefined,
+      hasMore: query.hasNextPage,
       isError: query.isError,
       isLoading: query.isPending,
       isLoadingMore: query.isFetchingNextPage,

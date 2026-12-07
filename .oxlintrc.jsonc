@@ -1,11 +1,5 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["import", "oxc", "typescript", "unicorn"],
-  "rules": {
-    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
-    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
-    "typescript/consistent-type-imports": "error",
-  },
   "overrides": [
     {
       "files": ["api/hono/src/**", "web/next/src/**"],
@@ -28,6 +22,7 @@
       "rules": { "no-restricted-imports": "off" },
     },
     {
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
       "files": [
         "web/next/src/components/ui/**",
         "web/next/src/hooks/use-mobile.ts",
@@ -36,7 +31,15 @@
       "rules": {
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
+        "sort-keys": "off",
       },
     },
   ],
+  "plugins": ["import", "oxc", "typescript", "unicorn"],
+  "rules": {
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+    "typescript/consistent-type-imports": "error",
+  },
 }
