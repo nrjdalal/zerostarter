@@ -8,9 +8,12 @@ import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 
-const DialogAccess = dynamic(() => import("./dialog-access").then((m) => m.DialogAccess), {
-  ssr: false,
-})
+const DialogAccess = dynamic(
+  () => import("@/components/common/dialog-access").then((m) => m.DialogAccess),
+  {
+    ssr: false,
+  },
+)
 
 export function Access({ labelClassName }: { labelClassName?: string }) {
   const pathname = usePathname()
@@ -20,7 +23,8 @@ export function Access({ labelClassName }: { labelClassName?: string }) {
   const queryClient = useQueryClient()
 
   const { elementRef } = useForesight<HTMLButtonElement>({
-    callback: () => void import("./dialog-access").then((m) => m.warmAccess(queryClient)),
+    callback: () =>
+      void import("@/components/common/dialog-access").then((m) => m.warmAccess(queryClient)),
     name: "login",
   })
 

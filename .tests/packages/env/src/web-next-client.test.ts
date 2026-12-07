@@ -66,7 +66,7 @@ describe("web-next-client", () => {
       join(root, "web/next/src/components/common/dialog-access.tsx"),
     ).text()
     expect(dialog).toMatch(/from\s+"zod"/)
-    expect(access).toMatch(/import\("\.\/dialog-access"\)/)
-    expect(access).not.toMatch(/from\s+"\.\/dialog-access"/)
+    expect(access).toContain(`import("@/components/common/dialog-access")`)
+    expect(access).not.toMatch(/from\s+"@\/components\/common\/dialog-access"/)
   })
 })
