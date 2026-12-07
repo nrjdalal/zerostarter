@@ -22,7 +22,7 @@ The schema lives in `packages/db/src/schema/`, all re-exported from `index.ts`. 
 
 ### `auth.ts` is generated
 
-`bun run auth:schema` writes exactly what the Better Auth CLI emits for the plugins and columns declared in `packages/auth/src/schema.ts`, with its keys sorted A to Z by oxlint's `sort-keys` fix. What follows from that:
+`bun run auth:schema` writes exactly what the Better Auth CLI emits for the plugins and columns declared in `packages/auth/src/schema.ts`, with its keys in the repo's key groups by oxlint's `perfectionist/sort-objects` fix. What follows from that:
 
 - **Never edit it by hand.** A test fails when the committed file differs from a fresh generation (line endings aside, so a Windows checkout passes).
 - **A column of your own** on `user` or `session` is an `additionalFields` entry in `packages/auth/src/schema.ts` (the console's `roleSetAt` is one), regenerated and then migrated like any other change.

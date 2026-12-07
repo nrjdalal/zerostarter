@@ -28,10 +28,10 @@ export function isPublicBlogPage(page: BlogPage, now = new Date()): boolean {
 
 function toBlogPostMeta(page: BlogPage): BlogPostMeta {
   return {
-    createdAt: page.data.createdAt,
     draft: page.data.draft,
-    publishedAt: page.data.publishedAt,
     slug: page.slugs.join("/"),
+    createdAt: page.data.createdAt,
+    publishedAt: page.data.publishedAt,
   }
 }
 

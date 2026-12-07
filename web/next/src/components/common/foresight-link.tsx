@@ -12,8 +12,8 @@ export function ForesightLink({
 }: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) {
   const router = useRouter()
   const { elementRef } = useForesight<HTMLAnchorElement>({
-    callback: () => router.prefetch(href),
     name: href,
+    callback: () => router.prefetch(href),
   })
 
   return (

@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path"
 
-// Regenerate packages/db/src/schema/auth.ts with the auth CLI, so the file is exactly what Better Auth's own generator emits for the declared plugins and columns, with its keys sorted by oxlint's sort-keys fix, and never carries a hand edit. The CLI runs under Node on purpose: under Bun, Function.prototype.toString drops the call in "() => new Date()", which is the text the generator tests before emitting a database default, so a Bun run silently loses every .defaultNow(). It runs inside packages/auth, where its config lives, because the CLI resolves the @/ alias from its working directory. --check regenerates to a scratch file and fails when the committed file differs.
+// Regenerate packages/db/src/schema/auth.ts with the auth CLI, so the file is exactly what Better Auth's own generator emits for the declared plugins and columns, with its keys sorted by oxlint's perfectionist/sort-objects fix, and never carries a hand edit. The CLI runs under Node on purpose: under Bun, Function.prototype.toString drops the call in "() => new Date()", which is the text the generator tests before emitting a database default, so a Bun run silently loses every .defaultNow(). It runs inside packages/auth, where its config lives, because the CLI resolves the @/ alias from its working directory. --check regenerates to a scratch file and fails when the committed file differs.
 const root = resolve(import.meta.dir, "../../..")
 const authPackage = join(root, "packages/auth")
 const config = join(authPackage, "auth-schema.config.ts")
@@ -32,7 +32,9 @@ try {
     ["bunx", "auth", "generate", "--config", config, "--output", scratch, "-y"],
     authPackage,
   )
-  await capture(["bunx", "oxlint", "--fix", scratch], root)
+  let pass = 0
+  while (Bun.spawnSync(["bunx", "oxlint", "--fix", scratch], { cwd: root }).exitCode)
+    if (++pass === 5) throw new Error(`oxlint --fix left ${scratch} out of order after 5 passes`)
   generated = await capture(
     ["bun", "fmt", `--stdin-filepath=${target}`],
     authPackage,

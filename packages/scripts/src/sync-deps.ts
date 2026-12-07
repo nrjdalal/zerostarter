@@ -73,7 +73,7 @@ export const checkPins = async (
         }
         return { id: pin.id, kind: "current", pin }
       } catch (error) {
-        return { error: (error as Error).message, id: pin.id, kind: "unchecked", pin }
+        return { id: pin.id, error: (error as Error).message, kind: "unchecked", pin }
       }
     }),
   )

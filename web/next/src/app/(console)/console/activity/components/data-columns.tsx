@@ -34,9 +34,9 @@ export const activityColumnConfig: Record<string, ColumnConfig> = {
   action: { extra: 18 },
   actions: { align: "center", width: 12 },
   actor: { extra: 36 },
-  createdAt: { align: "right", extra: 15 },
   select: { width: 12 },
   summary: { extra: 48, flex: true },
+  createdAt: { align: "right", extra: 15 },
 }
 
 export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
@@ -85,6 +85,7 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
     meta: { label: "When" },
   },
   {
+    id: "actions",
     cell: ({ row }) => (
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
@@ -108,6 +109,5 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
     ),
     enableHiding: false,
     enableSorting: false,
-    id: "actions",
   },
 ]

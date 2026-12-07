@@ -178,7 +178,7 @@ async function generateBlogMeta(warnings: string[], strict: boolean): Promise<vo
       )
       continue
     }
-    posts.push({ createdAt, draft: data?.draft === true, publishedAt, slug })
+    posts.push({ draft: data?.draft === true, slug, createdAt, publishedAt })
   }
   posts.sort(compareBlogPostPublishOrder)
   // meta.json (the page tree) intentionally lists only posts published at build time, so a scheduled post joins prev/next nav only after the next deploy; /blog and the runtime publish policy are the canonical public surfaces.

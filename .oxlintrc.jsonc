@@ -1,13 +1,31 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["eslint-plugin-perfectionist"],
   "overrides": [
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
       "files": ["web/next/src/components/ui/**"],
-      "rules": { "sort-keys": "off" },
+      "rules": { "perfectionist/sort-objects": "off" },
     },
   ],
   "rules": {
-    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+    "perfectionist/sort-objects": [
+      "error",
+      {
+        // WHY: an object reads from what it is: its id, the ids it points at, its title and name, then the rest A to Z, with its timestamps last; a group is one line here plus its name in groups.
+        "customGroups": [
+          { "elementNamePattern": "^id$", "groupName": "id" },
+          { "elementNamePattern": "^(?!get[A-Z]).*Id$", "groupName": "foreign-id" },
+          { "elementNamePattern": "^title$", "groupName": "title" },
+          { "elementNamePattern": "^name$", "groupName": "name" },
+          { "elementNamePattern": "At$", "groupName": "timestamp" },
+        ],
+        "groups": ["id", "foreign-id", "title", "name", "unknown", "timestamp"],
+        "ignoreCase": true,
+        "type": "natural",
+        "useConfigurationIf": { "objectType": "non-destructured" },
+      },
+      { "type": "unsorted", "useConfigurationIf": { "objectType": "destructured" } },
+    ],
   },
 }

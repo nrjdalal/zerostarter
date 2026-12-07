@@ -31,8 +31,8 @@ const shadcn = (license = "MIT License\n\nCopyright (c) 2023 shadcn\n") => {
   file(
     "node_modules/shadcn/package.json",
     JSON.stringify({
-      exports: { "./tailwind.css": "./dist/tailwind.css" },
       name: "shadcn",
+      exports: { "./tailwind.css": "./dist/tailwind.css" },
       version: "9.9.9",
     }),
   )
@@ -123,7 +123,7 @@ test("fails when shadcn no longer exports tailwind.css", async () => {
   shadcn()
   file(
     "node_modules/shadcn/package.json",
-    JSON.stringify({ exports: {}, name: "shadcn", version: "9.9.9" }),
+    JSON.stringify({ name: "shadcn", exports: {}, version: "9.9.9" }),
   )
   file("src/app/globals.css", `${PACKAGE_IMPORT}\n`)
   await expect(vendorShadcnCss(web)).rejects.toThrow("does not resolve")

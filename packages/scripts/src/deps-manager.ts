@@ -63,7 +63,7 @@ export const normalizeCatalogRanges = (pkg: PackageJson) => {
       const caret = toCaretRange(spec)
       if (caret) {
         catalog[name] = caret
-        rewritten.push({ from: spec, name, to: caret })
+        rewritten.push({ name, from: spec, to: caret })
       } else {
         manual.push({ name, spec })
       }

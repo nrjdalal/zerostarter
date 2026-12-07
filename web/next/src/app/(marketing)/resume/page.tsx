@@ -9,12 +9,13 @@ import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
 
 const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
+  title: "Neeraj Dalal",
   description: "AI-native engineer & SaaS architect",
   section: "Résumé",
-  title: "Neeraj Dalal",
 }).toString()}`
 
 export const metadata: Metadata = {
+  title: "Résumé - Neeraj Dalal",
   description:
     "AI-native Product Engineer building SaaS, developer tools, and AI agent infrastructure. Experience, projects, skills.",
   openGraph: {
@@ -23,7 +24,6 @@ export const metadata: Metadata = {
     type: "website",
     url: `${config.app.url}/resume`,
   },
-  title: "Résumé - Neeraj Dalal",
   twitter: { card: "summary_large_image", images: [ogImageUrl] },
 }
 
@@ -114,38 +114,38 @@ const experience: {
 
 const projects: { name: string; href: string; note: string }[] = [
   {
-    href: "https://github.com/nrjdalal/gitpick",
     name: "gitpick",
+    href: "https://github.com/nrjdalal/gitpick",
     note: "TypeScript, Bun. A zero-dependency degit replacement that clones any file, folder, or branch by URL: 345,000+ npm downloads in the last year; used by TanStack Router, SST, Electric SQL, and Storybook.",
   },
   {
-    href: "https://github.com/nrjdalal/smart-registry",
     name: "smart-registry",
+    href: "https://github.com/nrjdalal/smart-registry",
     note: "TypeScript. A zero-config shadcn registry builder that auto-detects files and dependencies, removing most registry.json boilerplate.",
   },
   {
-    href: "https://github.com/nrjdalal/karabiner-human-config",
     name: "karabiner-human-config",
+    href: "https://github.com/nrjdalal/karabiner-human-config",
     note: "TypeScript. A human-readable Karabiner config compiler, listed among the official Karabiner-Elements generators.",
   },
   {
-    href: "https://github.com/nrjdalal/rdt-li",
     name: "rdt.li",
+    href: "https://github.com/nrjdalal/rdt-li",
     note: "Next.js, Drizzle, Postgres. A self-hostable, open-source URL shortener with analytics, charts, and one-click deploy.",
   },
   {
-    href: "https://github.com/nrjdalal/tailwind-animate",
     name: "tailwind-animate",
+    href: "https://github.com/nrjdalal/tailwind-animate",
     note: "TypeScript. A Tailwind CSS v4 animation plugin replacing tailwindcss-animate: 22,000+ weekly npm downloads.",
   },
   {
-    href: "https://github.com/nrjdalal/shadcn-ui-snippets",
     name: "shadcn-ui snippets",
+    href: "https://github.com/nrjdalal/shadcn-ui-snippets",
     note: "VS Code, Bun. An editor extension for shadcn/ui snippets, 13,500+ installs across its two Marketplace listings, built via a Markdown-to-snippet pipeline.",
   },
   {
-    href: "https://github.com/nrjdalal/onset",
     name: "onset",
+    href: "https://github.com/nrjdalal/onset",
     note: "Next.js, Drizzle, Auth.js. A documented full-stack starter that teaches the architecture step by step.",
   },
 ]

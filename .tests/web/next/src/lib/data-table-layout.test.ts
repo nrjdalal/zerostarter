@@ -50,12 +50,12 @@ describe("autoWidthUnits", () => {
   })
 })
 
-const columns = (ids: string[]) => ids.map((id) => ({ header: id, id }))
+const columns = (ids: string[]) => ids.map((id) => ({ id, header: id }))
 
 describe("applyColumnManager", () => {
   const config: Record<string, ColumnConfig> = {
-    email: { extra: 48, flex: true },
     name: { extra: 36 },
+    email: { extra: 48, flex: true },
     role: { align: "center" },
     select: { width: 12 },
   }
@@ -90,7 +90,7 @@ describe("applyColumnManager", () => {
 
   test("meta.label is preferred over the id when measuring", () => {
     const [column] = applyColumnManager(
-      [{ header: "Joined", id: "createdAt", meta: { label: "Joined" } }],
+      [{ id: "createdAt", header: "Joined", meta: { label: "Joined" } }],
       { createdAt: { extra: 18 } },
     )
     expect(column.size).toBe(autoWidthUnits("Joined", 18))
@@ -148,7 +148,7 @@ describe("growingColumnIds", () => {
 })
 
 describe("resolveSort", () => {
-  const FIELDS = { createdAt: "createdAt", rule: "value", status: "banned" } as const
+  const FIELDS = { rule: "value", status: "banned", createdAt: "createdAt" } as const
 
   test("maps a column id onto the endpoint's field", () => {
     expect(resolveSort(FIELDS, "rule", "createdAt")).toBe("value")

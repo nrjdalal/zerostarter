@@ -24,5 +24,5 @@ export function ConsoleRoleProvider({
 
 export function useConsoleRole() {
   const viewer = React.use(ConsoleRoleContext)
-  return { canWrite: roleAtLeast(viewer.role, ACCESS_ROLE), role: viewer.role, viewerId: viewer.id }
+  return { viewerId: viewer.id, canWrite: roleAtLeast(viewer.role, ACCESS_ROLE), role: viewer.role }
 }

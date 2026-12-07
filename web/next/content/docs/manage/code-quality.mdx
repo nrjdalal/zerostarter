@@ -10,20 +10,38 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one, `sort-keys`, which holds object keys A to Z (`oxlint --fix` sorts most of them). `web/next/src/components/ui/**` keeps its order, since `bun run sync:shadcn` rewrites it, and an object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one, [perfectionist](https://perfectionist.dev)'s `sort-objects` through oxlint's JS plugins, which holds an object's keys in groups: `id`, then the ids it points at (`userId`), then `title`, then `name`, then the rest A to Z, then the timestamps (`createdAt`). A group is one line in `customGroups` plus its name in `groups`, and `oxlint --fix` sorts to it. A destructuring pattern keeps its order. `web/next/src/components/ui/**` keeps its order too, since `bun run sync:shadcn` rewrites it. A key whose place means something takes a `// oxlint-disable-next-line perfectionist/sort-objects -- <reason>` line above it, and a flat object an `oxlint-disable` and `oxlint-enable` pair around it:
 
 ```jsonc
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["eslint-plugin-perfectionist"],
   "overrides": [
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
       "files": ["web/next/src/components/ui/**"],
-      "rules": { "sort-keys": "off" },
+      "rules": { "perfectionist/sort-objects": "off" },
     },
   ],
   "rules": {
-    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+    "perfectionist/sort-objects": [
+      "error",
+      {
+        // WHY: an object reads from what it is: its id, the ids it points at, its title and name, then the rest A to Z, with its timestamps last; a group is one line here plus its name in groups.
+        "customGroups": [
+          { "elementNamePattern": "^id$", "groupName": "id" },
+          { "elementNamePattern": "^(?!get[A-Z]).*Id$", "groupName": "foreign-id" },
+          { "elementNamePattern": "^title$", "groupName": "title" },
+          { "elementNamePattern": "^name$", "groupName": "name" },
+          { "elementNamePattern": "At$", "groupName": "timestamp" },
+        ],
+        "groups": ["id", "foreign-id", "title", "name", "unknown", "timestamp"],
+        "ignoreCase": true,
+        "type": "natural",
+        "useConfigurationIf": { "objectType": "non-destructured" },
+      },
+      { "type": "unsorted", "useConfigurationIf": { "objectType": "destructured" } },
+    ],
   },
 }
 ```
