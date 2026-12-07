@@ -8,11 +8,11 @@ export const revalidate = 60
 
 const blog = contentSource("blog")
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return blog.params()
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await params
   const page = blog.getPageOr404(slug)
 

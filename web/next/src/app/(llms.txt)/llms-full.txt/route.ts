@@ -7,7 +7,7 @@ import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
 export const dynamic = "force-static"
 export const revalidate = 60
 
-export async function GET() {
+export const GET = async () => {
   // pages() already applies each kind's feature gate and blog publish policy, returning [] when off.
   const pages = [
     ...sortByMeta(contentSource("docs").pages(), docsMeta.pages, "/docs"),

@@ -15,7 +15,7 @@ export const getConsoleSession = cache(async () => {
 })
 
 // Server-side guard for /console: notFound() (never a redirect) for anyone below the required rung. Layouts and pages render in parallel, so every page and nested layout calls this itself, and one needing more than member names its rung.
-export async function assertConsoleAccess(minimum: ConsoleRole = "member") {
+export const assertConsoleAccess = async (minimum: ConsoleRole = "member") => {
   const session = await getConsoleSession()
   if (!session || !reachesConsole(session.user, minimum)) {
     notFound()

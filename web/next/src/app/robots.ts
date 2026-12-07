@@ -2,7 +2,7 @@ import { MetadataRoute } from "next"
 
 import { config } from "@/lib/config"
 
-export default function robots(): MetadataRoute.Robots {
+const robots = (): MetadataRoute.Robots => {
   const baseUrl = config.app.url
 
   return {
@@ -16,3 +16,5 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: `${baseUrl}/sitemap.xml`,
   }
 }
+
+export default robots

@@ -34,7 +34,7 @@ export const providersQuery = queryOptions({
 
 export const warmAccess = (queryClient: QueryClient) => queryClient.prefetchQuery(providersQuery)
 
-export function AccessDialog({
+export const AccessDialog = ({
   onOpenChange,
   open,
   triggerRef,
@@ -42,7 +42,7 @@ export function AccessDialog({
   onOpenChange: (open: boolean) => void
   open: boolean
   triggerRef: RefObject<HTMLElement | null>
-}) {
+}) => {
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
   const isDev = process.env.NODE_ENV === "development"

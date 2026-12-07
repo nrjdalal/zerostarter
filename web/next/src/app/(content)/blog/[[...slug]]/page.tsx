@@ -9,18 +9,20 @@ const blog = contentSource("blog")
 export const dynamic = "force-static"
 export const revalidate = 60
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return blog.params()
 }
 
-export default async function Page(props: { params: Promise<{ slug?: string[] }> }) {
+const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await props.params
   return renderPageContent(blog, blog.getPageOr404(slug))
 }
 
-export async function generateMetadata(props: {
+export default Page
+
+export const generateMetadata = async (props: {
   params: Promise<{ slug?: string[] }>
-}): Promise<Metadata> {
+}): Promise<Metadata> => {
   const { slug } = await props.params
   return generatePageMetadata(blog, blog.getPageOr404(slug))
 }

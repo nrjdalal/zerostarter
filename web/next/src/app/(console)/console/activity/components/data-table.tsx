@@ -28,13 +28,13 @@ const DEFAULT_SORT = { desc: true, id: "createdAt" }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 const Q_MAX = 254
 
-async function fetchActivity({
+const fetchActivity = async ({
   filters,
   page,
   perPage,
   search,
   sorting,
-}: DataTablePageInput): Promise<DataTablePage<ActivityEvent>> {
+}: DataTablePageInput): Promise<DataTablePage<ActivityEvent>> => {
   const actions = acceptedFacet(filters.action, ACTIVITY_ACTIONS)
   const sort = sorting.length ? sorting[0] : DEFAULT_SORT
   const { data, error } = await unwrap(
@@ -53,7 +53,7 @@ async function fetchActivity({
 }
 
 // Server-driven activity list: search and the action filter resolve on the API, batches stream in on scroll.
-export function ActivityDataTable() {
+export const ActivityDataTable = () => {
   const { selected, table, tableProps } = useDataTable({
     columnConfig: activityColumnConfig,
     columns: activityColumns,

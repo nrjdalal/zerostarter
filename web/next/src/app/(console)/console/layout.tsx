@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
+const Layout = async ({ children }: { children: React.ReactNode }) => {
   // Gates the console shell. A layout renders beside its page, not before it, so every page and nested layout below asserts access itself too.
   const session = await assertConsoleAccess()
 
@@ -40,3 +40,5 @@ export default async function Layout({ children }: { children: React.ReactNode }
     </ConsoleRoleProvider>
   )
 }
+
+export default Layout

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar"
 
 // Shared collapsible sidebar shell used by the dashboard and console layouts. Owns the sidebar chrome (provider, header brand, footer, rail) and the persisted open state; callers supply the badge, nav, and footer.
-export async function SidebarShell({
+export const SidebarShell = async ({
   badge,
   homeHref = "/dashboard",
   header,
@@ -29,7 +29,7 @@ export async function SidebarShell({
   nav?: React.ReactNode
   footer: React.ReactNode
   children: React.ReactNode
-}) {
+}) => {
   const cookieStore = await cookies()
   const sidebarStateCookie = cookieStore.get("sidebar_state")?.value
   const defaultOpen = sidebarStateCookie ? sidebarStateCookie === "true" : true

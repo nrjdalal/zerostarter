@@ -16,7 +16,7 @@ import { dmSans, jetbrainsMono } from "@/lib/fonts"
 import "@/app/globals.css"
 
 // Intentional cache-bust (same rationale as generatePageMetadata): the commit version ties the home OG URL to each deployed commit so scrapers refetch the regenerated image; not a bug.
-function getOgImageUrl(): string {
+const getOgImageUrl = (): string => {
   const staticOgPath = join(process.cwd(), "public", "og", "home.png")
   if (existsSync(staticOgPath)) {
     return `${config.app.url}/og/home.png?v=${getBuildVersion()}`
@@ -57,11 +57,11 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+const RootLayout = ({
   children,
 }: Readonly<{
   children: React.ReactNode
-}>) {
+}>) => {
   return (
     <html
       className={cn(dmSans.variable, jetbrainsMono.variable, "antialiased")}
@@ -82,3 +82,5 @@ export default function RootLayout({
     </html>
   )
 }
+
+export default RootLayout

@@ -6,7 +6,7 @@ import { baseOptions } from "@/lib/fumadocs"
 
 const blog = contentSource("blog")
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+const Layout = ({ children }: { children: React.ReactNode }) => {
   return (
     <main>
       <RootProvider
@@ -29,3 +29,5 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     </main>
   )
 }
+
+export default Layout

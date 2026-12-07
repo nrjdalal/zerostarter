@@ -11,7 +11,7 @@ interface CopyAsMarkdownProps {
   url: string
 }
 
-export function CopyAsMarkdown({ url }: CopyAsMarkdownProps) {
+export const CopyAsMarkdown = ({ url }: CopyAsMarkdownProps) => {
   const [isCopied, setIsCopied] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 

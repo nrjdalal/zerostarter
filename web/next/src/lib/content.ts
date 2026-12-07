@@ -41,7 +41,7 @@ export interface ContentSource<K extends ContentKind> {
 }
 
 // A handle to one content kind. When the kind's feature is off, every accessor behaves as if the collection were empty: getPageOr404 404s, pages/params return [], and tree is empty, so routes, static params, sitemap, llms, and search all drop the surface with no per-caller checks. The blog handle also applies the publish gate (index plus published posts).
-export function contentSource<K extends ContentKind>(kind: K): ContentSource<K> {
+export const contentSource = <K extends ContentKind>(kind: K): ContentSource<K> => {
   const entry = REGISTRY[kind]
   const source = entry.source
   const enabled = features[entry.feature]
