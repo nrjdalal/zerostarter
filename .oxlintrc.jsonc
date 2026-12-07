@@ -4,8 +4,7 @@
   "rules": {
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
-    "typescript/consistent-type-imports": ["error", { "fixStyle": "separate-type-imports" }],
-    "typescript/no-import-type-side-effects": "error",
+    "typescript/consistent-type-imports": "error",
   },
   "overrides": [
     {
@@ -37,7 +36,6 @@
       "rules": {
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
-        "typescript/no-import-type-side-effects": "off",
       },
     },
   ],
