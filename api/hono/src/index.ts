@@ -96,7 +96,7 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
     "/health/ws",
     describeRoute({
       description:
-        "Live system health over a WebSocket. On connect the server sends a snapshot, then a heartbeat every 5s. Each frame is JSON: { message, version, environment, timestamp }.",
+        "Live system health over a WebSocket. On connect the server sends a snapshot, then a heartbeat every 5s. Each frame is JSON: { environment, message, timestamp, version }.",
       tags: ["System"],
       ...({
         "x-codeSamples": [
