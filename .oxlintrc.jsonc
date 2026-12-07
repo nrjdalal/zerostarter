@@ -3,6 +3,7 @@
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
     "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
     "typescript/no-import-type-side-effects": "error",
   },
   "overrides": [
@@ -27,12 +28,15 @@
       "rules": { "no-restricted-imports": "off" },
     },
     {
-      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
-      "rules": { "import/no-namespace": "off" },
-    },
-    {
-      "files": ["web/next/src/components/ui/**"],
-      "rules": { "typescript/no-import-type-side-effects": "off" },
+      "files": [
+        "web/next/src/components/ui/**",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": {
+        "import/no-namespace": "off",
+        "typescript/no-import-type-side-effects": "off",
+      },
     },
   ],
 }

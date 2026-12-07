@@ -13,9 +13,10 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 The config is deliberately small: every default rule, plus a few that hold one way of writing an import. `.oxlintrc.jsonc` turns on the import plugin beside the default ones, and:
 
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except the two modules whose namespace is the point: the database schema (`@/schema`) and `fontkit`.
-- `typescript/no-import-type-side-effects` asks for `import type { User }` when every name in an import is a type.
+- `typescript/no-import-type-side-effects` asks for `import type { User }` when every name in an import is a type, in place of `import { type User }`.
+- `typescript/consistent-type-imports` asks for `type` on every name used only as a type: `import type { MetadataRoute } from "next"` when the import brings types alone, and an inline `type` beside values (`import { type ReactNode, useState } from "react"`).
 - `no-restricted-imports` asks for the `@/` alias over a relative path in `api/hono/src` and `web/next/src`, `import()` included. Two files keep a relative path: `web/next/src/lib/docs.ts` reaches `../../docs.config`, outside the alias, and `api/hono/src/lib/batch.ts` imports `./error`, since the web's tests import it and `@/` points at `web/next/src` there.
-- The shadcn files keep the form the shadcn sync writes, so a rule is off for one of them only where that form breaks it today: `import/no-namespace` for `components/ui/` and `hooks/use-mobile.ts`, which import React as a namespace, and `typescript/no-import-type-side-effects` for `components/ui/`, where `toggle-group.tsx` imports a type inline. If a later sync breaks another rule, lint says so then.
+- The shadcn files keep the form the shadcn sync writes, so a rule that one of them breaks today is off for all three synced paths (`components/ui/`, `hooks/use-mobile.ts` and `lib/utils.ts`), since the next sync can bring the same break into any of them: `import/no-namespace`, which 41 of them break by importing React as a namespace, and `typescript/no-import-type-side-effects`, which `toggle-group.tsx` breaks by importing a type inline. A rule none of them breaks stays on for them. If a later sync breaks another rule, lint says so then.
 
 React's types are imported by name, the same as its values: `import type { ReactNode } from "react"` when an import brings types alone, and an inline `type` beside values (`import { type ReactNode, useState } from "react"`). Nothing in the app names a type through the global `React` namespace (`React.ReactNode`); no lint rule holds that for types, so `.tests/web/next/src/react-types.test.ts` does, outside the shadcn files.
 
@@ -25,6 +26,7 @@ React's types are imported by name, the same as its values: `import type { React
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
     "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
     "typescript/no-import-type-side-effects": "error",
   },
   "overrides": [
@@ -49,12 +51,15 @@ React's types are imported by name, the same as its values: `import type { React
       "rules": { "no-restricted-imports": "off" },
     },
     {
-      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
-      "rules": { "import/no-namespace": "off" },
-    },
-    {
-      "files": ["web/next/src/components/ui/**"],
-      "rules": { "typescript/no-import-type-side-effects": "off" },
+      "files": [
+        "web/next/src/components/ui/**",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": {
+        "import/no-namespace": "off",
+        "typescript/no-import-type-side-effects": "off",
+      },
     },
   ],
 }
