@@ -3,7 +3,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { useMemo, useState } from "react"
 
 import {
   waitlistColumnConfig,
@@ -68,12 +68,12 @@ async function fetchSignups({
 export function WaitlistDataTable() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [pendingDelete, setPendingDelete] = React.useState<{
+  const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     signups: WaitlistSignup[]
   } | null>(null)
 
-  const columns = React.useMemo(
+  const columns = useMemo(
     () =>
       waitlistColumns((signup) => setPendingDelete({ fromSelection: false, signups: [signup] })),
     [],

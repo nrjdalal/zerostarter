@@ -3,7 +3,7 @@
 import { type ConsoleRole, grantableRoles } from "@packages/auth/access"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { Column } from "@tanstack/react-table"
-import * as React from "react"
+import { useState } from "react"
 
 import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns"
 import { useConsoleRole } from "@/components/console/role"
@@ -33,7 +33,7 @@ export function UserRoleSelect({
 }) {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [pending, setPending] = React.useState<string | null>(null)
+  const [pending, setPending] = useState<string | null>(null)
 
   const mutation = useMutation({
     mutationFn: async (next: ConsoleRole) => {
