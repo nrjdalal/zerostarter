@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdtemp } from "node:fs/promises"
+import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -8,18 +8,22 @@ const OXLINT = join(ROOT, "node_modules/.bin/oxlint")
 
 const lint = async (files: Record<string, string>) => {
   const dir = await mkdtemp(join(tmpdir(), "oxlintrc-"))
-  await Bun.write(join(dir, ".oxlintrc.jsonc"), Bun.file(join(ROOT, ".oxlintrc.jsonc")))
-  for (const [path, text] of Object.entries(files)) await Bun.write(join(dir, path), text)
-  const proc = Bun.spawn(
-    [OXLINT, "-c", ".oxlintrc.jsonc", "--format", "unix", ...Object.keys(files)],
-    {
-      cwd: dir,
-      stderr: "pipe",
-      stdout: "pipe",
-    },
-  )
-  const [out] = await Promise.all([new Response(proc.stdout).text(), proc.exited])
-  return out
+  try {
+    await Bun.write(join(dir, ".oxlintrc.jsonc"), Bun.file(join(ROOT, ".oxlintrc.jsonc")))
+    for (const [path, text] of Object.entries(files)) await Bun.write(join(dir, path), text)
+    const proc = Bun.spawn(
+      [OXLINT, "-c", ".oxlintrc.jsonc", "--format", "unix", ...Object.keys(files)],
+      {
+        cwd: dir,
+        stderr: "pipe",
+        stdout: "pipe",
+      },
+    )
+    const [out] = await Promise.all([new Response(proc.stdout).text(), proc.exited])
+    return out
+  } finally {
+    await rm(dir, { force: true, recursive: true })
+  }
 }
 
 test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", async () => {
