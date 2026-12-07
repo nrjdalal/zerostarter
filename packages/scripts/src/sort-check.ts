@@ -119,8 +119,8 @@ export const checkCode = (path: string, text: string): (Finding & { node: Node }
         return []
       const items = elements.map(textOf)
       if (isSorted(items)) return []
-      const fixable = elements.every(
-        (e) => !e.getLeadingCommentRanges().length && !e.getTrailingCommentRanges().length,
+      const fixable = !/\/[*/]/.test(
+        elements.reduce((rest, e) => rest.replace(e.getText(), ""), array.getText()),
       )
       return [
         {
@@ -174,8 +174,8 @@ if (import.meta.main) {
   }
   if (written.length) await Bun.$`bun fmt ${written}`.cwd(root).quiet()
   const stale = unknownExceptions(exceptions, all)
-  const unordered = isSorted(exceptions.map((e) => `${e.path} ${e.anchor}`)) ? [] : ["entries"]
-  const blank = exceptions.filter((e) => !e.reason.trim())
+  const unordered = !isSorted(exceptions.map((e) => `${e.path} ${e.anchor}`))
+  const blank = exceptions.filter((e) => !e.reason?.trim())
   const left = all.filter((f) => !kept(f.path)(f.anchor) && !(fix && f.fixable))
   for (const f of left)
     console.error(
@@ -184,8 +184,8 @@ if (import.meta.main) {
   for (const e of stale)
     console.error(`${EXCEPTIONS}: ${e.path} ${e.anchor} is in order or gone; drop it`)
   for (const e of blank) console.error(`${EXCEPTIONS}: ${e.path} ${e.anchor} needs a reason`)
-  if (unordered.length) console.error(`${EXCEPTIONS}: keep the entries A to Z by path, then anchor`)
-  if (left.length || stale.length || blank.length || unordered.length) {
+  if (unordered) console.error(`${EXCEPTIONS}: keep the entries A to Z by path, then anchor`)
+  if (left.length || stale.length || blank.length || unordered) {
     console.error(
       `sort-check: ${left.length} lists out of A to Z order. Run bun packages/scripts/src/sort-check.ts --fix, or add an entry to ${EXCEPTIONS}`,
     )

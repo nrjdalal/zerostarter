@@ -103,6 +103,10 @@ describe("fixCode", () => {
     const text = 'const a = [\n  // last\n  "b",\n  "a",\n]\n'
     expect(checkCode("c.ts", text)[0]?.fixable).toBe(false)
     expect(fixCode("c.ts", text, none)).toBe(text)
+    expect(
+      checkCode("c.ts", 'const a = [\n  "c", // about c\n  "b",\n  "a",\n]\n')[0]?.fixable,
+    ).toBe(false)
+    expect(checkCode("c.ts", 'const a = ["https://b", "http://a"]\n')[0]?.fixable).toBe(true)
   })
 })
 
