@@ -92,7 +92,7 @@ A fork scaffolded before the guide shipped has the short stub older CLIs wrote. 
 
 ### Renamed files stay behind
 
-The overlay adds each file at its new path but never deletes the old one, so after a sync that crosses a rename your fork holds both. Nothing imports the old copy and your build still passes, but an edit you made to it no longer runs. Move any edit of yours into the new file, then delete the old one with `git rm <old path>` and commit that with the sync.
+The overlay adds each file at its new path but never deletes the old one, so after a sync that crosses a rename your fork holds both. None of the starter's files imports the old copy and your build still passes, but an edit you made to it no longer runs. A file of your own that a sync never touches, such as your landing page, can still import the old copy: point each such import at the new path and its new export first, or the delete breaks your build. Then move any edit of yours into the new file, delete the old one with `git rm <old path>` and commit that with the sync.
 
 **The kind-first names.** Files now name their kind first, and each component file exports its own name. A sync that brings this change leaves these old paths in your fork; delete each one:
 
