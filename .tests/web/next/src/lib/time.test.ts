@@ -44,7 +44,7 @@ describe("relativeTime", () => {
   })
 })
 
-test("every data table's createdAt cell renders through relativeTime", async () => {
+test("no data table formats a date with toLocaleDateString", async () => {
   const root = join(import.meta.dir, "../../../../../web/next/src/app")
   const offenders: string[] = []
   for await (const file of new Glob("**/data-columns-*.tsx").scan({ cwd: root })) {
