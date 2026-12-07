@@ -2,7 +2,6 @@
 
 import { RiExpandUpDownLine } from "@remixicon/react"
 import { cn } from "cn"
-import { type ReactNode, type Ref } from "react"
 
 import {
   DropdownMenu,
@@ -16,9 +15,9 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/comp
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar"
 
 type Identity = {
-  leading: ReactNode
-  primary: ReactNode
-  secondary: ReactNode
+  leading: React.ReactNode
+  primary: React.ReactNode
+  secondary: React.ReactNode
   secondaryClassName?: string
 }
 
@@ -41,11 +40,11 @@ export function SidebarDropdownMenu({
   children,
 }: {
   trigger: Identity
-  triggerRef?: Ref<HTMLButtonElement>
+  triggerRef?: React.Ref<HTMLButtonElement>
   header: Identity
   align: "start" | "end"
   mobileSide: "top" | "bottom"
-  children: ReactNode
+  children: React.ReactNode
 }) {
   const { isMobile } = useSidebar()
 
