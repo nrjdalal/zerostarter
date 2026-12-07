@@ -1,7 +1,7 @@
 # Next.js 16.3 adoption
 
 - Status: backlog
-- Links: PR #786 (`agentRules: false`); #783 (the 16.3 bump); #784 (web functions on Node); PR #1010 (the Rust React Compiler)
+- Links: PR #786 (`agentRules: false`); #783 (the 16.3 bump); #784 (web functions on Node); PR #1010 (the Rust React Compiler); PR #1014 (Cache Components on)
 
 `canary` runs `next@^16.3.0`, so the zero-config wins are already banked: lower dev memory, cached repeat builds, faster server rendering, fewer prefetch requests. This records what was assessed on top of that, and what was decided, so none of it gets re-litigated from the blog post alone.
 
@@ -24,7 +24,7 @@ First declined on that figure, since every fork inherits `next.config.ts` and th
 
 A first measurement showed a 60% improvement and was wrong: the baseline arm built the workspace packages cold while the second read them from the turbo cache. Warm the cache in both arms before trusting any number from this.
 
-## Spiked and declined for now: Instant Navigations
+## Spiked, declined, then adopted: Instant Navigations
 
 **`cacheComponents` + `partialPrefetching`.** The headline feature, and the console tables are the case it is built for. Spiked by flipping `cacheComponents: true` in a throwaway worktree and curling every route against a live dev server, rather than reasoning from the blog post.
 
@@ -53,11 +53,13 @@ Error: Route "/": Next.js encountered the unstable value `Date.now()` while prer
 
 **Blocker 2: three `Date.now()` calls that were deliberate. Settled.** `app/layout.tsx` (twice) and `lib/fumadocs.tsx` appended `?t=${Date.now()}` to OG image URLs as a cache-buster, and under `cacheComponents` an unstable value read during prerender is an error. The buster stays and its source changes: each URL ends in `?v=` and the commit version, `getBuildVersion()` in `packages/env/src/lib/constants.ts`, which `/api/health` reports too, so no time is read during a prerender. The trade is small: the URL moves per commit, not per render, so a blog page's URL no longer moves on each 60 second revalidation, and a Docker image, built with no git history, moves it per version alone.
 
-**Blocker 3: the shape the app does not have.** 2 `<Suspense>` boundaries (around the root layout's navbar, whose `usePathname` read would otherwise block the prerender, and around the `(protected)` layout's gate), 0 `use cache`, 0 `loading.tsx` (the two authed ones were removed in #790). The payoff is a prerendered shell streaming into dynamic holes, so every dynamic route needs a shell designed for it. Nothing to migrate; something to design.
+**Blocker 3: the shape the app does not have.** 2 `<Suspense>` boundaries (around the root layout's navbar, whose `usePathname` read would otherwise block the prerender, and around the `(protected)` layout's gate, PR #1013), 0 `use cache` before PR #1014, 0 `loading.tsx` (the two authed ones were removed in #790). The payoff is a prerendered shell streaming into dynamic holes, so every dynamic route needs a shell designed for it. Nothing to migrate; something to design.
 
-**Blocker 4: the two authed surfaces, which are the ones worth speeding up.** Both `(console)` and `(protected)` wait on `getConsoleSession()` / the session read, which runs `disableCookieCache: true`, deliberately, so a ban or a role change takes effect on the next request rather than up to five minutes later. `(protected)` now waits inside a `<Suspense>` boundary, with the read still made per request, while `(console)` still blocks. An App Shell can only be prerendered above that read, so getting the session into the shell means accepting `stale >= 5 minutes` and giving that property up. Separately, moving `assertConsoleAccess()` under `<Suspense>` turns its real 404 into a soft 200, the streaming caveat recorded in [console-notfound-status](console-notfound-status.md).
+**Blocker 4: the two authed surfaces, which are the ones worth speeding up.** Both `(console)` and `(protected)` wait on `getConsoleSession()` / the session read, which runs `disableCookieCache: true`, deliberately, so a ban or a role change takes effect on the next request rather than up to five minutes later. Since PR #1013 `(protected)` waits inside a `<Suspense>` boundary, with the read still made per request, while `(console)` still blocks. An App Shell can only be prerendered above that read, so getting the session into the shell means accepting `stale >= 5 minutes` and giving that property up. Separately, the console's real 404 becomes a soft 200 with `noindex` once anything streams before the gate, the streaming caveat recorded in [console-notfound-status](console-notfound-status.md). Since PR #1014 the shell streams first on every console request, so a signed-in visitor below the rung and a signed-in miss answer that 200; the routing-table rules in `web/next/next.config.ts` keep the signed-out 404 and the dashboard's 307 ahead of any stream.
 
-Declined for now on that basis: it is a project with a caching design per route and a policy decision attached (session staleness; OG freshness is settled by Blocker 2), not a config flag. Revisit as its own plan entry, and start from blocker 1, which is mechanical enough to land ahead of any shell work.
+Declined at first on that basis: it is a project with a caching design per route and a policy decision attached (session staleness; OG freshness is settled by Blocker 2), not a config flag.
+
+**Adopted in PR #1014**, which turns on `cacheComponents` and `partialPrefetching` and settles Blocker 1: each export is gone, and each cached route says its lifetime. The blog, its layout, the sitemap, both llms routes and the blog image's page lookup cache under a `blog` profile in `next.config.ts` (60 second revalidate, 1 year expire, as `revalidate = 60` gave); the landing page and the OG image bytes cache under `max`. The docs and blog pages set `ensureStatic = "navigation"`, so a missing page still answers 404 and not the App Shell's 200. Blockers 3 and 4 stay open: both gated layouts set `instant = false` and get no shell yet, and the session read stays per request.
 
 ## Assessed, not pursued
 

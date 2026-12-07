@@ -2,8 +2,6 @@ import { site } from "@packages/config/site"
 
 import { renderOgImage } from "@/lib/og-image"
 
-export const dynamic = "force-dynamic"
-
 export function GET(req: Request) {
   const { searchParams } = new URL(req.url)
 

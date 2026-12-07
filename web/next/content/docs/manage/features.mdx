@@ -34,7 +34,7 @@ export const features = {
 
 <Callout type="info" title="404s in the console">
 
-A disabled console page renders the not-found page with a real HTTP 404, like every disabled surface outside the console. The same is true of any unknown console path, which a catch-all routes into the same boundary on purpose, so a forbidden page and a nonexistent one cannot be told apart. Signed out, a rewrite in `web/next/next.config.ts` sends that 404 before any render. The 404 holds while nothing streams before the `notFound()`: once a `<Suspense>` boundary or a `loading.tsx` starts the response, Next has sent a 200 and a later `notFound()` cannot change it ([Streaming: the HTTP contract](https://nextjs.org/docs/app/guides/streaming#the-http-contract)).
+A disabled console page renders the not-found page, and so does any unknown console path, which a catch-all routes into the same boundary on purpose, so a forbidden page and a nonexistent one cannot be told apart. Signed out, every console path answers a real HTTP 404, like every disabled surface outside the console: a rewrite in `web/next/next.config.ts` sends it before any render. Signed in, the answer is a 200 with `noindex`: under Cache Components the console's shell starts the response, and a later `notFound()` cannot change a status already sent ([Streaming: the HTTP contract](https://nextjs.org/docs/app/guides/streaming#the-http-contract)).
 
 </Callout>
 

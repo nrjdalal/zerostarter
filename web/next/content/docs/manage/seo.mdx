@@ -20,7 +20,7 @@ The starter ships with **no** `noindex` directive and no `X-Robots-Tag` header, 
 
 ## Sitemap
 
-`sitemap.ts` (a `MetadataRoute.Sitemap`) discovers pages from the Fumadocs sources instead of a hand-kept list: the home route, every page from `contentSource("docs")`, and the published posts from `getPublishedBlogPosts()`. It is `force-static` with `revalidate = 60`, so it regenerates at most once a minute, and its URLs are sorted alphabetically.
+`sitemap.ts` (a `MetadataRoute.Sitemap`) discovers pages from the Fumadocs sources instead of a hand-kept list: the home route, every page from `contentSource("docs")`, and the published posts from `getPublishedBlogPosts()`. It is cached with `"use cache"` under the `blog` cache profile (`cacheLife("blog")`, a 60 second revalidate set in `web/next/next.config.ts`), so it regenerates at most once a minute, and its URLs are sorted alphabetically.
 
 Priorities and change frequencies are set per type: the home page at `1.0`, docs and blog pages at `0.9`; home and docs refresh weekly, blog posts monthly. Home and docs entries set `lastModified` to the build time; blog entries use `updatedAt` when present, else `publishedAt`. The `/blog` index is absent because `getPublishedBlogPosts()` returns only individual published posts. The sitemap does no filtering of its own, so unpublished posts never leak in. The docs and blog blocks follow their [feature flags](/docs/manage/features): turn one off and its entries drop from the sitemap.
 
@@ -41,7 +41,7 @@ These routes live at `/og` on purpose. `robots.txt` disallows `/api/`, so keepin
 
 </Callout>
 
-The docs route is prerendered at build (`force-static` + `generateStaticParams`); the blog route prebuilds published posts and revalidates every 60s so scheduled posts appear without a rebuild; `/og/home` is static; and the generic `/og` route is `force-dynamic`. Page metadata wires each image in automatically through `generatePageMetadata()` in `web/next/src/lib/fumadocs.tsx`, so every docs and blog page gets a unique preview.
+The docs route is prerendered at build (`generateStaticParams`); the blog route prebuilds published posts and caches its page lookup under the `blog` profile, so scheduled posts appear within a minute without a rebuild; `/og/home` is static; and the generic `/og` route renders per request, since it reads its query string. `renderOgImage` caches each image's PNG bytes (`"use cache"` with `cacheLife("max")`), which is what lets a route that calls it prerender. Page metadata wires each image in automatically through `generatePageMetadata()` in `web/next/src/lib/fumadocs.tsx`, so every docs and blog page gets a unique preview.
 
 All routes render through `renderOgImage` in `web/next/src/lib/og-image.tsx`, resolving the page through the [`contentSource`](/docs/manage/features) seam so the feature gate and publish policy apply for free. To add a section, register its kind in `web/next/src/lib/content.ts`, then create `web/next/src/app/og/<section>/[[...slug]]/route.tsx`:
 
@@ -50,8 +50,6 @@ import { site } from "@packages/config/site"
 
 import { contentSource } from "@/lib/content"
 import { renderOgImage } from "@/lib/og-image"
-
-export const dynamic = "force-static"
 
 const section = contentSource("docs") // your content kind
 
@@ -72,7 +70,7 @@ export function generateStaticParams() {
 
 <Callout type="info" title="Publish gating is built in">
 
-`getPageOr404` and `params()` apply each kind's publish policy, so you never hand-filter: the blog kind excludes unpublished or scheduled posts (via `isPublicBlogPage`), and a `force-static` OG route therefore never prerenders a preview for a post that isn't live. Keep `revalidate = 60` for a time-gated kind so a scheduled post gets its preview without a rebuild, as `web/next/src/app/og/blog/[[...slug]]/route.tsx` does.
+`getPageOr404` and `params()` apply each kind's publish policy, so you never hand-filter: the blog kind excludes unpublished or scheduled posts (via `isPublicBlogPage`), and an OG route therefore never prerenders a preview for a post that isn't live. For a time-gated kind, read the page inside a `"use cache"` function under the `blog` profile, so a scheduled post gets its preview within a minute without a rebuild, as `web/next/src/app/og/blog/[[...slug]]/route.tsx` does.
 
 </Callout>
 

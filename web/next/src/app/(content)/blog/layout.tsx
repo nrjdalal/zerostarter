@@ -1,12 +1,15 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { RootProvider } from "fumadocs-ui/provider/next"
+import { cacheLife } from "next/cache"
 
 import { contentSource } from "@/lib/content"
 import { baseOptions } from "@/lib/fumadocs"
 
 const blog = contentSource("blog")
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  "use cache"
+  cacheLife("blog")
   return (
     <main>
       <RootProvider
