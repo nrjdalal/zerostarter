@@ -18,7 +18,7 @@ test("object keys read id, the ids it points at, title, name, the rest A to Z, t
   expect(
     await lint(
       "grouped",
-      `export const row = { id: "1", userId: "u", title: "t", name: "n", body: "b", createdAt: 0, updatedAt: 0 }\n`,
+      `export const row = { id: "1", userId: "u", title: "t", name: "n", value: "v", createdAt: 0, updatedAt: 0 }\n`,
     ),
   ).toBe(0)
 })
