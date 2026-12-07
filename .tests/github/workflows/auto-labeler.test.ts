@@ -59,7 +59,7 @@ describe("auto-labeler getLabelForFile", () => {
   })
 
   test("never mints a label from a directory the base branch does not track", () => {
-    // A fork's file list is the contributor's; under pull_request_target the token can create labels. node_modules is on the disk of a checkout that has run an install, and still not tracked.
+    // A PR's file list is its author's, and a same-repo PR's token can create labels. node_modules is on the disk of a checkout that has run an install, and still not tracked.
     expect(getLabelForFile("zzz-spam/x.txt", packageMap)).toBe("@misc")
     expect(getLabelForFile("evil/../../x", packageMap)).toBe("@misc")
     expect(getLabelForFile("node_modules/evil/x.js", packageMap)).toBe("@misc")
