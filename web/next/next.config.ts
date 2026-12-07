@@ -58,7 +58,7 @@ const appDevHost = (() => {
 })()
 
 const signedOut = [
-  { type: "header" as const, key: "cookie", value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
+  { key: "cookie", type: "header" as const, value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
 ]
 
 const nextConfig: NextConfig = {
@@ -80,10 +80,9 @@ const nextConfig: NextConfig = {
   }),
   reactCompiler: true,
   redirects: async () => [
-    { source: "/dashboard/:path*", missing: signedOut, destination: "/", permanent: false },
+    { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },
   ],
   rewrites: async () => ({
-    beforeFiles: [{ source: "/console/:path*", missing: signedOut, destination: "/_404" }],
     afterFiles: [
       {
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
@@ -106,6 +105,7 @@ const nextConfig: NextConfig = {
         source: "/docs/:path*.txt",
       },
     ],
+    beforeFiles: [{ destination: "/_404", missing: signedOut, source: "/console/:path*" }],
   }),
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 }
