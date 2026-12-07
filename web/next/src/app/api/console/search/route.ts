@@ -3,8 +3,6 @@ import { createFromSource } from "fumadocs-core/search/server"
 import { getConsoleSession } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
 
-// Gated console docs search: 404 for anyone without console access so the index never leaks; it reads the session, so it is never statically cached.
-
 const consoleDocs = contentSource("console")
 
 const search = createFromSource(consoleDocs.source, {
@@ -12,6 +10,7 @@ const search = createFromSource(consoleDocs.source, {
   language: "english",
 })
 
+// Gated console docs search: 404 for anyone without console access so the index never leaks; it reads the session, so it is never statically cached.
 export async function GET(request: Request) {
   if (!consoleDocs.enabled || !(await getConsoleSession())) {
     return new Response(null, { status: 404 })

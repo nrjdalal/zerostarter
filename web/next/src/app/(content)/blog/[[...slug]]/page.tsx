@@ -8,6 +8,7 @@ const blog = contentSource("blog")
 
 // Scheduling depends on params Next renders on demand: a scheduled post not prebuilt by generateStaticParams renders once published, and the blog cache profile (next.config.ts) refreshes cached surfaces within ~60s. An unlisted slug waits for its static render, so a missing post answers 404 rather than the App Shell under a 200.
 export const ensureStatic = "navigation"
+
 export function generateStaticParams() {
   return blog.params()
 }
