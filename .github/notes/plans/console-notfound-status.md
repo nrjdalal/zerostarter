@@ -1,11 +1,11 @@
 # Console not-found status and the white flash of a thrown notFound
 
 - Status: backlog
-- Links: PR #691 review; PR #758 review; PR #1013 (the cookie check before the render); PR #1014 (Cache Components)
+- Links: PR #691 review; PR #758 review; PR #1049 (the cookie check before the render); PR #1051 (Cache Components)
 
 ## The status: a real 404 signed out, a 200 with noindex signed in
 
-Signed out, every console path answers HTTP 404 from a rewrite in `web/next/next.config.ts` (PR #1013, below), before any render. Signed in, a `notFound()` from the layout's gate or from a page answers 200 with `noindex` since PR #1014 turned on Cache Components: the console's shell starts the response before the gate runs. Measured on 2 Dec 2026 with curl on PR #1014's production build (next 16.4.6), with `/console/users` as the control:
+Signed out, every console path answers HTTP 404 from a rewrite in `web/next/next.config.ts` (PR #1049, below), before any render. Signed in, a `notFound()` from the layout's gate or from a page answers 200 with `noindex` since PR #1051 turned on Cache Components: the console's shell starts the response before the gate runs. Measured on 2 Dec 2026 with curl on PR #1014's production build (next 16.4.6), with `/console/users` as the control:
 
 | Path                                       | Signed out | Below the rung | Owner        |
 | ------------------------------------------ | ---------- | -------------- | ------------ |
@@ -15,9 +15,9 @@ Signed out, every console path answers HTTP 404 from a rewrite in `web/next/next
 | `/console/users` (control)                 | 404        | 200            | 200          |
 | `/console/waitlist` with `waitlist: false` | 404        | not measured   | not measured |
 
-Every answer above sends `private, no-cache, no-store` and `noindex`. The 200s below the rung and the owner's two misses carry the not-found page; the owner's `/console` and `/console/users` are the pages themselves. Before PR #1014 every signed-in miss answered 404 too (measured at canary `bcf4fa74` with curl, on a build served from `.next/standalone` and on `next dev`).
+Every answer above sends `private, no-cache, no-store` and `noindex`. The 200s below the rung and the owner's two misses carry the not-found page; the owner's `/console` and `/console/users` are the pages themselves. Before PR #1051 every signed-in miss answered 404 too (measured at canary `bcf4fa74` with curl, on a build served from `.next/standalone` and on `next dev`).
 
-This entry first recorded a 200 for the page-level cases: a missing docs slug, an unknown path through the `[...unmatched]` catch-all, and a page whose feature flag is off. That stopped reproducing on a later Next version (which one is not measured), until PR #1014's shell brought the 200 back for every signed-in miss. The catch-all still exists so a forbidden page and a nonexistent one cannot be told apart, and both answer alike.
+This entry first recorded a 200 for the page-level cases: a missing docs slug, an unknown path through the `[...unmatched]` catch-all, and a page whose feature flag is off. That stopped reproducing on a later Next version (which one is not measured), until PR #1051's shell brought the 200 back for every signed-in miss. The catch-all still exists so a forbidden page and a nonexistent one cannot be told apart, and both answer alike.
 
 The 404 holds only while nothing streams before the `notFound()`. Once a `<Suspense>` boundary or a `loading.tsx` above it starts the response, Next has sent the 200, and a later `notFound()` renders the not-found UI with `noindex` under that 200 ([Streaming: the HTTP contract](https://nextjs.org/docs/app/guides/streaming#the-http-contract)). Under Cache Components that start is the shell, so every signed-in console request streams first. `.tests/web/next/src/app/(console)/console/layout.e2e.test.ts` pins the signed-out 404, `[...unmatched]/page.e2e.test.ts` the owner's 200 with `noindex`, and `(access)/users/page.e2e.test.ts` the one below the rung.
 
