@@ -87,6 +87,12 @@ const compressSvg = async (file: string): Promise<Result | null> => {
   return null
 }
 
+const formatSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
 const rasterFiles: string[] = []
 const svgFiles: string[] = []
 
@@ -139,10 +145,4 @@ if (results.length === 0) {
   console.log(
     `\n  compressed ${results.length}/${total} images: ${formatSize(totalBefore)} → ${formatSize(totalAfter)} (−${totalSaved}%)`,
   )
-}
-
-const formatSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
