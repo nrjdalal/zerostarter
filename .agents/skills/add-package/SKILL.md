@@ -101,9 +101,9 @@ import { getSafeEnv } from "@packages/env"
 import { env } from "@packages/env/<name>"
 
 export default definePackageConfig({
+  name: "@packages/<name>",
   env,
   getSafeEnv,
-  name: "@packages/<name>",
 })
 ```
 
