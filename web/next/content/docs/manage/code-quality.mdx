@@ -10,7 +10,7 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one house style: an object type is a `type`, not an `interface`. TanStack's `ColumnMeta` augmentation in `lib/data-table-layout.ts` stays an `interface`, since only an interface can merge into a library's declaration, so one disable line keeps it:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one house style, an object type written as a `type`, not an `interface`:
 
 ```jsonc
 {
@@ -20,6 +20,8 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
   },
 }
 ```
+
+TanStack's `ColumnMeta` augmentation in `lib/data-table-layout.ts` stays an `interface`, since only an interface can merge into a library's declaration, so one disable line above it keeps it.
 
 `bun fmt` reads `.oxfmtrc.jsonc`, oxfmt's own config file, so it formats like oxfmt and the same file still works with oxfmt itself. It turns off semicolons, sorts imports, sorts Tailwind classes in the theme's order (in `className` and inside `cn()` and `cva()`), keeps every package.json's scripts A to Z, and skips the AI skill directory:
 
