@@ -85,14 +85,16 @@ const contentSecurityPolicy = Object.entries({
   "object-src": ["'none'"],
   "script-src": [
     "'self'",
-    "'unsafe-inline'",
     ...(process.env.NODE_ENV === "production" ? [] : ["'unsafe-eval'"]),
+    "'unsafe-inline'",
     ...posthogSources,
   ],
   "style-src": ["'self'", "'unsafe-inline'"],
   "worker-src": ["'self'", "blob:"],
 })
-  .map(([directive, sources]) => [directive, ...new Set(sources.filter(Boolean))].join(" "))
+  .map(([directive, sources]) =>
+    [directive, ...new Set(sources.filter(Boolean).toSorted())].join(" "),
+  )
   .join("; ")
 
 const nextConfig: NextConfig = {
