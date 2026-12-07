@@ -8,9 +8,12 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 
-const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
-  ssr: false,
-})
+const AccessDialog = dynamic(
+  () => import("@/components/common/access-dialog").then((m) => m.AccessDialog),
+  {
+    ssr: false,
+  },
+)
 
 export function Access({ labelClassName }: { labelClassName?: string }) {
   const pathname = usePathname()
@@ -20,7 +23,7 @@ export function Access({ labelClassName }: { labelClassName?: string }) {
   const queryClient = useQueryClient()
 
   const warm = useCallback(() => {
-    void import("./access-dialog").then((m) => m.warmAccess(queryClient))
+    void import("@/components/common/access-dialog").then((m) => m.warmAccess(queryClient))
   }, [queryClient])
 
   const [touch] = useState(
