@@ -53,7 +53,7 @@ const formSchema = z.object({
 
 export function OrgSwitcher() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
-  const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
+  const [orgTransitioning, setOrgTransitioning] = useState(false)
 
   const { data: session } = authClient.useSession()
   const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
@@ -72,7 +72,7 @@ export function OrgSwitcher() {
       onChange: formSchema,
     },
     onSubmit: async ({ value }) => {
-      setIsOrgTransitioning(true)
+      setOrgTransitioning(true)
       try {
         const name = value.name.trim()
         const slug = slugify(name, 4)
@@ -99,27 +99,26 @@ export function OrgSwitcher() {
           toast.add({ title: "Organization created!", type: "success" })
         }
       } finally {
-        setIsOrgTransitioning(false)
+        setOrgTransitioning(false)
       }
     },
   })
 
   const handleSetActive = async (organizationId: string) => {
     try {
-      setIsOrgTransitioning(true)
+      setOrgTransitioning(true)
       await authClient.organization.setActive({ organizationId })
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
-    } catch (error) {
-      console.error("Failed to set active organization", error)
+    } catch {
       toast.add({ title: "Failed to switch organization", type: "error" })
     } finally {
-      setIsOrgTransitioning(false)
+      setOrgTransitioning(false)
     }
   }
 
   const organizations: Organization[] = orgs ?? []
-  const isOrgLoading = isPendingActiveOrg || isOrgTransitioning
+  const isOrgLoading = isPendingActiveOrg || orgTransitioning
 
   return (
     <>
@@ -152,14 +151,14 @@ export function OrgSwitcher() {
           .map((org) => (
             <DropdownMenuItem
               key={org.id}
-              disabled={isOrgTransitioning}
+              disabled={orgTransitioning}
               onClick={() => handleSetActive(org.id)}
             >
               <RiBuildingLine />
               {org.name}
             </DropdownMenuItem>
           ))}
-        <DropdownMenuItem disabled={isOrgTransitioning} onClick={() => setCreateDialogOpen(true)}>
+        <DropdownMenuItem disabled={orgTransitioning} onClick={() => setCreateDialogOpen(true)}>
           <RiAddLine />
           Create organization
         </DropdownMenuItem>
