@@ -1,12 +1,14 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { RootProvider } from "fumadocs-ui/provider/next"
 
+import { assertConsoleAccess } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
 import { baseOptions } from "@/lib/fumadocs"
 
 const consoleDocs = contentSource("console")
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  await assertConsoleAccess()
   return (
     <main className="console-docs">
       <RootProvider

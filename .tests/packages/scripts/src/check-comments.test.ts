@@ -1,0 +1,196 @@
+import { afterAll, describe, expect, test } from "bun:test"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import {
+  baseCounts,
+  checkCounts,
+  commentLines,
+  isStarter,
+  sourceFiles,
+  resolveBase,
+  scanFiles,
+} from "../../../../packages/scripts/src/check-comments"
+
+describe("commentLines", () => {
+  test("counts a line comment, a trailing one and each line of a block", () => {
+    const text = ["// one", "const a = 1 // two", "/* three", "four */", "const b = 2"].join("\n")
+    expect(commentLines(text)).toBe(4)
+  })
+
+  test("reads a slash inside a string, a template or an escaped regex as code", () => {
+    const text = [
+      'const url = "https://example.com"',
+      "const t = `// not a comment ${1 + 1}`",
+      "const re = /^https?:\\/\\//",
+    ].join("\n")
+    expect(commentLines(text)).toBe(0)
+  })
+
+  test("leaves directives and a licence block out", () => {
+    const text = [
+      "// oxlint-disable-next-line no-control-regex",
+      "// @ts-expect-error: the fixture is wrong on purpose",
+      '/// <reference types="bun" />',
+      "/*",
+      "Apache License",
+      "*/",
+      "// a plain comment",
+    ].join("\n")
+    expect(commentLines(text)).toBe(1)
+  })
+
+  test("keeps an uppercase WHY: marker and counts a lowercase why:", () => {
+    expect(commentLines("// WHY: the API sends dates as strings")).toBe(0)
+    expect(commentLines("// why: the API sends dates as strings")).toBe(1)
+  })
+
+  test("leaves out a one-line WHY: marker, in a line comment, after code and in JSX", () => {
+    const text = [
+      "// WHY: the API sends dates as strings",
+      "const a = 1 // WHY: zero breaks the retry",
+      "const b = <div>{/* WHY: the label is read aloud */}</div>",
+    ].join("\n")
+    expect(commentLines(text)).toBe(0)
+  })
+
+  test("counts a WHY: marker's second line, a two-line block and any other spelling", () => {
+    const text = [
+      "// WHY: the first line is free",
+      "// but this second line counts",
+      "/* WHY: a block",
+      "on two lines */",
+      "// Why: capitalised",
+      "//WHY: no space",
+      "// WHY:",
+      "/* WHY: */",
+      "{/* WHY: */}",
+      "//  WHY: two spaces",
+      "//\tWHY: a tab",
+    ].join("\n")
+    expect(commentLines(text)).toBe(10)
+  })
+})
+
+describe("checkCounts", () => {
+  test("a file above its base count fails, a file new to the base has none allowed", () => {
+    expect(checkCounts({ "a.ts": 3, "b.ts": 1 }, { "a.ts": 2 })).toEqual([
+      "a.ts: 3 comment lines, 2 on canary",
+      "b.ts: 1 comment line, 0 on canary",
+    ])
+  })
+
+  test("equal and lower counts pass", () => {
+    expect(checkCounts({ "a.ts": 2, "b.ts": 0 }, { "a.ts": 2, "b.ts": 5 })).toEqual([])
+  })
+})
+
+describe("against a base commit", () => {
+  const roots: string[] = []
+  afterAll(() => {
+    for (const root of roots) rmSync(root, { force: true, recursive: true })
+  })
+  const git = (root: string, ...args: string[]) => {
+    const run = Bun.spawnSync(["git", "-C", root, ...args])
+    if (run.exitCode !== 0) throw new Error(new TextDecoder().decode(run.stderr))
+  }
+  const scratch = () => {
+    const root = mkdtempSync(join(tmpdir(), "check-comments-"))
+    roots.push(root)
+    git(root, "init", "-q", "-b", "canary")
+    git(root, "config", "user.email", "t@example.com")
+    git(root, "config", "user.name", "t")
+    writeFileSync(join(root, "a.ts"), "// one\nconst a = 1\n")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "base")
+    return root
+  }
+
+  test("the base itself passes, since it compares with itself", async () => {
+    const root = scratch()
+    const base = await baseCounts(root, ["a.ts"], "canary")
+    expect(base).toEqual({ "a.ts": 1 })
+    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
+  })
+
+  test("a rise in a file and a new file with a comment fail, a fall passes", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "a.ts"), "// one\n// two\nconst a = 1\n")
+    writeFileSync(join(root, "b.ts"), "// new\n")
+    const files = ["a.ts", "b.ts"]
+    const base = await baseCounts(root, files, "canary")
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([
+      "a.ts: 2 comment lines, 1 on canary",
+      "b.ts: 1 comment line, 0 on canary",
+    ])
+    writeFileSync(join(root, "a.ts"), "const a = 1\n")
+    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
+  })
+
+  test("a new WHY: marker passes in a file and in a file new to the base, a new plain comment still fails", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "a.ts"), "// one\n// WHY: the base rounds down\nconst a = 1\n")
+    writeFileSync(join(root, "b.ts"), "const b = 2 // WHY: two is the floor\n")
+    const files = ["a.ts", "b.ts"]
+    const base = await baseCounts(root, files, "canary")
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+    writeFileSync(join(root, "a.ts"), "// one\n// two\nconst a = 1\n")
+    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([
+      "a.ts: 2 comment lines, 1 on canary",
+    ])
+  })
+
+  test("a repo with no origin/canary has no base, so the check skips", () => {
+    expect(resolveBase(scratch())).toBeNull()
+  })
+
+  test("a file deleted from disk but still tracked is skipped", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "b.ts"), "// two\n")
+    expect(await scanFiles(root, ["a.ts", "gone.ts", "b.ts"])).toEqual({ "a.ts": 1, "b.ts": 1 })
+    rmSync(join(root, "a.ts"))
+    expect(await scanFiles(root, ["a.ts"])).toEqual({})
+  })
+
+  test("a renamed file is compared with its old path", async () => {
+    const root = scratch()
+    git(root, "mv", "a.ts", "c.ts")
+    const files = ["c.ts"]
+    const renames = sourceFiles(root, "canary")
+    expect(renames).toEqual({ "c.ts": "a.ts" })
+    const base = await baseCounts(root, files, "canary", renames)
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+  })
+
+  test("an exact copy is compared with the file it copies", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "c.ts"), "// one\nconst a = 1\n")
+    git(root, "add", ".")
+    const files = ["c.ts"]
+    const sources = sourceFiles(root, "canary")
+    expect(sources).toEqual({ "c.ts": "a.ts" })
+    const base = await baseCounts(root, files, "canary", sources)
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+  })
+
+  test("a copy that was edited is a new file, which holds none", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "c.ts"), "// one\nconst a = 1\nconst b = 2\n")
+    git(root, "add", ".")
+    const files = ["c.ts"]
+    const sources = sourceFiles(root, "canary")
+    expect(sources).toEqual({})
+    const base = await baseCounts(root, files, "canary", sources)
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([
+      "c.ts: 1 comment line, 0 on canary",
+    ])
+  })
+
+  test("only a tree holding .gitpickignore is the starter, since gitpick never copies it into a fork", async () => {
+    const root = scratch()
+    expect(await isStarter(root)).toBe(false)
+    writeFileSync(join(root, ".gitpickignore"), ".tests/\n")
+    expect(await isStarter(root)).toBe(true)
+  })
+})

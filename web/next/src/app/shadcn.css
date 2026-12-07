@@ -1,4 +1,4 @@
-/* Vendored from shadcn@4.23.1, https://github.com/shadcn-ui/ui/blob/shadcn@4.23.1/packages/shadcn/src/tailwind.css. MIT License, Copyright (c) 2023 shadcn. bun run sync:shadcn rewrites this file; listed in packages/scripts/src/pins.json. */
+/* Vendored from shadcn@4.24.1, https://github.com/shadcn-ui/ui/blob/shadcn@4.24.1/packages/shadcn/src/tailwind.css. MIT License, Copyright (c) 2023 shadcn. bun run sync:shadcn rewrites this file; listed in packages/scripts/src/pins.json. */
 @theme inline {
   @keyframes accordion-down {
     from {

@@ -1,4 +1,5 @@
 import { site } from "@packages/config/site"
+import { getBuildVersion } from "@packages/env/web-next-client"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
 import type { Metadata } from "next"
@@ -68,9 +69,9 @@ export async function generatePageMetadata<K extends ContentKind>(
   // page.url always starts with cs.baseUrl (the loader prefixes it), so slicing the base off yields the slug path. This assumes no frontmatter slug override makes page.url diverge from the route param slug; none exists in the starter.
   const slugPath = page.url.slice(cs.baseUrl.length).replace(/^\//, "")
   // Only kinds with an /og route (docs, blog) get an OG image; console has none, so omit it rather than link a nonexistent /og/console/docs.
-  // Intentional cache-bust: the build/revalidation timestamp ties the OG URL to each deploy so social and CDN scrapers refetch the regenerated image instead of serving a stale one; not a bug.
+  // Intentional cache-bust: the commit version ties the OG URL to each deployed commit so social and CDN scrapers refetch the regenerated image instead of serving a stale one; not a bug.
   const imageUrl = cs.og
-    ? `${config.app.url}/og${cs.baseUrl}${slugPath ? `/${slugPath}` : ""}?t=${Date.now()}`
+    ? `${config.app.url}/og${cs.baseUrl}${slugPath ? `/${slugPath}` : ""}?v=${getBuildVersion()}`
     : undefined
   const article = blogArticle(cs, page)
   const publishedTime = article?.data.publishedAt
