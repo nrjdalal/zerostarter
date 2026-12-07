@@ -58,14 +58,14 @@ const appDevHost = (() => {
 })()
 
 const signedOut = [
-  { type: "header" as const, key: "cookie", value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
+  { key: "cookie", type: "header" as const, value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
 ]
 
 const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
   cacheComponents: true,
-  cacheLife: { blog: { revalidate: 60, expire: 31536000 } },
+  cacheLife: { blog: { expire: 31536000, revalidate: 60 } },
   env: { NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },
   // WHY: since 16.5, next dev writes a second managed block into AGENTS.md on every start, off for the same reason as agentRules; this also turns off Next's upgrade and security reminders in next dev and next build.
   experimental: { agentUpgrade: false, turbopackRustReactCompiler: true },
@@ -83,32 +83,32 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   redirects: async () => [
-    { source: "/dashboard/:path*", missing: signedOut, destination: "/", permanent: false },
+    { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },
   ],
   rewrites: async () => ({
-    beforeFiles: [{ source: "/console/:path*", missing: signedOut, destination: "/_404" }],
     afterFiles: [
       {
-        source: "/api/:path*",
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
+        source: "/api/:path*",
       },
       {
+        destination: "/llms.txt/blog/:path*",
         source: "/blog/:path*.md",
-        destination: "/llms.txt/blog/:path*",
       },
       {
+        destination: "/llms.txt/blog/:path*",
         source: "/blog/:path*.txt",
-        destination: "/llms.txt/blog/:path*",
       },
       {
+        destination: "/llms.txt/docs/:path*",
         source: "/docs/:path*.md",
-        destination: "/llms.txt/docs/:path*",
       },
       {
-        source: "/docs/:path*.txt",
         destination: "/llms.txt/docs/:path*",
+        source: "/docs/:path*.txt",
       },
     ],
+    beforeFiles: [{ destination: "/_404", missing: signedOut, source: "/console/:path*" }],
   }),
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 }

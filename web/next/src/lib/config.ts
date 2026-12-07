@@ -17,14 +17,13 @@ const getClientApiUrl = () => {
 }
 
 export const config = {
+  api: {
+    internalUrl: getInternalApiUrl(),
+    url: getClientApiUrl(),
+  },
   // Runtime / env-derived app values (NOT brand, brand lives in @packages/config/site)
   app: {
     url: env.NEXT_PUBLIC_APP_URL,
     version: BUILD_VERSION,
-  },
-
-  api: {
-    url: getClientApiUrl(),
-    internalUrl: getInternalApiUrl(),
   },
 } as const

@@ -9,7 +9,9 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     const response = await new Client(WEB).fetch("/console")
     expect(response.status).toBe(404)
     expect(response.headers.get("cache-control")).toContain("private, no-cache, no-store")
-    expect(await response.text()).toContain("Page not found")
+    const html = await response.text()
+    expect(html).toContain("Page not found")
+    expect(html).not.toContain("__next_error__")
   })
 
   test("the owner gets the console home", async () => {

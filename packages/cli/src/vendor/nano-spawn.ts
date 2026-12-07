@@ -130,7 +130,7 @@ export const nanoSpawn = async (
       if (signal) return fail(`Command was terminated with ${signal}: ${command}`)
       if (code !== 0)
         return fail(`Command failed with exit code ${code}: ${command}`, code ?? undefined)
-      resolvePromise({ stdout, stderr })
+      resolvePromise({ stderr, stdout })
     })
   })
 }

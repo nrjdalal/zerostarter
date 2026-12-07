@@ -7,10 +7,7 @@ import { polyfillServer } from "@/lib/polyfill"
 import { dockerHostUrl } from "@/lib/postgres-url"
 
 export const env = createEnv({
-  server: {
-    NODE_ENV,
-    POSTGRES_URL: z.url(),
-  },
+  emptyStringAsUndefined: true,
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
     POSTGRES_URL: polyfillServer(
@@ -20,5 +17,8 @@ export const env = createEnv({
       "postgres://polyfill.local:5432/db",
     ),
   },
-  emptyStringAsUndefined: true,
+  server: {
+    NODE_ENV,
+    POSTGRES_URL: z.url(),
+  },
 })

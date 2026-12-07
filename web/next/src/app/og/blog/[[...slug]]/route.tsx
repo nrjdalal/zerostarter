@@ -20,8 +20,8 @@ async function options(slug: string[] | undefined) {
   const page = blog.getPageOr404(slug)
 
   return {
+    description: page.data.description || `Blog post from ${site.name}`,
     sectionName: "Blog",
     title: page.data.title || `${site.name} - Blog`,
-    description: page.data.description || `Blog post from ${site.name}`,
   }
 }

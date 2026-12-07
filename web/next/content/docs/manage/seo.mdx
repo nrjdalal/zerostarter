@@ -57,9 +57,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug?: 
   const { slug } = await params
   const page = section.getPageOr404(slug)
   return renderOgImage({
+    description: page.data.description || "Your default description",
     sectionName: "Your Section",
     title: page.data.title || `${site.name} - Your Section`,
-    description: page.data.description || "Your default description",
   })
 }
 
