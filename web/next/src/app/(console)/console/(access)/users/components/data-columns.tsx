@@ -23,7 +23,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { apiClient } from "@/lib/api/client"
+import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Features } from "@/lib/data-table-features"
 import { relativeTime } from "@/lib/time"
