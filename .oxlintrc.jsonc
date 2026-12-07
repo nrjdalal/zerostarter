@@ -1,3 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "sort-keys": "off" },
+    },
+  ],
+  "rules": {
+    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+  },
 }

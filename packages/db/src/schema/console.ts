@@ -9,31 +9,31 @@ import { user } from "@/schema/auth"
 
 // Who reaches the console: each row is a domain rule ("@example.com") or a single address, and a matching person is lifted to member on their next sign-in. An empty table grants nothing, so a rule is always a deliberate grant, and removing one stops future grants without demoting anyone.
 export const allowlist = pgTable("allowlist", {
+  // Null only for a rule seeded outside the console, which is what lets the list tell that apart from an author who has since been deleted.
+  actor: text("actor"),
+  actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
   id: text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
-  actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
-  // Null only for a rule seeded outside the console, which is what lets the list tell that apart from an author who has since been deleted.
-  actor: text("actor"),
-  value: text("value").notNull().unique(),
   // Derived, never written: the console filters and sorts on it in SQL, and generating it means it cannot disagree with the value it describes.
   kind: text("kind")
     .notNull()
     .generatedAlwaysAs(sql`case when "value" like '@%' then 'domain' else 'email' end`),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  value: text("value").notNull().unique(),
 })
 
 // What the console did, and who did it. Append only: nothing here is ever updated, so a row is a fact about a moment rather than a mutable record.
 // Called activity rather than an audit log on purpose: an audit log promises completeness, retention and tamper-evidence, and this is a readable trail of console writes.
 export const activity = pgTable("activity", {
+  // A code, not a sentence, so the list can filter by it.
+  action: text("action").notNull(),
+  actor: text("actor").notNull(),
+  // Null whenever no person acted: an allowlist rule granting on sign-in, or console:roles, which has no session.
+  actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
   id: text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
-  // Null whenever no person acted: an allowlist rule granting on sign-in, or console:roles, which has no session.
-  actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
-  actor: text("actor").notNull(),
-  // A code, not a sentence, so the list can filter by it.
-  action: text("action").notNull(),
   summary: text("summary").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
 })

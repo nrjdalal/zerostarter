@@ -28,9 +28,9 @@ magicLink({
     // your own module, imported here rather than at the top of the file
     const { sendEmail } = await import("@/lib/email")
     await sendEmail({
-      to: email,
-      subject: `Sign in to ${site.name}`,
       html: `<a href="${url}">Sign in</a>`,
+      subject: `Sign in to ${site.name}`,
+      to: email,
     })
   },
 })
