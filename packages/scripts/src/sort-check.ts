@@ -35,7 +35,7 @@ const pointer = (parts: string[]) =>
   `/${parts.map((part) => part.replaceAll("~", "~0").replaceAll("/", "~1")).join("/")}`
 
 export const checkJson = (path: string, text: string): Finding[] => {
-  const fixable = !/^\s*\/[/*]/m.test(text)
+  const fixable = !/^\s*\/[*/]/m.test(text)
   const found: Finding[] = []
   const walk = (value: unknown, parts: string[]) => {
     if (Array.isArray(value)) {
