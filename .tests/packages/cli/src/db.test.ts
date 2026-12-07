@@ -70,8 +70,8 @@ test("parseLaunch reads the URL and container from a freshly started container",
     '- A container with name "my-app-a1B2 :5433" started successfully.\n\n' +
     "  POSTGRES_URL=postgres://postgres:postgres@localhost:5433/postgres"
   expect(parseLaunch(out)).toEqual({
-    url: "postgres://postgres:postgres@localhost:5433/postgres",
     container: "my-app-a1B2",
+    url: "postgres://postgres:postgres@localhost:5433/postgres",
   })
 })
 
@@ -82,8 +82,8 @@ test("parseLaunch reads the reused URL and container pglaunch prints on a name c
     "  \x1b[31mPOSTGRES_URL=postgres://postgres:postgres@localhost:4611/postgres\x1b[39m\n" +
     "  Error:\n  - Specify a different name with the `-n` flag, e.g. -n my-project."
   expect(parseLaunch(out)).toEqual({
-    url: "postgres://postgres:postgres@localhost:4611/postgres",
     container: "my-app-pDtx",
+    url: "postgres://postgres:postgres@localhost:4611/postgres",
   })
 })
 

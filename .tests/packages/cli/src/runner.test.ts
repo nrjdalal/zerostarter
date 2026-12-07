@@ -15,12 +15,12 @@ test("detectRunner maps npm_config_user_agent to the invoking runner", () => {
 })
 
 test("bunInstallCommand uses the official bun installer per OS", () => {
-  const unix = { cmd: "bash", args: ["-c", "curl -fsSL https://bun.sh/install | bash"] }
+  const unix = { args: ["-c", "curl -fsSL https://bun.sh/install | bash"], cmd: "bash" }
   expect(bunInstallCommand("darwin")).toEqual(unix)
   expect(bunInstallCommand("linux")).toEqual(unix)
   expect(bunInstallCommand("win32")).toEqual({
-    cmd: "powershell",
     args: ["-Command", "irm bun.sh/install.ps1 | iex"],
+    cmd: "powershell",
   })
 })
 

@@ -67,10 +67,6 @@ export function OrgSwitcher() {
     defaultValues: {
       name: "",
     },
-    validators: {
-      onSubmit: formSchema,
-      onChange: formSchema,
-    },
     onSubmit: async ({ value }) => {
       setIsOrgTransitioning(true)
       try {
@@ -101,6 +97,10 @@ export function OrgSwitcher() {
       } finally {
         setIsOrgTransitioning(false)
       }
+    },
+    validators: {
+      onChange: formSchema,
+      onSubmit: formSchema,
     },
   })
 
