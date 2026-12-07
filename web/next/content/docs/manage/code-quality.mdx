@@ -10,7 +10,7 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one: `no-console` across `web/next/src`, so client code reports an error with a toast alone. It is off for the files that log on purpose, the server files and the error boundary, and for the files the shadcn sync writes:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one: `no-console` across `web/next/src`, so client code reports an error with a toast alone. It is off only for the three files that log on purpose, two server files and the error boundary:
 
 ```jsonc
 {
@@ -24,10 +24,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
       "files": [
         "web/next/src/app/(protected)/layout.tsx",
         "web/next/src/components/common/route-error.tsx",
-        "web/next/src/components/ui/**",
-        "web/next/src/hooks/use-mobile.ts",
         "web/next/src/lib/og-image.tsx",
-        "web/next/src/lib/utils.ts",
       ],
       "rules": { "no-console": "off" },
     },
