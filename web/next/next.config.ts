@@ -105,7 +105,6 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false, turbopackRustReactCompiler: true },
   headers: async () => [
     {
-      source: "/((?!api/).*)",
       headers: [
         { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
@@ -117,6 +116,7 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
       ],
+      source: "/((?!api/).*)",
     },
   ],
   images: { formats: ["image/avif", "image/webp"] },

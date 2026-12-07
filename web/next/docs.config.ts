@@ -84,9 +84,9 @@ const docsConfig = {
       },
       {
         "/docs/manage/security-headers": {
-          title: "Security Headers",
           description:
             "The security headers both hosts send, and a Content Security Policy in report-only mode.",
+          title: "Security Headers",
         },
       },
       {

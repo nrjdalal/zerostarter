@@ -41,7 +41,7 @@ The CSP allows only what the app loads:
 
 | Directive     | Sources                                                                            | Why                                                        |
 | ------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `connect-src` | `'self'`, the API origin and its `ws` form, PostHog                                | API calls, the health WebSocket and analytics              |
+| `connect-src` | `'self'`, the API origin, PostHog, the API origin's `ws` form                      | API calls, analytics and the health WebSocket              |
 | `font-src`    | `'self'`                                                                           | Fonts are self-hosted with next/font                       |
 | `img-src`     | `'self' blob: data:`, `avatars.githubusercontent.com`, `lh3.googleusercontent.com` | The GitHub or Google avatar of the signed-in user          |
 | `script-src`  | `'self' 'unsafe-inline'`, PostHog                                                  | Next's inline bootstrap, and PostHog's lazy-loaded scripts |
