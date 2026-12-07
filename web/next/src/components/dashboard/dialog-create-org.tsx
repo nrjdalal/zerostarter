@@ -26,12 +26,12 @@ export default function DialogCreateOrg({
   onCreated,
   open,
   setOpen,
-  setIsOrgTransitioning,
+  setOrgTransitioning,
 }: {
   onCreated: (organizationId: string) => void
   open: boolean
   setOpen: (open: boolean) => void
-  setIsOrgTransitioning: (transitioning: boolean) => void
+  setOrgTransitioning: (transitioning: boolean) => void
 }) {
   const form = useForm({
     defaultValues: {
@@ -42,7 +42,7 @@ export default function DialogCreateOrg({
       onChange: formSchema,
     },
     onSubmit: async ({ value }) => {
-      setIsOrgTransitioning(true)
+      setOrgTransitioning(true)
       try {
         const name = value.name.trim()
         const slug = slugify(name, 4)
@@ -67,7 +67,7 @@ export default function DialogCreateOrg({
           toast.add({ title: "Organization created!", type: "success" })
         }
       } finally {
-        setIsOrgTransitioning(false)
+        setOrgTransitioning(false)
       }
     },
   })
