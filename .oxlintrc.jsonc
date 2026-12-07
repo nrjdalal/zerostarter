@@ -1,3 +1,20 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": ["web/next/src/**"],
+      "rules": { "no-console": "error" },
+    },
+    {
+      "files": [
+        "web/next/src/app/(protected)/layout.tsx",
+        "web/next/src/components/common/route-error.tsx",
+        "web/next/src/components/ui/**",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/og-image.tsx",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": { "no-console": "off" },
+    },
+  ],
 }
