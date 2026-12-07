@@ -166,7 +166,7 @@ describe("against a base commit", () => {
   test("only a tree holding .gitpickignore is the starter, since gitpick never copies it into a fork", async () => {
     const root = scratch()
     expect(await isStarter(root)).toBe(false)
-    writeFileSync(join(root, ".gitpickignore"), "tests/\n")
+    writeFileSync(join(root, ".gitpickignore"), ".tests/\n")
     expect(await isStarter(root)).toBe(true)
   })
 })

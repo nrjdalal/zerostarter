@@ -12,7 +12,7 @@
     "id": "commitlint-conventional-rules",
     "marker": "@commitlint/config-conventional 21.3.0",
     "package": "@commitlint/config-conventional",
-    "recopy": "read the new release's rules into commit-msg.ts and the table in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment at the top of the file",
+    "recopy": "read the new release's rules into commit-msg.ts and the table in .tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment at the top of the file",
     "version": "21.3.0"
   },
   {
@@ -20,7 +20,7 @@
     "id": "commitlint-default-ignores",
     "marker": "@commitlint/is-ignored 21.3.0",
     "package": "@commitlint/is-ignored",
-    "recopy": "read the new release's defaults.js into IGNORES in commit-msg.ts and the rows in tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment above it",
+    "recopy": "read the new release's defaults.js into IGNORES in commit-msg.ts and the rows in .tests/packages/scripts/src/commit-msg.test.ts, then update the version in the comment above it",
     "version": "21.3.0"
   },
   {
