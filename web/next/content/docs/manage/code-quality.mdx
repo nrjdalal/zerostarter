@@ -17,7 +17,7 @@ The config is deliberately small: every default rule, plus one that holds object
 - `typescript/consistent-type-imports` asks for `import type` on every name used only as a type (`import type { MetadataRoute } from "next"`).
 - `import/consistent-type-specifier-style`, set to `prefer-top-level`, keeps types on their own `import type` line, never an inline `{ type X }`. A line that brings values and types splits in two: `import { useState } from "react"` and `import type { ReactNode } from "react"`. A type-only line is erased whole, so its module never loads for it. An export list follows the same form (`export type { ColumnConfig }` on its own line); no rule here holds that, since `consistent-type-specifier-style` reads imports alone, so review does.
 - `no-restricted-imports` asks for the `@/` alias over a relative path in `api/hono/src` and `web/next/src`, `import()` included. Two files keep a relative path: `web/next/src/lib/docs.ts` reaches `../../docs.config`, outside the alias, and `api/hono/src/lib/batch.ts` imports `./error`, since the web's tests import it and `@/` points at `web/next/src` there.
-- The shadcn files keep the form the shadcn sync writes, so a rule that one of them breaks today is off for all three synced paths (`components/ui/`, `hooks/use-mobile.ts` and `lib/utils.ts`), since the next sync can bring the same break into any of them: `import/no-namespace`, which 41 of them break by importing React as a namespace, `import/consistent-type-specifier-style`, which 21 of their imports break with an inline `type`, and `sort-keys`, which 69 of their objects break, all in `components/ui/`. A rule none of them breaks stays on for them. If a later sync breaks another rule, lint says so then.
+- The shadcn files keep the form the shadcn sync writes, so a rule is off for each synced path where it breaks today: `import/no-namespace` for `components/ui/` (41 imports in 40 files, React as a namespace) and `hooks/use-mobile.ts` (1), and `import/consistent-type-specifier-style` (21 inline types in 20 files) and `sort-keys` (69 objects in 19 files) for `components/ui/` alone. `lib/utils.ts` holds only this repo's helpers (`cn` comes from the `cn` package) and keeps every rule. If a later sync breaks a rule elsewhere, lint says so then.
 
 React's types are imported by name, the same as its values, on their own line: `import type { ReactNode } from "react"`. Nothing in the app names a type through the global `React` namespace (`React.ReactNode`); no lint rule holds that for types, so `.tests/web/next/src/react-types.test.ts` does, outside the shadcn files.
 
@@ -49,16 +49,16 @@ The whole config:
     },
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
-      "files": [
-        "web/next/src/components/ui/**",
-        "web/next/src/hooks/use-mobile.ts",
-        "web/next/src/lib/utils.ts",
-      ],
+      "files": ["web/next/src/components/ui/**"],
       "rules": {
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
         "sort-keys": "off",
       },
+    },
+    {
+      "files": ["web/next/src/hooks/use-mobile.ts"],
+      "rules": { "import/no-namespace": "off" },
     },
   ],
   "plugins": ["import", "oxc", "typescript", "unicorn"],
