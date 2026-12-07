@@ -4,8 +4,9 @@ import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import type { User } from "better-auth/types"
+import dynamic from "next/dynamic"
 import Link from "next/link"
-import { lazy, Suspense, useDeferredValue, useState } from "react"
+import { Suspense, useDeferredValue, useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
@@ -34,8 +35,9 @@ function setLastOrgId(userId: string, orgId: string) {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const loadDialogCreateOrg = () => import("@/components/dashboard/dialog-create-org")
-const DialogCreateOrg = lazy(loadDialogCreateOrg)
+const loadDialogCreateOrg = () =>
+  import("@/components/dashboard/dialog-create-org").then((m) => m.DialogCreateOrg)
+const DialogCreateOrg = dynamic(loadDialogCreateOrg)
 
 export function SidebarOrgSwitcher() {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()

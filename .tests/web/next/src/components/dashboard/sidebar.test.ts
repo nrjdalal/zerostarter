@@ -17,7 +17,7 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
     ),
   ).text()
   expect(shell).toContain(
-    `const loadDialogCreateOrg = () => import("@/components/dashboard/dialog-create-org")`,
+    `const loadDialogCreateOrg = () =>\n  import("@/components/dashboard/dialog-create-org").then((m) => m.DialogCreateOrg)`,
   )
   expect(shell).toContain(`from "@foresightjs/react"`)
   expect(shell).toContain(
@@ -29,7 +29,8 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
 })
 
 test("the dialog opens through its own lazy import when the warm never ran", () => {
-  expect(shell).toContain("lazy(loadDialogCreateOrg)")
+  expect(shell).toContain(`import dynamic from "next/dynamic"`)
+  expect(shell).toContain("const DialogCreateOrg = dynamic(loadDialogCreateOrg)")
   expect(shell).toContain("<Suspense>")
   expect(shell).toContain("{createDialogLoaded && (")
 })

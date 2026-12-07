@@ -5,7 +5,8 @@ import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
+import dynamic from "next/dynamic"
+import { Suspense, useDeferredValue, useMemo, useState } from "react"
 
 import {
   allowlistColumnConfig,
@@ -47,8 +48,10 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 const Q_MAX = 254
 
 const loadDialogAddRule = () =>
-  import("@/app/(console)/console/(access)/allowlist/components/dialog-add-rule")
-const DialogAddRule = lazy(loadDialogAddRule)
+  import("@/app/(console)/console/(access)/allowlist/components/dialog-add-rule").then(
+    (m) => m.DialogAddRule,
+  )
+const DialogAddRule = dynamic(loadDialogAddRule)
 
 async function fetchRules({
   filters,
