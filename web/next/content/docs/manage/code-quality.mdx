@@ -10,11 +10,26 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` is three lines, just a schema, every rule at its default:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one house style: an object type is a `type`, not an `interface`. The shadcn files keep the form the shadcn sync writes, and TanStack's `ColumnMeta` augmentation in `lib/data-table-layout.ts` stays an `interface`, since only an interface can merge into a library's declaration, so one disable line keeps it:
 
 ```jsonc
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    "typescript/consistent-type-definitions": ["error", "type"],
+  },
+  "overrides": [
+    {
+      "files": [
+        "web/next/src/components/ui/**",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": {
+        "typescript/consistent-type-definitions": "off",
+      },
+    },
+  ],
 }
 ```
 

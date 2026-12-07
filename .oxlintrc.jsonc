@@ -1,3 +1,18 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    "typescript/consistent-type-definitions": ["error", "type"],
+  },
+  "overrides": [
+    {
+      "files": [
+        "web/next/src/components/ui/**",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": {
+        "typescript/consistent-type-definitions": "off",
+      },
+    },
+  ],
 }
