@@ -41,11 +41,11 @@ async function compressRaster(file: string): Promise<Result | null> {
 
     switch (ext) {
       case "png":
-        output = await sharp(buffer).png({ effort: 10, compressionLevel: 9 }).toBuffer()
+        output = await sharp(buffer).png({ compressionLevel: 9, effort: 10 }).toBuffer()
         break
       case "jpg":
       case "jpeg":
-        output = await sharp(buffer).jpeg({ quality: 80, mozjpeg: true }).toBuffer()
+        output = await sharp(buffer).jpeg({ mozjpeg: true, quality: 80 }).toBuffer()
         break
       case "webp":
         output = await sharp(buffer).webp({ quality: 80 }).toBuffer()
@@ -59,7 +59,7 @@ async function compressRaster(file: string): Promise<Result | null> {
 
     if (output.length < originalSize) {
       await Bun.write(filePath, output)
-      return { file, before: originalSize, after: output.length }
+      return { after: output.length, before: originalSize, file }
     }
   } catch (err) {
     console.warn(`  WARN: failed to compress ${file}: ${err}`)
@@ -79,7 +79,7 @@ async function compressSvg(file: string): Promise<Result | null> {
 
     if (optimizedSize < originalSize) {
       await Bun.write(filePath, result.data)
-      return { file, before: originalSize, after: optimizedSize }
+      return { after: optimizedSize, before: originalSize, file }
     }
   } catch (err) {
     console.warn(`  WARN: failed to optimize ${file}: ${err}`)

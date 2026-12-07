@@ -112,7 +112,7 @@ describe("refuseRoleChange", () => {
 
   test("an admin cannot act on a peer or above", () => {
     expect(change({ actorRole: "admin", targetRole: "admin" })).toBe("outranked")
-    expect(change({ actorRole: "admin", targetRole: "owner", nextRole: "user" })).toBe("outranked")
+    expect(change({ actorRole: "admin", nextRole: "user", targetRole: "owner" })).toBe("outranked")
   })
 
   test("an admin cannot promote above its own rank", () => {

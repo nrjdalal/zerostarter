@@ -3,8 +3,8 @@ import { describe, expect, test } from "bun:test"
 import { getLLMText } from "../../../../../web/next/src/lib/llms"
 
 const page = (processed: string) => ({
+  data: { getText: async () => processed, title: "X" },
   url: "/docs/x",
-  data: { title: "X", getText: async () => processed },
 })
 const bodyOf = async (processed: string) =>
   (await getLLMText(page(processed))).split("\n\n").slice(1).join("\n\n")

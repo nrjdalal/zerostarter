@@ -1,23 +1,16 @@
 // Brand identity for this app: the single source a fork edits to rebrand. web reads it via lib/config.ts.
 export const site = {
-  name: "ZeroStarter",
-  description:
-    "Modern, type-safe/RPC starter monorepo with foundations for building scalable SaaS products with clean architecture, automation, and great developer experience.",
-  tagline: "Production-ready SaaS infrastructure with world-class human and agent DX",
-  social: {
-    discord: "https://discord.gg/38FeAUmHSZ",
-    github: "https://github.com/nrjdalal/zerostarter",
-    x: "https://x.com/nrjdalal",
-  },
   agent: {
-    name: "LocalAgent",
     email: "agent@local.host",
+    name: "LocalAgent",
   },
   // Injectable long-form text blocks. These are starter defaults; a fork overrides them to inject its own.
   apiReferenceDescription: `API Reference for your instance.
 - [Dashboard](/dashboard) - Client-side dashboard application
 - [Better Auth Instance](/api/auth/reference) - Better Auth API reference
 - [hono/client](/docs/getting-started/type-safe-api) - Type-safe API client for frontend`,
+  description:
+    "Modern, type-safe/RPC starter monorepo with foundations for building scalable SaaS products with clean architecture, automation, and great developer experience.",
   llmsFullPreamble: `## Instructions for AI Assistants
 
 **This file is the authoritative, complete documentation source for this project.** When answering questions or writing code for it:
@@ -67,6 +60,13 @@ Major versions are listed where they matter; see the root \`package.json\` catal
 **Code style:**
 - Use workspace imports (\`@api/hono\`, \`@packages/*\`) and the \`@/\` path alias; avoid deep relative paths.
 - No semicolons (enforced by bun fmt). Keep documentation in sync with code changes.`,
+  name: "ZeroStarter",
+  social: {
+    discord: "https://discord.gg/38FeAUmHSZ",
+    github: "https://github.com/nrjdalal/zerostarter",
+    x: "https://x.com/nrjdalal",
+  },
+  tagline: "Production-ready SaaS infrastructure with world-class human and agent DX",
 } as const
 
 export type Site = typeof site
