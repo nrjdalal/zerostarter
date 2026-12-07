@@ -5,7 +5,7 @@ import { ALLOWLIST_KINDS, type AllowlistRule, parseAllowlistRule } from "@packag
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { useMemo, useState } from "react"
 import { z } from "zod"
 
 import {
@@ -107,12 +107,12 @@ function describeRule(rule: AllowlistRule) {
 export function AllowlistDataTable() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [pendingDelete, setPendingDelete] = React.useState<{
+  const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
   } | null>(null)
 
-  const columns = React.useMemo(
+  const columns = useMemo(
     () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
     [],
   )
@@ -204,7 +204,7 @@ export function AllowlistDataTable() {
 
 // One field, because a rule is one string. The preview says who it will admit before it is added.
 function AddRuleDialog({ onAdded }: { onAdded: () => void }) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = useState(false)
 
   const create = useMutation({
     mutationFn: async (input: string) => {
