@@ -159,9 +159,7 @@ test("every route and the /api/health fast path send the same security headers, 
   const servedModule = docs.body.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1]
   expect(servedModule).toContain("createApiReference")
   const servedHash = new Bun.CryptoHasher("sha256").update(servedModule!).digest("base64")
-  expect(docsPolicy).toStartWith(
-    `default-src 'none'; script-src 'sha256-${servedHash}' https://cdn.jsdelivr.net; `,
-  )
-  expect(docsPolicy).toContain("connect-src 'self'")
+  expect(docsPolicy).toStartWith("base-uri 'none'; connect-src 'self'; default-src 'none'; ")
+  expect(docsPolicy).toContain(`script-src 'sha256-${servedHash}' https://cdn.jsdelivr.net;`)
   expect(docsPolicy).toContain("frame-ancestors 'none'")
 }, 15_000)

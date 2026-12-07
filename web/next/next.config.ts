@@ -69,7 +69,20 @@ const apiOrigin = originOf(env.NEXT_PUBLIC_API_URL)
 const posthogSources = ["https://*.posthog.com", originOf(env.NEXT_PUBLIC_POSTHOG_HOST)]
 
 const contentSecurityPolicy = Object.entries({
+  "base-uri": ["'self'"],
+  "connect-src": ["'self'", apiOrigin, apiOrigin?.replace(/^http/, "ws"), ...posthogSources],
   "default-src": ["'self'"],
+  "font-src": ["'self'"],
+  "form-action": ["'self'", ...(process.env.NODE_ENV === "production" ? [] : [apiOrigin])],
+  "frame-ancestors": ["'none'"],
+  "img-src": [
+    "'self'",
+    "blob:",
+    "data:",
+    "https://avatars.githubusercontent.com",
+    "https://lh3.googleusercontent.com",
+  ],
+  "object-src": ["'none'"],
   "script-src": [
     "'self'",
     "'unsafe-inline'",
@@ -77,20 +90,7 @@ const contentSecurityPolicy = Object.entries({
     ...posthogSources,
   ],
   "style-src": ["'self'", "'unsafe-inline'"],
-  "img-src": [
-    "'self'",
-    "data:",
-    "blob:",
-    "https://avatars.githubusercontent.com",
-    "https://lh3.googleusercontent.com",
-  ],
-  "font-src": ["'self'"],
-  "connect-src": ["'self'", apiOrigin, apiOrigin?.replace(/^http/, "ws"), ...posthogSources],
   "worker-src": ["'self'", "blob:"],
-  "object-src": ["'none'"],
-  "base-uri": ["'self'"],
-  "form-action": ["'self'", ...(process.env.NODE_ENV === "production" ? [] : [apiOrigin])],
-  "frame-ancestors": ["'none'"],
 })
   .map(([directive, sources]) => [directive, ...new Set(sources.filter(Boolean))].join(" "))
   .join("; ")

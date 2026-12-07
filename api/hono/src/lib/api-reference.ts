@@ -80,14 +80,14 @@ const inlineModule = String(page).match(/<script type="module">([\s\S]*?)<\/scri
 const inlineModuleHash = new Bun.CryptoHasher("sha256").update(inlineModule).digest("base64")
 
 export const apiReferencePolicy = [
-  "default-src 'none'",
-  `script-src 'sha256-${inlineModuleHash}' https://cdn.jsdelivr.net`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self'",
-  "connect-src 'self'",
   "base-uri 'none'",
+  "connect-src 'self'",
+  "default-src 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",
+  "img-src 'self'",
+  `script-src 'sha256-${inlineModuleHash}' https://cdn.jsdelivr.net`,
+  "style-src 'self' 'unsafe-inline'",
 ].join("; ")
 
 export const apiReference = (c: Context) => {
