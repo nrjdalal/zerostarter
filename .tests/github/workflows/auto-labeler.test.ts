@@ -76,7 +76,6 @@ describe("auto-labeler getLabelForFile", () => {
   })
 
   test("the stale-label sweep matches every label the mapper mints, a dotted one included", () => {
-    // A label the sweep does not match stays on the PR after its files leave it.
     const labelPattern = new Function(
       `${slice("const labelPattern", "const approvalPattern")}; return labelPattern`,
     )() as RegExp
