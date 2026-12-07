@@ -117,7 +117,7 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 | `bun run build`                   | Build every workspace                       |
 | `bun run release:version`         | Print the release window's version decision |
 | `bun run check-types`             | Type-check every workspace with `bun check` |
-| `bun run test`                    | Build, then run the suite in `tests/`       |
+| `bun run test`                    | Build, then run the suite in `.tests/`      |
 | `bun run test:e2e`                | Drive a running stack with the e2e suite    |
 | `bun run lint` / `bun run format` | Lint with Oxlint / format with bun fmt      |
 | `bun run auth:schema`             | Regenerate the Better Auth tables           |
