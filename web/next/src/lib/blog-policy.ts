@@ -16,7 +16,7 @@ const blogDateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
-function isValidDateParts(year: number, month: number, day: number): boolean {
+const isValidDateParts = (year: number, month: number, day: number): boolean => {
   const parsed = new Date(Date.UTC(year, month - 1, day))
   return (
     parsed.getUTCFullYear() === year &&
@@ -25,7 +25,7 @@ function isValidDateParts(year: number, month: number, day: number): boolean {
   )
 }
 
-export function normalizeBlogTimestamp(value: unknown): string | null {
+export const normalizeBlogTimestamp = (value: unknown): string | null => {
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) return null
     const iso = value.toISOString()
@@ -68,30 +68,30 @@ export function normalizeBlogTimestamp(value: unknown): string | null {
   return Number.isNaN(Date.parse(value)) ? null : value
 }
 
-function blogTimestampToDate(timestamp: string): Date | null {
+const blogTimestampToDate = (timestamp: string): Date | null => {
   const normalized = normalizeBlogTimestamp(timestamp)
   if (!normalized) return null
   const date = new Date(normalized.includes("T") ? normalized : `${normalized}T00:00:00.000Z`)
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export function toBlogDate(timestamp: string): Date {
+export const toBlogDate = (timestamp: string): Date => {
   return blogTimestampToDate(timestamp) ?? new Date(`${timestamp.slice(0, 10)}T00:00:00.000Z`)
 }
 
-export function formatBlogDate(timestamp: string): string {
+export const formatBlogDate = (timestamp: string): string => {
   const date = blogTimestampToDate(timestamp)
   return date ? blogDateFormatter.format(date) : timestamp
 }
 
-function blogTimestampTime(timestamp: string): number | null {
+const blogTimestampTime = (timestamp: string): number | null => {
   return blogTimestampToDate(timestamp)?.getTime() ?? null
 }
 
-export function isBlogPostPublished(
+export const isBlogPostPublished = (
   post: Pick<BlogPostMeta, "draft" | "publishedAt">,
   now = new Date(),
-): boolean {
+): boolean => {
   if (post.draft === true) return false
   if (!post.publishedAt) return false
 
@@ -99,7 +99,7 @@ export function isBlogPostPublished(
   return publishTime !== null && publishTime <= now.getTime()
 }
 
-export function compareBlogPostPublishOrder(a: BlogPostMeta, b: BlogPostMeta): number {
+export const compareBlogPostPublishOrder = (a: BlogPostMeta, b: BlogPostMeta): number => {
   const aTime = blogTimestampTime(a.publishedAt ?? a.createdAt)
   const bTime = blogTimestampTime(b.publishedAt ?? b.createdAt)
   if (aTime === null && bTime === null) return a.slug.localeCompare(b.slug)

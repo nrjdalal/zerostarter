@@ -10,7 +10,7 @@ import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
 import { getMDXComponents } from "@/mdx-components"
 
-export function baseOptions(): BaseLayoutProps {
+export const baseOptions = (): BaseLayoutProps => {
   return {
     nav: {
       title: site.name,
@@ -18,12 +18,12 @@ export function baseOptions(): BaseLayoutProps {
   }
 }
 
-function blogArticle<K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) {
+const blogArticle = <K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) => {
   if (cs.kind !== "blog" || page.url === "/blog") return null
   return page as PageOf<"blog">
 }
 
-export function renderPageContent<K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) {
+export const renderPageContent = <K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) => {
   const MDX = page.data.body
   const isDocsPage = cs.kind === "docs"
   const isBlogMainPage = cs.kind === "blog" && page.url === "/blog"
@@ -61,10 +61,10 @@ export function renderPageContent<K extends ContentKind>(cs: ContentSource<K>, p
   )
 }
 
-export async function generatePageMetadata<K extends ContentKind>(
+export const generatePageMetadata = async <K extends ContentKind>(
   cs: ContentSource<K>,
   page: PageOf<K>,
-): Promise<Metadata> {
+): Promise<Metadata> => {
   const pageUrl = `${config.app.url}${page.url}`
   // page.url always starts with cs.baseUrl (the loader prefixes it), so slicing the base off yields the slug path. This assumes no frontmatter slug override makes page.url diverge from the route param slug; none exists in the starter.
   const slugPath = page.url.slice(cs.baseUrl.length).replace(/^\//, "")

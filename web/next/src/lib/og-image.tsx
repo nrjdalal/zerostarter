@@ -8,7 +8,7 @@ interface RenderOgImageOptions {
   description: string
 }
 
-export async function renderOgElement(element: ReactElement): Promise<Response> {
+export const renderOgElement = async (element: ReactElement): Promise<Response> => {
   try {
     const png = await render(element, { width: 1200, height: 630, format: "png" })
     return new Response(new Uint8Array(png), {
@@ -26,7 +26,7 @@ export async function renderOgElement(element: ReactElement): Promise<Response> 
   }
 }
 
-export async function renderOgImage(options: RenderOgImageOptions): Promise<Response> {
+export const renderOgImage = async (options: RenderOgImageOptions): Promise<Response> => {
   const { sectionName, title, description } = options
   const label = sectionName ? `${site.name} - ${sectionName}` : site.name
   const titleFontSize = title.length > 50 ? 52 : title.length > 30 ? 64 : 72

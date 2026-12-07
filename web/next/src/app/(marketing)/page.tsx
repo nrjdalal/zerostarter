@@ -154,7 +154,7 @@ const whyPoints = [
   },
 ]
 
-function PrimaryActions({ className }: { className?: string }) {
+const PrimaryActions = ({ className }: { className?: string }) => {
   return (
     <div className={cn("flex items-center justify-center gap-3", className)}>
       <Button
@@ -174,7 +174,7 @@ function PrimaryActions({ className }: { className?: string }) {
   )
 }
 
-function Eyebrow({ children }: { children: ReactNode }) {
+const Eyebrow = ({ children }: { children: ReactNode }) => {
   return (
     <span className="mb-4 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm text-muted-foreground">
       <span className="size-1.5 rounded-full bg-success" aria-hidden />
@@ -184,7 +184,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 }
 
 // Holds hyphenated compounds on one line from sm up, with real hyphens so find-in-page and copy-paste keep working; a U+2011 would hold the line but break both. Below sm they wrap, since a long compound at text-4xl overflows a 320px viewport. The separating space stays outside the span, or it turns non-breaking too and glues the compound to the next word.
-function NoBreakCompounds({ text }: { text: string }) {
+const NoBreakCompounds = ({ text }: { text: string }) => {
   const words = text.split(" ")
   return words.map((word, index) => (
     <Fragment key={`${word}-${index}`}>
@@ -194,7 +194,7 @@ function NoBreakCompounds({ text }: { text: string }) {
   ))
 }
 
-export default async function Home() {
+const Home = async () => {
   const initCode = `bunx zerostarter init
 bun run dev`
 
@@ -597,7 +597,9 @@ docker compose up --build`
   )
 }
 
-function MarketingFooter() {
+export default Home
+
+const MarketingFooter = () => {
   return (
     <footer className="border-t bg-sidebar">
       <p className="mx-auto flex max-w-6xl items-center justify-center gap-1.5 px-4 py-5 text-sm text-muted-foreground md:px-6">

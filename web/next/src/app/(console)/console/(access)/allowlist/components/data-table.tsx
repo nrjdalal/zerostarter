@@ -71,13 +71,13 @@ const formSchema = z.object({
     }),
 })
 
-async function fetchRules({
+const fetchRules = async ({
   filters,
   page,
   perPage,
   search,
   sorting,
-}: DataTablePageInput): Promise<DataTablePage<AllowlistRuleRow>> {
+}: DataTablePageInput): Promise<DataTablePage<AllowlistRuleRow>> => {
   const kinds = acceptedFacet(filters.kind, ALLOWLIST_KINDS)
   const sort = sorting.length ? sorting[0] : DEFAULT_SORT
   const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
@@ -97,14 +97,14 @@ async function fetchRules({
   return { rows: data.rules, hasNextPage: data.hasNextPage, page: data.page, total: data.total }
 }
 
-function describeRule(rule: AllowlistRule) {
+const describeRule = (rule: AllowlistRule) => {
   return rule.kind === "domain"
     ? `Anyone at ${rule.value.slice(1)} gets console access`
     : `${rule.value} gets console access`
 }
 
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
-export function AllowlistDataTable() {
+export const AllowlistDataTable = () => {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingDelete, setPendingDelete] = React.useState<{
@@ -203,7 +203,7 @@ export function AllowlistDataTable() {
 }
 
 // One field, because a rule is one string. The preview says who it will admit before it is added.
-function AddRuleDialog({ onAdded }: { onAdded: () => void }) {
+const AddRuleDialog = ({ onAdded }: { onAdded: () => void }) => {
   const [open, setOpen] = React.useState(false)
 
   const create = useMutation({

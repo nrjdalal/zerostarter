@@ -11,7 +11,7 @@ export const revalidate = 60
 const docs = contentSource("docs")
 const blog = contentSource("blog")
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   const baseUrl = config.app.url
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -44,3 +44,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const allPages = [...staticRoutes, ...docsRoutes, ...blogRoutes]
   return allPages.sort((a, b) => a.url.localeCompare(b.url))
 }
+
+export default sitemap

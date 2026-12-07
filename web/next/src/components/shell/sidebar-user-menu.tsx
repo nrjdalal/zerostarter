@@ -21,14 +21,14 @@ import { SidebarMenuItem } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 
-function getInitials(name: string) {
+const getInitials = (name: string) => {
   const words = name.trim().split(/\s+/)
   if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase()
   return name.slice(0, 2).toUpperCase()
 }
 
 // Shared sidebar user dropdown (avatar, identity, home link, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
-export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard" | "console" }) {
+export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
   const router = useRouter()
   const [signingOut, setSigningOut] = useState(false)
 

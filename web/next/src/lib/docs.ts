@@ -25,7 +25,7 @@ export type NavItem = { title: string; url: string }
 export type NavGroup = { label: string; items: NavNode[] }
 export type NavNode = NavItem | NavGroup
 
-function resolveItems(items: DocsItem[]): NavNode[] {
+const resolveItems = (items: DocsItem[]): NavNode[] => {
   const nodes: NavNode[] = []
   for (const item of items) {
     const entry = Object.entries(item)[0]
@@ -41,7 +41,7 @@ function resolveItems(items: DocsItem[]): NavNode[] {
   return nodes
 }
 
-export function resolveDocsNav(collection: keyof typeof docsConfig): NavGroup[] {
+export const resolveDocsNav = (collection: keyof typeof docsConfig): NavGroup[] => {
   return Object.entries(docsConfig[collection]).map(([label, items]) => ({
     label,
     items: resolveItems(items as DocsItem[]),
@@ -49,6 +49,6 @@ export function resolveDocsNav(collection: keyof typeof docsConfig): NavGroup[] 
 }
 
 // True when the pathname sits inside a docs collection (any "docs" path segment, e.g. /docs/* or /console/docs/*). Single source for the docs-mode UX: offcanvas sidebar + desktop edge tab.
-export function isDocsPath(pathname: string): boolean {
+export const isDocsPath = (pathname: string): boolean => {
   return pathname.split("/").includes("docs")
 }
