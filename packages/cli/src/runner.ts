@@ -14,9 +14,9 @@ export const bunInstallCommand = (
   platform: NodeJS.Platform = process.platform,
 ): { cmd: string; args: string[] } => {
   if (platform === "win32") {
-    return { cmd: "powershell", args: ["-Command", "irm bun.sh/install.ps1 | iex"] }
+    return { args: ["-Command", "irm bun.sh/install.ps1 | iex"], cmd: "powershell" }
   }
-  return { cmd: "bash", args: ["-c", "curl -fsSL https://bun.sh/install | bash"] }
+  return { args: ["-c", "curl -fsSL https://bun.sh/install | bash"], cmd: "bash" }
 }
 
 export const zerostarterCommand = (args: string[] = process.argv.slice(2)): string =>
