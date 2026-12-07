@@ -25,7 +25,8 @@ test("the Add rule button warms the dialog's chunk on intent, never on render", 
 })
 
 test("the dialog opens through its own lazy import when the warm never ran", () => {
-  expect(shell).toContain("React.lazy(loadDialogAddRule)")
-  expect(shell).toContain("<React.Suspense>")
+  expect(shell).toContain("const DialogAddRule = lazy(loadDialogAddRule)")
+  expect(shell).toContain("<Suspense>")
+  expect(shell).not.toContain("React.")
   expect(shell).toContain("{addLoaded && (")
 })

@@ -5,7 +5,7 @@ import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
 
 import {
   allowlistColumnConfig,
@@ -48,7 +48,7 @@ const Q_MAX = 254
 
 const loadDialogAddRule = () =>
   import("@/app/(console)/console/(access)/allowlist/components/dialog-add-rule")
-const DialogAddRule = React.lazy(loadDialogAddRule)
+const DialogAddRule = lazy(loadDialogAddRule)
 
 async function fetchRules({
   filters,
@@ -80,18 +80,18 @@ async function fetchRules({
 export function DataTableAllowlist() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [addOpen, setAddOpen] = React.useState<boolean>()
-  const addLoaded = React.useDeferredValue(addOpen !== undefined)
+  const [addOpen, setAddOpen] = useState<boolean>()
+  const addLoaded = useDeferredValue(addOpen !== undefined)
   const { elementRef: warmAddRule } = useForesight<HTMLButtonElement>({
     callback: loadDialogAddRule,
     name: "add-rule",
   })
-  const [pendingDelete, setPendingDelete] = React.useState<{
+  const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
   } | null>(null)
 
-  const columns = React.useMemo(
+  const columns = useMemo(
     () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
     [],
   )
@@ -188,11 +188,11 @@ export function DataTableAllowlist() {
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
-      <React.Suspense>
+      <Suspense>
         {addLoaded && (
           <DialogAddRule onAdded={refresh} open={addOpen ?? false} setOpen={setAddOpen} />
         )}
-      </React.Suspense>
+      </Suspense>
     </div>
   )
 }
