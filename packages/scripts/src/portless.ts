@@ -11,7 +11,7 @@ export function deriveUrls(portlessUrl: string): { web: string; api: string } {
     url.hostname = host.join(".")
     return url.origin
   }
-  return { web: toOrigin(webLabels), api: toOrigin(apiLabels) }
+  return { api: toOrigin(apiLabels), web: toOrigin(webLabels) }
 }
 
 if (import.meta.main) {

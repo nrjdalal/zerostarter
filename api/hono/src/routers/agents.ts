@@ -32,8 +32,8 @@ export const agentsRouter = new Hono()
     let user
     if (existing) {
       user = await ctx.internalAdapter.updateUserByEmail(AGENT_EMAIL, {
-        name: AGENT_NAME,
         emailVerified: true,
+        name: AGENT_NAME,
       })
       if (!user) return fail("user update failed")
     } else {
@@ -41,8 +41,8 @@ export const agentsRouter = new Hono()
         user = await ctx.internalAdapter.createUser(
           {
             email: AGENT_EMAIL,
-            name: AGENT_NAME,
             emailVerified: true,
+            name: AGENT_NAME,
           },
           { method: "agent" },
         )
@@ -74,12 +74,12 @@ export const agentsRouter = new Hono()
     const signed = `${session.token}.${await makeSignature(session.token, ctx.secret)}`
     const { name, attributes } = ctx.authCookies.sessionToken
     setCookie(c, name, signed, {
-      path: attributes.path,
-      maxAge: attributes.maxAge,
-      httpOnly: attributes.httpOnly ?? true,
-      secure: attributes.secure,
-      sameSite: attributes.sameSite ?? "Lax",
       domain: attributes.domain,
+      httpOnly: attributes.httpOnly ?? true,
+      maxAge: attributes.maxAge,
+      path: attributes.path,
+      sameSite: attributes.sameSite ?? "Lax",
+      secure: attributes.secure,
     })
     return c.redirect(dashboardUrl, 302)
   })

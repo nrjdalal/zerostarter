@@ -61,7 +61,7 @@ async function fetchSignups({
     }),
   )
   if (error) throw new Error(error.message)
-  return { rows: data.signups, hasNextPage: data.hasNextPage, page: data.page, total: data.total }
+  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.signups, total: data.total }
 }
 
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
