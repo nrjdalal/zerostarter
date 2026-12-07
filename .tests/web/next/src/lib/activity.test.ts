@@ -53,12 +53,12 @@ describe("activityJson", () => {
 
   test("pins that order whatever order the fields arrive in", () => {
     const shuffled = {
-      summary: event.summary,
-      id: event.id,
-      actor: event.actor,
-      createdAt: event.createdAt,
       action: event.action,
+      actor: event.actor,
       actorId: event.actorId,
+      createdAt: event.createdAt,
+      id: event.id,
+      summary: event.summary,
     }
     expect(activityJson([shuffled])).toEqual(activityJson([event]))
   })

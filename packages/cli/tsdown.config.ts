@@ -2,8 +2,8 @@ import { defineConfig } from "tsdown"
 
 export default defineConfig({
   entry: {
-    index: "src/index.ts",
     "bin/index": "bin/index.ts",
+    index: "src/index.ts",
   },
   minify: true,
 })

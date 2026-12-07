@@ -100,7 +100,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
       ids: [SEEDED_ID],
     })
     expect(
-      normalize({ promoted: promoted.body, banned: banned.body, unbanned: unbanned.body }),
+      normalize({ banned: banned.body, promoted: promoted.body, unbanned: unbanned.body }),
     ).toMatchSnapshot()
   })
 

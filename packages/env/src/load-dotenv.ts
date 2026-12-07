@@ -13,7 +13,7 @@ if (typeof window === "undefined") {
     const nodeEnv = process.env.NODE_ENV
     if (nodeEnv && NODE_ENV.safeParse(nodeEnv).success) {
       const envSpecificPath = path.resolve(process.cwd(), `../../.env.${nodeEnv}`)
-      config({ path: envSpecificPath, override: true, quiet: true })
+      config({ override: true, path: envSpecificPath, quiet: true })
     }
   } catch (e) {
     console.error(e)
