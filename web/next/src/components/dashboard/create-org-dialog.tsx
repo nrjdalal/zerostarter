@@ -37,10 +37,6 @@ export default function CreateOrgDialog({
     defaultValues: {
       name: "",
     },
-    validators: {
-      onSubmit: formSchema,
-      onChange: formSchema,
-    },
     onSubmit: async ({ value }) => {
       setIsOrgTransitioning(true)
       try {
@@ -69,6 +65,10 @@ export default function CreateOrgDialog({
       } finally {
         setIsOrgTransitioning(false)
       }
+    },
+    validators: {
+      onChange: formSchema,
+      onSubmit: formSchema,
     },
   })
 
