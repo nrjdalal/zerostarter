@@ -75,6 +75,23 @@ describe("auto-labeler getLabelForFile", () => {
     expect([...findPackages().keys()].sort()).toEqual(folders)
   })
 
+  test("the stale-label sweep matches every label the mapper mints, a dotted one included", () => {
+    const labelPattern = new Function(
+      `${slice("const labelPattern", "const approvalPattern")}; return labelPattern`,
+    )() as RegExp
+    const files = [
+      ".tests/packages/cli/src/convert.test.ts",
+      ".agents/skills/dev/SKILL.md",
+      "api/hono/src/index.ts",
+      ".github/workflows/x.yml",
+      "bun.lock",
+      "Dockerfile",
+      "README.md",
+    ]
+    const labels = files.map((file) => getLabelForFile(file, packageMap) ?? "")
+    expect(labels.filter((label) => !labelPattern.test(label))).toEqual([])
+  })
+
   test("reads a glob-looking directory name as a name, not a pathspec", () => {
     // `git ls-files -- '*'` would have matched everything and minted @*.
     expect(getLabelForFile("*/x", packageMap)).toBe("@misc")
