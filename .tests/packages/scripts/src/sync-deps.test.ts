@@ -286,7 +286,7 @@ const unlisted = async (root: string, files: string[], list: Pin[]) => {
   const listed = new Set(list.map((entry) => entry.file))
   const found: string[] = []
   for (const file of files) {
-    if (!SCANNED.test(file) || file.startsWith("tests/") || listed.has(file) || file in EXEMPT) {
+    if (!SCANNED.test(file) || file.startsWith(".tests/") || listed.has(file) || file in EXEMPT) {
       continue
     }
     if (COPY.test(await Bun.file(join(root, file)).text())) found.push(file)

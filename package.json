@@ -1,6 +1,6 @@
 {
   "name": "zerostarter",
-  "version": "0.1.51",
+  "version": "0.1.52",
   "private": true,
   "homepage": "https://github.com/nrjdalal/zerostarter#readme",
   "bugs": "https://github.com/nrjdalal/zerostarter/issues",
@@ -21,7 +21,7 @@
     "auth:schema": "bun packages/scripts/src/auth-schema.ts",
     "build": "turbo run build --summarize && bun packages/scripts/src/build-sizes.ts",
     "check-types": "turbo run check-types --summarize && bun run check-types:tests",
-    "check-types:tests": "if [ -d tests ]; then find tests -name tsconfig.json -print0 | xargs -0 -n1 bun check -p; fi",
+    "check-types:tests": "if [ -d .tests ]; then find .tests -name tsconfig.json -print0 | xargs -0 -n1 bun check -p; fi",
     "clean": "bun packages/scripts/src/clean.ts",
     "console:roles": "bun packages/scripts/src/console-roles.ts",
     "db:generate": "turbo run build --filter=@packages/env && bun --cwd packages/db drizzle-kit generate",
@@ -43,8 +43,8 @@
     "sync:ignore": "bun packages/scripts/src/sync-ignore.ts",
     "sync:shadcn": "bun packages/scripts/src/sync-shadcn.ts && bun i",
     "sync:skills": "bun packages/scripts/src/skills-manager.ts",
-    "test": "if [ -d tests ]; then turbo run build --filter='./packages/*' && bun packages/scripts/src/data-table-metrics.ts && bun test tests; fi",
-    "test:e2e": "[ ! -d tests ] || E2E_API_URL=${E2E_API_URL:-http://localhost:4000} E2E_WEB_URL=${E2E_WEB_URL:-http://localhost:3000} bun test e2e.test"
+    "test": "if [ -d .tests ]; then turbo run build --filter='./packages/*' && bun packages/scripts/src/data-table-metrics.ts && bun test ./.tests; fi",
+    "test:e2e": "[ ! -d .tests ] || E2E_API_URL=${E2E_API_URL:-http://localhost:4000} E2E_WEB_URL=${E2E_WEB_URL:-http://localhost:3000} bun test $(find ./.tests -name '*.e2e.test.ts')"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
