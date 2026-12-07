@@ -28,7 +28,15 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import {
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -377,7 +385,7 @@ export function DataTable<TData extends RowData>({
   total,
 }: {
   "aria-label": string
-  empty?: React.ReactNode
+  empty?: ReactNode
   errorMessage?: string
   hasMore?: boolean
   isError?: boolean
@@ -386,7 +394,7 @@ export function DataTable<TData extends RowData>({
   onLoadMore?: () => void
   onRetry?: () => void
   // What can be done to the selected rows. Rendered in a bar that floats in over the bottom of the table while anything is selected, next to the rows it acts on rather than up in the toolbar with the filters.
-  selectionActions?: React.ReactNode
+  selectionActions?: ReactNode
   table: TableInstance<Features, TData>
   total?: number
 }) {
@@ -672,7 +680,7 @@ export function DataTableCellText<TData extends RowData, TValue>({
   className,
   column,
 }: {
-  children: React.ReactNode
+  children: ReactNode
   className?: string
   column?: Column<Features, TData, TValue>
 }) {
@@ -714,8 +722,8 @@ export function DataTableToolbar<TData extends RowData>({
   table,
 }: {
   // Table-level actions (adding a row, exporting): they end the toolbar, past the view options, away from the filters that narrow what is already there.
-  actions?: React.ReactNode
-  children?: React.ReactNode
+  actions?: ReactNode
+  children?: ReactNode
   searchMaxLength?: number
   searchPlaceholder?: string
   table: TableInstance<Features, TData>

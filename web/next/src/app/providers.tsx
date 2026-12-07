@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider as NextThemesProvider } from "next-themes"
 import dynamic from "next/dynamic"
 import { NuqsAdapter } from "nuqs/adapters/next/app"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 
 import { Toaster } from "@/components/ui/toast"
 
@@ -13,7 +13,7 @@ const DevTools = dynamic(() => import("@/components/common/devtools").then((m) =
   ssr: false,
 })
 
-export function OuterProvider({ children }: { children: React.ReactNode }) {
+export function OuterProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient())
 
   return (
@@ -24,7 +24,7 @@ export function OuterProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function InnerProvider({ children }: { children: React.ReactNode }) {
+export function InnerProvider({ children }: { children: ReactNode }) {
   return (
     <NextThemesProvider
       attribute="class"

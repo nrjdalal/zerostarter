@@ -5,7 +5,7 @@ import { RiGithubFill, RiGoogleFill, RiLayoutGridFill } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
+import { type RefObject, useEffect, useState } from "react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -41,7 +41,7 @@ export function AccessDialog({
 }: {
   onOpenChange: (open: boolean) => void
   open: boolean
-  triggerRef: React.RefObject<HTMLElement | null>
+  triggerRef: RefObject<HTMLElement | null>
 }) {
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)

@@ -1,7 +1,7 @@
 "use client"
 
 import { ACCESS_ROLE, type ConsoleRole, roleAtLeast } from "@packages/auth/access"
-import { createContext, use, useMemo } from "react"
+import { createContext, type ReactNode, use, useMemo } from "react"
 
 // The viewer's platform role and id, read once on the server by the console layout and handed to client surfaces so a member's mutating controls are never rendered, and so a control whose every outcome is a refusal is not drawn at all. It decides what to draw, never what is permitted: every gate is enforced again on the API, which is the only place that matters.
 type ConsoleViewer = { id: string; role: ConsoleRole }
@@ -13,7 +13,7 @@ export function ConsoleRoleProvider({
   id,
   role,
 }: {
-  children: React.ReactNode
+  children: ReactNode
   id: string
   role: ConsoleRole
 }) {

@@ -1,4 +1,5 @@
 import { site } from "@packages/config/site"
+import type { ReactElement } from "react"
 import { render } from "takumi-js"
 
 interface RenderOgImageOptions {
@@ -7,7 +8,7 @@ interface RenderOgImageOptions {
   description: string
 }
 
-export async function renderOgElement(element: React.ReactElement): Promise<Response> {
+export async function renderOgElement(element: ReactElement): Promise<Response> {
   try {
     const png = await render(element, { width: 1200, height: 630, format: "png" })
     return new Response(new Uint8Array(png), {

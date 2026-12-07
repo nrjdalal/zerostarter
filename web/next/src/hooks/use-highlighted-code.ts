@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useState } from "react"
 
 import { loadHighlighter } from "@/lib/highlighter"
 
@@ -31,7 +31,7 @@ export function useHighlightedCode(value: string, language: string) {
   const [done, setDone] = useState<{
     highlighter: typeof highlighter
     text: string
-    lines: React.ReactNode[]
+    lines: ReactNode[]
     state?: Parameters<NonNullable<typeof highlighter>["highlight"]>[1]
   }>({ highlighter: null, text: "", lines: [] })
 

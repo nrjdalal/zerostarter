@@ -13,7 +13,7 @@ import {
   RiSpeedLine,
   RiStackLine,
 } from "@remixicon/react"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 
 const ICONS = [
   RiRobot2Line,
@@ -86,7 +86,7 @@ export function LandingBackground() {
     }
   }, [dims])
 
-  const cells: React.ReactNode[] = []
+  const cells: ReactNode[] = []
   for (let r = 0; r < dims.rows; r++) {
     for (let c = 0; c < dims.cols; c++) {
       const Icon = ICONS[(r * dims.cols + c) % ICONS.length]

@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import type { ComponentProps } from "react"
 
 const pageShellVariants = cva("mx-auto w-full p-4 sm:p-6", {
   variants: {
@@ -20,7 +21,7 @@ function PageShell({
   className,
   size,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof pageShellVariants>) {
+}: ComponentProps<"div"> & VariantProps<typeof pageShellVariants>) {
   return (
     <div data-slot="page-shell" className={cn(pageShellVariants({ size }), className)} {...props} />
   )
