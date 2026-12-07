@@ -17,7 +17,7 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
     ),
   ).text()
   expect(shell).toContain(
-    `const loadDialogCreateOrg = () => import("@/components/dashboard/dialog-create-org")`,
+    `function loadDialogCreateOrg() {\n  return import("@/components/dashboard/dialog-create-org")\n}`,
   )
   expect(shell).toContain(`from "@foresightjs/react"`)
   expect(shell).toContain(
@@ -25,7 +25,7 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
   )
   expect(shell).toContain("triggerRef={warmCreateOrg}")
   expect(menu).toContain("ref={triggerRef}")
-  expect(shell).not.toContain("loadDialogCreateOrg()")
+  expect(shell.replace("function loadDialogCreateOrg()", "")).not.toContain("loadDialogCreateOrg()")
 })
 
 test("the dialog opens through its own lazy import when the warm never ran", () => {

@@ -163,26 +163,26 @@ export function reconcileForkSkills(
     const carry = ledger[name]
     if (prev !== undefined) {
       const prevSource = sourceOf(prev)
-      function keep(bucket: string[]): void {
-        write(file, prev)
+      function keep(bucket: string[], content: string): void {
+        write(file, content)
         bucket.push(name)
         if (carry) next[name] = carry
       }
       const prevRepo = repoOf(prevSource)
       // Anything whose provenance is not this repo belongs to the fork: one it authored (`local`), one it vendored from a tool (a bare name, re-synced by re-running that tool), or one it took from another upstream. Only a skill sourced from here is ours to rewrite.
       if (prevSource !== "" && prevRepo !== UPSTREAM_REPO) {
-        keep(result.forkOwned)
+        keep(result.forkOwned, prev)
         continue
       }
       // The note is the documented opt-out, so a fork that dropped it owns the skill.
       if (prevRepo === UPSTREAM_REPO && !prev.includes(NOTE_MARKER)) {
-        keep(result.forkOwned)
+        keep(result.forkOwned, prev)
         continue
       }
       if (carry) {
         // Edited since the CLI last wrote it, so the fork owns it now.
         if (carry.written !== digest(prev)) {
-          keep(result.customized)
+          keep(result.customized, prev)
           continue
         }
       } else {

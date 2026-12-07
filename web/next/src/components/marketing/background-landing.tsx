@@ -44,7 +44,8 @@ export function BackgroundLanding() {
   useEffect(() => {
     const parent = ref.current?.parentElement
     if (!parent) return
-    function measure() {
+    // oxlint-disable-next-line func-style -- reads parent, narrowed above, which a hoisted function declaration loses
+    const measure = () => {
       const cols = Math.ceil(window.innerWidth / CELL) + 1
       const rows = Math.ceil(parent.scrollHeight / CELL) + 1
       setDims((prev) => (prev.cols === cols && prev.rows === rows ? prev : { cols, rows }))

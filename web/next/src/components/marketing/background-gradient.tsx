@@ -432,7 +432,8 @@ function setupGrainGL(off: HTMLCanvasElement) {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
   gl.clearColor(0, 0, 0, 0)
 
-  function u(name: string) {
+  // oxlint-disable-next-line func-style -- reads gl and program, narrowed above, which a hoisted function declaration loses
+  const u = (name: string) => {
     return gl.getUniformLocation(program, name)
   }
   gl.uniform4f(u("u_colorBack"), 0, 0, 0, 0)
@@ -493,7 +494,8 @@ export function BackgroundGradient({ className }: { className?: string }) {
     const offset = Math.random() * 40
 
     let appliedTheme = ""
-    function applyColors() {
+    // oxlint-disable-next-line func-style -- reads visible, narrowed above, which a hoisted function declaration loses
+    const applyColors = () => {
       const theme = themeRef.current === "light" ? "light" : "dark"
       if (theme === appliedTheme) return
       appliedTheme = theme
@@ -502,7 +504,8 @@ export function BackgroundGradient({ className }: { className?: string }) {
     }
 
     let dpr = 1
-    function resize() {
+    // oxlint-disable-next-line func-style -- reads visible, narrowed above, which a hoisted function declaration loses
+    const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2)
       const w = Math.max(1, Math.round(visible.clientWidth * dpr))
       const h = Math.max(1, Math.round(visible.clientHeight * dpr))
@@ -526,7 +529,8 @@ export function BackgroundGradient({ className }: { className?: string }) {
 
     let shown = false
     let drawn = 0
-    function draw(timeMs: number) {
+    // oxlint-disable-next-line func-style -- reads visible and ctx, narrowed above, which a hoisted function declaration loses
+    const draw = (timeMs: number) => {
       applyColors()
       gl.uniform1f(uTime, timeMs / 1000 + offset)
       gl.clear(gl.COLOR_BUFFER_BIT)
