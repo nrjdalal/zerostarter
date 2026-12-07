@@ -55,7 +55,7 @@ export const exampleRouter = new Hono().post(
 )
 ```
 
-- Validate with `hono-openapi`'s `validator`, which also writes the route's query params and body into the OpenAPI spec; `tests/api/hono/src/index.test.ts` checks every validated route shows them. An email field caps at the shared `MAX_EMAIL_LENGTH`.
+- Validate with `hono-openapi`'s `validator`, which also writes the route's query params and body into the OpenAPI spec; `.tests/api/hono/src/index.test.ts` checks every validated route shows them. An email field caps at the shared `MAX_EMAIL_LENGTH`.
 - Spread the matching error-response set into `responses` so its shape shows in the Scalar docs: `...validationErrorResponses` (400) for a validated route, `...authErrorResponses` (401) for an auth route, `...forbiddenErrorResponses` (403) for an admin route, `...notFoundErrorResponses` (404) for one addressing a row by id, and `...conflictErrorResponses` (409) for one that can lose a race to a unique constraint or to a concurrent edit. 429 and 500 are added globally in `index.ts`, so never per route.
 - Mirror `waitlist.ts`'s `x-codeSamples` block so Scalar shows the `hono/client` usage (the template above omits it).
 - Auth-protected routes go in `v1.ts`, behind `authMiddleware` from `@/middlewares` with `Variables: Session` so `c.get("session")`/`c.get("user")` are typed. A public route gets its own router.
