@@ -46,7 +46,7 @@ describe("auto-labeler getLabelForFile", () => {
   })
 
   test("labels a file by the directory the base branch tracks", () => {
-    expect(getLabelForFile("tests/packages/cli/src/convert.test.ts", packageMap)).toBe("@tests")
+    expect(getLabelForFile(".tests/packages/cli/src/convert.test.ts", packageMap)).toBe("@.tests")
     expect(getLabelForFile(".agents/skills/dev/SKILL.md", packageMap)).toBe("@.agents")
     expect(getLabelForFile("api/hono/src/index.ts", packageMap)).toBe("@api/hono")
     expect(getLabelForFile(".github/workflows/x.yml", packageMap)).toBe("@workflows")

@@ -15,6 +15,20 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
     await withAgent(async (agent) => {
       const response = await agent.fetch(`${WEB}/dashboard`)
       expect(response.status).toBe(200)
+      expect(response.headers.get("cache-control")).toContain("private, no-cache, no-store")
+    })
+  })
+
+  test("the sidebar opens from its cookie", async () => {
+    await withAgent(async (agent) => {
+      for (const [cookie, state] of [
+        ["true", "expanded"],
+        ["false", "collapsed"],
+      ]) {
+        agent.cookies.set("sidebar_state", cookie)
+        const response = await agent.fetch(`${WEB}/dashboard`)
+        expect(await response.text()).toContain(`data-state="${state}"`)
+      }
     })
   })
 })

@@ -2,8 +2,8 @@
 
 import { env } from "@packages/env/web-next-client"
 import {
-  RiArrowRightSLine,
   RiDashboardLine,
+  RiExternalLinkLine,
   RiHome4Line,
   RiLogoutBoxLine,
   RiMessage2Line,
@@ -54,13 +54,11 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
         <DropdownMenuItem render={<Link to="/" className="cursor-pointer" />}>
           <RiHome4Line />
           Home
-          <RiArrowRightSLine className="ml-auto size-4 text-muted-foreground" />
         </DropdownMenuItem>
         {crossLink && (
           <DropdownMenuItem render={<Link to={crossLink.href} className="cursor-pointer" />}>
             {crossLink.icon}
             {crossLink.label}
-            <RiArrowRightSLine className="ml-auto size-4 text-muted-foreground" />
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
@@ -77,6 +75,7 @@ export function SidebarUserMenu({ user, area }: { user: User; area?: "dashboard"
           >
             <RiMessage2Line />
             Feedback
+            <RiExternalLinkLine className="ml-auto size-4 text-muted-foreground" />
           </DropdownMenuItem>
         )}
         <DropdownMenuItem

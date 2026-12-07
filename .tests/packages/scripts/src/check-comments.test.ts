@@ -40,6 +40,37 @@ describe("commentLines", () => {
     ].join("\n")
     expect(commentLines(text)).toBe(1)
   })
+
+  test("keeps an uppercase WHY: marker and counts a lowercase why:", () => {
+    expect(commentLines("// WHY: the API sends dates as strings")).toBe(0)
+    expect(commentLines("// why: the API sends dates as strings")).toBe(1)
+  })
+
+  test("leaves out a one-line WHY: marker, in a line comment, after code and in JSX", () => {
+    const text = [
+      "// WHY: the API sends dates as strings",
+      "const a = 1 // WHY: zero breaks the retry",
+      "const b = <div>{/* WHY: the label is read aloud */}</div>",
+    ].join("\n")
+    expect(commentLines(text)).toBe(0)
+  })
+
+  test("counts a WHY: marker's second line, a two-line block and any other spelling", () => {
+    const text = [
+      "// WHY: the first line is free",
+      "// but this second line counts",
+      "/* WHY: a block",
+      "on two lines */",
+      "// Why: capitalised",
+      "//WHY: no space",
+      "// WHY:",
+      "/* WHY: */",
+      "{/* WHY: */}",
+      "//  WHY: two spaces",
+      "//\tWHY: a tab",
+    ].join("\n")
+    expect(commentLines(text)).toBe(10)
+  })
 })
 
 describe("checkCounts", () => {
@@ -95,6 +126,19 @@ describe("against a base commit", () => {
     ])
     writeFileSync(join(root, "a.ts"), "const a = 1\n")
     expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
+  })
+
+  test("a new WHY: marker passes in a file and in a file new to the base, a new plain comment still fails", async () => {
+    const root = scratch()
+    writeFileSync(join(root, "a.ts"), "// one\n// WHY: the base rounds down\nconst a = 1\n")
+    writeFileSync(join(root, "b.ts"), "const b = 2 // WHY: two is the floor\n")
+    const files = ["a.ts", "b.ts"]
+    const base = await baseCounts(root, files, "canary")
+    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+    writeFileSync(join(root, "a.ts"), "// one\n// two\nconst a = 1\n")
+    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([
+      "a.ts: 2 comment lines, 1 on canary",
+    ])
   })
 
   test("a repo with no origin/canary has no base, so the check skips", () => {
@@ -153,7 +197,7 @@ describe("against a base commit", () => {
   test("only a tree holding .gitpickignore is the starter, since gitpick never copies it into a fork", async () => {
     const root = scratch()
     expect(await isStarter(root)).toBe(false)
-    writeFileSync(join(root, ".gitpickignore"), "tests/\n")
+    writeFileSync(join(root, ".gitpickignore"), ".tests/\n")
     expect(await isStarter(root)).toBe(true)
   })
 })

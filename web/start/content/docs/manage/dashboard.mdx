@@ -21,7 +21,7 @@ const session = await auth.api.getSession({ disableCookieCache: true })
 if (!session?.user) redirect("/")
 ```
 
-`auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. The redirect happens on the server, so an unauthenticated request never renders the protected page; there is no client-side flash.
+`auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. A layout renders beside its page, not before it, so the layout's redirect alone would still send the page's content in the response: `dashboard/page.tsx` checks again (`if (!(await auth.api.getSession({ disableCookieCache: true }))?.user) redirect("/")`), and a page you add under `(protected)` takes the same line. The redirect happens on the server, so there is no client-side flash.
 
 ## The sidebar
 

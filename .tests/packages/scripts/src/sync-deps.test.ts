@@ -48,18 +48,18 @@ const registry = (doc: Packument | Error) => async () => {
 }
 
 describe("latestEligible", () => {
-  test("takes the newest stable version at least 3 days old", () => {
-    const doc = packument({ "1.85.0": 90, "1.86.0": 10, "1.87.0": 4, "1.88.0": 1 })
+  test("takes the newest stable version at least 1 day old", () => {
+    const doc = packument({ "1.85.0": 90, "1.86.0": 10, "1.87.0": 4, "1.88.0": 0.5 })
     expect(latestEligible(doc, NOW)).toBe("1.87.0")
   })
 
-  test("does not count a version under 3 days old", () => {
-    const doc = packument({ "1.85.0": 90, "1.86.0": 2.9 })
+  test("does not count a version under 1 day old", () => {
+    const doc = packument({ "1.85.0": 90, "1.86.0": 0.9 })
     expect(latestEligible(doc, NOW)).toBe("1.85.0")
   })
 
-  test("counts a version exactly 3 days old", () => {
-    expect(latestEligible(packument({ "1.85.0": 90, "1.86.0": 3 }), NOW)).toBe("1.86.0")
+  test("counts a version exactly 1 day old", () => {
+    expect(latestEligible(packument({ "1.85.0": 90, "1.86.0": 1 }), NOW)).toBe("1.86.0")
   })
 
   test("skips prereleases and the created and modified keys", () => {
@@ -91,9 +91,9 @@ describe("checkPins", () => {
     })
   })
 
-  test("a version under 3 days old does not make the pin stale", async () => {
+  test("a version under 1 day old does not make the pin stale", async () => {
     await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
-      const doc = packument({ "1.85.0": 90, "1.86.0": 1 })
+      const doc = packument({ "1.85.0": 90, "1.86.0": 0.5 })
       const [result] = await checkPins([pin], { fetchPackument: registry(doc), now: NOW, root })
       expect(result.kind).toBe("current")
     })
@@ -285,7 +285,7 @@ const unlisted = async (root: string, files: string[], list: Pin[]) => {
   const listed = new Set(list.map((entry) => entry.file))
   const found: string[] = []
   for (const file of files) {
-    if (!SCANNED.test(file) || file.startsWith("tests/") || listed.has(file) || file in EXEMPT) {
+    if (!SCANNED.test(file) || file.startsWith(".tests/") || listed.has(file) || file in EXEMPT) {
       continue
     }
     if (COPY.test(await Bun.file(join(root, file)).text())) found.push(file)

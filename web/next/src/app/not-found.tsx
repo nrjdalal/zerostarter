@@ -1,6 +1,6 @@
 import { RouteNotFound } from "@/components/common/route-not-found"
 
-// Without this Next serves its own bare document (<html id="__next_error__">), which renders outside the root layout: no theme class, no fonts, so a 404 flashes white before or instead of the app's own styling. This one renders inside the layout, so it is themed like the rest of the app. It catches notFound() from a page, not from a layout that has already begun streaming: that one still reaches Next's internal fallback, which is the flash tracked in .github/notes/plans/console-notfound-status.md.
+// Without this Next serves its own bare document (<html id="__next_error__">), which renders outside the root layout: no theme class, no fonts, so a 404 flashes white before or instead of the app's own styling. This one renders inside the layout, so it is themed like the rest of the app. It reaches the HTML only for a path no route matches: a notFound() thrown in a render, a layout's or a page's, still arrives in Next's internal fallback and shows the nearest not-found after hydration (this one, or the console's own for a page under it), which is the flash tracked in .github/notes/plans/console-notfound-status.md.
 // It carries the main landmark itself, since nothing above it does: the root layout stops at <body>.
 export default function NotFound() {
   return (
