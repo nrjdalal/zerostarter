@@ -77,7 +77,8 @@ import type { ColumnConfig } from "@/lib/data-table-layout"
 
 // The whole data-table family as one module (the sidebar.tsx pattern: one file, many exports). Everything reading a table or column instance lives behind the module-level "use no memo": TanStack Table mutates one stable instance during render, and compiler-memoized consumers would freeze one render behind.
 // The layout math it composes (the column config contract, the font-metric widths, the slack rule) is pure and lives in @/lib/data-table-layout, and the registered features every table type is generic over live in @/lib/data-table-features; both are re-exported here so a table still has one import site.
-export { applyColumnManager, features, type ColumnConfig, type Features }
+export { applyColumnManager, features }
+export type { ColumnConfig, Features }
 
 // URL state: q, sort, and one array param per filter id. No page state; tables scroll infinitely and a queryKey change resets the list.
 
