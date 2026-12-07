@@ -2,7 +2,6 @@
 "use no memo"
 
 import {
-  type RemixiconComponentType,
   RiAddCircleLine,
   RiArrowDownLine,
   RiArrowUpLine,
@@ -11,32 +10,25 @@ import {
   RiEqualizerLine,
   RiExpandUpDownLine,
 } from "@remixicon/react"
+import type { RemixiconComponentType } from "@remixicon/react"
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
-import {
-  type Column,
-  type ColumnDef,
-  type ColumnFiltersState,
-  flexRender,
-  type OnChangeFn,
-  type ReactTable as TableInstance,
-  type RowData,
-  type RowSelectionState,
-  type SortingState,
-  type Updater,
-  useTable,
+import { flexRender, useTable } from "@tanstack/react-table"
+import type {
+  Column,
+  ColumnDef,
+  ColumnFiltersState,
+  OnChangeFn,
+  ReactTable as TableInstance,
+  RowData,
+  RowSelectionState,
+  SortingState,
+  Updater,
 } from "@tanstack/react-table"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import {
-  type ReactNode,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import type { ReactNode } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -78,8 +70,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { type Features, features } from "@/lib/data-table-features"
-import { applyColumnManager, type ColumnConfig, growingColumnIds } from "@/lib/data-table-layout"
+import { features } from "@/lib/data-table-features"
+import type { Features } from "@/lib/data-table-features"
+import { applyColumnManager, growingColumnIds } from "@/lib/data-table-layout"
+import type { ColumnConfig } from "@/lib/data-table-layout"
 
 // The whole data-table family as one module (the sidebar.tsx pattern: one file, many exports). Everything reading a table or column instance lives behind the module-level "use no memo": TanStack Table mutates one stable instance during render, and compiler-memoized consumers would freeze one render behind.
 // The layout math it composes (the column config contract, the font-metric widths, the slack rule) is pure and lives in @/lib/data-table-layout, and the registered features every table type is generic over live in @/lib/data-table-features; both are re-exported here so a table still has one import site.

@@ -6,12 +6,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
 import { useConsoleRole } from "@/components/console/role"
-import {
-  type ColumnConfig,
-  DataTableCellText,
-  DataTableColumnHeader,
-  selectColumn,
-} from "@/components/data-table"
+import { DataTableCellText, DataTableColumnHeader, selectColumn } from "@/components/data-table"
+import type { ColumnConfig } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,

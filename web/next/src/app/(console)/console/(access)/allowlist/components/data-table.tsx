@@ -1,7 +1,8 @@
 "use client"
 "use no memo"
 
-import { ALLOWLIST_KINDS, type AllowlistRule, parseAllowlistRule } from "@packages/auth/access"
+import { ALLOWLIST_KINDS, parseAllowlistRule } from "@packages/auth/access"
+import type { AllowlistRule } from "@packages/auth/access"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
@@ -11,18 +12,17 @@ import { z } from "zod"
 import {
   allowlistColumnConfig,
   allowlistColumns,
-  type AllowlistRuleRow,
 } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
+import type { AllowlistRuleRow } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

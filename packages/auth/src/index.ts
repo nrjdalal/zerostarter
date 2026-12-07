@@ -15,7 +15,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
-import { cookieConfig, localhostHost, type ParsedHost } from "@/lib/utils"
+import { cookieConfig, localhostHost } from "@/lib/utils"
+import type { ParsedHost } from "@/lib/utils"
 import { adapterConfig, schemaOptions } from "@/schema"
 
 // The app host's tldts breakdown, inlined at build by @packages/scripts/src/generate-env.ts (see tsdown.config.ts define), so no Public Suffix List ships at runtime. A runtime .localhost host (portless dev, injected after the build) overrides it so web and api share the cookie.

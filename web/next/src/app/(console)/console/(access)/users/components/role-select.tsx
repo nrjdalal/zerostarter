@@ -1,6 +1,7 @@
 "use client"
 
-import { type ConsoleRole, grantableRoles } from "@packages/auth/access"
+import { grantableRoles } from "@packages/auth/access"
+import type { ConsoleRole } from "@packages/auth/access"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { Column } from "@tanstack/react-table"
 import { useState } from "react"

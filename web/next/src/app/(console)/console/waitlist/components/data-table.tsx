@@ -8,17 +8,12 @@ import { useMemo, useState } from "react"
 import {
   waitlistColumnConfig,
   waitlistColumns,
-  type WaitlistSignup,
 } from "@/app/(console)/console/waitlist/components/data-columns"
+import type { WaitlistSignup } from "@/app/(console)/console/waitlist/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
-import {
-  DataTable,
-  type DataTablePage,
-  type DataTablePageInput,
-  DataTableToolbar,
-  useDataTable,
-} from "@/components/data-table"
+import { DataTable, DataTableToolbar, useDataTable } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"

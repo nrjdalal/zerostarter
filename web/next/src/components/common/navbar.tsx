@@ -1,6 +1,7 @@
 "use client"
 
-import { type Feature, features, site } from "@packages/config/site"
+import { features, site } from "@packages/config/site"
+import type { Feature } from "@packages/config/site"
 import {
   RiArrowRightUpLine,
   RiDiscordFill,

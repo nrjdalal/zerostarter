@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider as NextThemesProvider } from "next-themes"
 import dynamic from "next/dynamic"
 import { NuqsAdapter } from "nuqs/adapters/next/app"
-import { type ReactNode, useState } from "react"
+import { useState } from "react"
+import type { ReactNode } from "react"
 
 import { Toaster } from "@/components/ui/toast"
 
