@@ -28,7 +28,7 @@ On a brand-new empty repo, push `canary` first (`git push origin canary`) so Git
 
 ## Land work on canary with squash-merge
 
-Feature PRs merge into `canary` as a **squash**: one commit per PR, then delete the branch. This matters because `changelogen` builds the changelog straight from commit subjects: one clean Conventional Commit per PR yields one clean changelog line, and a branch's messy work-in-progress history never leaks in. The `auto-labeler.yml` workflow posts this reminder on every PR opened against `canary`.
+Feature PRs merge into `canary` as a **squash**: one commit per PR, then delete the branch. This matters because `changelogen` builds the changelog straight from commit subjects: one clean Conventional Commit per PR yields one clean changelog line, and a branch's messy work-in-progress history never leaks in. The `auto-labeler.yml` workflow posts this reminder on every PR opened against `canary` from a branch of this repo; a PR from a fork gets none, since its token is read-only.
 
 The lone exception is the `canary` → `main` release PR below, which merges with a **merge commit** so `main` keeps shared history with `canary` instead of diverging.
 
