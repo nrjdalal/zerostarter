@@ -47,7 +47,7 @@ describe("relativeTime", () => {
 test("no data table formats a date with toLocaleDateString", async () => {
   const root = join(import.meta.dir, "../../../../../web/next/src/app")
   const offenders: string[] = []
-  for await (const file of new Glob("**/data-columns-*.tsx").scan({ cwd: root })) {
+  for await (const file of new Glob("**/data-columns*.tsx").scan({ cwd: root })) {
     if ((await Bun.file(join(root, file)).text()).includes("toLocaleDateString"))
       offenders.push(file)
   }
