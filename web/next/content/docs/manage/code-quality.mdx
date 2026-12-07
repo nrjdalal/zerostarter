@@ -10,7 +10,7 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small: every default rule, plus a few that hold one way of writing an import. `.oxlintrc.jsonc` turns on the import plugin beside the default ones, and:
+The config is deliberately small: every default rule, plus a few that hold one way of writing an import or an export. `.oxlintrc.jsonc` turns on the import plugin beside the default ones, and:
 
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except the two modules whose namespace is the point: the database schema (`@/schema`) and `fontkit`.
 - `typescript/no-import-type-side-effects` asks for `import type { User }` when every name in an import is a type.
