@@ -35,7 +35,7 @@ Capture events and identify users from the shared client:
 async function onSignup(user: { email: string; id: string; name: string }) {
   const { default: posthog } = await import("posthog-js")
   posthog.capture("signup_clicked", { plan: "pro" })
-  posthog.identify(user.id, { email: user.email, name: user.name })
+  posthog.identify(user.id, { name: user.name, email: user.email })
 }
 ```
 

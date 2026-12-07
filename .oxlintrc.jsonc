@@ -21,7 +21,6 @@
           { "elementNamePattern": "At$", "groupName": "timestamp" },
         ],
         "groups": ["id", "foreign-id", "title", "name", "unknown", "timestamp"],
-        "ignoreCase": true,
         "type": "natural",
         "useConfigurationIf": { "objectType": "non-destructured" },
       },
