@@ -5,7 +5,7 @@
 
 ## The status: a real 404 at every rung
 
-A `notFound()` inside the `(console)` area answers HTTP 404, from the layout's gate and from a page alike. Measured on 2 Dec 2026 at canary `bcf4fa74` (next 16.4.6) with curl, on a build served from `.next/standalone` and again on `next dev`, with `/console/users` as the control:
+A `notFound()` inside the `(console)` area answers HTTP 404, from the layout's gate and from a page alike. Signed out, the 404 now comes earlier, from a rewrite in `web/next/next.config.ts` before any render (below). Measured on 2 Dec 2026 at canary `bcf4fa74` (next 16.4.6) with curl, on a build served from `.next/standalone` and again on `next dev`, with `/console/users` as the control:
 
 | Path                                       | Signed out | Below the rung | Owner |
 | ------------------------------------------ | ---------- | -------------- | ----- |
@@ -23,11 +23,13 @@ The 404 holds only while nothing streams before the `notFound()`. Once a `<Suspe
 
 ## The white flash of a thrown `notFound()` (PR #758)
 
-Every `notFound()` thrown during a render answers its 404 in Next's internal fallback: a document with `<html id="__next_error__">` and an empty body carrying `NEXT_HTTP_ERROR_FALLBACK;404`, with the not-found UI in the payload alone. The browser paints white, hydrates, and only then renders the 404. Measured on the build at the same head: the layout gate's refusal (signed-out `/console`), a page's own call at the owner's rung (`/console/nothing-here`, `/console/docs/does-not-exist`), and a page outside the console (`/docs/does-not-exist`, `/blog/does-not-exist`). The app-level `not-found.tsx` (which #758 added) reaches the HTML, in the themed root layout, only for a path no route matches (`/nothing-at-root`, `/dashboard/nothing-here`).
+Every `notFound()` thrown during a render answers its 404 in Next's internal fallback: a document with `<html id="__next_error__">` and an empty body carrying `NEXT_HTTP_ERROR_FALLBACK;404`, with the not-found UI in the payload alone. The browser paints white, hydrates, and only then renders the 404. Measured at canary `bcf4fa74`: the layout gate's refusal (signed-out `/console`), a page's own call at the owner's rung (`/console/nothing-here`, `/console/docs/does-not-exist`), and a page outside the console (`/docs/does-not-exist`, `/blog/does-not-exist`). The app-level `not-found.tsx` (which #758 added) reaches the HTML, in the themed root layout, only for a path no route matches (`/nothing-at-root`, `/dashboard/nothing-here`).
 
-Two exits for the gate's case, both rejected for now. Rendering the not-found from the layout instead of throwing removes the flash and themes it, at the cost of returning 200 where a real 404 is returned today. Gating in middleware removes the flash, with a real status and no React render, but adds a middleware layer and a session lookup per console request.
+Two exits for the gate's case. Rendering the not-found from the layout instead of throwing removes the flash and themes it, at the cost of returning 200 where a real 404 is returned today: rejected. Gating in middleware removes the flash, with a real status and no React render, and was first rejected because it adds a middleware layer and a session lookup per console request.
 
-Scope check: it is one white paint on a 404, for a visitor who typed or followed a dead address. Every console path still answers identically at every rung, so nothing is enumerable either way.
+The signed-out visit takes the second exit's result with neither cost: no middleware layer and no lookup. A `beforeFiles` rewrite in `web/next/next.config.ts`, applied only when the `Cookie` header holds no name ending in `session_token`, sends a `/console` request to a path no route matches, so it gets the themed root not-found in its HTML with a real 404, and the console never renders. Next applies it from its routing table before any render, which is where a request-time 404 has to be decided once a gate streams. A visitor who holds a session cookie below the rung still reaches the layout's gate, and that answer, like a page's own, still arrives in the fallback document.
+
+Scope check for what remains: it is one white paint on a 404, for a visitor who typed or followed a dead address. Every console path still answers identically at every rung, so nothing is enumerable either way.
 
 Low severity: the correct not-found UI shows (no content leaks), and the status is a real 404, so there is no SEO cost. A real fix is framework-rooted (decide before the render, e.g. in middleware); not worth that surgery for one paint on a dead address.
 
