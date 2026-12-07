@@ -28,8 +28,6 @@ web/next/public/
 .github/FUNDING.yml
 .infisical.json
 .coderabbit.yaml
-# .gitattributes only marks the excluded .tests/ as generated; leaving it out keeps a fork's own .gitattributes, which a sync would otherwise overwrite.
-.gitattributes
 CHANGELOG.md
 LICENSE.md
 packages/config/src/site.ts
