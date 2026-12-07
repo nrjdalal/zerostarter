@@ -14,7 +14,8 @@ The config is deliberately small: every default rule, plus a few that hold one w
 
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except the two modules whose namespace is the point: the database schema (`@/schema`) and `fontkit`.
 - `typescript/no-import-type-side-effects` asks for `import type { User }` when every name in an import is a type.
-- `no-restricted-imports` asks for the `@/` alias over a relative path in `api/hono/src` and `web/next/src`, `import()` included. Two files keep a relative path: `web/next/src/lib/docs.ts` reaches `../../docs.config`, outside the alias, and `api/hono/src/lib/batch.ts` imports `./error`, since the web's tests import it and `@/` points at `web/next/src` there.
+- `import/no-default-export` asks for a named export (`export function DialogAddRule`), except where Next.js or a tool needs a default: the route files under `web/next/src/app/` (`page`, `layout`, `error`, `not-found`, `robots`, `sitemap` and their kin), every `*.config` file, and the API's server entry, `api/hono/src/index.ts`.
+- `no-restricted-imports` asks for the `@/` alias over a relative path in `api/hono/src` and `web/next/src`, `import()` included. It also asks for `next/dynamic` over React's `lazy` when a component loads on demand. Two files keep a relative path: `web/next/src/lib/docs.ts` reaches `../../docs.config`, outside the alias, and `api/hono/src/lib/batch.ts` imports `./error`, since the web's tests import it and `@/` points at `web/next/src` there.
 - The shadcn files (`components/ui/`, `hooks/use-mobile.ts`, `lib/utils.ts`) keep the form the shadcn sync writes, so none of these rules applies to them.
 
 React's types go through the global `React` namespace (`children: React.ReactNode`) with no import; no lint rule holds that, so `.tests/web/next/src/react-types.test.ts` does.
@@ -25,6 +26,7 @@ React's types go through the global `React` namespace (`children: React.ReactNod
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
     "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "import/no-default-export": "error",
     "typescript/no-import-type-side-effects": "error",
   },
   "overrides": [
@@ -34,6 +36,13 @@ React's types go through the global `React` namespace (`children: React.ReactNod
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["lazy"],
+                "message": "Load a component on demand with next/dynamic.",
+              },
+            ],
             "patterns": [
               {
                 "group": ["./*", "../*"],
@@ -43,6 +52,14 @@ React's types go through the global `React` namespace (`children: React.ReactNod
           },
         ],
       },
+    },
+    {
+      "files": [
+        "**/*.config.{mjs,ts}",
+        "api/hono/src/index.ts",
+        "web/next/src/app/**/{default,error,global-error,icon,layout,loading,not-found,opengraph-image,page,robots,sitemap,template}.{ts,tsx}",
+      ],
+      "rules": { "import/no-default-export": "off" },
     },
     {
       "files": ["api/hono/src/lib/batch.ts", "web/next/src/lib/docs.ts"],
@@ -55,6 +72,7 @@ React's types go through the global `React` namespace (`children: React.ReactNod
         "web/next/src/lib/utils.ts",
       ],
       "rules": {
+        "import/no-default-export": "off",
         "import/no-namespace": "off",
         "no-restricted-imports": "off",
         "typescript/no-import-type-side-effects": "off",

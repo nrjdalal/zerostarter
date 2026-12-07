@@ -3,6 +3,7 @@
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
     "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "import/no-default-export": "error",
     "typescript/no-import-type-side-effects": "error",
   },
   "overrides": [
@@ -12,6 +13,13 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["lazy"],
+                "message": "Load a component on demand with next/dynamic.",
+              },
+            ],
             "patterns": [
               {
                 "group": ["./*", "../*"],
@@ -21,6 +29,14 @@
           },
         ],
       },
+    },
+    {
+      "files": [
+        "**/*.config.{mjs,ts}",
+        "api/hono/src/index.ts",
+        "web/next/src/app/**/{default,error,global-error,icon,layout,loading,not-found,opengraph-image,page,robots,sitemap,template}.{ts,tsx}",
+      ],
+      "rules": { "import/no-default-export": "off" },
     },
     {
       "files": ["api/hono/src/lib/batch.ts", "web/next/src/lib/docs.ts"],
@@ -33,6 +49,7 @@
         "web/next/src/lib/utils.ts",
       ],
       "rules": {
+        "import/no-default-export": "off",
         "import/no-namespace": "off",
         "no-restricted-imports": "off",
         "typescript/no-import-type-side-effects": "off",
