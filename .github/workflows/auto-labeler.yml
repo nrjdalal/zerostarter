@@ -225,7 +225,7 @@ jobs:
               issue_number: prNumber
             });
 
-            const labelPattern = /^@[\w/-]+$/;
+            const labelPattern = /^@[\w./-]+$/;
             const approvalPattern = /^\d+\/\d+$|^APPROVED$/;
             const toRemove = currentLabels
               .map(l => l.name)
