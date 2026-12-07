@@ -2,8 +2,8 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
-    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
     "import/no-default-export": "error",
+    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
     "typescript/no-import-type-side-effects": "error",
   },
   "overrides": [
@@ -22,7 +22,7 @@
             ],
             "patterns": [
               {
-                "group": ["./*", "../*"],
+                "group": ["./**", "../**"],
                 "message": "Import through the @/ alias.",
               },
             ],
@@ -43,17 +43,12 @@
       "rules": { "no-restricted-imports": "off" },
     },
     {
-      "files": [
-        "web/next/src/components/ui/**",
-        "web/next/src/hooks/use-mobile.ts",
-        "web/next/src/lib/utils.ts",
-      ],
-      "rules": {
-        "import/no-default-export": "off",
-        "import/no-namespace": "off",
-        "no-restricted-imports": "off",
-        "typescript/no-import-type-side-effects": "off",
-      },
+      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
+      "rules": { "import/no-namespace": "off", "no-restricted-imports": "off" },
+    },
+    {
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "typescript/no-import-type-side-effects": "off" },
     },
   ],
 }
