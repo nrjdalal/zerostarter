@@ -55,7 +55,7 @@ export const dynamic = "force-static"
 
 const section = contentSource("docs") // your content kind
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await params
   const page = section.getPageOr404(slug)
   return renderOgImage({
@@ -65,7 +65,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug?: 
   })
 }
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return section.params()
 }
 ```
