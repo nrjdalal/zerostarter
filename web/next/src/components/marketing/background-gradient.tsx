@@ -434,7 +434,7 @@ const setupGrainGL = (off: HTMLCanvasElement) => {
   gl.uniform1f(u("u_softness"), SOFTNESS)
   gl.uniform1f(u("u_intensity"), INTENSITY)
   gl.uniform1f(u("u_noise"), GRAIN)
-  return { gl, program, buffer, vert, frag, u }
+  return { buffer, frag, gl, program, u, vert }
 }
 
 // Resolve the oklch --chart-* tokens to sRGB via a 1x1 2D canvas, so the grain matches them exactly.

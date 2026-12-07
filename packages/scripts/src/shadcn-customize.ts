@@ -27,9 +27,9 @@ const RESTORE = [
   "web/next/src/lib/utils.ts",
 ]
 const restore = Bun.spawnSync(["git", "checkout", "HEAD", "--", ...RESTORE], {
+  stderr: "inherit",
   stdin: "inherit",
   stdout: "inherit",
-  stderr: "inherit",
 })
 if (restore.exitCode !== 0)
   throw new Error(`shadcn-customize: git checkout exited ${restore.exitCode}`)
@@ -60,8 +60,8 @@ const patchButton = () => {
   if (!el)
     throw new Error("shadcn-customize: <ButtonPrimitive> not found in button.tsx; shape changed")
   const add = []
-  if (!el.getAttribute("nativeButton")) add.push({ name: "nativeButton", initializer: "{!render}" })
-  if (!el.getAttribute("render")) add.push({ name: "render", initializer: "{render}" })
+  if (!el.getAttribute("nativeButton")) add.push({ initializer: "{!render}", name: "nativeButton" })
+  if (!el.getAttribute("render")) add.push({ initializer: "{render}", name: "render" })
   if (add.length) {
     // WHY: keep our explicit attrs before `{...props}`, exactly as the committed file has them
     const spread = el.getAttributes().findIndex((a) => Node.isJsxSpreadAttribute(a))
@@ -131,7 +131,7 @@ const patchSpinner = () => {
       "shadcn-customize: @remixicon/react import not found in spinner.tsx; shape changed",
     )
   if (!imp.getNamedImports().some((n) => n.getName() === "RemixiconComponentType"))
-    imp.addNamedImport({ name: "RemixiconComponentType", isTypeOnly: true })
+    imp.addNamedImport({ isTypeOnly: true, name: "RemixiconComponentType" })
 
   const refs = sf
     .getDescendantsOfKind(SyntaxKind.TypeReference)

@@ -63,7 +63,7 @@ export const normalizeCatalogRanges = (pkg: PackageJson) => {
       const caret = toCaretRange(spec)
       if (caret) {
         catalog[name] = caret
-        rewritten.push({ name, from: spec, to: caret })
+        rewritten.push({ from: spec, name, to: caret })
       } else {
         manual.push({ name, spec })
       }
@@ -73,7 +73,7 @@ export const normalizeCatalogRanges = (pkg: PackageJson) => {
   rewritten.sort((a, b) => a.name.localeCompare(b.name))
   manual.sort((a, b) => a.name.localeCompare(b.name))
 
-  return { rewritten, manual }
+  return { manual, rewritten }
 }
 
 export const sortObjectDeep = <T extends JSONValue>(value: T): T => {

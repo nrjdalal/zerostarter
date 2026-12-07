@@ -17,10 +17,10 @@ export const features = tableFeatures({
   columnFilteringFeature,
   columnSizingFeature,
   columnVisibilityFeature,
+  filteredRowModel: createFilteredRowModel(),
   globalFilteringFeature,
   rowSelectionFeature,
   rowSortingFeature,
-  filteredRowModel: createFilteredRowModel(),
   sortedRowModel: createSortedRowModel(),
 })
 

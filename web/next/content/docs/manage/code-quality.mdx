@@ -10,12 +10,14 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default but one: `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). The files the shadcn sync writes are exempt, since the registry ships them as function declarations and the sync rewrites them every run. `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds two:
+
+- `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). The files the shadcn sync writes are exempt, since the registry ships them as function declarations and the sync rewrites them every run. `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape.
+- `sort-keys`, which holds object keys A to Z (`oxlint --fix` sorts most of them). `web/next/src/components/ui/**` keeps its order, since `bun run sync:shadcn` rewrites it, and an object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
 
 ```jsonc
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "rules": { "func-style": ["error", "expression"] },
   "overrides": [
     {
       "files": [
@@ -25,7 +27,16 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
       ],
       "rules": { "func-style": "off" },
     },
+    {
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "sort-keys": "off" },
+    },
   ],
+  "rules": {
+    "func-style": ["error", "expression"],
+    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+  },
 }
 ```
 

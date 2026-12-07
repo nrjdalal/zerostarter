@@ -6,7 +6,7 @@ export const dynamic = "force-static"
 
 export const GET = () => {
   return renderOgImage({
-    title: site.tagline,
     description: site.description,
+    title: site.tagline,
   })
 }

@@ -23,14 +23,14 @@ export const waitlistRouter = new Hono()
   .get(
     "/",
     describeRoute({
-      tags: ["Waitlist"],
       description:
         "Approximate waitlist count once it passes a display threshold (0 below it), rounded down in steps of 5",
+      tags: ["Waitlist"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(apiClient.waitlist.$get())`,
@@ -39,7 +39,6 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())`,
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(
@@ -47,6 +46,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())`,
               ),
             },
           },
+          description: "OK",
         },
       },
     }),
@@ -59,13 +59,13 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())`,
   .post(
     "/",
     describeRoute({
-      tags: ["Waitlist"],
       description: "Join the waitlist",
+      tags: ["Waitlist"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "you@example.com" } }))`,
@@ -74,7 +74,6 @@ const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(
@@ -82,6 +81,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "
               ),
             },
           },
+          description: "OK",
         },
         ...validationErrorResponses,
       },

@@ -43,22 +43,22 @@ export const siteTemplate = (
   // JSON.stringify emits a valid TS string literal whatever the name holds: a quote or backslash in a directory name must not break out of the literal in a module the app executes.
   return `// Brand identity for this app: the single source a fork edits to rebrand. web reads it via lib/config.ts.
 export const site = {
-  name: ${JSON.stringify(display)},
+  // Local-only dev agent identity (api/hono agents router).
+  agent: {
+    email: "agent@local.host",
+    name: "LocalAgent",
+  },
+  // Injectable long-form text blocks. A product sets its own, or leaves them empty.
+  apiReferenceDescription: "",
   description: ${JSON.stringify(`${display} is just getting started. Tell its story here.`)},
-  tagline: "Your tagline, ready when you are.",
+  llmsFullPreamble: "",
+  name: ${JSON.stringify(display)},
   social: {
     discord: "",
     github: "",
     x: "",
   },
-  // Local-only dev agent identity (api/hono agents router).
-  agent: {
-    name: "LocalAgent",
-    email: "agent@local.host",
-  },
-  // Injectable long-form text blocks. A product sets its own, or leaves them empty.
-  apiReferenceDescription: "",
-  llmsFullPreamble: "",
+  tagline: "Your tagline, ready when you are.",
 } as const
 
 export type Site = typeof site
@@ -184,22 +184,22 @@ Your very first post. Replace it with something worth reading.
 export const docsConfigTemplate = (): string => `import type { DocsConfig } from "./src/lib/docs"
 
 const docsConfig = {
-  docs: {
-    "Getting Started": [
-      {
-        "/docs": {
-          title: "Introduction",
-          description: "Documentation.",
-        },
-      },
-    ],
-  },
   console: {
     "Getting Started": [
       {
         "/console/docs": {
-          title: "Introduction",
           description: "Internal documentation.",
+          title: "Introduction",
+        },
+      },
+    ],
+  },
+  docs: {
+    "Getting Started": [
+      {
+        "/docs": {
+          description: "Documentation.",
+          title: "Introduction",
         },
       },
     ],

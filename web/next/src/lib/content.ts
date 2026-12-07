@@ -15,16 +15,16 @@ export type ContentKind = "blog" | "console" | "docs"
 
 // The one place that knows each content kind's source, base URL, the feature flag that gates it, and whether it has an /og route. baseUrl is `/console/docs` for the admin-gated internal docs (feature `internalDocs`), which has no OG route.
 const REGISTRY = {
-  blog: { source: blogSource, baseUrl: "/blog", feature: "blog", og: true },
-  console: { source: consoleSource, baseUrl: "/console/docs", feature: "internalDocs", og: false },
-  docs: { source: docsSource, baseUrl: "/docs", feature: "docs", og: true },
+  blog: { baseUrl: "/blog", feature: "blog", og: true, source: blogSource },
+  console: { baseUrl: "/console/docs", feature: "internalDocs", og: false, source: consoleSource },
+  docs: { baseUrl: "/docs", feature: "docs", og: true, source: docsSource },
 } as const
 
 type Registry = typeof REGISTRY
 type SourceOf<K extends ContentKind> = Registry[K]["source"]
 export type PageOf<K extends ContentKind> = NonNullable<ReturnType<SourceOf<K>["getPage"]>>
 
-const EMPTY_TREE: Root = { name: "", children: [] }
+const EMPTY_TREE: Root = { children: [], name: "" }
 
 export interface ContentSource<K extends ContentKind> {
   kind: K
@@ -80,15 +80,15 @@ export const contentSource = <K extends ContentKind>(kind: K): ContentSource<K> 
   }
 
   return {
-    kind,
     baseUrl: entry.baseUrl,
     enabled,
-    og: entry.og,
-    source,
     getPageOr404,
+    kind,
+    og: entry.og,
     pages,
     params,
-    tree,
     relativeLink,
+    source,
+    tree,
   }
 }

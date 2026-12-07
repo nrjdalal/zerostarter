@@ -128,11 +128,11 @@ describe("convertRepo (in-place)", () => {
     write(
       join(dir, "package.json"),
       JSON.stringify({
-        name: "zerostarter",
-        version: "1.2.3",
         author: "nrjdalal",
         homepage: "https://zerostarter.dev",
         license: "MIT",
+        name: "zerostarter",
+        version: "1.2.3",
       }),
     )
     write(join(dir, "web/next/src/lib/fonts.ts"), FONTS)

@@ -83,7 +83,6 @@ export const applyColumnManager = <TData extends RowData>(
         : autoWidthUnits(label, config.extra !== undefined ? config.extra : AUTO_WIDTH_EXTRA_UNITS)
     return {
       ...column,
-      size: width,
       meta: {
         ...column.meta,
         align: config.align ? config.align : "left",
@@ -92,6 +91,7 @@ export const applyColumnManager = <TData extends RowData>(
         flex: index <= lastFlex,
         wrap: config.wrap ? true : false,
       },
+      size: width,
     }
   })
 }
