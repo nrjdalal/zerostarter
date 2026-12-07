@@ -27,7 +27,7 @@ if (dirty.stdout.length) {
   process.exit(1)
 }
 
-const run = (cmd: string[], cwd = ".") => {
+function run(cmd: string[], cwd = ".") {
   const { exitCode } = Bun.spawnSync(cmd, { cwd, stdio: ["inherit", "inherit", "inherit"] })
   if (exitCode !== 0) process.exit(exitCode ?? 1)
 }

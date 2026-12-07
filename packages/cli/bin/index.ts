@@ -30,7 +30,7 @@ Options:
 Author:
   ${author.name} <${author.email}> (${hyperlink(author.url)})`
 
-const main = async () => {
+async function main() {
   try {
     const args = process.argv.slice(2)
     const cmd = args[0]

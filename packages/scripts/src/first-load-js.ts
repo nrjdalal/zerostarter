@@ -16,7 +16,9 @@ Object.assign(globalThis, { __RSC_MANIFEST: routes })
 for (const file of new Bun.Glob("server/app/**/page_client-reference-manifest.js").scanSync(dir))
   await import(join(dir, file))
 
-const kb = (bytes: number) => `${(bytes / 1000).toFixed(1).padStart(7)} KB`
+function kb(bytes: number) {
+  return `${(bytes / 1000).toFixed(1).padStart(7)} KB`
+}
 const lines: string[] = []
 for (const [route, { entryJSFiles }] of Object.entries(routes)) {
   let raw = 0

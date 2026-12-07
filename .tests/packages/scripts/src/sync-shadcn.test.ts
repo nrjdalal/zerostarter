@@ -19,7 +19,7 @@ let bin: string
 let log: string
 
 // Stand-ins for bun and bunx that log each call, so the test sees the sync's steps without reaching npm or rewriting a real tree. The script itself runs on the real bun, by its full path.
-const stub = (name: string) => {
+function stub(name: string) {
   const path = join(bin, name)
   writeFileSync(
     path,
@@ -28,14 +28,16 @@ const stub = (name: string) => {
   chmodSync(path, 0o755)
 }
 
-const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: dir })
+function git(...args: string[]) {
+  return Bun.spawnSync(["git", ...args], { cwd: dir })
+}
 
-const file = (path: string, text = "") => {
+function file(path: string, text = "") {
   mkdirSync(join(dir, dirname(path)), { recursive: true })
   writeFileSync(join(dir, path), text)
 }
 
-const run = async (extra: Record<string, string> = {}) => {
+async function run(extra: Record<string, string> = {}) {
   const out = Bun.spawnSync([process.execPath, script], {
     cwd: dir,
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_LOG: log, ...extra },

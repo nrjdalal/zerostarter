@@ -1,3 +1,15 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": { "func-style": ["error", "declaration"] },
+  "overrides": [
+    {
+      "files": [
+        "web/next/src/components/ui/chart.tsx",
+        "web/next/src/components/ui/sidebar.tsx",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": { "func-style": "off" },
+    },
+  ],
 }

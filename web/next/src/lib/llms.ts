@@ -13,11 +13,12 @@ export const llmTextHeaders = {
 } as const
 
 // mdast escapes a character with a backslash or a hex reference (&#x20;), never a named or decimal one, so only the hex ones are decoded.
-const decodeHexReferences = (text: string) =>
-  text.replace(/&#x([0-9a-f]+);/gi, (ref, hex: string) => {
+function decodeHexReferences(text: string) {
+  return text.replace(/&#x([0-9a-f]+);/gi, (ref, hex: string) => {
     const code = Number.parseInt(hex, 16)
     return code <= 0x10ffff ? String.fromCodePoint(code) : ref
   })
+}
 
 export async function getLLMText(page: LLMPage) {
   let body: string
@@ -44,7 +45,9 @@ export function sortByMeta<T extends { url: string }>(
   order: string[],
   baseUrl: string,
 ): T[] {
-  const getSlug = (url: string) => url.replace(baseUrl, "").replace(/^\//, "") || "index"
+  function getSlug(url: string) {
+    return url.replace(baseUrl, "").replace(/^\//, "") || "index"
+  }
 
   const positionMap = new Map<string, number>()
   order.forEach((slug, index) => positionMap.set(slug, index))

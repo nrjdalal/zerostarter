@@ -13,9 +13,11 @@ import {
 } from "../../../../../packages/cli/src/skills"
 
 let dir: string
-const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
+function git(...args: string[]) {
+  return execFileSync("git", args, { cwd: dir, encoding: "utf8" })
+}
 
-const committedRepo = (): void => {
+function committedRepo(): void {
   git("init", "-q", "-b", "canary")
   git("config", "user.email", "t@t")
   git("config", "user.name", "t")
@@ -25,7 +27,7 @@ const committedRepo = (): void => {
 }
 
 // Run `fn` and return what it printed (help goes through console.log, the flow through process.stdout.write) and what it threw.
-const capture = async (fn: () => unknown): Promise<{ error: string; out: string }> => {
+async function capture(fn: () => unknown): Promise<{ error: string; out: string }> {
   const chunks: string[] = []
   const write = process.stdout.write
   const log = console.log
@@ -48,8 +50,9 @@ const capture = async (fn: () => unknown): Promise<{ error: string; out: string 
   return { error, out: stripVTControlCharacters(chunks.join("")) }
 }
 
-const report = async (skills: Partial<SkillReconcile>, guide: GuideReconcile = "adopted") =>
-  (await capture(() => reportReconcile({ ...emptyReconcile(), ...skills }, guide))).out
+async function report(skills: Partial<SkillReconcile>, guide: GuideReconcile = "adopted") {
+  return (await capture(() => reportReconcile({ ...emptyReconcile(), ...skills }, guide))).out
+}
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "zs-sync-"))

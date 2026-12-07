@@ -2,11 +2,11 @@ import { expect, test } from "bun:test"
 
 import { ok, printError, run, runTail } from "../../../../packages/cli/src/spawn"
 
-const captureStream = async (
+async function captureStream(
   stream: NodeJS.WriteStream,
   fn: () => void | Promise<void>,
   tty?: { columns: number },
-): Promise<string> => {
+): Promise<string> {
   const writes: string[] = []
   const origWrite = stream.write.bind(stream)
   const origIsTTY = stream.isTTY
@@ -89,7 +89,7 @@ test("runTail draws a rolling window on a TTY, then collapses to the summary", a
 })
 
 // Run a failing node script that writes $ZS_TEST_STDERR to stderr, and return the rejection. The marker is passed via env (not the -e source) so it appears only in the child's captured stderr, never echoed in the SubprocessError's command message.
-const failWithStderr = async (marker: string): Promise<unknown> => {
+async function failWithStderr(marker: string): Promise<unknown> {
   process.env.ZS_TEST_STDERR = marker
   try {
     await run("node", [

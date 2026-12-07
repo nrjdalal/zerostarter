@@ -2,10 +2,9 @@
 
 export const PAD = "  "
 
-const paint =
-  (open: string, close: string, stream: { isTTY?: boolean } = process.stdout) =>
-  (s: string): string =>
-    stream.isTTY ? `\x1b[${open}m${s}\x1b[${close}m` : s
+function paint(open: string, close: string, stream: { isTTY?: boolean } = process.stdout) {
+  return (s: string): string => (stream.isTTY ? `\x1b[${open}m${s}\x1b[${close}m` : s)
+}
 
 // Match @clack/prompts' palette exactly (it uses picocolors): standard ANSI colors, so they adapt to the terminal theme. cyan is the active step and links; green is success and the selected radio; yellow is warnings; gray is the gutter; dim is subdued detail; orange has no ANSI/clack equivalent, so it stays a 256-color for copy-paste commands. red and dimErr are the stderr-guarded pair printError writes (message + its dimmed output tail), so their TTY check reads the stream they actually go to.
 export const cyan = paint("36", "39")

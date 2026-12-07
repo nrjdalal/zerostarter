@@ -16,19 +16,25 @@ export type PackageJson = {
   workspaces?: string[]
 } & Partial<Record<DepSection, Record<string, string>>>
 
-const isPlainObject = (v: unknown): v is Record<string, JSONValue> =>
-  typeof v === "object" && v !== null && !Array.isArray(v)
+function isPlainObject(v: unknown): v is Record<string, JSONValue> {
+  return typeof v === "object" && v !== null && !Array.isArray(v)
+}
 
-const isLocalProtocol = (v: string) =>
-  v.startsWith("workspace:") ||
-  v.startsWith("file:") ||
-  v.startsWith("link:") ||
-  v.startsWith("portal:")
+function isLocalProtocol(v: string) {
+  return (
+    v.startsWith("workspace:") ||
+    v.startsWith("file:") ||
+    v.startsWith("link:") ||
+    v.startsWith("portal:")
+  )
+}
 
 const PLAIN_VERSION = /^\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 
 // resolved by something other than a plain semver range: workspace:/npm:/git+ssh:, urls, github owner/repo
-const isNonRangeSpec = (v: string) => v.includes(":") || v.includes("/")
+function isNonRangeSpec(v: string) {
+  return v.includes(":") || v.includes("/")
+}
 
 export function toCaretRange(spec: string) {
   if (PLAIN_VERSION.test(spec)) return `^${spec}`
@@ -36,7 +42,7 @@ export function toCaretRange(spec: string) {
   return null
 }
 
-const eachCatalog = (pkg: PackageJson): Record<string, JSONValue>[] => {
+function eachCatalog(pkg: PackageJson): Record<string, JSONValue>[] {
   const catalogs: Record<string, JSONValue>[] = []
 
   if (isPlainObject(pkg.catalog)) catalogs.push(pkg.catalog)
@@ -88,15 +94,16 @@ export function sortObjectDeep<T extends JSONValue>(value: T): T {
   return value
 }
 
-const readJsonFile = async <T>(path: string): Promise<T> =>
-  JSON.parse(await Bun.file(path).text()) as T
+async function readJsonFile<T>(path: string): Promise<T> {
+  return JSON.parse(await Bun.file(path).text()) as T
+}
 
-const writeJsonFileIfChanged = async (path: string, nextValue: unknown, prevRaw: string) => {
+async function writeJsonFileIfChanged(path: string, nextValue: unknown, prevRaw: string) {
   const nextRaw = JSON.stringify(nextValue, null, 2) + "\n"
   if (nextRaw !== prevRaw) await Bun.write(path, nextRaw)
 }
 
-const collectCatalogKeys = (pkg: PackageJson): Set<string> => {
+function collectCatalogKeys(pkg: PackageJson): Set<string> {
   const keys = new Set<string>()
 
   for (const catalog of eachCatalog(pkg)) {
@@ -106,7 +113,7 @@ const collectCatalogKeys = (pkg: PackageJson): Set<string> => {
   return keys
 }
 
-const scanUsedDeps = async (pkgPaths: string[]) => {
+async function scanUsedDeps(pkgPaths: string[]) {
   const usedDeps = new Set<string>()
   const usedVersions = new Map<string, Set<string>>()
 
@@ -134,7 +141,7 @@ const scanUsedDeps = async (pkgPaths: string[]) => {
   return { usedDeps, usedVersions }
 }
 
-const getOrCreateRootCatalog = (rootPkg: PackageJson) => {
+function getOrCreateRootCatalog(rootPkg: PackageJson) {
   if (!isPlainObject(rootPkg.catalog)) rootPkg.catalog = {}
   return rootPkg.catalog as Record<string, JSONValue>
 }

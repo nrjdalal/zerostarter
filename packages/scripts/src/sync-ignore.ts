@@ -8,7 +8,7 @@ const DOCKER_TAIL = ["# docker overrides", ".git", "!.env.example"]
 // A folder .gitignore writes with no trailing slash, as Vercel's CLI adds it.
 const SLASHLESS_FOLDERS = new Set([".vercel"])
 
-const toDocker = (line: string): string => {
+function toDocker(line: string): string {
   if (!line || line.startsWith("#")) return line
   const bang = line.startsWith("!") ? "!" : ""
   const pattern = line.slice(bang.length)

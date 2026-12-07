@@ -118,13 +118,14 @@ socket.addEventListener("message", (event) => {
     }),
     upgradeWebSocket(() => {
       let heartbeat: ReturnType<typeof setInterval> | null = null
-      const snapshot = () =>
-        JSON.stringify({
+      function snapshot() {
+        return JSON.stringify({
           message: "ok",
           version: BUILD_VERSION,
           environment: env.NODE_ENV,
           timestamp: new Date().toISOString(),
         })
+      }
       return {
         onOpen(_event, ws) {
           ws.send(snapshot())

@@ -18,14 +18,16 @@ import {
   siteTemplate,
 } from "@/templates"
 
-const p = (root: string, ...parts: string[]): string => join(root, ...parts)
+function p(root: string, ...parts: string[]): string {
+  return join(root, ...parts)
+}
 
 // Remove the fork excludes the .gitpickignore names, then drop the ignore file (a no-op for gitpick fetches, which never copy those paths). Each exclude must be a literal path: a glob would diverge from gitpick's own fetch, so fail loudly rather than half-match. It must also sit inside the root: an in-place convert reads the checkout's own .gitpickignore, not the starter's, so an entry that climbs out (or names the root itself) would delete the user's files.
-const removeForkExcludes = (root: string): void => {
+function removeForkExcludes(root: string): void {
   const ignore = p(root, ".gitpickignore")
   if (!exists(ignore)) return
   const base = resolve(root)
-  const refuse = (path: string, reason: string): never => {
+  function refuse(path: string, reason: string): never {
     throw new Error(
       `.gitpickignore entry "${path}" ${reason}; the in-place converter only removes literal paths under the root.`,
     )
@@ -54,7 +56,7 @@ const removeForkExcludes = (root: string): void => {
 // The /hire nav entry to strip from the shared navbar, matched by regex (not exact literal) so an upstream reformat (quotes, indent, commas) does not break a synced fork. Newline is \r?\n: a Windows/WSL checkout (gitpick under core.autocrlf) yields CRLF, and a \n-only anchor would miss the trailing comma/newline. The author-only marketing fonts need no such surgery: they live in their own wholesale fork-excluded module (web/next/src/lib/marketing/), not the shared fonts.ts.
 const HIRE_NAV = /[ \t]*\{[^}\r\n]*href:[ \t]*["']\/hire["'][^}\r\n]*\},?[ \t]*\r?\n/
 
-const scaffoldContent = (root: string, brand: Brand): void => {
+function scaffoldContent(root: string, brand: Brand): void {
   // Stamp the earlier of the local and UTC date: its UTC midnight is always <= now (never hidden), and it matches the author's own calendar day when their timezone is behind UTC.
   const now = new Date()
   const utc = now.toISOString().slice(0, 10)
@@ -130,7 +132,7 @@ export function rebrandPortlessFromRoot(root: string): void {
   if (name) rebrandPortless(root, slugify(name))
 }
 
-const rebrand = (root: string, b: Brand, features: FeatureFlags): void => {
+function rebrand(root: string, b: Brand, features: FeatureFlags): void {
   write(p(root, "packages/config/src/site.ts"), siteTemplate(b, features))
   const slug = slugify(b.name)
   const path = p(root, "package.json")

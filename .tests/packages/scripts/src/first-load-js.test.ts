@@ -5,8 +5,9 @@ import { join } from "node:path"
 
 const script = join(import.meta.dir, "../../../../packages/scripts/src/first-load-js.ts")
 
-const manifest = (route: string, entryJSFiles: Record<string, string[]>) =>
-  `globalThis.__RSC_MANIFEST = globalThis.__RSC_MANIFEST || {};globalThis.__RSC_MANIFEST["${route}"] = ${JSON.stringify({ entryJSFiles })}`
+function manifest(route: string, entryJSFiles: Record<string, string[]>) {
+  return `globalThis.__RSC_MANIFEST = globalThis.__RSC_MANIFEST || {};globalThis.__RSC_MANIFEST["${route}"] = ${JSON.stringify({ entryJSFiles })}`
+}
 
 test("prints each route's first-load JS, each file counted once", async () => {
   const dir = mkdtempSync(join(tmpdir(), "first-load-js-"))

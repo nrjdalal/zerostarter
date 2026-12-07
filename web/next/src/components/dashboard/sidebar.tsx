@@ -34,7 +34,9 @@ function setLastOrgId(userId: string, orgId: string) {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const loadDialogCreateOrg = () => import("@/components/dashboard/dialog-create-org")
+function loadDialogCreateOrg() {
+  return import("@/components/dashboard/dialog-create-org")
+}
 const DialogCreateOrg = lazy(loadDialogCreateOrg)
 
 export function SidebarOrgSwitcher() {
@@ -54,7 +56,7 @@ export function SidebarOrgSwitcher() {
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
 
-  const handleSetActive = async (organizationId: string) => {
+  async function handleSetActive(organizationId: string) {
     try {
       setIsOrgTransitioning(true)
       await authClient.organization.setActive({ organizationId })
@@ -142,7 +144,7 @@ export function SidebarDashboardFooter({
   canAccessConsole: boolean
 }) {
   const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
+  function close() {
     if (isMobile) setOpenMobile(false)
   }
   return (

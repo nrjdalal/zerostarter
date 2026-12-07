@@ -9,7 +9,9 @@ import { vendorShadcnCss } from "@/sync-shadcn-css"
 //   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (sync-shadcn-css.ts).
 // Each patch is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
 
-const log = (msg: string) => console.log(`[sync-shadcn-customize] ${msg}`)
+function log(msg: string) {
+  return console.log(`[sync-shadcn-customize] ${msg}`)
+}
 
 const UI = "web/next/src/components/ui"
 const BUTTON = `${UI}/button.tsx`

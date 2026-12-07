@@ -19,15 +19,17 @@ import {
 
 let web: string
 
-const file = (path: string, text: string) => {
+function file(path: string, text: string) {
   mkdirSync(join(web, dirname(path)), { recursive: true })
   writeFileSync(join(web, path), text)
 }
 
-const read = (path: string) => readFileSync(join(web, path), "utf8")
+function read(path: string) {
+  return readFileSync(join(web, path), "utf8")
+}
 
 // A stand-in for the shadcn package that sync:shadcn's init installs: its exports map, licence and tailwind.css.
-const shadcn = (license = "MIT License\n\nCopyright (c) 2023 shadcn\n") => {
+function shadcn(license = "MIT License\n\nCopyright (c) 2023 shadcn\n") {
   file(
     "node_modules/shadcn/package.json",
     JSON.stringify({

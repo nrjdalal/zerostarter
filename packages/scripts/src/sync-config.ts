@@ -10,12 +10,15 @@ const root = process.cwd()
 const here = join(root, "packages/scripts/src/sync-config")
 const check = process.argv.includes("--check")
 
-const isObject = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
+function isObject(value: unknown): value is Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
 
-const normalize = (path: string): string => path.replaceAll("\\", "/")
+function normalize(path: string): string {
+  return path.replaceAll("\\", "/")
+}
 
-const merge = (base: Json, patch: Json): Json => {
+function merge(base: Json, patch: Json): Json {
   const out: Json = { ...base }
   for (const [key, value] of Object.entries(patch)) {
     if (value === null) delete out[key]
@@ -24,14 +27,16 @@ const merge = (base: Json, patch: Json): Json => {
   return out
 }
 
-const sortKeys = (value: Json): Json =>
-  Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+function sortKeys(value: Json): Json {
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+}
 
 // Order-blind, so the formatter's layout and key order are never drift.
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_, v) => (isObject(v) ? sortKeys(v) : v))
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_, v) => (isObject(v) ? sortKeys(v) : v))
+}
 
-const readJson = async (path: string): Promise<Json | undefined> => {
+async function readJson(path: string): Promise<Json | undefined> {
   try {
     return await Bun.file(path).json()
   } catch {
@@ -45,13 +50,13 @@ const template = (await Bun.file(join(here, "template.json")).json()) as Record<
 >
 
 const usedPatches = new Set(["template.json"])
-const patchFor = async (dir: string) => {
+async function patchFor(dir: string) {
   const name = `${dir.replace(/^\./, "").replaceAll("/", "-")}.json`
   usedPatches.add(name)
   return ((await readJson(join(here, name))) ?? {}) as { package?: Json; tsconfig?: Json }
 }
 
-const tsconfig = (base: Json, patch?: Json): Json => {
+function tsconfig(base: Json, patch?: Json): Json {
   const merged = merge(base, patch ?? {})
   return { ...merged, compilerOptions: sortKeys(merged.compilerOptions as Json) }
 }

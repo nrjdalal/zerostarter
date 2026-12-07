@@ -31,10 +31,11 @@ export function cancel(message = "Cancelled"): void {
 }
 
 const ESC = "\x1b"
-const noteVisibleLen = (s: string): number =>
-  s
+function noteVisibleLen(s: string): number {
+  return s
     .replace(new RegExp(`${ESC}\\[[0-9;?]*[a-zA-Z]`, "g"), "")
     .replace(new RegExp(`${ESC}\\]8;;.*?\\x07`, "g"), "").length
+}
 
 // clack note: a box hanging off the gutter with a titled top border and the message lines inside, sitting tight against the surrounding steps. When `last`, the gutter closes with a rounded corner (╰) instead of the ├ tee that continues it.
 export function note(message: string, title = "", last = false): void {
@@ -99,7 +100,7 @@ export async function withSpinner<T>(
   }
 }
 
-const renderOptions = (value: boolean): string => {
+function renderOptions(value: boolean): string {
   const yes = value ? `${green(S.radioOn)} Yes` : dim(`${S.radioOff} Yes`)
   const no = value ? dim(`${S.radioOff} No`) : `${green(S.radioOn)} No`
   return `${P}${gray(S.bar)}  ${yes} ${dim("/")} ${no}`
@@ -122,16 +123,16 @@ export async function promptConfirm(question: string, def = true): Promise<boole
     stdin.setRawMode(true)
     stdin.resume()
     stdin.setEncoding("utf8")
-    const cleanup = (): void => {
+    function cleanup(): void {
       stdin.setRawMode(false)
       stdin.pause()
       stdin.removeListener("data", onData)
     }
     // clear the options line, then the (possibly wrapped) question line and everything below
-    const clearPrompt = (): void => {
+    function clearPrompt(): void {
       out.write(`\r\x1b[K\x1b[${qRows}A\r\x1b[0J`)
     }
-    const submit = (): void => {
+    function submit(): void {
       cleanup()
       clearPrompt()
       resolve(value)
@@ -177,11 +178,14 @@ export async function promptMultiselect(
   const out = process.stdout
   const selected = new Set(options.filter((o) => o.checked).map((o) => o.value))
 
-  const summary = (): string =>
-    options
-      .filter((o) => selected.has(o.value))
-      .map((o) => o.label)
-      .join(", ") || "none"
+  function summary(): string {
+    return (
+      options
+        .filter((o) => selected.has(o.value))
+        .map((o) => o.label)
+        .join(", ") || "none"
+    )
+  }
 
   if (!isInteractive()) {
     out.write(`${P}${cyan(S.submit)}  ${question}  ${dim(summary())}\n`)
@@ -192,14 +196,14 @@ export async function promptMultiselect(
     const stdin = process.stdin
     let cursor = 0
 
-    const renderOption = (index: number): string => {
+    function renderOption(index: number): string {
       const o = options[index]
       const box = selected.has(o.value) ? green(S.checkboxOn) : dim(S.checkboxOff)
       const label = index === cursor ? o.label : dim(o.label)
       return `${P}${gray(S.bar)}  ${box} ${label}`
     }
 
-    const draw = (initial: boolean): void => {
+    function draw(initial: boolean): void {
       if (!initial) out.write(`\x1b[${options.length}A`)
       for (let i = 0; i < options.length; i++) out.write(`\r\x1b[K${renderOption(i)}\n`)
     }
@@ -210,7 +214,7 @@ export async function promptMultiselect(
     stdin.resume()
     stdin.setEncoding("utf8")
 
-    const cleanup = (): void => {
+    function cleanup(): void {
       stdin.setRawMode(false)
       stdin.pause()
       stdin.removeListener("data", onData)

@@ -6,7 +6,7 @@ export function deriveUrls(portlessUrl: string): { web: string; api: string } {
   const isApi = apiIdx >= 0 && labels[apiIdx] === "api"
   const webLabels = isApi ? labels.toSpliced(apiIdx, 1) : labels
   const apiLabels = isApi ? labels : labels.toSpliced(labels.length - 2, 0, "api")
-  const toOrigin = (host: string[]) => {
+  function toOrigin(host: string[]) {
     const url = new URL(portlessUrl)
     url.hostname = host.join(".")
     return url.origin
@@ -35,7 +35,9 @@ if (import.meta.main) {
     env: { ...process.env, ...overrides },
     stdio: ["inherit", "inherit", "inherit"],
   })
-  const stop = () => proc.kill()
+  function stop() {
+    return proc.kill()
+  }
   process.on("SIGINT", stop)
   process.on("SIGTERM", stop)
   process.exit((await proc.exited) ?? 1)

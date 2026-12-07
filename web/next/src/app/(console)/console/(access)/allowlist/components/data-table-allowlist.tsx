@@ -46,8 +46,9 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = 254
 
-const loadDialogAddRule = () =>
-  import("@/app/(console)/console/(access)/allowlist/components/dialog-add-rule")
+function loadDialogAddRule() {
+  return import("@/app/(console)/console/(access)/allowlist/components/dialog-add-rule")
+}
 const DialogAddRule = lazy(loadDialogAddRule)
 
 async function fetchRules({
@@ -106,7 +107,9 @@ export function DataTableAllowlist() {
     queryKey: "console-allowlist",
   })
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["console-allowlist"] })
+  function refresh() {
+    return queryClient.invalidateQueries({ queryKey: ["console-allowlist"] })
+  }
 
   // One request for the selection, and the reply carries a line per rule, so a rule that was already gone is reported as itself rather than failing the whole removal.
   const remove = useMutation({

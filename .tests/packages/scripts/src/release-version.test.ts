@@ -78,7 +78,7 @@ describe("decide", () => {
 })
 
 // A throwaway repository with one starter commit at a version and this repo's changelog config, and helpers to add tagged or untagged conventional commits.
-const repo = async (version: string): Promise<string> => {
+async function repo(version: string): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), "release-version-"))
   await Bun.$`git init -q -b canary ${dir}`
   await Bun.$`git -C ${dir} config user.email probe@example.com`
@@ -99,17 +99,17 @@ const repo = async (version: string): Promise<string> => {
   return dir
 }
 
-const commit = async (dir: string, message: string, tag?: string): Promise<void> => {
+async function commit(dir: string, message: string, tag?: string): Promise<void> {
   await Bun.$`git -C ${dir} commit -q --allow-empty -m ${message}`
   if (tag) await Bun.$`git -C ${dir} tag ${tag}`
 }
 
-const setVersion = async (dir: string, version: string): Promise<void> => {
+async function setVersion(dir: string, version: string): Promise<void> {
   await writeVersion(join(dir, "package.json"), version)
   await Bun.$`git -C ${dir} commit -q -am ${"chore: set version " + version}`
 }
 
-const cleanup = (dir: string): void => {
+function cleanup(dir: string): void {
   rmSync(dir, { force: true, recursive: true })
 }
 
@@ -283,7 +283,7 @@ describe("decideIn, against real repositories", () => {
     try {
       await commit(dir, "chore: release", "v0.1.27")
       await commit(dir, "feat: one")
-      const decideVia = (...args: string[]) => {
+      function decideVia(...args: string[]) {
         const proc = Bun.spawnSync([process.execPath, script, ...args], {
           cwd: dir,
           stderr: "pipe",

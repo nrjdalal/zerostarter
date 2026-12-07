@@ -122,8 +122,9 @@ export function findAllowlistRule(
   const at = address.lastIndexOf("@")
   if (at < 1) return undefined
   const domain = address.slice(at + 1)
-  const covers = (rule: AllowlistRule) =>
-    rule.kind === "domain" ? rule.value === `@${domain}` : rule.value === address
+  function covers(rule: AllowlistRule) {
+    return rule.kind === "domain" ? rule.value === `@${domain}` : rule.value === address
+  }
   const exact = rules.find((rule) => rule.kind === "email" && covers(rule))
   if (exact) return exact
   return rules.find(covers)

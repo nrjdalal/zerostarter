@@ -15,13 +15,18 @@ afterEach(() => {
   rmSync(dir, { force: true, recursive: true })
 })
 
-const valueOf = (env: string, key: string): string =>
-  env
-    .split("\n")
-    .find((l) => l.startsWith(`${key}=`))
-    ?.slice(`${key}=`.length) ?? ""
+function valueOf(env: string, key: string): string {
+  return (
+    env
+      .split("\n")
+      .find((l) => l.startsWith(`${key}=`))
+      ?.slice(`${key}=`.length) ?? ""
+  )
+}
 
-const secretOf = (env: string): string => valueOf(env, "BETTER_AUTH_SECRET")
+function secretOf(env: string): string {
+  return valueOf(env, "BETTER_AUTH_SECRET")
+}
 
 test("seedEnv copies .env.example and fills BETTER_AUTH_SECRET", () => {
   writeFileSync(join(dir, ".env.example"), "NODE_ENV=local\nBETTER_AUTH_SECRET=\nPOSTGRES_URL=\n")

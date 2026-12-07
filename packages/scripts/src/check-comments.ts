@@ -11,7 +11,7 @@ const LICENCE = /Apache License/
 
 const WHY = /^ WHY: \S/
 
-const skipString = (text: string, from: number): number => {
+function skipString(text: string, from: number): number {
   const quote = text[from]
   let at = from + 1
   while (at < text.length && text[at] !== quote && text[at] !== "\n")
@@ -19,7 +19,7 @@ const skipString = (text: string, from: number): number => {
   return at + 1
 }
 
-const skipTemplate = (text: string, from: number): number => {
+function skipTemplate(text: string, from: number): number {
   let at = from + 1
   let depth = 0
   while (at < text.length) {
@@ -37,7 +37,9 @@ const skipTemplate = (text: string, from: number): number => {
   return at
 }
 
-const lineAt = (text: string, to: number): number => text.slice(0, to).split("\n").length - 1
+function lineAt(text: string, to: number): number {
+  return text.slice(0, to).split("\n").length - 1
+}
 
 export function commentLines(text: string): number {
   const lines = new Set<number>()
@@ -82,7 +84,9 @@ export async function scanFiles(root: string, files: string[]): Promise<Record<s
   return found
 }
 
-const lines = (count: number) => `${count} comment line${count === 1 ? "" : "s"}`
+function lines(count: number) {
+  return `${count} comment line${count === 1 ? "" : "s"}`
+}
 
 export function checkCounts(found: Record<string, number>, base: Record<string, number>): string[] {
   return Object.entries(found)
@@ -91,7 +95,7 @@ export function checkCounts(found: Record<string, number>, base: Record<string, 
     .toSorted()
 }
 
-const git = (root: string, args: string[]) => {
+function git(root: string, args: string[]) {
   const run = Bun.spawnSync(["git", "-C", root, ...args], { stderr: "ignore" })
   return run.exitCode === 0 ? new TextDecoder().decode(run.stdout).trim() : null
 }

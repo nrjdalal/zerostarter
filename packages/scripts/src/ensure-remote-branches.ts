@@ -7,7 +7,7 @@ export function markerKey(branch: string, remote: string): string {
 }
 
 // Throws on a non-zero exit like execFileSync did, which every try/catch below relies on.
-const git = (args: string[]): string => {
+function git(args: string[]): string {
   const proc = Bun.spawnSync(["git", ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" })
   if (proc.exitCode !== 0) throw new Error(proc.stderr.toString().trim() || `git ${args[0]} failed`)
   return proc.stdout.toString().trim()
@@ -23,7 +23,7 @@ export function repoSlug(remoteUrl: string): string {
   return m ? `${m[1]}/${m[2]}` : ""
 }
 
-const done = (branch: string, remote: string): boolean => {
+function done(branch: string, remote: string): boolean {
   try {
     return git(["config", "--local", "--get", markerKey(branch, remote)]) === "true"
   } catch {
@@ -31,7 +31,7 @@ const done = (branch: string, remote: string): boolean => {
   }
 }
 
-const markDone = (branch: string, remote: string): void => {
+function markDone(branch: string, remote: string): void {
   try {
     git(["config", "--local", markerKey(branch, remote), "true"])
   } catch {
@@ -39,7 +39,7 @@ const markDone = (branch: string, remote: string): void => {
   }
 }
 
-const hasLocalBranch = (name: string): boolean => {
+function hasLocalBranch(name: string): boolean {
   try {
     git(["rev-parse", "--verify", "--quiet", `refs/heads/${name}`])
     return true
@@ -48,7 +48,7 @@ const hasLocalBranch = (name: string): boolean => {
   }
 }
 
-const remoteUrl = (remote: string): string => {
+function remoteUrl(remote: string): string {
   try {
     return git(["remote", "get-url", remote])
   } catch {
@@ -57,7 +57,7 @@ const remoteUrl = (remote: string): string => {
 }
 
 // true/false when the remote is reachable, null when it is not (so the caller can skip without blocking the push).
-const remoteHasBranch = (remote: string, branch: string): boolean | null => {
+function remoteHasBranch(remote: string, branch: string): boolean | null {
   try {
     return git(["ls-remote", "--heads", remote, branch]) !== ""
   } catch {
@@ -65,12 +65,15 @@ const remoteHasBranch = (remote: string, branch: string): boolean | null => {
   }
 }
 
-const orange = (s: string): string => (process.stderr.isTTY ? `\x1b[38;5;208m${s}\x1b[0m` : s)
-const link = (url: string): string =>
-  process.stderr.isTTY ? `\x1b]8;;${url}\x07${orange(url)}\x1b]8;;\x07` : url
+function orange(s: string): string {
+  return process.stderr.isTTY ? `\x1b[38;5;208m${s}\x1b[0m` : s
+}
+function link(url: string): string {
+  return process.stderr.isTTY ? `\x1b]8;;${url}\x07${orange(url)}\x1b]8;;\x07` : url
+}
 
 // Print the one manual step the Actions token cannot do for the user: grant itself write access.
-const printPermsInstructions = (remote: string): void => {
+function printPermsInstructions(remote: string): void {
   const url = settingsUrl(remoteUrl(remote))
   console.error(
     "zerostarter: enable read-write Actions permissions so the release workflow can run:",
@@ -84,7 +87,7 @@ const printPermsInstructions = (remote: string): void => {
 // The long-lived branches this hook seeds on a fresh GitHub remote once canary exists. Default is just main, which drives the canary -> main release PR; a fork can add more (e.g. "staging", "production").
 const RELEASE_BRANCHES = ["main"]
 
-const ensureRemoteBranches = (remote: string): void => {
+function ensureRemoteBranches(remote: string): void {
   if (!repoSlug(remoteUrl(remote))) return // not a GitHub remote: the release flow does not apply, so do not interfere
 
   const pending = RELEASE_BRANCHES.filter(

@@ -32,12 +32,12 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   let agentId = ""
   let activityBefore = 0
 
-  const staleRules = async () => {
+  async function staleRules() {
     const { body } = await agent.json<Rules>("/api/v1/admin/allowlist?perPage=100")
     return body.data.rules.filter((row) => row.value === ALLOWLIST_VALUE).map((row) => row.id)
   }
 
-  const staleSignups = async () => {
+  async function staleSignups() {
     const { body } = await agent.json<Signups>("/api/v1/admin/waitlist?perPage=100")
     return body.data.signups.filter((row) => row.email === WAITLIST_EMAIL).map((row) => row.id)
   }

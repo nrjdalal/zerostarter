@@ -5,7 +5,7 @@ import { promptMultiselect } from "../../../../../packages/cli/bin/commands/_pro
 type Tty = { isTTY?: boolean }
 
 // Force the non-interactive branch so the test never blocks on raw-mode stdin when bun test runs in a real terminal. Best-effort: piped streams (CI) already report isTTY false but expose it read-only, so swallow that assignment and rely on the already-non-interactive streams there.
-const setTty = (out: boolean | undefined, inp: boolean | undefined): void => {
+function setTty(out: boolean | undefined, inp: boolean | undefined): void {
   try {
     ;(process.stdout as Tty).isTTY = out
     ;(process.stdin as Tty).isTTY = inp

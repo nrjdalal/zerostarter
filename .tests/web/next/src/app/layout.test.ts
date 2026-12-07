@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 
-const read = (path: string) =>
-  Bun.file(new URL(`../../../../../web/next/src/app/${path}`, import.meta.url)).text()
+function read(path: string) {
+  return Bun.file(new URL(`../../../../../web/next/src/app/${path}`, import.meta.url)).text()
+}
 
 test("the head's theme script reads the same storage key, default and attribute as next-themes", async () => {
   const layout = await read("layout.tsx")

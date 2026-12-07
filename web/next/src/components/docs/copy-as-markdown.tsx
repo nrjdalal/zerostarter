@@ -15,7 +15,7 @@ export function CopyAsMarkdown({ url }: CopyAsMarkdownProps) {
   const [isCopied, setIsCopied] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 
-  const handleCopy = async () => {
+  async function handleCopy() {
     try {
       setIsLoading(true)
 

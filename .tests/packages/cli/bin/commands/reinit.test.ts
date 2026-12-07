@@ -8,9 +8,11 @@ import { stripVTControlCharacters } from "node:util"
 import { nextSteps, reinit } from "../../../../../packages/cli/bin/commands/reinit"
 
 let dir: string
-const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
+function git(...args: string[]) {
+  return execFileSync("git", args, { cwd: dir, encoding: "utf8" })
+}
 
-const committedRepo = (): void => {
+function committedRepo(): void {
   git("init", "-q", "-b", "canary")
   git("config", "user.email", "t@t")
   git("config", "user.name", "t")
@@ -20,7 +22,7 @@ const committedRepo = (): void => {
 }
 
 // Run the command and return what it printed (help goes through console.log, the flow through process.stdout.write) and what it threw.
-const run = async (argv: string[]): Promise<{ error: string; out: string }> => {
+async function run(argv: string[]): Promise<{ error: string; out: string }> {
   const chunks: string[] = []
   const write = process.stdout.write
   const log = console.log
@@ -43,7 +45,9 @@ const run = async (argv: string[]): Promise<{ error: string; out: string }> => {
   return { error, out: stripVTControlCharacters(chunks.join("")) }
 }
 
-const plain = (lines: string[]) => lines.map((line) => stripVTControlCharacters(line))
+function plain(lines: string[]) {
+  return lines.map((line) => stripVTControlCharacters(line))
+}
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "zs-reinit-"))

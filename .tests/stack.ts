@@ -6,7 +6,9 @@ export const WEB = process.env.E2E_WEB_URL ?? ""
 // The hosts a stack or a database on this machine answers on. A .localhost name is the dev stack's portless proxy, which serves HTTP only, so it counts for the stack below and not for the database the seeder opens.
 const LOCAL_HOSTS = new Set(["127.0.0.1", "[::1]", "host.docker.internal", "localhost"])
 
-const isLocalHost = (host: string): boolean => LOCAL_HOSTS.has(host) || host.endsWith(".localhost")
+function isLocalHost(host: string): boolean {
+  return LOCAL_HOSTS.has(host) || host.endsWith(".localhost")
+}
 
 // The suite writes through the API and signs in as the agent, so a stack that is not on this machine is refused outright rather than skipped: a misconfigured job must fail, not run against a deployment.
 for (const [name, url] of [
@@ -136,7 +138,7 @@ export function normalize(value: unknown, key = ""): unknown {
 }
 
 // Seeding writes straight into the database, so it runs only against a disposable one: on this machine, and holding no account but the agent and the seed. A populated database is someone's data, whatever host it answers on.
-const openDisposable = async (): Promise<Bun.SQL> => {
+async function openDisposable(): Promise<Bun.SQL> {
   const host = new URL(POSTGRES_URL).hostname
   if (!LOCAL_HOSTS.has(host)) {
     throw new Error(

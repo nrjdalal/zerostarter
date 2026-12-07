@@ -58,7 +58,7 @@ export function applyColumnManager<TData extends RowData>(
   columns: ColumnDef<Features, TData, unknown>[],
   columnConfig: Record<string, ColumnConfig>,
 ): ColumnDef<Features, TData, unknown>[] {
-  const configFor = (column: ColumnDef<Features, TData, unknown>) => {
+  function configFor(column: ColumnDef<Features, TData, unknown>) {
     const id = column.id
       ? column.id
       : "accessorKey" in column

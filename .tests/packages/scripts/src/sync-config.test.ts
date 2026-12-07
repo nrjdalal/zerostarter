@@ -6,7 +6,7 @@ import { dirname, join } from "node:path"
 const root = join(import.meta.dir, "../../../..")
 const script = join(root, "packages/scripts/src/sync-config.ts")
 
-const run = (cwd: string, ...args: string[]) => {
+function run(cwd: string, ...args: string[]) {
   const out = Bun.spawnSync(["bun", script, ...args], { cwd, stderr: "pipe", stdout: "pipe" })
   return { code: out.exitCode, stderr: out.stderr.toString() }
 }
@@ -16,14 +16,15 @@ const forkExcludes = (await Bun.file(join(root, ".gitpickignore")).text())
   .split("\n")
   .map((line) => line.trim())
   .filter((line) => line && !line.startsWith("#"))
-const inFork = (file: string) =>
-  !forkExcludes.some((path) => (path.endsWith("/") ? file.startsWith(path) : file === path))
+function inFork(file: string) {
+  return !forkExcludes.some((path) => (path.endsWith("/") ? file.startsWith(path) : file === path))
+}
 
 // A copy of every file the sync reads, so a hand edit there never touches the checkout.
-const withCopy = async (
+async function withCopy(
   body: (dir: string) => Promise<void> | void,
   keep: (file: string) => boolean = () => true,
-) => {
+) {
   const dir = mkdtempSync(join(tmpdir(), "sync-config-"))
   const files = Bun.spawnSync(
     ["git", "ls-files", "*package.json", "*tsconfig.json", "packages/scripts/src/sync-config/"],

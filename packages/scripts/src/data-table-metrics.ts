@@ -17,9 +17,12 @@ const ttf = Buffer.from(await wawoff2.decompress(await Bun.file(FONT).bytes()))
 const base = fontkit.create(ttf)
 if ("fonts" in base) throw new Error(`Expected a single font, got a collection: ${FONT}`)
 const font = base.getVariation({ wght: HEADER_FONT_WEIGHT })
-const shapedPx = (text: string) =>
-  (font.layout(text).advanceWidth / font.unitsPerEm) * HEADER_FONT_PX
-const round = (px: number) => Math.round(px * 100) / 100
+function shapedPx(text: string) {
+  return (font.layout(text).advanceWidth / font.unitsPerEm) * HEADER_FONT_PX
+}
+function round(px: number) {
+  return Math.round(px * 100) / 100
+}
 
 // Every codepoint the font maps, so the calculator covers the full latin subset, not a guessed label list. Full precision internally; rounding happens once at emit.
 const exact: Record<string, number> = {}

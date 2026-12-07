@@ -8,7 +8,7 @@ const target = join(root, "packages/db/src/schema/auth.ts")
 const check = process.argv.includes("--check")
 const scratch = join(root, ".generated/auth-schema.ts")
 
-const capture = async (cmd: string[], cwd: string, stdin?: string): Promise<string> => {
+async function capture(cmd: string[], cwd: string, stdin?: string): Promise<string> {
   const proc = Bun.spawn(cmd, {
     cwd,
     stderr: "pipe",
@@ -42,7 +42,9 @@ try {
 }
 
 // Compared with line endings normalized: a Windows checkout without a .gitattributes policy carries CRLF, and the formatter emits LF, which is drift in bytes and not in content.
-const lf = (text: string) => text.replaceAll("\r\n", "\n")
+function lf(text: string) {
+  return text.replaceAll("\r\n", "\n")
+}
 const current = (await Bun.file(target).exists()) ? await Bun.file(target).text() : ""
 if (check) {
   if (lf(generated) !== lf(current)) {

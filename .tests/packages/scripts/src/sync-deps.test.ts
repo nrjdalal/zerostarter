@@ -16,7 +16,9 @@ import {
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000
-const ago = (days: number) => new Date(NOW - days * DAY).toISOString()
+function ago(days: number) {
+  return new Date(NOW - days * DAY).toISOString()
+}
 
 const pin: Pin = {
   file: "src/page.ts",
@@ -27,11 +29,13 @@ const pin: Pin = {
   version: "1.85.0",
 }
 
-const packument = (times: Record<string, number>): Packument => ({
-  time: Object.fromEntries(Object.entries(times).map(([v, days]) => [v, ago(days)])),
-})
+function packument(times: Record<string, number>): Packument {
+  return {
+    time: Object.fromEntries(Object.entries(times).map(([v, days]) => [v, ago(days)])),
+  }
+}
 
-const withTree = async (text: string, run: (root: string) => Promise<void>) => {
+async function withTree(text: string, run: (root: string) => Promise<void>) {
   const root = mkdtempSync(join(tmpdir(), "sync-deps-"))
   try {
     mkdirSync(join(root, "src"))
@@ -42,9 +46,11 @@ const withTree = async (text: string, run: (root: string) => Promise<void>) => {
   }
 }
 
-const registry = (doc: Packument | Error) => async () => {
-  if (doc instanceof Error) throw doc
-  return doc
+function registry(doc: Packument | Error) {
+  return async () => {
+    if (doc instanceof Error) throw doc
+    return doc
+  }
 }
 
 describe("latestEligible", () => {
@@ -165,12 +171,7 @@ describe("syncDeps", () => {
   const stale = packument({ "1.85.0": 90, "1.90.2": 10 })
   const current = packument({ "1.85.0": 90 })
 
-  const run = async (
-    text: string,
-    doc: Packument | Error,
-    outdated = 0,
-    failing: string[] = [],
-  ) => {
+  async function run(text: string, doc: Packument | Error, outdated = 0, failing: string[] = []) {
     const commands: string[] = []
     const lines: string[] = []
     let code = -1
@@ -282,7 +283,7 @@ const EXEMPT: Record<string, string> = {
 
 const SCANNED = /\.(?:css|js|jsonc|mjs|sh|ts|tsx|yml)$/
 
-const unlisted = async (root: string, files: string[], list: Pin[]) => {
+async function unlisted(root: string, files: string[], list: Pin[]) {
   const listed = new Set(list.map((entry) => entry.file))
   const found: string[] = []
   for (const file of files) {
@@ -296,11 +297,12 @@ const unlisted = async (root: string, files: string[], list: Pin[]) => {
 
 describe("copy markers", () => {
   const root = join(import.meta.dir, "../../../..")
-  const tracked = () =>
-    new TextDecoder()
+  function tracked() {
+    return new TextDecoder()
       .decode(Bun.spawnSync(["git", "ls-files"], { cwd: root }).stdout)
       .split("\n")
       .filter(Boolean)
+  }
 
   test("every file that says it copies, ports, condenses or inlines outside code has a pins.json entry", async () => {
     expect(await unlisted(root, tracked(), pins as Pin[])).toEqual([])

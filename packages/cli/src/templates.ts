@@ -21,9 +21,8 @@ export const DEFAULT_FEATURES: FeatureFlags = {
   waitlist: false,
 }
 
-const featuresBlock = (
-  features: FeatureFlags,
-): string => `// Optional surfaces a fork enables or disables. Typed boolean (not \`as const\`) so a fork can flip them and the runtime gates are not dead code. Off means the routes 404 and the links, nav, sitemap, llms, and search drop the surface. waitlist off makes the home a plain landing page.
+function featuresBlock(features: FeatureFlags): string {
+  return `// Optional surfaces a fork enables or disables. Typed boolean (not \`as const\`) so a fork can flip them and the runtime gates are not dead code. Off means the routes 404 and the links, nav, sitemap, llms, and search drop the surface. waitlist off makes the home a plain landing page.
 export const features = {
   allowlist: ${features.allowlist},
   apiDocs: ${features.apiDocs},
@@ -34,6 +33,7 @@ export const features = {
 }
 
 export type Feature = keyof typeof features`
+}
 
 export function siteTemplate({ name }: Brand, features: FeatureFlags = DEFAULT_FEATURES): string {
   const display = name.charAt(0).toUpperCase() + name.slice(1)

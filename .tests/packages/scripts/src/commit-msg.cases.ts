@@ -1,7 +1,9 @@
 // Messages and the rules commitlint 21.3.0 with config-conventional fails or warns on for each, the table commit-msg.test.ts holds the hook to; each row's verdict was read from commitlint itself at canary
 export type Case = { errors: string[]; message: string; name: string; warnings?: string[] }
 
-const long = (n: number) => "x".repeat(n)
+function long(n: number) {
+  return "x".repeat(n)
+}
 
 export const CASES: Case[] = [
   { errors: [], message: "feat: add a page", name: "a plain good header" },

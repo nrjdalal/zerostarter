@@ -5,7 +5,9 @@ import { config } from "@/lib/config"
 
 type Client = ReturnType<typeof hc<AppType>>
 
-const hcWithType = (...args: Parameters<typeof hc>): Client => hc<AppType>(...args)
+function hcWithType(...args: Parameters<typeof hc>): Client {
+  return hc<AppType>(...args)
+}
 
 const url = config.api.internalUrl ? config.api.internalUrl : config.api.url
 

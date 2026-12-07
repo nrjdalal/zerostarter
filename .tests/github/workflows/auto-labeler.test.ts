@@ -7,7 +7,7 @@ import { manifestPaths } from "../../../packages/scripts/src/deps-manager"
 // The labeler is inline JavaScript in a workflow, so this lifts the mapping out of the YAML and runs it against this checkout, the way the job runs it against the base branch. Anything that reshapes the script has to keep these two anchors.
 const root = join(import.meta.dir, "../../..")
 const yml = await Bun.file(join(root, ".github/workflows/auto-labeler.yml")).text()
-const slice = (from: string, to: string): string => {
+function slice(from: string, to: string): string {
   const start = yml.indexOf(from)
   const end = yml.indexOf(to)
   if (start === -1 || end === -1) throw new Error(`anchor missing: ${from} .. ${to}`)
@@ -22,10 +22,11 @@ const source =
   slice("const getLabelForFile", "const ensureLabel")
 
 type Mapper = (filePath: string, packageMap: Map<string, string>) => string | null
-const load = (): Mapper =>
-  new Function("require", `${source}; return getLabelForFile`)(
+function load(): Mapper {
+  return new Function("require", `${source}; return getLabelForFile`)(
     createRequire(import.meta.url),
   ) as Mapper
+}
 
 const packageMap = new Map([
   ["api/hono", "@api/hono"],

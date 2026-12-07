@@ -11,7 +11,7 @@ export async function dockerRunning(): Promise<boolean> {
   return ok("docker", ["info"])
 }
 
-const ensureEnv = (dir: string): string => {
+function ensureEnv(dir: string): string {
   const envPath = join(dir, ".env")
   if (!exists(envPath)) {
     const example = join(dir, ".env.example")
@@ -20,7 +20,7 @@ const ensureEnv = (dir: string): string => {
   return envPath
 }
 
-const getEnvVar = (envPath: string, key: string): string => {
+function getEnvVar(envPath: string, key: string): string {
   const prefix = `${key}=`
   const line = read(envPath)
     .split("\n")
@@ -28,7 +28,7 @@ const getEnvVar = (envPath: string, key: string): string => {
   return line ? line.slice(prefix.length).trim() : ""
 }
 
-const setEnvVar = (envPath: string, key: string, value: string): void => {
+function setEnvVar(envPath: string, key: string, value: string): void {
   const prefix = `${key}=`
   const lines = read(envPath).split("\n")
   const idx = lines.findIndex((l) => l.startsWith(prefix))
@@ -69,10 +69,10 @@ export function parseLaunch(out: string): Launch | null {
 }
 
 // Run pglaunch (-k keeps the container, --bun runs it under the Bun runtime) and return what it launched, or null when it prints no URL. On a name collision pglaunch exits non-zero but still prints the already-running container's URL, so we reuse that instead of failing. Passing confirm adds -c to force a brand-new container even when a similar-named one is already running.
-const runPglaunch = async (
+async function runPglaunch(
   dir: string,
   confirm: boolean,
-): Promise<{ launch: Launch | null; out: string }> => {
+): Promise<{ launch: Launch | null; out: string }> {
   const args = confirm ? ["--bun", PGLAUNCH, "-k", "-c"] : ["--bun", PGLAUNCH, "-k"]
   let out: string
   try {
@@ -84,10 +84,12 @@ const runPglaunch = async (
   return { launch: parseLaunch(out), out }
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
 
 // Wait until the container's Postgres accepts connections. pglaunch returns as soon as `docker run` starts, but the server needs a moment to finish booting, so migrating immediately races and fails. pglaunch containers are postgres:alpine, which ships pg_isready. Best-effort: returns once ready or after the attempts are exhausted.
-const waitForPostgres = async (container: string): Promise<void> => {
+async function waitForPostgres(container: string): Promise<void> {
   if (!container) return
   for (let i = 0; i < 30; i++) {
     if (await ok("docker", ["exec", container, "pg_isready", "-U", "postgres"])) return

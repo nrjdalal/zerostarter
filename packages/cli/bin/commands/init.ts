@@ -83,13 +83,16 @@ Options:
 Features (on by default, except ${offByDefault.join(" and ")}; pass any flag to skip the interactive picker):
 ${featureHelp}`
 
-const isEmptyDir = (dir: string): boolean =>
-  !existsSync(dir) || readdirSync(dir).filter((f) => f !== ".git").length === 0
+function isEmptyDir(dir: string): boolean {
+  return !existsSync(dir) || readdirSync(dir).filter((f) => f !== ".git").length === 0
+}
 
-const isZerostarter = (dir: string): boolean => exists(join(dir, "packages/config/src/site.ts"))
+function isZerostarter(dir: string): boolean {
+  return exists(join(dir, "packages/config/src/site.ts"))
+}
 
 // `dir` or the nearest ancestor that is a bun workspace root (a lockfile, or a package.json with `workspaces`), or null. Pass the directory bun install would run under; if any level up is a workspace root, bun climbs into it and fails to resolve the new project's own workspace deps.
-const insideExistingProject = (dir: string): string | null => {
+function insideExistingProject(dir: string): string | null {
   let cur = dir
   const { root } = parse(cur)
   while (true) {
@@ -181,10 +184,13 @@ export async function init(argv: string[]) {
   const canaryInPlaceNote =
     "--canary ignored: converting the existing checkout in place, so nothing is fetched."
 
-  const featureList = (features: FeatureFlags): string =>
-    FEATURE_DEFS.filter((f) => features[f.value])
-      .map((f) => f.value)
-      .join(", ") || "none"
+  function featureList(features: FeatureFlags): string {
+    return (
+      FEATURE_DEFS.filter((f) => features[f.value])
+        .map((f) => f.value)
+        .join(", ") || "none"
+    )
+  }
 
   if (values["dry-run"]) {
     console.log("bunx zerostarter init (dry run)")

@@ -17,7 +17,6 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   flexRender,
-  type OnChangeFn,
   type ReactTable as TableInstance,
   type RowData,
   type RowSelectionState,
@@ -148,15 +147,15 @@ export function useDataTableState(
     [filters],
   )
 
-  const onSortingChange: OnChangeFn<SortingState> = (updater) => {
+  function onSortingChange(updater: Updater<SortingState>) {
     setBase({ sort: resolveUpdater(updater, sorting) })
   }
   // Widened to undefined: table.resetGlobalFilter() passes initialState.globalFilter, which is undefined here.
-  const onGlobalFilterChange = (updater: Updater<string | undefined>) => {
+  function onGlobalFilterChange(updater: Updater<string | undefined>) {
     const next = resolveUpdater<string | undefined>(updater, globalFilter)
     setBase({ q: next ? next : null })
   }
-  const onColumnFiltersChange: OnChangeFn<ColumnFiltersState> = (updater) => {
+  function onColumnFiltersChange(updater: Updater<ColumnFiltersState>) {
     const next = resolveUpdater(updater, columnFilters)
     const patch: Record<string, string[] | null> = {}
     for (const id of Object.keys(filterParsers)) {
@@ -434,7 +433,7 @@ export function DataTable<TData extends RowData>({
       id: column.id,
     })),
   )
-  const columnLayout = (column: Column<Features, TData, unknown>) => {
+  function columnLayout(column: Column<Features, TData, unknown>) {
     const meta = column.columnDef.meta
     // Centered columns drop the horizontal padding: the shadcn cell strips pr when it holds a checkbox, which would skew a padded center.
     const align =
@@ -686,7 +685,7 @@ export function DataTableCellText<TData extends RowData, TValue>({
     )
   }
 
-  const measure = () => {
+  function measure() {
     const element = ref.current
     if (element) setTruncated(element.scrollWidth > element.clientWidth)
   }

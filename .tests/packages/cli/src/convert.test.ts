@@ -44,11 +44,15 @@ const NAV = `export const links = [
 ]
 `
 
-const fonts = () => readFileSync(join(dir, "web/next/src/lib/fonts.ts"), "utf8")
-const nav = () => readFileSync(join(dir, "web/next/src/components/common/navbar.tsx"), "utf8")
+function fonts() {
+  return readFileSync(join(dir, "web/next/src/lib/fonts.ts"), "utf8")
+}
+function nav() {
+  return readFileSync(join(dir, "web/next/src/components/common/navbar.tsx"), "utf8")
+}
 
 describe("fixDangling", () => {
-  const setup = (f: string, n: string) => {
+  function setup(f: string, n: string) {
     write(join(dir, "web/next/src/lib/fonts.ts"), f)
     write(join(dir, "web/next/src/components/common/navbar.tsx"), n)
   }
@@ -68,7 +72,9 @@ describe("fixDangling", () => {
   })
 
   test("strips CRLF-terminated /hire (Windows/WSL checkout)", () => {
-    const crlf = (s: string) => s.replace(/\n/g, "\r\n")
+    function crlf(s: string) {
+      return s.replace(/\n/g, "\r\n")
+    }
     setup(crlf(FONTS), crlf(NAV))
     expect(() => fixDangling(dir)).not.toThrow()
     expect(nav()).not.toContain("/hire")
@@ -109,7 +115,7 @@ describe("fixDangling", () => {
 })
 
 describe("convertRepo (in-place)", () => {
-  const scaffold = () => {
+  function scaffold() {
     write(
       join(dir, ".gitpickignore"),
       [
@@ -182,7 +188,7 @@ describe("convertRepo (in-place)", () => {
   })
 
   // An in-place convert reads the checkout's own .gitpickignore, so a crafted one must not reach past the root. A sibling directory holding a victim file stands in for "outside", and must survive every attempt.
-  const withVictimOutside = (run: (outside: string) => void) => {
+  function withVictimOutside(run: (outside: string) => void) {
     const outside = mkdtempSync(join(tmpdir(), "zs-outside-"))
     try {
       write(join(outside, "victim.txt"), "keep")
@@ -375,12 +381,13 @@ describe("convertRepo (in-place)", () => {
 
 // Sync merges the starter's app manifests over the fork's, which carries the starter's portless names back in; without re-applying them a synced fork serves zerostarter.localhost again.
 describe("rebrandPortlessFromRoot (sync path)", () => {
-  const appPkgs = (name: string, api: string) => {
+  function appPkgs(name: string, api: string) {
     write(join(dir, "web/next/package.json"), JSON.stringify({ portless: { name } }))
     write(join(dir, "api/hono/package.json"), JSON.stringify({ portless: { name: api } }))
   }
-  const portlessName = (rel: string) =>
-    readJson<{ portless: { name: string } }>(join(dir, rel, "package.json")).portless.name
+  function portlessName(rel: string) {
+    return readJson<{ portless: { name: string } }>(join(dir, rel, "package.json")).portless.name
+  }
 
   test("restores the fork's dev-URL names after a merge brought the starter's back", () => {
     write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))

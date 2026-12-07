@@ -18,11 +18,11 @@ export function getBuildVersion(): string {
   return sha ? `${VERSION}-${sha}` : BUILD_VERSION
 }
 
-const createEnvChecker =
-  (env: NodeEnv) =>
-  (nodeEnv: string | undefined): boolean => {
+function createEnvChecker(env: NodeEnv) {
+  return (nodeEnv: string | undefined): boolean => {
     return nodeEnv === env
   }
+}
 
 export const isLocal = createEnvChecker("local")
 export const isDevelopment = createEnvChecker("development")

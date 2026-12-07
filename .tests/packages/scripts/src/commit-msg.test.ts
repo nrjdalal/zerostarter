@@ -7,7 +7,9 @@ import { lint } from "../../../../packages/scripts/src/commit-msg"
 import { CASES } from "./commit-msg.cases"
 
 const script = join(import.meta.dir, "../../../../packages/scripts/src/commit-msg.ts")
-const rules = (lines: string[]) => lines.map((line) => line.match(/\[([\w-]+)\]$/)![1]).sort()
+function rules(lines: string[]) {
+  return lines.map((line) => line.match(/\[([\w-]+)\]$/)![1]).sort()
+}
 
 describe("lint holds config-conventional's 13 rules as commitlint reads them", () => {
   for (const row of CASES)
@@ -24,7 +26,7 @@ describe("lint holds config-conventional's 13 rules as commitlint reads them", (
 })
 
 describe("the hook", () => {
-  const run = (message: string) => {
+  function run(message: string) {
     const dir = mkdtempSync(join(tmpdir(), "commit-msg-"))
     try {
       const file = join(dir, "COMMIT_EDITMSG")

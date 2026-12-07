@@ -23,7 +23,9 @@ describe("uniqueIds", () => {
 // The route's own extra fields are not added here: a test in this slice cannot import zod itself, only modules that do. The ids rules are the part worth pinning anyway.
 describe("batchInput", () => {
   const schema = batchInput({})
-  const ids = (count: number) => Array.from({ length: count }, (_, index) => `id${index}`)
+  function ids(count: number) {
+    return Array.from({ length: count }, (_, index) => `id${index}`)
+  }
 
   test("takes a set of ids", () => {
     expect(schema.safeParse({ ids: ["a", "b"] }).success).toBe(true)

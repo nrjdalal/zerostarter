@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test"
 
-const read = (name: string) =>
-  Bun.file(new URL(`../../../../../../web/next/src/components/common/${name}`, import.meta.url))
+function read(name: string) {
+  return Bun.file(
+    new URL(`../../../../../../web/next/src/components/common/${name}`, import.meta.url),
+  )
+}
 
 const shell = await read("access.tsx").text()
 

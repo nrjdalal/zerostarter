@@ -15,7 +15,7 @@ export async function bunInstall(dir: string): Promise<void> {
 }
 
 // Last-resort probe that bun is on PATH (injectable so tests can force either branch); rejects when bun is absent.
-const bunOnPath = async (): Promise<void> => {
+async function bunOnPath(): Promise<void> {
   if (!(await ok("bun", ["--version"]))) throw new Error("bun is not on PATH")
 }
 

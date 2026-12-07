@@ -25,11 +25,12 @@ afterEach(() => {
 })
 
 describe("reconcileForkSkillsFromRoot (sync path)", () => {
-  const devSkill = (dir: string) =>
-    write(
+  function devSkill(dir: string) {
+    return write(
       join(dir, ".agents/skills/dev/SKILL.md"),
       "---\nname: dev\ndescription: Start the ZeroStarter dev stack.\nsource: local\n---\n\n# Dev\n\nRun `bunx portless get zerostarter`.\n",
     )
+  }
 
   test("rebrands overlaid skills from the fork's package.json name", () => {
     write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
@@ -56,13 +57,16 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
 
   // #750: a sync overlay rewrote every skill regardless of provenance, deleting fork customizations and stamping local and vendored skills as synced from upstream.
   describe("preserves what the fork owns", () => {
-    const forkPkg = () => write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
+    function forkPkg() {
+      return write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
+    }
 
-    const overlaid = (name: string, source = "local", body = "# Body\n") =>
-      write(
+    function overlaid(name: string, source = "local", body = "# Body\n") {
+      return write(
         join(dir, `.agents/skills/${name}/SKILL.md`),
         `---\nname: ${name}\ndescription: A skill.\nsource: ${source}\n---\n\n${body}`,
       )
+    }
 
     test("leaves a fork-authored skill alone instead of claiming it came from upstream", () => {
       forkPkg()
@@ -225,11 +229,12 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
 
 // #751's other half: the CLI syncs a fork from main, but this repo's default branch is canary, so comparing --outdated against canary would report every skill canary is ahead on as drifted.
 describe("the sync ledger", () => {
-  const overlaid = (name: string, source: string, body: string) =>
-    write(
+  function overlaid(name: string, source: string, body: string) {
+    return write(
       join(dir, `.agents/skills/${name}/SKILL.md`),
       `---\nname: ${name}\ndescription: A skill.\nsource: ${source}\n---\n\n${body}`,
     )
+  }
 
   test("records the ref each entry was synced from", () => {
     write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
@@ -243,11 +248,15 @@ describe("the sync ledger", () => {
   // The CLI and packages/scripts/src/skills-manager.ts hash the ledger independently (a fork ships no packages/cli to import), so a one-sided edit would make every skill silently read as untracked.
   // Whitespace is stripped rather than matched, which keeps this insensitive to how either file is formatted and to the CRLF a Windows checkout brings, the very thing the hash normalizes away.
   test("hashes identically to the maintainer script", async () => {
-    const strip = (s: string) => s.replace(/\s+/g, "")
+    function strip(s: string) {
+      return s.replace(/\s+/g, "")
+    }
     const pipeline = strip(
       `createHash("sha256").update(text.replace(/\\r\\n/g, "\\n")).digest("hex").slice(0, 12)`,
     )
-    const source = async (rel: string) => strip(await Bun.file(join(import.meta.dir, rel)).text())
+    async function source(rel: string) {
+      return strip(await Bun.file(join(import.meta.dir, rel)).text())
+    }
     expect(await source("../../../../packages/cli/src/skills.ts")).toContain(pipeline)
     expect(await source("../../../../packages/scripts/src/skills-manager.ts")).toContain(pipeline)
   })
@@ -255,8 +264,9 @@ describe("the sync ledger", () => {
 
 describe("regenerateSkillTables", () => {
   // A stand-in manager that records which path ran, so the test sees the CLI pick the script by where the fork keeps it.
-  const manager = (path: string) =>
-    write(join(dir, path), `await Bun.write("ran.txt", ${JSON.stringify(path)})\n`)
+  function manager(path: string) {
+    return write(join(dir, path), `await Bun.write("ran.txt", ${JSON.stringify(path)})\n`)
+  }
 
   test("runs the manager at packages/scripts/src in a current fork", async () => {
     manager("packages/scripts/src/skills-manager.ts")
@@ -284,13 +294,21 @@ describe("regenerateSkillTables", () => {
 })
 
 describe("the agent guide", () => {
-  const tables = (custom: string) =>
-    `**Custom**\n\n<!-- skills:custom -->\n${custom}\n<!-- /skills:custom -->\n\n**Vendored**\n\n<!-- skills:vendored -->\n\n<!-- /skills:vendored -->\n`
-  const upstreamGuide = (rule: string) =>
-    `# AGENTS.md\n\nGuidance for agents.\n\n- ALWAYS: ${rule}\n\n\`\`\`bash\nWEB=$(bunx portless get zerostarter); API=$(bunx portless get api.zerostarter)\n\`\`\`\n\nRun \`bunx zerostarter sync\` to update.\n\n${tables("| dev | Start the ZeroStarter dev stack. |")}`
-  const guide = () => read(join(dir, GUIDE))
-  const ledger = () => JSON.parse(read(join(dir, SKILL_LEDGER)))
-  const named = (name = "acme-app") => write(join(dir, "package.json"), JSON.stringify({ name }))
+  function tables(custom: string) {
+    return `**Custom**\n\n<!-- skills:custom -->\n${custom}\n<!-- /skills:custom -->\n\n**Vendored**\n\n<!-- skills:vendored -->\n\n<!-- /skills:vendored -->\n`
+  }
+  function upstreamGuide(rule: string) {
+    return `# AGENTS.md\n\nGuidance for agents.\n\n- ALWAYS: ${rule}\n\n\`\`\`bash\nWEB=$(bunx portless get zerostarter); API=$(bunx portless get api.zerostarter)\n\`\`\`\n\nRun \`bunx zerostarter sync\` to update.\n\n${tables("| dev | Start the ZeroStarter dev stack. |")}`
+  }
+  function guide() {
+    return read(join(dir, GUIDE))
+  }
+  function ledger() {
+    return JSON.parse(read(join(dir, SKILL_LEDGER)))
+  }
+  function named(name = "acme-app") {
+    return write(join(dir, "package.json"), JSON.stringify({ name }))
+  }
 
   test("init rebrands the guide the starter ships and records it", () => {
     write(join(dir, GUIDE), upstreamGuide("Use worktrees."))
@@ -325,7 +343,7 @@ describe("the agent guide", () => {
   })
 
   describe("on sync", () => {
-    const scaffolded = (rule: string) => {
+    function scaffolded(rule: string) {
       named()
       write(join(dir, GUIDE), upstreamGuide(rule))
       reconcileForkGuide(dir, { name: "acme-app" })

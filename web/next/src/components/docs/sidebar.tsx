@@ -25,7 +25,9 @@ import { config } from "@/lib/config"
 import type { NavGroup, NavItem, NavNode } from "@/lib/docs"
 import { isActive as isActivePath } from "@/lib/utils"
 
-const isPage = (node: NavNode): node is NavItem => "url" in node
+function isPage(node: NavNode): node is NavItem {
+  return "url" in node
+}
 
 function collectUrls(nodes: NavNode[]): string[] {
   return nodes.flatMap((node) => (isPage(node) ? [node.url] : collectUrls(node.items)))
@@ -35,8 +37,10 @@ export function SidebarDocsNav({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
 
-  const isActive = (url: string): boolean => isActivePath(pathname, url)
-  const close = () => {
+  function isActive(url: string): boolean {
+    return isActivePath(pathname, url)
+  }
+  function close() {
     if (isMobile) setOpenMobile(false)
   }
 
@@ -228,7 +232,7 @@ export function SidebarDocsSearch() {
       },
     ]
 
-    const handleKeyDown = (e: KeyboardEvent) => {
+    function handleKeyDown(e: KeyboardEvent) {
       if (hotKey.every((v) => (typeof v.key === "string" ? e.key === v.key : v.key(e)))) {
         const target = e.target as HTMLElement
         if (

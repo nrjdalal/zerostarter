@@ -40,8 +40,9 @@ export function emptyReconcile(): SkillReconcile {
 }
 
 // Hash line-ending-normalized text: gitpick under core.autocrlf yields CRLF on Windows, and a fork must not read as edited over that alone.
-const digest = (text: string): string =>
-  createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
+function digest(text: string): string {
+  return createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
+}
 
 export function slugify(value: string): string {
   return (
@@ -53,24 +54,27 @@ export function slugify(value: string): string {
 }
 
 // Rebrand the fork's own identity (display name, portless dev-URL names, docker image, log paths) while preserving upstream references: `bunx zerostarter` is the CLI a fork still runs to sync (it ships none of its own) and "zerostarter scaffolding CLI" names that upstream tool, so a lowercase "zerostarter" preceded by "bunx " or followed by " scaffolding CLI" is left alone. The frontmatter source line and sync note are stamped separately and never pass through here. The name goes in through a replacer function, so a `$` in it is literal rather than a replacement pattern.
-const reconcile = (text: string, slug: string, name: string): string =>
-  text
+function reconcile(text: string, slug: string, name: string): string {
+  return text
     .replaceAll("ZeroStarter", () => name)
     .replace(/(?<!bunx )zerostarter(?! scaffolding CLI)/g, slug)
+}
 
 // The line marking a skill as synced from here; its presence is the fork's opt-in, and removing it hands the skill to the fork.
 const NOTE_MARKER = `> Synced from ${UPSTREAM}.`
 
-const syncNote = (): string =>
-  `> [!CAUTION]\n${NOTE_MARKER} Customize this skill or remove this note to stop syncing.`
+function syncNote(): string {
+  return `> [!CAUTION]\n${NOTE_MARKER} Customize this skill or remove this note to stop syncing.`
+}
 
 // A source reduced to owner/repo, so the full URL and the owner/repo shorthand that packages/scripts/src/skills-manager.ts also accepts compare equal. Without this a fork that wrote the shorthand reads as a different upstream and its skill freezes forever.
-const repoOf = (source: string): string =>
-  source.replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, "")
+function repoOf(source: string): string {
+  return source.replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, "")
+}
 
 const UPSTREAM_REPO = repoOf(UPSTREAM)
 
-const sourceOf = (text: string): string => {
+function sourceOf(text: string): string {
   const lines = text.split("\n")
   if (lines[0] === undefined || lines[0].trim() !== "---") return ""
   for (const line of lines.slice(1)) {
@@ -80,13 +84,14 @@ const sourceOf = (text: string): string => {
   return ""
 }
 
-const skillDirs = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true })
+function skillDirs(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && exists(join(dir, entry.name, "SKILL.md")))
     .map((entry) => entry.name)
     .sort()
+}
 
-const readLedger = (root: string): SkillLedger => {
+function readLedger(root: string): SkillLedger {
   const path = join(root, SKILL_LEDGER)
   if (!exists(path)) return {}
   try {
@@ -106,13 +111,13 @@ export function snapshotSkills(root: string): Map<string, string> {
 }
 
 // Render an upstream skill as the fork's copy: rebrand the prose, point source at the fork's provenance, and stamp the sync note. `asLegacy` reproduces what the pre-ledger CLI wrote, which stamped every skill as synced from here, vendored ones included.
-const renderForkSkill = (
+function renderForkSkill(
   upstream: string,
   slug: string,
   brandName: string,
   dir: string,
   asLegacy = false,
-): string => {
+): string {
   const lines = upstream.replace(/\r\n/g, "\n").split("\n")
   const open = lines.indexOf("---")
   const close = lines.indexOf("---", open + 1)
@@ -158,7 +163,7 @@ export function reconcileForkSkills(
     const carry = ledger[name]
     if (prev !== undefined) {
       const prevSource = sourceOf(prev)
-      const keep = (bucket: string[]): void => {
+      function keep(bucket: string[]): void {
         write(file, prev)
         bucket.push(name)
         if (carry) next[name] = carry
@@ -198,8 +203,9 @@ export function reconcileForkSkills(
 }
 
 // The guide's skills tables are generated in the fork by its own skills-manager after the CLI writes the file, and change whenever the fork adds a skill, so they are left out of what counts as an edit.
-const blankTables = (text: string): string =>
-  text.replace(/(<!-- skills:(custom|vendored) -->)[\s\S]*?(<!-- \/skills:\2 -->)/g, "$1$3")
+function blankTables(text: string): string {
+  return text.replace(/(<!-- skills:(custom|vendored) -->)[\s\S]*?(<!-- \/skills:\2 -->)/g, "$1$3")
+}
 
 // Reconcile the inherited AGENTS.md to the fork: rebrand it like a skill and record it in the ledger. On init there is nothing to preserve. On sync, `before` is the fork's guide as committed and `upstream` the one the overlay supplied, both read by the caller because the overlay and the PRESERVE_ON_SYNC restore each overwrite the file. The fork keeps a guide it has edited; it takes the update only while the file is still what the CLI last wrote, or is the untouched stub an older CLI scaffolded.
 export function reconcileForkGuide(
@@ -211,7 +217,7 @@ export function reconcileForkGuide(
   const ledgerPath = join(root, SKILL_LEDGER)
   const ledger = readLedger(root)
   const slug = slugify(brand.name)
-  const adopt = (upstream: string, written: string): GuideReconcile => {
+  function adopt(upstream: string, written: string): GuideReconcile {
     write(file, written)
     ledger[GUIDE] = {
       ref: SKILL_REF,

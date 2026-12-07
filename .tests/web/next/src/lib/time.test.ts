@@ -4,7 +4,9 @@ import { relativeTime } from "../../../../../web/next/src/lib/time"
 
 // Fixed so the assertions describe the function rather than the moment the suite ran.
 const NOW = new Date("2026-07-26T12:00:00.000Z")
-const ago = (ms: number) => new Date(NOW.getTime() - ms)
+function ago(ms: number) {
+  return new Date(NOW.getTime() - ms)
+}
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE

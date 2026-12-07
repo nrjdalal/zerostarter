@@ -28,8 +28,11 @@ describe("web-next-client", () => {
   test("holds the same public keys and values that web-next checks with zod", async () => {
     const { env } = await import("../../../../packages/env/src/web-next-client")
     const checked = (await import("../../../../packages/env/src/web-next")).env
-    const publicOf = (values: Record<string, unknown>) =>
-      Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith("NEXT_PUBLIC_")))
+    function publicOf(values: Record<string, unknown>) {
+      return Object.fromEntries(
+        Object.entries(values).filter(([key]) => key.startsWith("NEXT_PUBLIC_")),
+      )
+    }
     expect(publicOf({ ...checked })).toEqual(publicOf(env))
   })
 

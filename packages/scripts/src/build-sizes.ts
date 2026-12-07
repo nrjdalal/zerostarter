@@ -47,11 +47,13 @@ for (const row of rows) {
   }
 }
 
-const line = (l: string, m: string, r: string) =>
-  `${l}${"─".repeat(widths[0] + 2)}${m}${"─".repeat(widths[1] + 2)}${m}${"─".repeat(widths[2] + 2)}${r}`
+function line(l: string, m: string, r: string) {
+  return `${l}${"─".repeat(widths[0] + 2)}${m}${"─".repeat(widths[1] + 2)}${m}${"─".repeat(widths[2] + 2)}${r}`
+}
 
-const fmtRow = (row: string[]) =>
-  `│ ${row[0].padEnd(widths[0])} │ ${row[1].padEnd(widths[1])} │ ${row[2].padStart(widths[2])} │`
+function fmtRow(row: string[]) {
+  return `│ ${row[0].padEnd(widths[0])} │ ${row[1].padEnd(widths[1])} │ ${row[2].padStart(widths[2])} │`
+}
 
 console.log(line("┌", "┬", "┐"))
 console.log(

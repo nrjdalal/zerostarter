@@ -25,8 +25,9 @@ afterEach(() => {
 })
 
 // Normalize to forward slashes so the assertion holds on Windows (findPackageJsons returns native paths).
-const rel = (paths: string[]) =>
-  paths.map((p) => p.slice(dir.length + 1).replaceAll("\\", "/")).sort()
+function rel(paths: string[]) {
+  return paths.map((p) => p.slice(dir.length + 1).replaceAll("\\", "/")).sort()
+}
 
 describe("file helpers", () => {
   test("write creates parent dirs; read/exists round-trip", () => {

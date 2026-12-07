@@ -47,7 +47,7 @@ const IGNORES: ((message: string) => boolean)[] = [
   (m) => /^Auto-merged (.*?) into (.*)/.test(m),
 ]
 
-const headerParts = (header: string | null, unicode = false) => {
+function headerParts(header: string | null, unicode = false) {
   const type = unicode ? "[\\p{L}\\p{M}\\p{N}_]*" : "\\w*"
   const flags = unicode ? "u" : ""
   return (
@@ -55,12 +55,17 @@ const headerParts = (header: string | null, unicode = false) => {
     header?.match(new RegExp(`^(${type})(?:\\((.*)\\))?!?: (.*)$`, flags))
   )
 }
-const trimNewLines = (s: string) => s.replace(/^[\r\n]+|[\r\n]+$/g, "")
-const append = (src: string | null, line: string) => (src ? `${src}\n${line}` : line)
-const fits = (text: string) =>
-  text
+function trimNewLines(s: string) {
+  return s.replace(/^[\r\n]+|[\r\n]+$/g, "")
+}
+function append(src: string | null, line: string) {
+  return src ? `${src}\n${line}` : line
+}
+function fits(text: string) {
+  return text
     .split(/\r?\n/)
     .every((line) => URL.test(line) || TRAILER_EMAIL.test(line) || line.length <= MAX)
+}
 
 export type Verdict = { errors: string[]; warnings: string[] }
 
@@ -80,7 +85,7 @@ export function lint(message: string, commentChar = "#"): Verdict {
   let footer: string | null = null
   let i = 1
   // the parser's notes: a BREAKING CHANGE line takes the lines after it into the footer, up to the next footer token
-  const notes = (): boolean => {
+  function notes(): boolean {
     if (i >= lines.length || !NOTE.test(lines[i]!)) return false
     footer = append(footer, lines[i++]!)
     while (i < lines.length) {

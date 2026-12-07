@@ -43,11 +43,14 @@ function frontmatter(text: string): Record<string, string> {
   return fm
 }
 
-const summaryOf = (description: string) =>
-  description.split(/\.\s+(?=Use\b|Triggers\b|Prefer\b)/)[0]!.replace(/\.?$/, ".")
+function summaryOf(description: string) {
+  return description.split(/\.\s+(?=Use\b|Triggers\b|Prefer\b)/)[0]!.replace(/\.?$/, ".")
+}
 
 // Vendored skills carry a bare tool name as their source; everything else (an owner/repo or `local`) is maintained here.
-const isVendored = (source: string) => !source.includes("/") && source !== "local"
+function isVendored(source: string) {
+  return !source.includes("/") && source !== "local"
+}
 
 async function readSkills(): Promise<Skill[]> {
   const glob = new Glob("*/SKILL.md")
@@ -69,12 +72,13 @@ async function readSkills(): Promise<Skill[]> {
   return skills.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-const table = (skills: Skill[]) =>
-  [
+function table(skills: Skill[]) {
+  return [
     "| Skill | Description |",
     "| --- | --- |",
     ...skills.map((s) => `| [${s.name}](.agents/skills/${s.dir}/SKILL.md) | ${s.summary} |`),
   ].join("\n")
+}
 
 function replaceRegion(doc: string, id: string, body: string): string {
   const re = new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
@@ -115,8 +119,9 @@ async function readLedger(): Promise<Record<string, LedgerEntry>> {
 }
 
 // Line-ending-normalized, matching the CLI: a Windows checkout must not read as drifted over CRLF alone.
-const digest = (text: string) =>
-  createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
+function digest(text: string) {
+  return createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
+}
 
 async function outdated(): Promise<void> {
   const skills = await readSkills()

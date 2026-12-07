@@ -47,33 +47,33 @@ export function contentSource<K extends ContentKind>(kind: K): ContentSource<K> 
   const enabled = features[entry.feature]
   const isBlog = kind === "blog"
 
-  const getPageOr404 = (slug: string[] | undefined): PageOf<K> => {
+  function getPageOr404(slug: string[] | undefined): PageOf<K> {
     if (!enabled) notFound()
     const page = source.getPage(slug)
     if (!page || (isBlog && !isPublicBlogPage(page as PageOf<"blog">))) notFound()
     return page as PageOf<K>
   }
 
-  const pages = (): PageOf<K>[] => {
+  function pages(): PageOf<K>[] {
     if (!enabled) return []
     if (isBlog) return getPublishedBlogPosts() as unknown as PageOf<K>[]
     return source.getPages() as PageOf<K>[]
   }
 
-  const params = (): { slug: string[] }[] => {
+  function params(): { slug: string[] }[] {
     if (!enabled) return []
     const raw = isBlog ? generatePublicBlogParams() : source.generateParams()
     return raw.map((p) => ({ slug: p.slug ?? [] }))
   }
 
-  const tree = (): Root => {
+  function tree(): Root {
     if (!enabled) return EMPTY_TREE
     if (isBlog) return getPublicBlogPageTree()
     return source.getPageTree()
   }
 
   // Resolve relative markdown links against this kind's own source: each has its own baseUrl and file tree, so a blog or console page must not resolve against docs. kind pins the source, so the per-branch cast is safe.
-  const relativeLink = (page: PageOf<K>): ReturnType<typeof createRelativeLink> => {
+  function relativeLink(page: PageOf<K>): ReturnType<typeof createRelativeLink> {
     if (kind === "blog") return createRelativeLink(blogSource, page as PageOf<"blog">)
     if (kind === "console") return createRelativeLink(consoleSource, page as PageOf<"console">)
     return createRelativeLink(docsSource, page as PageOf<"docs">)

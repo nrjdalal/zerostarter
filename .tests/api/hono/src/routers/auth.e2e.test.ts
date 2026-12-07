@@ -19,7 +19,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
   let organizationId = ""
   let teamId = ""
 
-  const fullOrganization = async () => {
+  async function fullOrganization() {
     const { body } = await agent.json<Organization>(
       `/api/auth/organization/get-full-organization?organizationId=${organizationId}`,
     )
@@ -98,7 +98,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     })
     expect(created.status).toBe(200)
     teamId = created.body.id
-    const seats = async () => {
+    async function seats() {
       const team = (await fullOrganization()).teams.find((t) => t.id === teamId)
       return team ? team.memberCount : -1
     }

@@ -101,7 +101,7 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
 export function SidebarConsoleHeader() {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
+  function close() {
     if (isMobile) setOpenMobile(false)
   }
   const isDocs = pathname ? pathname.startsWith("/console/docs") : false
@@ -137,7 +137,7 @@ export function SidebarConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
   const { role } = useConsoleRole()
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
+  function close() {
     if (isMobile) setOpenMobile(false)
   }
 

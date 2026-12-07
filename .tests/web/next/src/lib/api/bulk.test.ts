@@ -4,14 +4,20 @@ import type { BatchOutcome, BatchRefusalCode } from "../../../../../../api/hono/
 import { MAX_BATCH } from "../../../../../../packages/config/src/console"
 import { describeBulk, foldBatch, runBatched } from "../../../../../../web/next/src/lib/api/bulk"
 
-const ok = (id: string): BatchOutcome => ({ id, ok: true })
-const no = (id: string, code: BatchRefusalCode, message: string): BatchOutcome => ({
-  code,
-  id,
-  message,
-  ok: false,
-})
-const answered = (results: BatchOutcome[]) => ({ data: { results }, error: null })
+function ok(id: string): BatchOutcome {
+  return { id, ok: true }
+}
+function no(id: string, code: BatchRefusalCode, message: string): BatchOutcome {
+  return {
+    code,
+    id,
+    message,
+    ok: false,
+  }
+}
+function answered(results: BatchOutcome[]) {
+  return { data: { results }, error: null }
+}
 
 describe("foldBatch", () => {
   test("counts what got through", () => {

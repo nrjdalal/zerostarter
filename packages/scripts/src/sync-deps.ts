@@ -49,7 +49,7 @@ export function latestEligible(doc: Packument, now: number): string | undefined 
   return latest
 }
 
-const fromRegistry = async (name: string): Promise<Packument> => {
+async function fromRegistry(name: string): Promise<Packument> {
   const response = await fetch(`https://registry.npmjs.org/${name.replace("/", "%2F")}`)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return (await response.json()) as Packument
@@ -97,8 +97,9 @@ export function report(results: Result[]): string[] {
   })
 }
 
-const inherit = (command: string[]) =>
-  Bun.spawn(command, { stderr: "inherit", stdin: "inherit", stdout: "inherit" }).exited
+function inherit(command: string[]) {
+  return Bun.spawn(command, { stderr: "inherit", stdin: "inherit", stdout: "inherit" }).exited
+}
 
 const UPDATE = [
   ["bun", "update", "-r", "--latest"],

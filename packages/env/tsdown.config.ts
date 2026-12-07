@@ -4,7 +4,7 @@ import { defineConfig } from "tsdown"
 
 import pkg from "../../package.json" with { type: "json" }
 
-const getGitSha = () => {
+function getGitSha() {
   try {
     return execSync("git rev-parse --short HEAD", { encoding: "utf-8" }).trim()
   } catch {

@@ -16,7 +16,7 @@ function CopyButton({ code, label }: { code: string; label: string }) {
     return () => clearTimeout(timer)
   }, [copied])
 
-  const copy = async () => {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(code)
       setCopied(true)

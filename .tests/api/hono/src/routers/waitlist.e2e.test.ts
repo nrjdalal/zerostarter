@@ -9,7 +9,7 @@ const EMAIL = "golden.join@example.com"
 describe.skipIf(!enabled)("api/hono/src/routers/waitlist.ts", () => {
   const visitor = new Client(API)
 
-  const removeSignup = async () => {
+  async function removeSignup() {
     await withAgent(async (agent) => {
       const { body } = await agent.json<{ data: { signups: { email: string; id: string }[] } }>(
         "/api/v1/admin/waitlist?perPage=100",

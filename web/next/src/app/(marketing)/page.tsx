@@ -214,14 +214,15 @@ vercel --prod
 # or the whole stack, anywhere
 docker compose up --build`
 
-  const highlight = (code: string, lang: "typescript" | "bash") =>
-    codeToHtml(code, {
+  function highlight(code: string, lang: "typescript" | "bash") {
+    return codeToHtml(code, {
       lang,
       themes: { light: "github-light", dark: "github-dark" },
       defaultColor: false,
       // github-dark's comment token #6a737d fails AA on the code card; nudge it lighter (dark theme only).
       colorReplacements: { "github-dark": { "#6a737d": "#8b949e" } },
     })
+  }
 
   const [initHtml, typescriptHtml, agentHtml, deployHtml] = await Promise.all([
     highlight(initCode, "bash"),

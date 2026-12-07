@@ -15,7 +15,9 @@ import {
 } from "../../../../packages/cli/src/git"
 
 let dir: string
-const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
+function git(...args: string[]) {
+  return execFileSync("git", args, { cwd: dir, encoding: "utf8" })
+}
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "zs-git-"))
@@ -83,7 +85,7 @@ test("gitRestore drops overlay-added untracked files under a preserved dir", asy
   expect(existsSync(join(dir, "db/0001_orphan.sql"))).toBe(false)
 })
 
-const fail = () => {
+function fail() {
   throw Object.assign(new Error("bun --version ENOENT"), { code: "ENOENT" })
 }
 

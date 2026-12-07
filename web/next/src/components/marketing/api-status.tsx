@@ -44,13 +44,15 @@ export function ApiStatus() {
     let backoff = 0
     let stopped = false
 
-    const connect = () => {
+    function connect() {
       if (stopped) return
       const ws = apiClient.health.ws.$ws()
       socket = ws
       // Ignore events from a socket that has already been superseded, so a late close can't tear down a newer one.
-      const current = () => !stopped && socket === ws
-      const drop = () => {
+      function current() {
+        return !stopped && socket === ws
+      }
+      function drop() {
         if (!current()) return
         // Close it ourselves: on the watchdog path the socket is still OPEN, and closing lets the server's onClose clear its heartbeat instead of streaming to a dead peer (a no-op once close/error already fired).
         ws.close()
@@ -78,7 +80,7 @@ export function ApiStatus() {
     }
 
     // A backgrounded tab often drops the socket; reconnect immediately (and reset backoff) when it returns.
-    const onVisible = () => {
+    function onVisible() {
       if (stopped || socket !== null || document.visibilityState !== "visible") return
       if (reconnect) clearTimeout(reconnect)
       reconnect = null

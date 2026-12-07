@@ -12,7 +12,7 @@ afterAll(() => {
 })
 
 // Runs the script in a scratch folder that holds only the given ignore files, so the checkout is never written.
-const sync = async (gitignore: string, dockerignore?: string, ...args: string[]) => {
+async function sync(gitignore: string, dockerignore?: string, ...args: string[]) {
   const dir = mkdtempSync(join(tmpdir(), "sync-ignore-"))
   dirs.push(dir)
   await Bun.write(join(dir, ".gitignore"), gitignore)
@@ -98,7 +98,9 @@ describe("sync-ignore --check", () => {
   })
 
   test("passes on a CRLF pair, as a Windows checkout holds it", async () => {
-    const crlf = (text: string) => text.replaceAll("\n", "\r\n")
+    function crlf(text: string) {
+      return text.replaceAll("\n", "\r\n")
+    }
     const out = await sync(crlf(`dist/\n${gitTail}`), crlf(`**/dist/\n${dockerTail}`), "--check")
     expect(out.code).toBe(0)
   })

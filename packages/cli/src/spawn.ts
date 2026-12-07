@@ -26,7 +26,9 @@ export async function ok(cmd: string, args: string[]): Promise<boolean> {
 const ESC = "\x1b"
 // Strip all CSI escape sequences (color, cursor moves, line erases) so a streamed line renders as plain text in the window without glitching the cursor math.
 const csi = new RegExp(`${ESC}\\[[0-9;?]*[a-zA-Z]`, "g")
-const stripAnsi = (s: string): string => s.replace(csi, "")
+function stripAnsi(s: string): string {
+  return s.replace(csi, "")
+}
 
 // Errors whose captured output runTail already streamed to the terminal in full, so printError shows the message alone rather than repeating the tail.
 const dumped = new WeakSet<object>()
@@ -69,18 +71,20 @@ export async function runTail(
   let rendered = 0
   let pending = ""
   let output = ""
-  const width = (): number => (out.columns || 80) - 1
+  function width(): number {
+    return (out.columns || 80) - 1
+  }
   // Toggle the terminal's auto-wrap. It stays off while the block renders: a wide char or long line would otherwise wrap to a second row, making the cursor-up count short so the window grows past `max` lines.
-  const setWrap = (on: boolean): void => {
+  function setWrap(on: boolean): void {
     out.write(on ? `${ESC}[?7h` : `${ESC}[?7l`)
   }
-  const erase = (): void => {
+  function erase(): void {
     if (rendered > 0) {
       out.write(`${ESC}[${rendered}A${ESC}[0J`)
       rendered = 0
     }
   }
-  const render = (): void => {
+  function render(): void {
     erase()
     let n = 0
     out.write(`${P}${pulseLabel(frame, label)}\n`)
@@ -91,7 +95,7 @@ export async function runTail(
     }
     rendered = n
   }
-  const onData = (chunk: string): void => {
+  function onData(chunk: string): void {
     output += chunk
     pending += chunk
     const parts = pending.split("\n")
@@ -104,7 +108,7 @@ export async function runTail(
   render()
   setWrap(false)
   // Ctrl-C terminates via signal, not a throw, so neither restore path below runs; re-enable auto-wrap here or the shell is left with it off.
-  const onSigint = (): void => {
+  function onSigint(): void {
     setWrap(true)
     process.exit(130)
   }
@@ -113,7 +117,7 @@ export async function runTail(
     frame = frame + 1
     render()
   }, 400)
-  const stop = (): void => {
+  function stop(): void {
     clearInterval(pulse)
     process.removeListener("SIGINT", onSigint)
   }

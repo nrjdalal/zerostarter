@@ -60,12 +60,13 @@ const listQueryShape = {
 }
 
 // A comma-separated facet, deduped and held to the values the endpoint accepts, so a hand-written query degrades to unfiltered rather than 400ing the table.
-const facetSchema = <T extends readonly [string, ...string[]]>(values: T) =>
-  z
+function facetSchema<T extends readonly [string, ...string[]]>(values: T) {
+  return z
     .string()
     .optional()
     .transform((value) => (value ? [...new Set(value.split(","))] : []))
     .pipe(z.array(z.enum(values)).max(values.length))
+}
 
 // Single source for the sortable columns: the schema enum and the column map both derive from it.
 const SORTS = ["banned", "createdAt", "email", "lastActive", "name", "role"] as const
@@ -176,9 +177,11 @@ const allowlistCreateSchema = z.object({
 // What a set route reads back from a write: the email, to word the record of what happened. A set answers with outcomes rather than rows, so returning the documented user shape would be breadth nothing consumes.
 const WRITTEN_ROW = { email: user.email }
 
-const alreadyListed = (value: string) => `${value} is already on the list.`
+function alreadyListed(value: string) {
+  return `${value} is already on the list.`
+}
 
-const asUserResponse = (row: {
+function asUserResponse(row: {
   banned: boolean | null
   createdAt: Date
   email: string
@@ -188,16 +191,18 @@ const asUserResponse = (row: {
   lastActive?: Date | null
   name: string
   role: string | null
-}) => ({
-  ...row,
-  banned: row.banned ? true : false,
-  createdAt: row.createdAt.toISOString(),
-  // Absent when the caller never asked for it, null only when the account genuinely has no session.
-  ...(row.lastActive === undefined
-    ? {}
-    : { lastActive: row.lastActive ? row.lastActive.toISOString() : null }),
-  role: consoleRole(row.role),
-})
+}) {
+  return {
+    ...row,
+    banned: row.banned ? true : false,
+    createdAt: row.createdAt.toISOString(),
+    // Absent when the caller never asked for it, null only when the account genuinely has no session.
+    ...(row.lastActive === undefined
+      ? {}
+      : { lastActive: row.lastActive ? row.lastActive.toISOString() : null }),
+    role: consoleRole(row.role),
+  }
+}
 
 const userSchema = z.object({
   banned: z.boolean().meta({ example: false }),

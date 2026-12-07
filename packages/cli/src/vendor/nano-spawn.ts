@@ -20,10 +20,13 @@ export function escapeFile(file: string): string {
 }
 
 // An empty argument or one ending in a backslash is quoted, else only one with a character cmd.exe might read (the v flag of upstream's class is spelled as an alternation, since the CLI does not state Node 22).
-const shouldQuoteArgument = (argument: string): boolean =>
-  argument === "" ||
-  argument.endsWith("\\") ||
-  /[\p{Control}]|[^\w#$*+\-./:?@\\\u{80}-\u{10FFFF}]/u.test(argument)
+function shouldQuoteArgument(argument: string): boolean {
+  return (
+    argument === "" ||
+    argument.endsWith("\\") ||
+    /[\p{Control}]|[^\w#$*+\-./:?@\\\u{80}-\u{10FFFF}]/u.test(argument)
+  )
+}
 
 // Quoted the way Rust's std::process::Command does for batch files (BatBadBut, CVE-2024-24576): backslashes before a quote or the end are doubled, a quote becomes two, and a percent sign becomes a literal one.
 export function escapeArgument(argument: string): string {
@@ -39,7 +42,7 @@ export function escapeArgument(argument: string): string {
   return `"${escaped}"`
 }
 
-const isExe = async (file: string, cwd: string, env: NodeJS.ProcessEnv): Promise<boolean> => {
+async function isExe(file: string, cwd: string, env: NodeJS.ProcessEnv): Promise<boolean> {
   if (exeExtensions.some((ext) => file.toLowerCase().endsWith(ext))) return true
   const rawPath = env.PATH || (env as { Path?: string }).Path || ""
   const parts = rawPath
@@ -97,7 +100,7 @@ export async function nanoSpawn(
   let stderr = ""
 
   return new Promise<SpawnResult>((resolvePromise, rejectPromise) => {
-    const fail = (message: string, exitCode?: number, cause?: unknown): void => {
+    function fail(message: string, exitCode?: number, cause?: unknown): void {
       const error = new SubprocessError(message, cause ? { cause } : undefined)
       error.stdout = stdout
       error.stderr = stderr
@@ -105,7 +108,7 @@ export async function nanoSpawn(
       rejectPromise(error)
     }
     // A readable stream that emits `error` with no listener crashes the process; ignore the benign close/pipe codes (as upstream nano-spawn does) and surface the rest as a rejection.
-    const onStreamError = (err: NodeJS.ErrnoException): void => {
+    function onStreamError(err: NodeJS.ErrnoException): void {
       if (err.code !== "ERR_STREAM_PREMATURE_CLOSE" && err.code !== "EPIPE") {
         fail(`Command failed: ${command}`, undefined, err)
       }

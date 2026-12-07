@@ -91,11 +91,11 @@ describe("against a base commit", () => {
   afterAll(() => {
     for (const root of roots) rmSync(root, { force: true, recursive: true })
   })
-  const git = (root: string, ...args: string[]) => {
+  function git(root: string, ...args: string[]) {
     const run = Bun.spawnSync(["git", "-C", root, ...args])
     if (run.exitCode !== 0) throw new Error(new TextDecoder().decode(run.stderr))
   }
-  const scratch = () => {
+  function scratch() {
     const root = mkdtempSync(join(tmpdir(), "check-comments-"))
     roots.push(root)
     git(root, "init", "-q", "-b", "canary")

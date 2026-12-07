@@ -44,7 +44,7 @@ export function BackgroundLanding() {
   useEffect(() => {
     const parent = ref.current?.parentElement
     if (!parent) return
-    const measure = () => {
+    function measure() {
       const cols = Math.ceil(window.innerWidth / CELL) + 1
       const rows = Math.ceil(parent.scrollHeight / CELL) + 1
       setDims((prev) => (prev.cols === cols && prev.rows === rows ? prev : { cols, rows }))
@@ -58,7 +58,7 @@ export function BackgroundLanding() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let raf = 0
-    const onMove = (e: MouseEvent) => {
+    function onMove(e: MouseEvent) {
       const mx = e.clientX
       const my = e.clientY
       cancelAnimationFrame(raf)

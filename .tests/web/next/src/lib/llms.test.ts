@@ -2,12 +2,15 @@ import { describe, expect, test } from "bun:test"
 
 import { getLLMText } from "../../../../../web/next/src/lib/llms"
 
-const page = (processed: string) => ({
-  url: "/docs/x",
-  data: { title: "X", getText: async () => processed },
-})
-const bodyOf = async (processed: string) =>
-  (await getLLMText(page(processed))).split("\n\n").slice(1).join("\n\n")
+function page(processed: string) {
+  return {
+    url: "/docs/x",
+    data: { title: "X", getText: async () => processed },
+  }
+}
+async function bodyOf(processed: string) {
+  return (await getLLMText(page(processed))).split("\n\n").slice(1).join("\n\n")
+}
 
 describe("getLLMText body", () => {
   test("decodes the hex references mdast writes for a character it escapes", async () => {

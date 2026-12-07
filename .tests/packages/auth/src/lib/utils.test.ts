@@ -7,14 +7,16 @@ import {
 } from "../../../../../packages/auth/src/lib/utils"
 
 // A real tldts parse result (allowPrivateDomains), narrowed to the fields cookieConfig reads.
-const host = (h: Partial<ParsedHost>): ParsedHost => ({
-  domain: null,
-  isIp: false,
-  isPrivate: false,
-  publicSuffix: null,
-  subdomain: null,
-  ...h,
-})
+function host(h: Partial<ParsedHost>): ParsedHost {
+  return {
+    domain: null,
+    isIp: false,
+    isPrivate: false,
+    publicSuffix: null,
+    subdomain: null,
+    ...h,
+  }
+}
 
 test("cookieConfig scopes the cookie to the environment subdomain in production", () => {
   expect(

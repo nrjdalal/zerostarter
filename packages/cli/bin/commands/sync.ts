@@ -41,8 +41,12 @@ Options:
 
 // Name what the reconcile left alone or took on a guess, so the sync lands as a reviewable diff rather than a silent overwrite.
 export function reportReconcile(skills: SkillReconcile, guide: GuideReconcile): void {
-  const skillFiles = (names: string[]) => names.map((name) => `.agents/skills/${name}/SKILL.md`)
-  const plural = (names: string[]) => (names.length === 1 ? "" : "s")
+  function skillFiles(names: string[]) {
+    return names.map((name) => `.agents/skills/${name}/SKILL.md`)
+  }
+  function plural(names: string[]) {
+    return names.length === 1 ? "" : "s"
+  }
 
   if (skills.forkOwned.length > 0) {
     logStep(

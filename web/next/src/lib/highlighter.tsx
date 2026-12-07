@@ -73,13 +73,14 @@ export async function loadHighlighter(language: string) {
   return {
     // Returns one React node per line, and the grammar state after the last line. Pass that state back to continue where the code left off.
     highlight(code: string, state?: GrammarState) {
-      const tokenize = (text: string) =>
-        shiki.codeToTokens(text, {
+      function tokenize(text: string) {
+        return shiki.codeToTokens(text, {
           lang,
           themes: { light: "github-light", dark: "github-dark" },
           defaultColor: false,
           grammarState: state,
         }).tokens
+      }
 
       // ANSI has no grammar state, so each line is tokenized on its own and gets the same colors whether it arrives in one piece or streams.
       const tokens =

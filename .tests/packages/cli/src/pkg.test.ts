@@ -39,8 +39,12 @@ describe("unionArrays", () => {
 })
 
 describe("mergePkg", () => {
-  const root = (fork: Pkg, starter: Pkg) => mergePkg(fork, starter, true)
-  const ws = (fork: Pkg, starter: Pkg) => mergePkg(fork, starter, false)
+  function root(fork: Pkg, starter: Pkg) {
+    return mergePkg(fork, starter, true)
+  }
+  function ws(fork: Pkg, starter: Pkg) {
+    return mergePkg(fork, starter, false)
+  }
 
   test("keeps the fork's added product deps and takes the starter's latest shared versions", () => {
     const out = ws(

@@ -16,7 +16,7 @@ const AGENT_NAME = site.agent.name
 export const agentsRouter = new Hono()
   .use(async (c, next) => (agentSignInEnabled() ? next() : c.notFound()))
   .post("/sign-in-as", async (c) => {
-    const fail = (message: string): never => {
+    function fail(message: string): never {
       throw new ApiError(500, "AGENT_LOGIN_FAILED", message)
     }
 

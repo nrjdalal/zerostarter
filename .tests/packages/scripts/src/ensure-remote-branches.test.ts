@@ -54,13 +54,13 @@ test("repoSlug detects GitHub remotes (SSH and HTTPS) and is empty otherwise", (
 // End to end against a throwaway remote: a local bare repo at a path ending in github.com/acme/widgets.git, added by its file:// URL so the hook's GitHub detection matches on Windows too (a joined path there uses backslashes). Every real git call runs (remote get-url, rev-parse, ls-remote, push --no-verify) and the config marker makes the second run a no-op. An insteadOf rewrite would not do: get-url returns the rewritten URL.
 const SCRIPT = join(import.meta.dir, "../../../../packages/scripts/src/ensure-remote-branches.ts")
 
-const sh = (cwd: string, args: string[]): string => {
+function sh(cwd: string, args: string[]): string {
   const proc = Bun.spawnSync(args, { cwd, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
   if (proc.exitCode !== 0) throw new Error(proc.stderr.toString())
   return proc.stdout.toString().trim()
 }
 
-const runHook = (cwd: string): { code: number; stderr: string } => {
+function runHook(cwd: string): { code: number; stderr: string } {
   const proc = Bun.spawnSync([process.execPath, SCRIPT, "origin"], {
     cwd,
     stdin: "ignore",

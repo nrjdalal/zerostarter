@@ -36,8 +36,9 @@ function pagesOf(items: DocsItem[], onWarn: (msg: string) => void): Page[] {
   return out
 }
 
-const collectionPages = (collection: DocsCollection, onWarn: (msg: string) => void): Page[] =>
-  Object.values(collection).flatMap((items) => pagesOf(items, onWarn))
+function collectionPages(collection: DocsCollection, onWarn: (msg: string) => void): Page[] {
+  return Object.values(collection).flatMap((items) => pagesOf(items, onWarn))
+}
 
 function toFile(base: string | undefined, slug: string): string | null {
   if (!base) return null
@@ -69,10 +70,13 @@ function yamlScalar(value: string): string {
   return needsQuote ? JSON.stringify(value) : value
 }
 
-const toFrontmatter = (fields: Record<string, string>): string =>
-  Object.entries(fields)
-    .map(([key, value]) => `${key}: ${yamlScalar(value)}`)
-    .join("\n") + "\n"
+function toFrontmatter(fields: Record<string, string>): string {
+  return (
+    Object.entries(fields)
+      .map(([key, value]) => `${key}: ${yamlScalar(value)}`)
+      .join("\n") + "\n"
+  )
+}
 
 function frontmatterFields(slug: string, meta: DocsMeta): Record<string, string> {
   const fields: Record<string, string> = { slug }
@@ -196,7 +200,9 @@ async function run() {
   for (const [name, collection] of Object.entries(docsConfig)) {
     const base = BASE[name]
     const dir = base ? base.slice(1) : name
-    const onWarn = (msg: string) => warnings.push(`[${name}] ${msg}`)
+    function onWarn(msg: string) {
+      return warnings.push(`[${name}] ${msg}`)
+    }
     const seen = new Set<string>()
     const declared = collectionPages(collection as DocsCollection, onWarn)
       .map(({ slug, meta }) => ({ slug, file: toFile(base, slug), meta }))

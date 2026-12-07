@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 export function ToggleMode() {
   const { theme, setTheme } = useTheme()
 
-  const smartToggle = () => {
+  function smartToggle() {
     /* The smart toggle by @nrjdalal */
     const prefersDarkScheme = window.matchMedia("(prefers-color-scheme: dark)").matches
     if (theme === "system") {

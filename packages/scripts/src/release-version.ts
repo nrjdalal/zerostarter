@@ -23,7 +23,7 @@ export type Decision = {
 // Every "version" field in a manifest, spacing after the colon captured so a rewrite keeps the file's shape.
 const VERSION_FIELD = /"version":(\s*)"([^"]+)"/g
 
-const parse = (version: string): Version => {
+function parse(version: string): Version {
   const parts = version.split(".").map(Number)
   if (parts.length !== 3 || parts.some((n) => !Number.isInteger(n) || n < 0)) {
     throw new Error(`not a release version: ${version}`)
@@ -61,7 +61,7 @@ export function decide(current: string, earned: string, tag: string | null): Dec
   return { current, earned, moved: next !== current, next, tag }
 }
 
-const run = (cmd: string[], cwd: string): { err: string; ok: boolean; out: string } => {
+function run(cmd: string[], cwd: string): { err: string; ok: boolean; out: string } {
   const proc = Bun.spawnSync(cmd, { cwd, stderr: "pipe", stdout: "pipe" })
   return {
     err: proc.stderr.toString().trim(),
@@ -71,7 +71,7 @@ const run = (cmd: string[], cwd: string): { err: string; ok: boolean; out: strin
 }
 
 // How many objects and arrays enclose the character at index, strings skipped, so a field can be told apart from a same-named one nested deeper.
-const depthAt = (text: string, index: number): number => {
+function depthAt(text: string, index: number): number {
   let depth = 0
   let quoted = false
   for (let i = 0; i < index; i++) {
@@ -87,7 +87,7 @@ const depthAt = (text: string, index: number): number => {
 }
 
 // The package's own version field: the first one at the top level of the object, so one inside a nested object is never read or rewritten in its place.
-const ownVersionField = (file: string, text: string): RegExpExecArray => {
+function ownVersionField(file: string, text: string): RegExpExecArray {
   for (const match of text.matchAll(VERSION_FIELD)) {
     if (depthAt(text, match.index) === 1) return match
   }
@@ -109,7 +109,7 @@ export async function writeVersion(file: string, version: string): Promise<void>
 }
 
 // What the window since the tag has earned on top of the tag's version. changelogen's default command keeps a commit for the changelog when its lowercased type is enabled in the config and it is not a non-breaking chore(deps); the one deliberate difference is that the type must be the config's own key, since a name inherited from Object.prototype (a "constructor:" title) passes the command's lookup and crashes it further on. A window that keeps nothing earns nothing, which is the entry auto-release's content gate demands.
-const earnedFrom = async (root: string, tag: string | null): Promise<string> => {
+async function earnedFrom(root: string, tag: string | null): Promise<string> {
   const from = tag === null ? undefined : tag
   const config = await loadChangelogConfig(root, { cwd: root, from, to: "HEAD" })
   const kept = parseCommits(await getGitDiff(from, "HEAD", root), config)
@@ -130,7 +130,7 @@ const earnedFrom = async (root: string, tag: string | null): Promise<string> => 
 }
 
 // The last v* tag HEAD can reach, or null for a repository with no tag yet. git describe fails the same way for a repository with no tag and for one whose tags HEAD cannot reach (a shallow clone without them); only the first is a fresh start, the second would compute from v0.0.0 and answer wrong, so it stops here.
-const lastTag = (root: string): string | null => {
+function lastTag(root: string): string | null {
   const described = run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], root)
   if (described.ok) return described.out === "" ? null : described.out
   const listed = run(["git", "tag", "--list", "v*"], root)

@@ -5,7 +5,7 @@ import { join } from "node:path"
 
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
 
-const planFor = async (args: string[], setup?: (dir: string) => void): Promise<string> => {
+async function planFor(args: string[], setup?: (dir: string) => void): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), "zs-init-"))
   if (setup) setup(dir)
   const lines: string[] = []
@@ -22,7 +22,7 @@ const planFor = async (args: string[], setup?: (dir: string) => void): Promise<s
   return lines.join("\n")
 }
 
-const scaffoldCheckout = (dir: string): void => {
+function scaffoldCheckout(dir: string): void {
   mkdirSync(join(dir, "packages/config/src"), { recursive: true })
   writeFileSync(join(dir, "packages/config/src/site.ts"), "// site")
 }

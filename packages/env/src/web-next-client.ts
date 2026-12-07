@@ -3,7 +3,9 @@ import { polyfillClient } from "@/lib/polyfill"
 
 export { BUILD_VERSION, getBuildVersion, isProduction } from "@/lib/constants"
 
-const optional = (value: string | undefined) => value || undefined
+function optional(value: string | undefined) {
+  return value || undefined
+}
 
 export const env = {
   NEXT_PUBLIC_API_URL: polyfillClient(

@@ -25,7 +25,7 @@ const PATHS = [
 
 const failures: string[] = []
 
-const walk = async (dir: string): Promise<void> => {
+async function walk(dir: string): Promise<void> {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name)
     if (NAMES.has(entry.name) || entry.name.endsWith(".tsbuildinfo")) {

@@ -96,15 +96,17 @@ const validationErrorEnvelope = z.object({
   }),
 })
 
-const errorResponse = (code: string, message: string) => ({
-  description: message,
-  content: {
-    "application/json": {
-      schema: resolver(errorEnvelope),
-      example: { error: { code, message } },
+function errorResponse(code: string, message: string) {
+  return {
+    description: message,
+    content: {
+      "application/json": {
+        schema: resolver(errorEnvelope),
+        example: { error: { code, message } },
+      },
     },
-  },
-})
+  }
+}
 
 // 429 + 500 can hit any matched route (global rate limiter + onError), so they apply everywhere.
 export const globalErrorResponses: ResponsesWithResolver = {

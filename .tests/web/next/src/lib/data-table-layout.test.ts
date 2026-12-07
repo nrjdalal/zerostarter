@@ -50,7 +50,9 @@ describe("autoWidthUnits", () => {
   })
 })
 
-const columns = (ids: string[]) => ids.map((id) => ({ id, header: id }))
+function columns(ids: string[]) {
+  return ids.map((id) => ({ id, header: id }))
+}
 
 describe("applyColumnManager", () => {
   const config: Record<string, ColumnConfig> = {
@@ -60,7 +62,9 @@ describe("applyColumnManager", () => {
     select: { width: 12 },
   }
   const applied = applyColumnManager(columns(["select", "name", "email", "role"]), config)
-  const byId = (id: string) => applied.find((column) => column.id === id)
+  function byId(id: string) {
+    return applied.find((column) => column.id === id)
+  }
 
   test("an explicit width is exact and marked fixed", () => {
     expect(byId("select")).toMatchObject({ size: 12, meta: { auto: false } })
@@ -98,8 +102,9 @@ describe("applyColumnManager", () => {
 })
 
 describe("growingColumnIds", () => {
-  const cols = (spec: [string, { auto?: boolean; flex?: boolean }][]) =>
-    spec.map(([id, meta]) => ({ ...meta, id }))
+  function cols(spec: [string, { auto?: boolean; flex?: boolean }][]) {
+    return spec.map(([id, meta]) => ({ ...meta, id }))
+  }
 
   test("only the last flex-capable column grows", () => {
     const growing = growingColumnIds(

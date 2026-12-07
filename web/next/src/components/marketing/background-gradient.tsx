@@ -364,7 +364,7 @@ void main() {
   fragColor = vec4(color, opacity);
 }`
 
-const compile = (gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null => {
+function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
   const shader = gl.createShader(type)
   if (!shader) return null
   gl.shaderSource(shader, src)
@@ -432,7 +432,9 @@ function setupGrainGL(off: HTMLCanvasElement) {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
   gl.clearColor(0, 0, 0, 0)
 
-  const u = (name: string) => gl.getUniformLocation(program, name)
+  function u(name: string) {
+    return gl.getUniformLocation(program, name)
+  }
   gl.uniform4f(u("u_colorBack"), 0, 0, 0, 0)
   gl.uniform1f(u("u_colorsCount"), STOP_TOKENS.length)
   gl.uniform1f(u("u_softness"), SOFTNESS)
@@ -491,7 +493,7 @@ export function BackgroundGradient({ className }: { className?: string }) {
     const offset = Math.random() * 40
 
     let appliedTheme = ""
-    const applyColors = () => {
+    function applyColors() {
       const theme = themeRef.current === "light" ? "light" : "dark"
       if (theme === appliedTheme) return
       appliedTheme = theme
@@ -500,7 +502,7 @@ export function BackgroundGradient({ className }: { className?: string }) {
     }
 
     let dpr = 1
-    const resize = () => {
+    function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2)
       const w = Math.max(1, Math.round(visible.clientWidth * dpr))
       const h = Math.max(1, Math.round(visible.clientHeight * dpr))
@@ -524,7 +526,7 @@ export function BackgroundGradient({ className }: { className?: string }) {
 
     let shown = false
     let drawn = 0
-    const draw = (timeMs: number) => {
+    function draw(timeMs: number) {
       applyColors()
       gl.uniform1f(uTime, timeMs / 1000 + offset)
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -548,7 +550,7 @@ export function BackgroundGradient({ className }: { className?: string }) {
     let raf = 0
     let lastTime = 0
     let lastDraw = 0
-    const loop = (timeMs: number) => {
+    function loop(timeMs: number) {
       lastTime = timeMs
       if (timeMs - lastDraw >= frameGap) {
         lastDraw = timeMs
@@ -556,15 +558,17 @@ export function BackgroundGradient({ className }: { className?: string }) {
       }
       raf = requestAnimationFrame(loop)
     }
-    const start = () => {
+    function start() {
       if (raf !== 0 || reduceMotion || document.hidden) return
       raf = requestAnimationFrame(loop)
     }
-    const stop = () => {
+    function stop() {
       cancelAnimationFrame(raf)
       raf = 0
     }
-    const onVisibility = () => (document.hidden ? stop() : start())
+    function onVisibility() {
+      return document.hidden ? stop() : start()
+    }
     document.addEventListener("visibilitychange", onVisibility)
 
     paintRef.current = () => draw(lastTime)

@@ -80,8 +80,8 @@ describe("roleAtLeast", () => {
 })
 
 describe("refuseRoleChange", () => {
-  const change = (over: Partial<Parameters<typeof refuseRoleChange>[0]> = {}) =>
-    refuseRoleChange({
+  function change(over: Partial<Parameters<typeof refuseRoleChange>[0]> = {}) {
+    return refuseRoleChange({
       actorRole: "owner",
       isSelf: false,
       nextRole: "member",
@@ -89,6 +89,7 @@ describe("refuseRoleChange", () => {
       targetRole: "user",
       ...over,
     })
+  }
 
   test("an owner promotes and demotes freely", () => {
     expect(change()).toBeNull()
@@ -138,8 +139,9 @@ describe("refuseRoleChange", () => {
 })
 
 describe("grantableRoles", () => {
-  const offered = (over: Partial<Parameters<typeof grantableRoles>[0]> = {}) =>
-    grantableRoles({ actorRole: "admin", isSelf: false, targetRole: "user", ...over })
+  function offered(over: Partial<Parameters<typeof grantableRoles>[0]> = {}) {
+    return grantableRoles({ actorRole: "admin", isSelf: false, targetRole: "user", ...over })
+  }
 
   test("an owner may grant every rung", () => {
     expect(offered({ actorRole: "owner" })).toEqual([...CONSOLE_ROLES])
@@ -184,8 +186,9 @@ describe("grantableRoles", () => {
 })
 
 describe("refuseBan", () => {
-  const ban = (over: Partial<Parameters<typeof refuseBan>[0]> = {}) =>
-    refuseBan({ actorRole: "admin", isSelf: false, targetRole: "user", ...over })
+  function ban(over: Partial<Parameters<typeof refuseBan>[0]> = {}) {
+    return refuseBan({ actorRole: "admin", isSelf: false, targetRole: "user", ...over })
+  }
 
   test("an admin bans below its own rank", () => {
     expect(ban()).toBeNull()
