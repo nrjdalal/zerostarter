@@ -1,4 +1,4 @@
-export interface Brand {
+export type Brand = {
   name: string
 }
 

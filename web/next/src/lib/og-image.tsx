@@ -2,7 +2,7 @@ import { site } from "@packages/config/site"
 import type { ReactElement } from "react"
 import { render } from "takumi-js"
 
-interface RenderOgImageOptions {
+type RenderOgImageOptions = {
   sectionName?: string
   title: string
   description: string
