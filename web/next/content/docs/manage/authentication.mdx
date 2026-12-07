@@ -165,7 +165,7 @@ The cookie's scope is derived at build time from `HONO_APP_URL`'s public-suffix 
 
 Better Auth caches the session in a cookie for `maxAge: 300` (~5 minutes), so a role change made elsewhere can lag by that much unless the session is revoked.
 
-Four reads deliberately skip that cache: the console page gate, the API's console middleware, the dashboard page and the dashboard layout. The first three are correctness, since a demotion, a ban or a sign-out elsewhere has to land on the next request rather than at the end of a window. The fourth is the Console cross-link, and the direction that matters is promotion: on a cached read someone you just lifted to `member` cannot see the console for up to five minutes, even though `/console` already admits them, and that link is how they would find it. The cost is a session lookup per dashboard render, on the API side of a round trip that happens anyway.
+Three reads deliberately skip that cache: the console page gate, the API's console middleware, and `assertDashboardAccess()`, which the dashboard page and the dashboard layout share through React `cache()`, so a request makes it once. Each is correctness, since a demotion, a ban or a sign-out elsewhere has to land on the next request rather than at the end of a window. The dashboard's read also draws the Console cross-link, and there the direction that matters is promotion: on a cached read someone you just lifted to `member` cannot see the console for up to five minutes, even though `/console` already admits them, and that link is how they would find it. The cost is a session lookup per dashboard render, on the API side of a round trip that happens anyway.
 
 Reading the session is one call on either side:
 
