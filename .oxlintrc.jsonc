@@ -1,6 +1,5 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "rules": { "func-style": ["error", "expression"] },
   "overrides": [
     {
       "files": [
@@ -10,5 +9,14 @@
       ],
       "rules": { "func-style": "off" },
     },
+    {
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "sort-keys": "off" },
+    },
   ],
+  "rules": {
+    "func-style": ["error", "expression"],
+    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+  },
 }

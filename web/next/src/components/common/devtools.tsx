@@ -6,13 +6,13 @@ import { useEffect, useState } from "react"
 
 export const DevTools = () => {
   const [expandDevtools, setExpandDevtools] = useState(false)
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
+  const [dimensions, setDimensions] = useState({ height: 0, width: 0 })
 
   useEffect(() => {
     const updateDimensions = () => {
       setDimensions({
-        width: window.innerWidth,
         height: window.innerHeight,
+        width: window.innerWidth,
       })
     }
 

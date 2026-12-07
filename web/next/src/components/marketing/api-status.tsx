@@ -27,13 +27,13 @@ export const ApiStatus = () => {
   const [wsFrame, setWsFrame] = useState<boolean | null>(null)
 
   const rest = useQuery({
-    queryKey: ["api-health"],
+    enabled: wsFrame === null,
     queryFn: async () => {
       const { data, error } = await unwrap(apiClient.health.$get())
       if (error) throw new Error(error.message)
       return data
     },
-    enabled: wsFrame === null,
+    queryKey: ["api-health"],
     refetchInterval: 30000,
   })
 

@@ -33,7 +33,7 @@ const resolveItems = (items: DocsItem[]): NavNode[] => {
     const [key, value] = entry
     if (Array.isArray(value)) {
       const resolved = resolveItems(value)
-      if (resolved.length) nodes.push({ label: key, items: resolved })
+      if (resolved.length) nodes.push({ items: resolved, label: key })
     } else {
       nodes.push({ title: value.label ?? value.title, url: key })
     }
@@ -43,8 +43,8 @@ const resolveItems = (items: DocsItem[]): NavNode[] => {
 
 export const resolveDocsNav = (collection: keyof typeof docsConfig): NavGroup[] => {
   return Object.entries(docsConfig[collection]).map(([label, items]) => ({
-    label,
     items: resolveItems(items as DocsItem[]),
+    label,
   }))
 }
 

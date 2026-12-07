@@ -30,26 +30,26 @@ const ogImageUrl = getOgImageUrl()
 const onVercel = process.env.VERCEL === "1"
 
 export const metadata: Metadata = {
-  title: {
-    default: `${site.name} - ${site.tagline}`,
-    template: `%s | ${site.name}`,
-  },
   description: site.description,
   openGraph: {
-    type: "website",
-    siteName: site.name,
-    url: config.app.url,
     images: [
       {
+        alt: `${site.name} - ${site.tagline}`,
+        height: 630,
         url: ogImageUrl,
         width: 1200,
-        height: 630,
-        alt: `${site.name} - ${site.tagline}`,
       },
     ],
+    siteName: site.name,
+    type: "website",
+    url: config.app.url,
   },
   other: {
     "og:logo": `${config.app.url}/favicon.ico`,
+  },
+  title: {
+    default: `${site.name} - ${site.tagline}`,
+    template: `%s | ${site.name}`,
   },
   twitter: {
     card: "summary_large_image",

@@ -24,12 +24,12 @@ const stubFetch = (routes: Record<string, Route>) => {
     init?: RequestInit,
   ) => {
     const url = String(input)
-    sent.push({ url, headers: new Headers(init?.headers) })
+    sent.push({ headers: new Headers(init?.headers), url })
     inFlight++
     maxInFlight = Math.max(maxInFlight, inFlight)
     await Bun.sleep(5)
     inFlight--
-    const route = routes[url] ?? { status: 404, body: { message: "Not Found" } }
+    const route = routes[url] ?? { body: { message: "Not Found" }, status: 404 }
     return Response.json(route.body, { status: route.status ?? 200 })
   }) as typeof fetch)
 }
@@ -65,12 +65,12 @@ describe("the GitHub reads", () => {
 
   test("findUsernameByEmail returns null for a commit with no linked account, and on an error", async () => {
     stubFetch({
+      "https://api.github.com/repos/acme/widgets/commits?author=down%40example.com&per_page=1": {
+        body: {},
+        status: 500,
+      },
       "https://api.github.com/repos/acme/widgets/commits?author=ghost%40example.com&per_page=1": {
         body: [{ author: null }],
-      },
-      "https://api.github.com/repos/acme/widgets/commits?author=down%40example.com&per_page=1": {
-        status: 500,
-        body: {},
       },
     })
     expect(await findUsernameByEmail("t0ken", "ghost@example.com", "acme", "widgets")).toBeNull()
@@ -104,7 +104,7 @@ describe("processChangelog", () => {
 
   afterEach(() => {
     process.chdir(cwd)
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { force: true, recursive: true })
     if (env.repository === undefined) delete process.env.GITHUB_REPOSITORY
     else process.env.GITHUB_REPOSITORY = env.repository
     if (env.token === undefined) delete process.env.GITHUB_TOKEN
@@ -140,12 +140,12 @@ describe("processChangelog", () => {
       "https://api.github.com/repos/acme/widgets/commits?author=dev%40example.com&per_page=1": {
         body: [{ author: { login: "devperson" } }],
       },
-      "https://api.github.com/users/devperson": { body: { name: "Dev Person" } },
-      "https://api.github.com/users/octo": { body: { name: "Octavia Cat" } },
-      "https://api.github.com/users/botacct": { body: { name: null } },
       "https://api.github.com/repos/acme/widgets/commits?author=nobody%40example.com&per_page=1": {
         body: [],
       },
+      "https://api.github.com/users/botacct": { body: { name: null } },
+      "https://api.github.com/users/devperson": { body: { name: "Dev Person" } },
+      "https://api.github.com/users/octo": { body: { name: "Octavia Cat" } },
     })
 
     await processChangelog()
