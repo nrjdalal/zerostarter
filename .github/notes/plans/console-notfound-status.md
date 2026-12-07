@@ -19,7 +19,7 @@ The last row is the build alone. Every 404 above carries the title `Console | Ze
 
 This entry first recorded a 200 for the page-level cases: a missing docs slug, an unknown path through the `[...unmatched]` catch-all, and a page whose feature flag is off. That no longer reproduces; which Next version changed it is not measured. The catch-all still exists so a forbidden page and a nonexistent one cannot be told apart, and both now answer 404.
 
-The 404 holds only while nothing streams before the `notFound()`. Once a `<Suspense>` boundary or a `loading.tsx` above it starts the response, Next has sent the 200, and a later `notFound()` renders the not-found UI with `noindex` under that 200 ([Streaming: the HTTP contract](https://nextjs.org/docs/app/guides/streaming#the-http-contract)). `tests/web/next/src/app/(console)/console/layout.e2e.test.ts` pins the signed-out 404 and `[...unmatched]/page.e2e.test.ts` the owner's.
+The 404 holds only while nothing streams before the `notFound()`. Once a `<Suspense>` boundary or a `loading.tsx` above it starts the response, Next has sent the 200, and a later `notFound()` renders the not-found UI with `noindex` under that 200 ([Streaming: the HTTP contract](https://nextjs.org/docs/app/guides/streaming#the-http-contract)). `.tests/web/next/src/app/(console)/console/layout.e2e.test.ts` pins the signed-out 404 and `[...unmatched]/page.e2e.test.ts` the owner's.
 
 ## The white flash of a thrown `notFound()` (PR #758)
 

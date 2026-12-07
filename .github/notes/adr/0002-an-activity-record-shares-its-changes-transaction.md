@@ -8,7 +8,7 @@ The console records each write in an append-only activity trail. A record writte
 
 ## Decision
 
-`recordActivity` in `packages/db/src/console.ts` takes the caller's transaction, never a database handle, so the type allows no other path. A set route writes one statement for the whole set, not one per row, so a hundred-row ban does not hold the owner lock over a hundred round trips. `packages/scripts/src/console-roles.ts` cannot import `@packages/db` from the repo root, so it writes the same row by hand in one transaction, and `tests/packages/scripts/src/console-roles.test.ts` fails if its sentences drift from `packages/db/src/console.ts`.
+`recordActivity` in `packages/db/src/console.ts` takes the caller's transaction, never a database handle, so the type allows no other path. A set route writes one statement for the whole set, not one per row, so a hundred-row ban does not hold the owner lock over a hundred round trips. `packages/scripts/src/console-roles.ts` cannot import `@packages/db` from the repo root, so it writes the same row by hand in one transaction, and `.tests/packages/scripts/src/console-roles.test.ts` fails if its sentences drift from `packages/db/src/console.ts`.
 
 ## Consequences
 
