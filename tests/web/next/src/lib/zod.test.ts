@@ -3,10 +3,6 @@ import { describe, expect, test } from "bun:test"
 import * as z from "../../../../../web/next/src/lib/zod"
 
 describe("@/lib/zod", () => {
-  test("turns Zod's JIT off before any schema is built, so a strict CSP never sees an eval probe", () => {
-    expect(z.config().jitless).toBe(true)
-  })
-
   test("is Zod Mini, whose schemas carry no chained methods", () => {
     expect("min" in z.string()).toBe(false)
   })

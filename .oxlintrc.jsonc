@@ -8,12 +8,15 @@
           "error",
           {
             "paths": [
-              { "message": "Import Zod from @/lib/zod, which sets jitless first.", "name": "zod" },
+              {
+                "message": "Import Zod from @/lib/zod, which sets English messages first.",
+                "name": "zod",
+              },
             ],
             "patterns": [
               {
                 "group": ["zod/*"],
-                "message": "Import Zod from @/lib/zod, which sets jitless first.",
+                "message": "Import Zod from @/lib/zod, which sets English messages first.",
               },
             ],
           },
