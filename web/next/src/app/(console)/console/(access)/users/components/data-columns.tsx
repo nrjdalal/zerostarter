@@ -33,7 +33,7 @@ export type ConsoleUser = InferResponseType<
   typeof apiClient.v1.admin.users.$get
 >["data"]["users"][number]
 
-// This table's layout, colocated with its columns and written in column order. Widthless columns size from their meta.label (the string the header renders); email floors at label + 48 units and grows; select stays left so its box reads as the gap when it inherits growth.
+// This table's layout, colocated with its columns and keyed by column id. Widthless columns size from their meta.label (the string the header renders); email floors at label + 48 units and grows; select stays left so its box reads as the gap when it inherits growth.
 export const usersColumnConfig: Record<string, ColumnConfig> = {
   actions: { align: "center", width: 12 },
   createdAt: { align: "right", extra: 15 },

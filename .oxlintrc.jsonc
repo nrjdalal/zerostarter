@@ -2,11 +2,6 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "overrides": [
     {
-      // WHY: each table lists its columns in the order its migration created them, and the better-auth CLI writes auth.ts, which a test holds byte for byte.
-      "files": ["packages/db/src/schema/**"],
-      "rules": { "sort-keys": "off" },
-    },
-    {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
       "files": ["web/next/src/components/ui/**"],
       "rules": { "sort-keys": "off" },

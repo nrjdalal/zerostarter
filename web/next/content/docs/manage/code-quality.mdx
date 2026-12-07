@@ -10,17 +10,12 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one, `sort-keys`, which holds object keys A to Z (`oxlint --fix` sorts most of them). Two folders keep their order, and an object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one, `sort-keys`, which holds object keys A to Z (`oxlint --fix` sorts most of them). `web/next/src/components/ui/**` keeps its order, since `bun run sync:shadcn` rewrites it, and an object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it:
 
 ```jsonc
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "overrides": [
-    {
-      // WHY: each table lists its columns in the order its migration created them, and the better-auth CLI writes auth.ts, which a test holds byte for byte.
-      "files": ["packages/db/src/schema/**"],
-      "rules": { "sort-keys": "off" },
-    },
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
       "files": ["web/next/src/components/ui/**"],

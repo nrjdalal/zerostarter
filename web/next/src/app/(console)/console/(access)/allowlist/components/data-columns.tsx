@@ -30,7 +30,7 @@ export type AllowlistRuleRow = InferResponseType<
   typeof apiClient.v1.admin.allowlist.$get
 >["data"]["rules"][number]
 
-// This table's layout, colocated with its columns and written in column order. Rule floors wide and grows, since a domain and a full address differ a lot in length.
+// This table's layout, colocated with its columns and keyed by column id. Rule floors wide and grows, since a domain and a full address differ a lot in length.
 export const allowlistColumnConfig: Record<string, ColumnConfig> = {
   actions: { align: "center", width: 12 },
   actor: { align: "right", extra: 24 },
