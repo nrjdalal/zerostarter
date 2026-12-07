@@ -17,7 +17,7 @@ The config is deliberately small: every default rule, plus a few that hold one w
 - `no-restricted-imports` asks for the `@/` alias over a relative path in `api/hono/src` and `web/next/src`, `import()` included. Two files keep a relative path: `web/next/src/lib/docs.ts` reaches `../../docs.config`, outside the alias, and `api/hono/src/lib/batch.ts` imports `./error`, since the web's tests import it and `@/` points at `web/next/src` there.
 - The shadcn files keep the form the shadcn sync writes, so a rule is off for one of them only where that form breaks it today: `import/no-namespace` for `components/ui/` and `hooks/use-mobile.ts`, which import React as a namespace, and `typescript/no-import-type-side-effects` for `components/ui/`, where `toggle-group.tsx` imports a type inline. If a later sync breaks another rule, lint says so then.
 
-React's types go through the global `React` namespace (`children: React.ReactNode`) with no import; no lint rule holds that, so `.tests/web/next/src/react-types.test.ts` does.
+React's types are imported by name, the same as its values: `import type { ReactNode } from "react"` when an import brings types alone, and an inline `type` beside values (`import { type ReactNode, useState } from "react"`). Nothing in the app names a type through the global `React` namespace (`React.ReactNode`); no lint rule holds that for types, so `.tests/web/next/src/react-types.test.ts` does, outside the shadcn files.
 
 ```jsonc
 {
