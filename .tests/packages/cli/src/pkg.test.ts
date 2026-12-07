@@ -44,14 +44,14 @@ describe("mergePkg", () => {
 
   test("keeps the fork's added product deps and takes the starter's latest shared versions", () => {
     const out = ws(
-      { dependencies: { stripe: "catalog:", react: "18.0.0" } },
-      { dependencies: { react: "18.3.0", next: "catalog:" } },
+      { dependencies: { react: "18.0.0", stripe: "catalog:" } },
+      { dependencies: { next: "catalog:", react: "18.3.0" } },
     )
-    expect(out.dependencies).toEqual({ stripe: "catalog:", react: "18.3.0", next: "catalog:" })
+    expect(out.dependencies).toEqual({ next: "catalog:", react: "18.3.0", stripe: "catalog:" })
   })
 
   test("keeps fork-only top-level keys the starter does not define", () => {
-    const out = ws({ name: "web", browserslist: ["last 2 versions"] }, { name: "web" })
+    const out = ws({ browserslist: ["last 2 versions"], name: "web" }, { name: "web" })
     expect(out.browserslist).toEqual(["last 2 versions"])
   })
 
@@ -65,7 +65,7 @@ describe("mergePkg", () => {
 
   test("overrides is starter-wins so a CVE bump propagates while fork pins are kept", () => {
     const out = root(
-      { overrides: { esbuild: "0.19-pin", axios: "fork-pin" } },
+      { overrides: { axios: "fork-pin", esbuild: "0.19-pin" } },
       { overrides: { esbuild: "0.21-cvefix" } },
     )
     expect(out.overrides).toEqual({ axios: "fork-pin", esbuild: "0.21-cvefix" })
@@ -73,16 +73,16 @@ describe("mergePkg", () => {
 
   test("scripts is starter-wins so an upstream fix propagates while fork extras are kept", () => {
     const out = root(
-      { scripts: { dev: "old", deploy: "vercel" } },
-      { scripts: { dev: "new", build: "turbo" } },
+      { scripts: { deploy: "vercel", dev: "old" } },
+      { scripts: { build: "turbo", dev: "new" } },
     )
-    expect(out.scripts).toEqual({ dev: "new", build: "turbo", deploy: "vercel" })
+    expect(out.scripts).toEqual({ build: "turbo", deploy: "vercel", dev: "new" })
   })
 
   test("root keeps the fork's name/version and drops starter author fields the fork lacks", () => {
     const out = root(
       { name: "myapp", version: "1.2.0" },
-      { name: "zerostarter", version: "0.0.0", author: "nrjdalal", homepage: "x" },
+      { author: "nrjdalal", homepage: "x", name: "zerostarter", version: "0.0.0" },
     )
     expect(out.name).toBe("myapp")
     expect(out.version).toBe("1.2.0")
@@ -92,8 +92,8 @@ describe("mergePkg", () => {
 
   test("root restores the fork's own author/repository when it set them", () => {
     const out = root(
-      { name: "myapp", author: "Jane", repository: "github.com/jane/myapp" },
-      { name: "zerostarter", author: "nrjdalal" },
+      { author: "Jane", name: "myapp", repository: "github.com/jane/myapp" },
+      { author: "nrjdalal", name: "zerostarter" },
     )
     expect(out.author).toBe("Jane")
     expect(out.repository).toBe("github.com/jane/myapp")
@@ -107,14 +107,14 @@ describe("mergePkg", () => {
   test("packageManager and commitlint take the starter's latest (re-baseline)", () => {
     const out = root(
       { packageManager: "bun@1.2.0" },
-      { packageManager: "bun@1.3.14", commitlint: { extends: ["x"] } },
+      { commitlint: { extends: ["x"] }, packageManager: "bun@1.3.14" },
     )
     expect(out.packageManager).toBe("bun@1.3.14")
     expect(out.commitlint).toEqual({ extends: ["x"] })
   })
 
   test("description is not stripped: it keeps the starter's, matching init", () => {
-    const out = root({ name: "myapp", description: "stale" }, { name: "z", description: "latest" })
+    const out = root({ description: "stale", name: "myapp" }, { description: "latest", name: "z" })
     expect(out.description).toBe("latest")
   })
 
@@ -123,14 +123,14 @@ describe("mergePkg", () => {
       { optionalDependencies: { "@takumi-rs/core-linux": "1.0.0", "fork-opt": "2.0.0" } },
       {
         optionalDependencies: {
-          "@takumi-rs/core-linux": "1.1.0",
           "@takumi-rs/core-darwin": "1.1.0",
+          "@takumi-rs/core-linux": "1.1.0",
         },
       },
     )
     expect(out.optionalDependencies).toEqual({
-      "@takumi-rs/core-linux": "1.1.0",
       "@takumi-rs/core-darwin": "1.1.0",
+      "@takumi-rs/core-linux": "1.1.0",
       "fork-opt": "2.0.0",
     })
   })
@@ -140,7 +140,7 @@ describe("mergePkg", () => {
       { peerDependencies: { react: "18" }, resolutions: { "fork-res": "1" } },
       { peerDependencies: { next: "15" } },
     )
-    expect(out.peerDependencies).toEqual({ react: "18", next: "15" })
+    expect(out.peerDependencies).toEqual({ next: "15", react: "18" })
     expect(out.resolutions).toEqual({ "fork-res": "1" })
   })
 

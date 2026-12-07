@@ -208,12 +208,12 @@ export function DocsSearch() {
     // Dispatch keyboard event for fumadocs to catch
     const isMac = isMacPlatform()
     const event = new KeyboardEvent("keydown", {
-      key: "k",
-      code: "KeyK",
-      metaKey: isMac,
-      ctrlKey: !isMac,
       bubbles: true,
       cancelable: true,
+      code: "KeyK",
+      ctrlKey: !isMac,
+      key: "k",
+      metaKey: isMac,
     })
     document.dispatchEvent(event)
   }, [handleSearchTrigger])

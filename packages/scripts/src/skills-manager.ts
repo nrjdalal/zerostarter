@@ -58,12 +58,12 @@ async function readSkills(): Promise<Skill[]> {
     if (!fm.name || !fm.description || !fm.source)
       throw new Error(`${rel}: frontmatter needs name, description, and source`)
     skills.push({
-      name: fm.name,
       description: fm.description,
-      summary: summaryOf(fm.description),
-      source: fm.source,
       dir: rel.split(/[/\\]/)[0]!,
       file,
+      name: fm.name,
+      source: fm.source,
+      summary: summaryOf(fm.description),
     })
   }
   return skills.sort((a, b) => a.name.localeCompare(b.name))

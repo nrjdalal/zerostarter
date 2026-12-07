@@ -31,10 +31,10 @@ export type WaitlistSignup = InferResponseType<
 >["data"]["signups"][number]
 
 export const waitlistColumnConfig: Record<string, ColumnConfig> = {
-  select: { width: 12 },
-  email: { extra: 40, flex: true },
-  createdAt: { align: "right", extra: 15 },
   actions: { align: "center", width: 12 },
+  createdAt: { align: "right", extra: 15 },
+  email: { extra: 40, flex: true },
+  select: { width: 12 },
 }
 
 export const waitlistColumns = (
@@ -43,27 +43,26 @@ export const waitlistColumns = (
   selectColumn((row: WaitlistSignup) => row.email),
   {
     accessorKey: "email",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="font-medium">
         {row.original.email}
       </DataTableCellText>
     ),
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Email" },
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="text-muted-foreground">
         {relativeTime(row.original.createdAt, new Date())}
       </DataTableCellText>
     ),
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Joined" },
   },
   {
-    id: "actions",
     // Defence in depth, as on the allowlist table: the page is admin-gated, so this branch does not fire today.
     cell: ({ row }) => {
       const { canWrite } = useConsoleRole()
@@ -90,5 +89,6 @@ export const waitlistColumns = (
     },
     enableHiding: false,
     enableSorting: false,
+    id: "actions",
   },
 ]

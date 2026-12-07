@@ -75,11 +75,11 @@ const rootName = JSON.parse(await Bun.file("package.json").text()).name
 
 const nodeSizes: Record<string, number> = {
   "@api/hono": bundleSize,
-  "@web/next": standaloneSize + staticSize,
   "@packages/auth": await dirSize("packages/auth/dist", "*.d.mts"),
+  "@packages/config": 0,
   "@packages/db": await dirSize("packages/db/dist", "*.d.mts"),
   "@packages/env": await dirSize("packages/env/dist", "*.d.mts"),
-  "@packages/config": 0,
+  "@web/next": standaloneSize + staticSize,
 }
 
 // turbo 2.x renders --graph=*.svg with its own renderer, so emit DOT and render via viz.js (graphviz compiled to wasm, same engine turbo's --graph=*.html embeds); imported lazily so runs without --graph never load the wasm

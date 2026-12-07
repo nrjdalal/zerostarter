@@ -90,9 +90,9 @@ export function Navbar() {
     feature?: Feature
     predict?: true
   }[] = [
-    { href: "/docs", label: "Documentation", feature: "docs", predict: true },
-    { href: "/api/docs", label: "API Docs", external: true, feature: "apiDocs" },
-    { href: "/blog", label: "Blog", feature: "blog", predict: true },
+    { feature: "docs", href: "/docs", label: "Documentation", predict: true },
+    { external: true, feature: "apiDocs", href: "/api/docs", label: "API Docs" },
+    { feature: "blog", href: "/blog", label: "Blog", predict: true },
     { href: "/hire", label: "Hire", predict: true },
   ]
   const navLinks = allNavLinks.filter((link) => !link.feature || features[link.feature])

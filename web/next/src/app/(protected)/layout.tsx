@@ -21,9 +21,9 @@ export default async function Layout({ children }: { children: React.ReactNode }
       const reqHeaders = Object.fromEntries((await headers()).entries())
       try {
         const response = await fetch(url, {
-          method: "POST",
-          headers: { ...reqHeaders, "content-type": "application/json" },
           body: JSON.stringify({ organizationId: lastOrgId }),
+          headers: { ...reqHeaders, "content-type": "application/json" },
+          method: "POST",
         })
         if (!response.ok) {
           console.error(
