@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test"
+import { join } from "node:path"
+
+import { Glob } from "bun"
 
 import { relativeTime } from "../../../../../web/next/src/lib/time"
 
@@ -39,4 +42,14 @@ describe("relativeTime", () => {
   test("reads the future without inverting the wording", () => {
     expect(relativeTime(new Date(NOW.getTime() + 5 * MINUTE), NOW, "en")).toBe("in 5 min.")
   })
+})
+
+test("every data table's createdAt cell renders through relativeTime", async () => {
+  const root = join(import.meta.dir, "../../../../../web/next/src/app")
+  const offenders: string[] = []
+  for await (const file of new Glob("**/data-columns-*.tsx").scan({ cwd: root })) {
+    if ((await Bun.file(join(root, file)).text()).includes("toLocaleDateString"))
+      offenders.push(file)
+  }
+  expect(offenders).toEqual([])
 })
