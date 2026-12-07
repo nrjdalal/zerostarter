@@ -6,18 +6,19 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { copyToClipboard } from "@/lib/clipboard"
 
 interface CopyAsMarkdownProps {
   url: string
 }
 
 export function CopyAsMarkdown({ url }: CopyAsMarkdownProps) {
-  const [isCopied, setIsCopied] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   const handleCopy = async () => {
     try {
-      setIsLoading(true)
+      setLoading(true)
 
       const llmsUrl = url.replace(/^\/docs/, "/llms.txt/docs")
 
@@ -28,17 +29,16 @@ export function CopyAsMarkdown({ url }: CopyAsMarkdownProps) {
 
       const markdown = await response.text()
 
-      await navigator.clipboard.writeText(markdown)
-      setIsCopied(true)
+      if (!(await copyToClipboard(markdown))) return
+      setCopied(true)
 
       setTimeout(() => {
-        setIsCopied(false)
+        setCopied(false)
       }, 2000)
-    } catch (error) {
-      console.error("Failed to copy markdown:", error)
+    } catch {
       toast.add({ title: "Failed to copy markdown", type: "error" })
     } finally {
-      setIsLoading(false)
+      setLoading(false)
     }
   }
 
@@ -50,15 +50,15 @@ export function CopyAsMarkdown({ url }: CopyAsMarkdownProps) {
             variant="ghost"
             size="icon-sm"
             onClick={handleCopy}
-            disabled={isLoading}
+            disabled={loading}
             className="ml-1 size-8"
             aria-label="Copy as markdown"
           />
         }
       >
-        {isCopied ? <RiCheckLine className="size-4" /> : <RiFileCopyLine className="size-4" />}
+        {copied ? <RiCheckLine className="size-4" /> : <RiFileCopyLine className="size-4" />}
       </TooltipTrigger>
-      <TooltipContent>{isCopied ? "Copied as markdown" : "Copy as markdown"}</TooltipContent>
+      <TooltipContent>{copied ? "Copied as markdown" : "Copy as markdown"}</TooltipContent>
     </Tooltip>
   )
 }
