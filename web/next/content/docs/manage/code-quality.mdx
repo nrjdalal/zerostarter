@@ -10,11 +10,57 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` is three lines, just a schema, every rule at its default:
+The config is deliberately small: every default rule, plus a few that hold one way of writing an import. `.oxlintrc.jsonc` turns on the import plugin beside the default ones, and:
+
+- `import/no-namespace` asks for named imports (`import { useState } from "react"`), except the two modules whose namespace is the point: the database schema (`@/schema`) and `fontkit`.
+- `typescript/no-import-type-side-effects` asks for `import type { User }` when every name in an import is a type.
+- `no-restricted-imports` asks for the `@/` alias over a relative path in `api/hono/src` and `web/next/src`, `import()` included. Two files keep a relative path: `web/next/src/lib/docs.ts` reaches `../../docs.config`, outside the alias, and `api/hono/src/lib/batch.ts` imports `./error`, since the web's tests import it and `@/` points at `web/next/src` there.
+- The shadcn files (`components/ui/`, `hooks/use-mobile.ts`, `lib/utils.ts`) keep the form the shadcn sync writes, so none of these rules applies to them.
+
+React's types go through the global `React` namespace (`children: React.ReactNode`) with no import; no lint rule holds that, so `.tests/web/next/src/react-types.test.ts` does.
 
 ```jsonc
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["import", "oxc", "typescript", "unicorn"],
+  "rules": {
+    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "typescript/no-import-type-side-effects": "error",
+  },
+  "overrides": [
+    {
+      "files": ["api/hono/src/**", "web/next/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["./*", "../*"],
+                "message": "Import through the @/ alias.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "files": ["api/hono/src/lib/batch.ts", "web/next/src/lib/docs.ts"],
+      "rules": { "no-restricted-imports": "off" },
+    },
+    {
+      "files": [
+        "web/next/src/components/ui/**",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": {
+        "import/no-namespace": "off",
+        "no-restricted-imports": "off",
+        "typescript/no-import-type-side-effects": "off",
+      },
+    },
+  ],
 }
 ```
 

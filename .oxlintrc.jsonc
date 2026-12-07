@@ -1,3 +1,42 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["import", "oxc", "typescript", "unicorn"],
+  "rules": {
+    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "typescript/no-import-type-side-effects": "error",
+  },
+  "overrides": [
+    {
+      "files": ["api/hono/src/**", "web/next/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["./*", "../*"],
+                "message": "Import through the @/ alias.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "files": ["api/hono/src/lib/batch.ts", "web/next/src/lib/docs.ts"],
+      "rules": { "no-restricted-imports": "off" },
+    },
+    {
+      "files": [
+        "web/next/src/components/ui/**",
+        "web/next/src/hooks/use-mobile.ts",
+        "web/next/src/lib/utils.ts",
+      ],
+      "rules": {
+        "import/no-namespace": "off",
+        "no-restricted-imports": "off",
+        "typescript/no-import-type-side-effects": "off",
+      },
+    },
+  ],
 }
