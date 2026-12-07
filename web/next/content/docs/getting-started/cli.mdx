@@ -121,9 +121,9 @@ These exports changed name in a file that kept its path, so only an import of yo
 
 The starter's suite moved from `tests/` to `.tests/`. A fork never takes the starter's suite, so a sync leaves no old copy behind. A suite of your own needs a move: sync takes the starter's root `package.json` scripts, and their `test`, `test:e2e` and `check-types:tests` look in `.tests/` alone. Until you move it, a `tests/` folder of yours stops running and type-checking, with no error. Move it with `git mv tests .tests` and commit that with the sync.
 
-### Lint holds one way of writing imports
+### Lint holds one way of writing imports and exports
 
-Sync takes the starter's `.oxlintrc.jsonc`, whose rules hold one way of writing an import ([Code Quality](/docs/manage/code-quality)): React's hooks by name, `import type` for an import of types alone, and your own files through `@/` in `api/hono/src` and `web/next/src`. Code of your own that a sync never touches, such as your landing page, can still use the old form, and then `bun run lint` and the pre-commit hook fail on it, each error naming the fix. Change those places and commit them with the sync.
+Sync takes the starter's `.oxlintrc.jsonc`, whose rules hold one way of writing an import or an export ([Code Quality](/docs/manage/code-quality)): React's hooks by name, `import type` for an import of types alone, your own files through `@/` in `api/hono/src` and `web/next/src`, `next/dynamic` in place of React's `lazy`, and a named export outside Next's route files and the `*.config` files. Code of your own that a sync never touches, such as your landing page, can still use the old form, and then `bun run lint` and the pre-commit hook fail on it, each error naming the fix. Change those places and commit them with the sync.
 
 ## The fork boundary
 

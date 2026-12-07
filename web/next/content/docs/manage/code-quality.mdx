@@ -14,7 +14,7 @@ The config is deliberately small: every default rule, plus a few that hold one w
 
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except the two modules whose namespace is the point: the database schema (`@/schema`) and `fontkit`.
 - `typescript/no-import-type-side-effects` asks for `import type { User }` when every name in an import is a type.
-- `import/no-default-export` asks for a named export (`export function DialogAddRule`), except where Next.js or a tool needs a default: the route files under `web/next/src/app/` (`page`, `layout`, `error`, `not-found`, `robots`, `sitemap` and their kin), every `*.config` file, and the API's server entry, `api/hono/src/index.ts`.
+- `import/no-default-export` asks for a named export, except where Next.js or a tool needs a default: the files under `web/next/src/app/` that Next.js reads a default export from (`page`, `layout`, `error`, `not-found`, `manifest`, `robots`, `sitemap` and the rest of its special names), every `*.config` file, and the API's server entry, `api/hono/src/index.ts`. A component is exported where it is declared (`export function DialogAddRule`); no rule holds that over an `export { }` list at the end of the file, so review does.
 - `no-restricted-imports` asks for the `@/` alias over a relative path in `api/hono/src` and `web/next/src`, `import()` included. Two files keep a relative path: `web/next/src/lib/docs.ts` reaches `../../docs.config`, outside the alias, and `api/hono/src/lib/batch.ts` imports `./error`, since the web's tests import it and `@/` points at `web/next/src` there. It also asks for `next/dynamic` over React's `lazy` when a component loads on demand.
 - The shadcn files keep the form the shadcn sync writes, so a rule is off for one of them only where that form breaks it today: `import/no-namespace` and `no-restricted-imports` for `components/ui/` and `hooks/use-mobile.ts`, which import React as a namespace (a namespace import takes `lazy` with it), and `typescript/no-import-type-side-effects` for `components/ui/`, where `toggle-group.tsx` imports a type inline. If a later sync breaks another rule, lint says so then.
 
@@ -57,7 +57,7 @@ React's types go through the global `React` namespace (`children: React.ReactNod
       "files": [
         "**/*.config.{mjs,ts}",
         "api/hono/src/index.ts",
-        "web/next/src/app/**/{default,error,global-error,icon,layout,loading,not-found,opengraph-image,page,robots,sitemap,template}.{ts,tsx}",
+        "web/next/src/app/**/{apple-icon,default,error,forbidden,global-error,global-not-found,icon,layout,loading,manifest,not-found,opengraph-image,page,robots,sitemap,template,twitter-image,unauthorized}.{ts,tsx}",
       ],
       "rules": { "import/no-default-export": "off" },
     },
