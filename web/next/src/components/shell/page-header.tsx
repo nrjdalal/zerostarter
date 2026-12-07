@@ -1,7 +1,7 @@
 import { cn } from "cn"
 
 // The title/description/actions row for a protected page: owns the heading typography and spacing so pages never hand-roll the header layout.
-function PageHeader({
+export function PageHeader({
   title,
   description,
   actions,
@@ -25,5 +25,3 @@ function PageHeader({
     </div>
   )
 }
-
-export { PageHeader }
