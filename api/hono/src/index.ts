@@ -16,19 +16,19 @@ import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
 
-const health = { data: { message: "ok", version: BUILD_VERSION, environment: env.NODE_ENV } }
+const health = { data: { environment: env.NODE_ENV, message: "ok", version: BUILD_VERSION } }
 
 const app = new Hono()
 
 app.use(
   "*",
   cors({
-    origin: env.HONO_TRUSTED_ORIGINS,
     allowHeaders: ["content-type", "authorization"],
     allowMethods: ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"],
+    credentials: true,
     exposeHeaders: ["content-length"],
     maxAge: 600,
-    credentials: true,
+    origin: env.HONO_TRUSTED_ORIGINS,
   }),
   logger(),
   rateLimiterMiddleware,
@@ -42,7 +42,7 @@ let openApiSpec: string | undefined
 
 const routes = app
   .get("/", (c) => {
-    const data = { version: BUILD_VERSION, environment: env.NODE_ENV }
+    const data = { environment: env.NODE_ENV, version: BUILD_VERSION }
     return c.json({ data })
   })
   .get("/headers", (c) => {
@@ -56,13 +56,13 @@ const routes = app
   .get(
     "/health",
     describeRoute({
-      tags: ["System"],
       description: "Get the system health",
+      tags: ["System"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(apiClient.health.$get())`,
@@ -71,7 +71,6 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(
@@ -87,6 +86,7 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
               ),
             },
           },
+          description: "OK",
         },
       },
     }),
@@ -95,14 +95,14 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
   .get(
     "/health/ws",
     describeRoute({
-      tags: ["System"],
       description:
-        "Live system health over a WebSocket. On connect the server sends a snapshot, then a heartbeat every 5s. Each frame is JSON: { message, version, environment, timestamp }.",
+        "Live system health over a WebSocket. On connect the server sends a snapshot, then a heartbeat every 5s. Each frame is JSON: { environment, message, timestamp, version }.",
+      tags: ["System"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient } from "@/lib/api/client"
 
 const socket = apiClient.health.ws.$ws()
@@ -120,19 +120,19 @@ socket.addEventListener("message", (event) => {
       let heartbeat: ReturnType<typeof setInterval> | null = null
       const snapshot = () =>
         JSON.stringify({
-          message: "ok",
-          version: BUILD_VERSION,
           environment: env.NODE_ENV,
+          message: "ok",
           timestamp: new Date().toISOString(),
+          version: BUILD_VERSION,
         })
       return {
-        onOpen(_event, ws) {
-          ws.send(snapshot())
-          heartbeat = setInterval(() => ws.send(snapshot()), 5000)
-        },
         // onClose fires on every disconnect on both adapters (Bun has no error event; ws always emits close after error), so this covers all cleanup.
         onClose() {
           if (heartbeat) clearInterval(heartbeat)
+        },
+        onOpen(_event, ws) {
+          ws.send(snapshot())
+          heartbeat = setInterval(() => ws.send(snapshot()), 5000)
         },
       }
     }),
@@ -148,13 +148,6 @@ socket.addEventListener("message", (event) => {
       await generateSpecs(
         app,
         {
-          documentation: {
-            info: {
-              version: BUILD_VERSION,
-              title: site.name,
-              description: site.apiReferenceDescription,
-            },
-          },
           // Always-reachable errors (429/500) on every method the API serves; routes add 400/401 in their own responses. Add a method here the day a route starts using it, or its responses ship undocumented.
           defaultOptions: {
             DELETE: { responses: globalErrorResponses },
@@ -162,6 +155,13 @@ socket.addEventListener("message", (event) => {
             PATCH: { responses: globalErrorResponses },
             POST: { responses: globalErrorResponses },
             PUT: { responses: globalErrorResponses },
+          },
+          documentation: {
+            info: {
+              description: site.apiReferenceDescription,
+              title: site.name,
+              version: BUILD_VERSION,
+            },
           },
         },
         c,

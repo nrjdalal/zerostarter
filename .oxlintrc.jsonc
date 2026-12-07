@@ -13,5 +13,13 @@
       ],
       "rules": { "no-console": "off" },
     },
+    {
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "sort-keys": "off" },
+    },
   ],
+  "rules": {
+    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+  },
 }

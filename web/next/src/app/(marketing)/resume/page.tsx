@@ -9,21 +9,21 @@ import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
 
 const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
+  description: "AI-native engineer & SaaS architect",
   section: "Résumé",
   title: "Neeraj Dalal",
-  description: "AI-native engineer & SaaS architect",
 }).toString()}`
 
 export const metadata: Metadata = {
-  title: "Résumé - Neeraj Dalal",
   description:
     "AI-native Product Engineer building SaaS, developer tools, and AI agent infrastructure. Experience, projects, skills.",
   openGraph: {
-    type: "website",
+    images: [{ alt: "Neeraj Dalal - Résumé", height: 630, url: ogImageUrl, width: 1200 }],
     siteName: site.name,
+    type: "website",
     url: `${config.app.url}/resume`,
-    images: [{ url: ogImageUrl, width: 1200, height: 630, alt: "Neeraj Dalal - Résumé" }],
   },
+  title: "Résumé - Neeraj Dalal",
   twitter: { card: "summary_large_image", images: [ogImageUrl] },
 }
 
@@ -49,9 +49,8 @@ const experience: {
 }[] = [
   {
     company: "LightWork AI",
-    role: "Product Engineer",
-    meta: "London, UK (Remote) · Jun 2025 – Present",
     href: "https://lightwork.co",
+    meta: "London, UK (Remote) · Jun 2025 – Present",
     points: [
       "Shipped features across frontend, backend, infrastructure, and product workflows on an AI-powered property-management platform.",
       "Built AI agent tooling that lets the product take structured actions on behalf of users.",
@@ -62,20 +61,20 @@ const experience: {
       "Automated the path to production: changes labelled by area, promotion between environments with no hand-made pull requests, and CI results in chat.",
       "Made two-step sign-in mandatory for every account, server and UI: email codes, Google sign-in, trusted devices, password policy, lockout and per-organisation controls.",
     ],
+    role: "Product Engineer",
   },
   {
     company: "Open source (ZeroStarter, Playground)",
-    role: "Creator & Maintainer",
     meta: "Nov 2025 – Present",
     points: [
       "Built ZeroStarter, a type-safe SaaS starter on Bun, Hono, Better Auth, Drizzle and TanStack: shared types from database to UI, one database schema, self-healing release automation, and an agent sign-in for AI agents.",
       "Built Playground on ZeroStarter: an agent factory on Claude Code, skills, MCP and the Claude Agent SDK, where sessions plan, build, review and merge software from a live dashboard, behind review gates and guardrails.",
       "Both are public on GitHub, and ZeroStarter installs with one command.",
     ],
+    role: "Creator & Maintainer",
   },
   {
     company: "Stealth AI Startup",
-    role: "Product Engineer",
     meta: "Oct 2023 – May 2025",
     points: [
       "Early product engineer building a new AI product from 0 to 1 across the full stack.",
@@ -83,69 +82,70 @@ const experience: {
       "Integrated LLM workflows into the core experience, turning AI prototypes into production capabilities.",
       "Helped define the product's early technical foundation as part of a small engineering team.",
     ],
+    role: "Product Engineer",
   },
   {
     company: "Warewe",
-    role: "Senior Developer",
     meta: "New Delhi · Sep 2022 – Sep 2023",
     points: [
       "Built Hetrolinks, a SaaS for repairing broken Amazon affiliate links: engineered AWS Lambda as rotating proxies to bypass captcha for ~90% proxy-cost savings, plus a scraper covering 2,000+ pages in 5-10 min.",
       "Re-architected the backend from Python to Node.js on AWS Lambda for ~50% better performance, with queueing and rate limiting for concurrent jobs.",
       "Built SerpWe end to end: ran Puppeteer on Lambda over thousands of Google results, clustered keywords by SERP overlap to infer search intent, and wrote 100% of the Next.js admin dashboard.",
     ],
+    role: "Senior Developer",
   },
   {
     company: "VeroXyle",
-    role: "Full-Stack Developer",
     meta: "New Delhi · May 2020 – Aug 2022",
     points: [
       "Delivered and maintained 10+ client-facing web projects across frontend and backend.",
       "Automated CI/CD pipelines (~40% faster deploys) and built nginx/Certbot deploy and server-management tooling that cut infra costs ~20%.",
       "Standardized API patterns across projects, improving development turnaround ~30%.",
     ],
+    role: "Full-Stack Developer",
   },
   {
     company: "SSIM Dwarka",
-    role: "Intern",
     meta: "New Delhi · Nov 2019 – Apr 2020",
     points: ["Built, deployed, and managed the website for the institute."],
+    role: "Intern",
   },
 ]
 
 const projects: { name: string; href: string; note: string }[] = [
   {
-    name: "gitpick",
     href: "https://github.com/nrjdalal/gitpick",
+    name: "gitpick",
     note: "TypeScript, Bun. A zero-dependency degit replacement that clones any file, folder, or branch by URL: 345,000+ npm downloads in the last year; used by TanStack Router, SST, Electric SQL, and Storybook.",
   },
   {
-    name: "smart-registry",
     href: "https://github.com/nrjdalal/smart-registry",
+    name: "smart-registry",
     note: "TypeScript. A zero-config shadcn registry builder that auto-detects files and dependencies, removing most registry.json boilerplate.",
   },
   {
-    name: "karabiner-human-config",
     href: "https://github.com/nrjdalal/karabiner-human-config",
+    name: "karabiner-human-config",
     note: "TypeScript. A human-readable Karabiner config compiler, listed among the official Karabiner-Elements generators.",
   },
   {
-    name: "rdt.li",
     href: "https://github.com/nrjdalal/rdt-li",
+    name: "rdt.li",
     note: "Next.js, Drizzle, Postgres. A self-hostable, open-source URL shortener with analytics, charts, and one-click deploy.",
   },
   {
-    name: "tailwind-animate",
     href: "https://github.com/nrjdalal/tailwind-animate",
+    name: "tailwind-animate",
     note: "TypeScript. A Tailwind CSS v4 animation plugin replacing tailwindcss-animate: 22,000+ weekly npm downloads.",
   },
   {
-    name: "shadcn-ui snippets",
     href: "https://github.com/nrjdalal/shadcn-ui-snippets",
+    name: "shadcn-ui snippets",
     note: "VS Code, Bun. An editor extension for shadcn/ui snippets, 13,500+ installs across its two Marketplace listings, built via a Markdown-to-snippet pipeline.",
   },
   {
-    name: "onset",
     href: "https://github.com/nrjdalal/onset",
+    name: "onset",
     note: "Next.js, Drizzle, Auth.js. A documented full-stack starter that teaches the architecture step by step.",
   },
 ]

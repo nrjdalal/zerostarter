@@ -94,7 +94,7 @@ async function fetchRules({
     }),
   )
   if (error) throw new Error(error.message)
-  return { rows: data.rules, hasNextPage: data.hasNextPage, page: data.page, total: data.total }
+  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.rules, total: data.total }
 }
 
 function describeRule(rule: AllowlistRule) {
