@@ -32,7 +32,9 @@ export const providersQuery = queryOptions({
   },
 })
 
-export const warmAccess = (queryClient: QueryClient) => queryClient.prefetchQuery(providersQuery)
+export function warmAccess(queryClient: QueryClient) {
+  return queryClient.prefetchQuery(providersQuery)
+}
 
 export function DialogAccess({
   onOpenChange,

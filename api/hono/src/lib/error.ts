@@ -61,7 +61,7 @@ const httpExceptionCodes: Record<number, ErrorCode> = {
   429: "TOO_MANY_REQUESTS",
 }
 
-export const errorHandler = (err: Error, c: Context) => {
+export function errorHandler(err: Error, c: Context) {
   // Our domain errors carry their own code/extra; check before HTTPException since ApiError extends it.
   if (err instanceof ApiError) {
     return jsonError(c, err.status, err.code, err.message, err.extra)

@@ -14,12 +14,12 @@ export const AUTHOR_FIELDS = ["homepage", "bugs", "license", "author", "reposito
 
 const IDENTITY_FIELDS = ["name", "version", ...AUTHOR_FIELDS]
 
-export const merge = (first: unknown, second: unknown): Record<string, unknown> | undefined => {
+export function merge(first: unknown, second: unknown): Record<string, unknown> | undefined {
   const both = { ...(first as Record<string, unknown>), ...(second as Record<string, unknown>) }
   return Object.keys(both).length > 0 ? both : undefined
 }
 
-export const unionArrays = (fork: unknown, starter: unknown): string[] | undefined => {
+export function unionArrays(fork: unknown, starter: unknown): string[] | undefined {
   const f = Array.isArray(fork) ? (fork as string[]) : []
   const s = Array.isArray(starter) ? (starter as string[]) : []
   return f.length || s.length ? [...new Set([...s, ...f])] : undefined
@@ -37,7 +37,7 @@ const MERGE_FIELDS = [
 ]
 
 // Starter-base merge: shared map fields take the starter's latest so a re-baseline updates tooling; workspaces union so a fork's area is never dropped; the fork keeps its extra keys and (root) identity. Dropped deps aren't auto-removed; review the diff.
-export const mergePkg = (fork: Pkg, starter: Pkg, isRoot: boolean): Pkg => {
+export function mergePkg(fork: Pkg, starter: Pkg, isRoot: boolean): Pkg {
   const next: Pkg = { ...starter }
   for (const key of Object.keys(fork)) if (!(key in starter)) next[key] = fork[key]
   for (const field of MERGE_FIELDS) {

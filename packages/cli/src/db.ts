@@ -7,7 +7,9 @@ import { ok, run, runTail } from "@/spawn"
 const PGLAUNCH = "pglaunch@5.5.7"
 
 // True when a Docker daemon is reachable (pglaunch needs it to start a Postgres container).
-export const dockerRunning = async (): Promise<boolean> => ok("docker", ["info"])
+export async function dockerRunning(): Promise<boolean> {
+  return ok("docker", ["info"])
+}
 
 const ensureEnv = (dir: string): string => {
   const envPath = join(dir, ".env")
@@ -39,7 +41,7 @@ const setEnvVar = (envPath: string, key: string, value: string): void => {
   write(envPath, lines.join("\n"))
 }
 
-export const seedEnv = (dir: string): void => {
+export function seedEnv(dir: string): void {
   const envPath = ensureEnv(dir)
   if (!getEnvVar(envPath, "BETTER_AUTH_SECRET")) {
     setEnvVar(envPath, "BETTER_AUTH_SECRET", randomBytes(32).toString("base64"))
@@ -50,7 +52,7 @@ export const seedEnv = (dir: string): void => {
 }
 
 // True when .env already has a non-empty POSTGRES_URL, so init must not clobber a configured database.
-export const hasPostgresUrl = (dir: string): boolean => {
+export function hasPostgresUrl(dir: string): boolean {
   const envPath = join(dir, ".env")
   return exists(envPath) && getEnvVar(envPath, "POSTGRES_URL") !== ""
 }
@@ -58,7 +60,7 @@ export const hasPostgresUrl = (dir: string): boolean => {
 type Launch = { url: string; container: string }
 
 // Pull the connection URL and container name out of pglaunch's output. pglaunch prints both whether it just started a container (`... name "<name> :<port>" started ...`) or, on a name collision, reports an already-running one (`... similar name "<name>" running ...`); the URL line may be ANSI-colored. Returns null when no URL is present.
-export const parseLaunch = (out: string): Launch | null => {
+export function parseLaunch(out: string): Launch | null {
   const url = out.match(/postgres(?:ql)?:\/\/[\w.:@\-/%?=&]+/)
   if (!url) return null
   const started = out.match(/name "([^" ]+) :\d+" started/)
@@ -94,7 +96,7 @@ const waitForPostgres = async (container: string): Promise<void> => {
 }
 
 // Provision a local Postgres (reusing an already-running one), point .env at it, wait for it to accept connections, and apply the migrations with live progress. Needs the project's dependencies (drizzle-kit), so the caller runs bun install first.
-export const provisionDatabase = async (dir: string): Promise<void> => {
+export async function provisionDatabase(dir: string): Promise<void> {
   const envPath = ensureEnv(dir)
   const first = await runPglaunch(dir, false)
   const result = first.launch ? first : await runPglaunch(dir, true)

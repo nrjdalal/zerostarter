@@ -11,7 +11,7 @@ import { isInteractive, orange, promptConfirm, red } from "./_prompt"
 const bunBinDir = (): string => join(process.env.BUN_INSTALL || join(homedir(), ".bun"), "bin")
 
 // Guarantee bun before a command shells out to it (bunx gitpick, bunx pglaunch). Reuses bunAvailable's runtime/user-agent detection so real bun users are never wrongly blocked (a bare `bun --version` can misfire, notably on Windows). When bun is genuinely missing, show how to re-run under bun and offer to install it via the official installer. `yes` opts into the install; a non-interactive run without `yes` prints the guidance and exits rather than running a remote installer unprompted.
-export const ensureBun = async (yes = false): Promise<void> => {
+export async function ensureBun(yes = false): Promise<void> {
   if (await bunAvailable()) return
 
   const runner = detectRunner()

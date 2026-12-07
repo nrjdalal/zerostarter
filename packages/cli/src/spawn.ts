@@ -4,17 +4,17 @@ import { nanoSpawn, SubprocessError } from "@/vendor/nano-spawn"
 // Async, Windows-safe process spawning on the vendored nano-spawn: non-blocking (the event loop stays free while a subprocess runs), and on Windows it runs `.cmd`/`.ps1` shims (e.g. a package-manager-installed `bunx`) that raw `child_process` cannot. Vendored, not a dependency, so nothing lands in the workspace catalog. Every subprocess (bun, bunx, git, docker, the bun installer) goes through here.
 
 // Capture a command's output; rejects on a non-zero exit with a SubprocessError carrying stdout/stderr. stdin is ignored so a subprocess never blocks waiting on it.
-export const run = async (cmd: string, args: string[], cwd?: string): Promise<string> => {
+export async function run(cmd: string, args: string[], cwd?: string): Promise<string> {
   const { stdout } = await nanoSpawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"] })
   return stdout
 }
 
 // Run with inherited stdio so the child's own progress streams live (bun install, migrations, the bun installer). Rejects on a non-zero exit.
-export const runLive = async (cmd: string, args: string[], cwd?: string): Promise<void> => {
+export async function runLive(cmd: string, args: string[], cwd?: string): Promise<void> {
   await nanoSpawn(cmd, args, { cwd, stdio: "inherit" })
 }
 
-export const ok = async (cmd: string, args: string[]): Promise<boolean> => {
+export async function ok(cmd: string, args: string[]): Promise<boolean> {
   try {
     await nanoSpawn(cmd, args, { stdio: "ignore" })
     return true
@@ -32,7 +32,7 @@ const stripAnsi = (s: string): string => s.replace(csi, "")
 const dumped = new WeakSet<object>()
 
 // Top-level error renderer: the message in red, plus the tail of a failed subprocess's captured output. A SubprocessError's real cause (a gitpick/git/docker failure) lives on its stdout/stderr, which the bare message omits; runTail-dumped errors skip the tail since their full output already printed.
-export const printError = (err: unknown): void => {
+export function printError(err: unknown): void {
   process.stderr.write(`\n${P}${red(err instanceof Error ? err.message : String(err))}\n`)
   if (!(err instanceof SubprocessError) || dumped.has(err)) return
   const output = (err.stderr || err.stdout || "").trim()
@@ -46,7 +46,7 @@ export const printError = (err: unknown): void => {
 }
 
 // Run a command as a clack-style step: a `label` that pulses between the filled ◆ and hollow ◇ while it runs, with a dimmed rolling window of its last `lines` output lines beneath it. On success it collapses to a completed `◆ done` (a past-tense done label, defaulting to `label`) and keeps the tail of the output beneath as a trace. On failure the captured output is dumped so the error stays visible, then it rejects. Off a TTY (CI, piped) it prints the label and streams the command in full so logs are complete.
-export const runTail = async (
+export async function runTail(
   cmd: string,
   args: string[],
   opts: {
@@ -55,7 +55,7 @@ export const runTail = async (
     label?: string
     done?: string
   },
-): Promise<void> => {
+): Promise<void> {
   const out = process.stdout
   const label = opts.label ?? ""
   if (!out.isTTY) {

@@ -1,23 +1,27 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
-export const exists = (path: string): boolean => existsSync(path)
+export function exists(path: string): boolean {
+  return existsSync(path)
+}
 
-export const read = (path: string): string => readFileSync(path, "utf8")
+export function read(path: string): string {
+  return readFileSync(path, "utf8")
+}
 
-export const write = (path: string, content: string): void => {
+export function write(path: string, content: string): void {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, content)
 }
 
-export const remove = (path: string): void => {
+export function remove(path: string): void {
   rmSync(path, { force: true, recursive: true })
 }
 
 const HEAVY_DIRS = new Set(["node_modules", ".next", ".turbo", "dist"])
 
 // Remove everything except the repo's top-level .git and .env* files (any depth) outside the heavy build dirs, which are wiped wholesale. Only the top-level .git is kept: a nested .git is an embedded git repo (e.g. a gitignored test fixture) and is wiped like any other directory, so a later `git add -A` does not choke on it.
-export const emptyDir = (dir: string, isRoot = true): void => {
+export function emptyDir(dir: string, isRoot = true): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name)
     if (entry.name === ".git") {
@@ -38,7 +42,7 @@ export const emptyDir = (dir: string, isRoot = true): void => {
   }
 }
 
-export const findPackageJsons = (dir: string): string[] => {
+export function findPackageJsons(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === ".git" || HEAVY_DIRS.has(entry.name)) continue
@@ -49,14 +53,15 @@ export const findPackageJsons = (dir: string): string[] => {
   return out
 }
 
-export const readJson = <T = Record<string, unknown>>(path: string): T =>
-  JSON.parse(read(path)) as T
+export function readJson<T = Record<string, unknown>>(path: string): T {
+  return JSON.parse(read(path)) as T
+}
 
-export const writeJson = (path: string, value: unknown): void => {
+export function writeJson(path: string, value: unknown): void {
   write(path, `${JSON.stringify(value, null, 2)}\n`)
 }
 
-export const removeMatch = (path: string, pattern: RegExp): boolean => {
+export function removeMatch(path: string, pattern: RegExp): boolean {
   if (!existsSync(path)) return false
   const before = read(path)
   const after = before.replace(pattern, "")

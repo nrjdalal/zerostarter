@@ -4,24 +4,29 @@ import { cyan, dim, gray, green, PAD as P, pulseLabel, red, S, yellow } from "@/
 
 export { cyan, dim, gray, green, orange, PAD, red, yellow } from "@/style"
 
-export const isInteractive = (): boolean => Boolean(process.stdin.isTTY && process.stdout.isTTY)
+export function isInteractive(): boolean {
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY)
+}
 
-export const hyperlink = (url: string, text = url): string =>
-  process.stdout.isTTY ? `\x1b]8;;${url}\x07${text}\x1b]8;;\x07` : url
+export function hyperlink(url: string, text = url): string {
+  return process.stdout.isTTY ? `\x1b]8;;${url}\x07${text}\x1b]8;;\x07` : url
+}
 
 // A clickable, cyan URL: OSC 8 wraps the colored text (link outermost) and the URL is the visible text, so terminals that auto-detect bare URLs also linkify it.
-export const link = (url: string): string => hyperlink(url, cyan(url))
+export function link(url: string): string {
+  return hyperlink(url, cyan(url))
+}
 
 // clack support functions: an indented gutter (PAD) capped by ┌ / └. Steps and notes stack tightly (no blank │ between them); only the intro and outro get a │ connector, so the first and last lines are spaced from the rest.
-export const intro = (title: string): void => {
+export function intro(title: string): void {
   process.stdout.write(`\n${P}${gray(S.barStart)}  ${title}\n${P}${gray(S.bar)}\n`)
 }
 
-export const outro = (message: string): void => {
+export function outro(message: string): void {
   process.stdout.write(`${P}${gray(S.bar)}\n${P}${gray(S.barEnd)}  ${message}\n`)
 }
 
-export const cancel = (message = "Cancelled"): void => {
+export function cancel(message = "Cancelled"): void {
   process.stdout.write(`${P}${gray(S.barEnd)}  ${red(message)}\n`)
 }
 
@@ -32,7 +37,7 @@ const noteVisibleLen = (s: string): number =>
     .replace(new RegExp(`${ESC}\\]8;;.*?\\x07`, "g"), "").length
 
 // clack note: a box hanging off the gutter with a titled top border and the message lines inside, sitting tight against the surrounding steps. When `last`, the gutter closes with a rounded corner (╰) instead of the ├ tee that continues it.
-export const note = (message: string, title = "", last = false): void => {
+export function note(message: string, title = "", last = false): void {
   const lines = `\n${message}\n`.split("\n")
   const titleLen = noteVisibleLen(title)
   const content = lines.reduce((m, ln) => Math.max(m, noteVisibleLen(ln)), titleLen)
@@ -46,30 +51,30 @@ export const note = (message: string, title = "", last = false): void => {
   )
 }
 
-export const logStep = (message: string, detail: string[] = []): void => {
+export function logStep(message: string, detail: string[] = []): void {
   process.stdout.write(`${P}${cyan(S.active)}  ${message}\n`)
   for (const line of detail) process.stdout.write(`${P}${gray(S.bar)}  ${line}\n`)
 }
 
-export const logSuccess = (message: string): void => {
+export function logSuccess(message: string): void {
   process.stdout.write(`${P}${green(S.active)}  ${green(message)}\n`)
 }
 
-export const logInfo = (message: string): void => {
+export function logInfo(message: string): void {
   process.stdout.write(`${P}${cyan(S.active)}  ${message}\n`)
 }
 
-export const logWarn = (message: string, detail: string[] = []): void => {
+export function logWarn(message: string, detail: string[] = []): void {
   process.stdout.write(`${P}${yellow(S.warn)}  ${yellow(message)}\n`)
   for (const line of detail) process.stdout.write(`${P}${gray(S.bar)}  ${yellow(line)}\n`)
 }
 
 // A spinner whose glyph blinks hollow ◇ → filled ◆ (always cyan, never dimmed; the label stays constant) while `fn` runs, collapsing to a completed step (◆). Used for work with no streamable output (fetch, rebrand). Off a TTY it just prints the completed step.
-export const withSpinner = async <T>(
+export async function withSpinner<T>(
   active: string,
   done: string,
   fn: () => T | Promise<T>,
-): Promise<T> => {
+): Promise<T> {
   const out = process.stdout
   let timer: ReturnType<typeof setInterval> | null = null
   if (out.isTTY) {
@@ -101,7 +106,7 @@ const renderOptions = (value: boolean): string => {
 }
 
 // clack-style confirm: `◆ message` + `● Yes / ○ No`, toggled with arrows or y/n. On submit the prompt clears itself (transient: the following step speaks for the choice, so no `◆ message Yes` echo lingers). Off a TTY it takes the default without prompting, echoing the auto-choice so non-interactive logs record it.
-export const promptConfirm = async (question: string, def = true): Promise<boolean> => {
+export async function promptConfirm(question: string, def = true): Promise<boolean> {
   const out = process.stdout
   if (!isInteractive()) {
     out.write(`${P}${cyan(S.active)}  ${question} ${dim(def ? "Yes" : "No")}\n`)
@@ -163,10 +168,10 @@ export const promptConfirm = async (question: string, def = true): Promise<boole
 }
 
 // clack-style multiselect: `◇ question` + a checkbox line per option, moved with arrows (or j/k), toggled with space, submitted with enter. On submit it collapses to a single `◇ question  selected` summary. Off a TTY it takes the pre-checked defaults and echoes them, so non-interactive logs record the choice.
-export const promptMultiselect = async (
+export async function promptMultiselect(
   question: string,
   options: { value: string; label: string; checked: boolean }[],
-): Promise<string[]> => {
+): Promise<string[]> {
   // Nothing to pick: return before any cursor math (avoids the empty-list divide/`\x1b[0A` edge).
   if (options.length === 0) return []
   const out = process.stdout
@@ -240,7 +245,7 @@ export const promptMultiselect = async (
   })
 }
 
-export const promptText = async (question: string, def = ""): Promise<string> => {
+export async function promptText(question: string, def = ""): Promise<string> {
   process.stdout.write(`${P}${cyan(S.submit)}  ${question}${def ? ` ${dim(`(${def})`)}` : ""}\n`)
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   try {

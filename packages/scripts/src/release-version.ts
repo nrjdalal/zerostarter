@@ -31,11 +31,12 @@ const parse = (version: string): Version => {
   return [parts[0], parts[1], parts[2]]
 }
 
-export const baseOf = (tag: string | null): string =>
-  tag === null ? "0.0.0" : tag.replace(/^v/, "")
+export function baseOf(tag: string | null): string {
+  return tag === null ? "0.0.0" : tag.replace(/^v/, "")
+}
 
 // Negative when a is behind b, zero when equal, positive when ahead; plain numeric semver, which is all this repo tags.
-export const compare = (a: string, b: string): number => {
+export function compare(a: string, b: string): number {
   const [x, y] = [parse(a), parse(b)]
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
 }
@@ -43,7 +44,7 @@ export const compare = (a: string, b: string): number => {
 type SemverStep = Extract<SemverBumpType, "major" | "minor" | "patch">
 
 // Ported from changelogen 0.6.2's bumpVersion (MIT), listed in packages/scripts/src/pins.json: the version one change up from another, where below 1.0 a major counts as a minor and a minor as a patch.
-export const bump = (version: string, change: SemverStep): string => {
+export function bump(version: string, change: SemverStep): string {
   const [major, minor, patch] = parse(version)
   const step = major > 0 ? change : change === "major" ? "minor" : "patch"
   if (step === "major") return `${major + 1}.0.0`
@@ -51,7 +52,7 @@ export const bump = (version: string, change: SemverStep): string => {
   return `${major}.${minor}.${patch + 1}`
 }
 
-export const decide = (current: string, earned: string, tag: string | null): Decision => {
+export function decide(current: string, earned: string, tag: string | null): Decision {
   const base = baseOf(tag)
   if (compare(current, base) < 0) {
     throw new Error(`package.json is at ${current}, below the last release v${base}`)
@@ -93,10 +94,11 @@ const ownVersionField = (file: string, text: string): RegExpExecArray => {
   throw new Error(`${file} has no top-level "version" field`)
 }
 
-export const readVersion = async (file: string): Promise<string> =>
-  ownVersionField(file, await Bun.file(file).text())[2]
+export async function readVersion(file: string): Promise<string> {
+  return ownVersionField(file, await Bun.file(file).text())[2]
+}
 
-export const writeVersion = async (file: string, version: string): Promise<void> => {
+export async function writeVersion(file: string, version: string): Promise<void> {
   const text = await Bun.file(file).text()
   const match = ownVersionField(file, text)
   const field = `"version":${match[1]}"${version}"`
@@ -139,7 +141,7 @@ const lastTag = (root: string): string | null => {
   return null
 }
 
-export const decideIn = async (root: string): Promise<Decision> => {
+export async function decideIn(root: string): Promise<Decision> {
   const tag = lastTag(root)
   const current = await readVersion(join(root, "package.json"))
   return decide(current, await earnedFrom(root, tag), tag)

@@ -6,7 +6,7 @@ export interface ForkLayout {
 const PRESERVE_MARKER = "# PRESERVE_ON_SYNC"
 
 // Parse the starter's .gitpickignore into the fork boundary in one pass: excludes are the paths a scaffolded or synced fork drops from the starter (init removes them in place; gitpick never fetches them); preserve are the PRESERVE_ON_SYNC directive paths sync restores after the overlay. Excludes are returned verbatim; the in-place converter validates each is a literal path before removing it.
-export const parseForkLayout = (gitpickignore: string): ForkLayout => {
+export function parseForkLayout(gitpickignore: string): ForkLayout {
   const excludes: string[] = []
   let preserve: string[] = []
   let preserveSet = false

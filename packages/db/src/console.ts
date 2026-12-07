@@ -10,20 +10,30 @@ export type ActivityActor = { email: string; id: string } | { label: string }
 // Each one is a sentence that stands on its own: the Action column is a filter, not the only thing telling you what happened, and a line pasted somewhere else has no column beside it at all.
 // A null from is an account that had no rung at all.
 // A rung set to what it already was is not refused anywhere, and it still stamps role_set_at, which is the record that stops a later allowlist rule lifting the account. So it is worth a line, just not one claiming a change: it says the rung was decided, which is what actually happened.
-export const roleChangeSummary = (email: string, from: string | null, to: string) => {
+export function roleChangeSummary(email: string, from: string | null, to: string) {
   if (from === to) return `Confirmed ${email} at ${to}`
   return from ? `Changed ${email} from ${from} to ${to}` : `Set ${email} to ${to}`
 }
 
-export const banSummary = (email: string) => `Banned ${email}, ending their sessions`
+export function banSummary(email: string) {
+  return `Banned ${email}, ending their sessions`
+}
 
-export const unbanSummary = (email: string) => `Unbanned ${email}`
+export function unbanSummary(email: string) {
+  return `Unbanned ${email}`
+}
 
-export const allowlistAddSummary = (value: string) => `Added ${value} to the allowlist`
+export function allowlistAddSummary(value: string) {
+  return `Added ${value} to the allowlist`
+}
 
-export const allowlistRemoveSummary = (value: string) => `Removed ${value} from the allowlist`
+export function allowlistRemoveSummary(value: string) {
+  return `Removed ${value} from the allowlist`
+}
 
-export const waitlistRemoveSummary = (email: string) => `Removed ${email} from the waitlist`
+export function waitlistRemoveSummary(email: string) {
+  return `Removed ${email} from the waitlist`
+}
 
 // Takes the caller's transaction, so the record commits or rolls back with the change it describes.
 export type ActivityEvent = { action: ActivityAction; actor: ActivityActor; summary: string }

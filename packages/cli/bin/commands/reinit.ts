@@ -34,14 +34,16 @@ Options:
   -y, --yes      Skip the confirmation prompt
   -h, --help     Display help`
 
-export const nextSteps = (hasUrl: boolean): string[] => [
-  ...(hasUrl ? [] : ["set POSTGRES_URL in .env"]),
-  orange("bun run db:migrate"),
-  orange("bun run dev"),
-  orange("git push"),
-]
+export function nextSteps(hasUrl: boolean): string[] {
+  return [
+    ...(hasUrl ? [] : ["set POSTGRES_URL in .env"]),
+    orange("bun run db:migrate"),
+    orange("bun run dev"),
+    orange("git push"),
+  ]
+}
 
-export const reinit = async (argv: string[]) => {
+export async function reinit(argv: string[]) {
   const { positionals, values } = parseArgsOrExit(helpMessage, {
     allowPositionals: true,
     args: argv,

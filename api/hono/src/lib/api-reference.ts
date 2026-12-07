@@ -76,4 +76,6 @@ const page = html`<!doctype html>
     </body>
   </html>`
 
-export const apiReference = (c: Context) => c.html(page)
+export function apiReference(c: Context) {
+  return c.html(page)
+}

@@ -107,7 +107,7 @@ const insideExistingProject = (dir: string): string | null => {
   }
 }
 
-export const init = async (argv: string[]) => {
+export async function init(argv: string[]) {
   const { positionals, values } = parseArgsOrExit(helpMessage, {
     allowPositionals: true,
     args: argv,

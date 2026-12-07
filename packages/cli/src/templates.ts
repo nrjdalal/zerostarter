@@ -35,10 +35,7 @@ export const features = {
 
 export type Feature = keyof typeof features`
 
-export const siteTemplate = (
-  { name }: Brand,
-  features: FeatureFlags = DEFAULT_FEATURES,
-): string => {
+export function siteTemplate({ name }: Brand, features: FeatureFlags = DEFAULT_FEATURES): string {
   const display = name.charAt(0).toUpperCase() + name.slice(1)
   // JSON.stringify emits a valid TS string literal whatever the name holds: a quote or backslash in a directory name must not break out of the literal in a module the app executes.
   return `// Brand identity for this app: the single source a fork edits to rebrand. web reads it via lib/config.ts.
@@ -68,7 +65,8 @@ ${featuresBlock(features)}
 }
 
 // web/next/src/app/page.tsx: a fresh fork home. With the waitlist on it redirects to the capture page; with it off it renders a plain landing. Flip features.waitlist in the config to switch, no regeneration needed.
-export const homeTemplate = (): string => `import { features, site } from "@packages/config/site"
+export function homeTemplate(): string {
+  return `import { features, site } from "@packages/config/site"
 import { redirect } from "next/navigation"
 
 // Fresh fork: the waitlist capture when the waitlist feature is on, otherwise a plain landing page. Replace this with your real home when ready.
@@ -85,9 +83,11 @@ export default function Home() {
   )
 }
 `
+}
 
 // AGENTS.md (CLAUDE.md is a symlink to it): the fallback guide for a starter ref that ships none, since the starter's own now ships whole; it is also how sync recognizes the untouched stub an older CLI scaffolded, so changing it stops those forks from upgrading. The skills tables are left empty for the fork's own skills-manager to fill, and the text keeps naming it at .github/scripts, where an older CLI's stub put it, so that match still holds; the markers are not optional, since that script (and the pre-commit hook running it) throws on a file that lacks them.
-export const agentsTemplate = (): string => `# AGENTS.md
+export function agentsTemplate(): string {
+  return `# AGENTS.md
 
 Guidance for AI coding agents working in this repository.
 
@@ -116,8 +116,9 @@ These tables are generated from each skill's own description by \`bun .github/sc
 
 <!-- /skills:vendored -->
 `
+}
 
-export const readmeTemplate = ({ name }: Brand): string => {
+export function readmeTemplate({ name }: Brand): string {
   const display = name.charAt(0).toUpperCase() + name.slice(1)
   return `# ${display}
 
@@ -134,7 +135,8 @@ This serves named \`.localhost\` dev URLs via portless (\`bunx portless list\` s
 }
 
 // web/next/content/docs/index.mdx: docs anchor. The description must match docs.config.ts.
-export const docsIndexTemplate = (): string => `---
+export function docsIndexTemplate(): string {
+  return `---
 slug: /docs
 title: Introduction
 description: Documentation.
@@ -144,8 +146,10 @@ description: Documentation.
 
 This is your documentation home. Start writing, this page is yours.
 `
+}
 
-export const consoleIndexTemplate = (): string => `---
+export function consoleIndexTemplate(): string {
+  return `---
 slug: /console/docs
 title: Introduction
 description: Internal documentation.
@@ -155,8 +159,10 @@ description: Internal documentation.
 
 Your team's internal docs live here.
 `
+}
 
-export const blogIndexTemplate = (date: string): string => `---
+export function blogIndexTemplate(date: string): string {
+  return `---
 title: Blog
 description: Latest articles and updates
 createdAt: ${date}
@@ -166,8 +172,10 @@ createdAt: ${date}
 
 <BlogPostList />
 `
+}
 
-export const sampleBlogPostTemplate = (date: string): string => `---
+export function sampleBlogPostTemplate(date: string): string {
+  return `---
 title: Hello World
 description: The first post on your new blog.
 createdAt: ${date}
@@ -178,8 +186,10 @@ publishedAt: ${date}
 
 Your very first post. Replace it with something worth reading.
 `
+}
 
-export const docsConfigTemplate = (): string => `import type { DocsConfig } from "./src/lib/docs"
+export function docsConfigTemplate(): string {
+  return `import type { DocsConfig } from "./src/lib/docs"
 
 const docsConfig = {
   docs: {
@@ -206,3 +216,4 @@ const docsConfig = {
 
 export default docsConfig
 `
+}

@@ -20,7 +20,7 @@ export const orange = paint("38;5;208", "39")
 // Spinner pulse: blink from the hollow glyph (◇) to the filled one (◆) while work runs, so a step starts unfilled and fills in as it settles to the completed ◆.
 export const PULSE = ["◇", "◆"] as const
 
-export const pulseLabel = (frame: number, label: string): string => {
+export function pulseLabel(frame: number, label: string): string {
   const i = ((frame % PULSE.length) + PULSE.length) % PULSE.length
   return `${cyan(PULSE[i])}  ${label}`
 }

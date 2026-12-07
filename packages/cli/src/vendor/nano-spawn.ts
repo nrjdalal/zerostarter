@@ -15,8 +15,9 @@ export class SubprocessError extends Error {
 const exeExtensions = [".exe", ".com"]
 
 // cmd.exe escaping (nano-spawn windows.js). Exported for tests since the win32 branch never runs on CI.
-export const escapeFile = (file: string): string =>
-  file.replaceAll(/([()\][%!^"`<>&|;, *?])/g, "^$1")
+export function escapeFile(file: string): string {
+  return file.replaceAll(/([()\][%!^"`<>&|;, *?])/g, "^$1")
+}
 
 // An empty argument or one ending in a backslash is quoted, else only one with a character cmd.exe might read (the v flag of upstream's class is spelled as an alternation, since the CLI does not state Node 22).
 const shouldQuoteArgument = (argument: string): boolean =>
@@ -25,7 +26,7 @@ const shouldQuoteArgument = (argument: string): boolean =>
   /[\p{Control}]|[^\w#$*+\-./:?@\\\u{80}-\u{10FFFF}]/u.test(argument)
 
 // Quoted the way Rust's std::process::Command does for batch files (BatBadBut, CVE-2024-24576): backslashes before a quote or the end are doubled, a quote becomes two, and a percent sign becomes a literal one.
-export const escapeArgument = (argument: string): string => {
+export function escapeArgument(argument: string): string {
   if (!shouldQuoteArgument(argument)) return argument
   const escaped = argument
     .replaceAll(/\\+/gu, (backslashes, offset: number) =>
@@ -58,12 +59,12 @@ const isExe = async (file: string, cwd: string, env: NodeJS.ProcessEnv): Promise
 }
 
 // nano-spawn applyForceShell: on Windows a non-exe file needs a shell, so escape file+args and set shell. isWin is injectable so the branch can be tested off Windows.
-export const applyForceShell = async (
+export async function applyForceShell(
   file: string,
   args: string[],
   options: SpawnOptions,
   isWin: boolean = process.platform === "win32",
-): Promise<[string, string[], SpawnOptions]> => {
+): Promise<[string, string[], SpawnOptions]> {
   const cwd = resolve(options.cwd ? String(options.cwd) : ".")
   const env = (options.env as NodeJS.ProcessEnv) || process.env
   if (isWin && !options.shell && !(await isExe(file, cwd, env))) {
@@ -78,12 +79,12 @@ export const applyForceShell = async (
 
 export type SpawnResult = { stdout: string; stderr: string }
 
-export const nanoSpawn = async (
+export async function nanoSpawn(
   file: string,
   args: string[],
   options: SpawnOptions,
   onData?: (chunk: string) => void,
-): Promise<SpawnResult> => {
+): Promise<SpawnResult> {
   const command = [file, ...args].join(" ")
   let [f, a, opts] = await applyForceShell(file, args, options)
   // nano-spawn concatenateShell: join into one string under a shell so Node does not warn (Node 24+).

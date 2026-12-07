@@ -30,22 +30,27 @@ export type SkillReconcile = {
   unverified: string[]
 }
 
-export const emptyReconcile = (): SkillReconcile => ({
-  adopted: [],
-  customized: [],
-  forkOwned: [],
-  unverified: [],
-})
+export function emptyReconcile(): SkillReconcile {
+  return {
+    adopted: [],
+    customized: [],
+    forkOwned: [],
+    unverified: [],
+  }
+}
 
 // Hash line-ending-normalized text: gitpick under core.autocrlf yields CRLF on Windows, and a fork must not read as edited over that alone.
 const digest = (text: string): string =>
   createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
 
-export const slugify = (value: string): string =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "app"
+export function slugify(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "app"
+  )
+}
 
 // Rebrand the fork's own identity (display name, portless dev-URL names, docker image, log paths) while preserving upstream references: `bunx zerostarter` is the CLI a fork still runs to sync (it ships none of its own) and "zerostarter scaffolding CLI" names that upstream tool, so a lowercase "zerostarter" preceded by "bunx " or followed by " scaffolding CLI" is left alone. The frontmatter source line and sync note are stamped separately and never pass through here. The name goes in through a replacer function, so a `$` in it is literal rather than a replacement pattern.
 const reconcile = (text: string, slug: string, name: string): string =>
@@ -92,7 +97,7 @@ const readLedger = (root: string): SkillLedger => {
 }
 
 // The fork's skills as committed. Sync reads this before the overlay, which overwrites the very evidence of what the fork had customized.
-export const snapshotSkills = (root: string): Map<string, string> => {
+export function snapshotSkills(root: string): Map<string, string> {
   const dir = join(root, ".agents/skills")
   const snapshot = new Map<string, string>()
   if (!exists(dir)) return snapshot
@@ -134,11 +139,11 @@ const renderForkSkill = (
 }
 
 // Reconcile the scaffolded skills to the fork. `before` is the fork's pre-overlay snapshot (sync only; init has nothing to preserve): a skill it shows as fork-authored, opted out of syncing, or edited since the CLI last wrote it is restored and left alone, so an overlay never silently drops the fork's own work.
-export const reconcileForkSkills = (
+export function reconcileForkSkills(
   root: string,
   brand: Brand,
   before?: Map<string, string>,
-): SkillReconcile => {
+): SkillReconcile {
   const dir = join(root, ".agents/skills")
   const result = emptyReconcile()
   if (!exists(dir)) return result
@@ -197,11 +202,11 @@ const blankTables = (text: string): string =>
   text.replace(/(<!-- skills:(custom|vendored) -->)[\s\S]*?(<!-- \/skills:\2 -->)/g, "$1$3")
 
 // Reconcile the inherited AGENTS.md to the fork: rebrand it like a skill and record it in the ledger. On init there is nothing to preserve. On sync, `before` is the fork's guide as committed and `upstream` the one the overlay supplied, both read by the caller because the overlay and the PRESERVE_ON_SYNC restore each overwrite the file. The fork keeps a guide it has edited; it takes the update only while the file is still what the CLI last wrote, or is the untouched stub an older CLI scaffolded.
-export const reconcileForkGuide = (
+export function reconcileForkGuide(
   root: string,
   brand: Brand,
   sync?: { before: string | undefined; upstream: string | undefined },
-): GuideReconcile => {
+): GuideReconcile {
   const file = join(root, GUIDE)
   const ledgerPath = join(root, SKILL_LEDGER)
   const ledger = readLedger(root)
@@ -239,7 +244,7 @@ export const reconcileForkGuide = (
 }
 
 // True when the fork's AGENTS.md predates the generated skills tables. Its own skills-manager (and the pre-commit hook calling it) throws without these markers, and sync cannot just add them: a guide the fork has edited is the fork's own.
-export const missingSkillTableMarkers = (root: string): boolean => {
+export function missingSkillTableMarkers(root: string): boolean {
   const path = join(root, "AGENTS.md")
   if (!exists(path)) return false
   const text = read(path)
@@ -253,7 +258,7 @@ const SKILLS_MANAGER = [
 ]
 
 // Fill the fork's AGENTS.md skills tables using the fork's own maintainer script, so the catalog matches the skills this reconcile left in place. Runs after install, since a fork's script from before bun fmt formats through its installed oxfmt. Best-effort: a fork that dropped the script still scaffolds.
-export const regenerateSkillTables = async (root: string): Promise<void> => {
+export async function regenerateSkillTables(root: string): Promise<void> {
   const script = SKILLS_MANAGER.find((path) => exists(join(root, path)))
   if (!script) return
   try {
@@ -264,26 +269,26 @@ export const regenerateSkillTables = async (root: string): Promise<void> => {
 }
 
 // Rebrand a fork's overlaid skills from its own package.json name. A sync overlay re-adds upstream SKILL.md files that name "zerostarter" and there is no brand prompt, so source the fork identity from the preserved root package.json (mergePkg keeps `name` on sync). A missing name (never scaffolded) is a no-op.
-export const reconcileForkSkillsFromRoot = (
+export function reconcileForkSkillsFromRoot(
   root: string,
   before?: Map<string, string>,
-): SkillReconcile => {
+): SkillReconcile {
   const name = readJson<{ name?: string }>(join(root, "package.json")).name
   if (!name) return emptyReconcile()
   return reconcileForkSkills(root, { name }, before)
 }
 
-export const reconcileForkGuideFromRoot = (
+export function reconcileForkGuideFromRoot(
   root: string,
   sync: { before: string | undefined; upstream: string | undefined },
-): GuideReconcile => {
+): GuideReconcile {
   const name = readJson<{ name?: string }>(join(root, "package.json")).name
   if (!name) return "absent"
   return reconcileForkGuide(root, { name }, sync)
 }
 
 // The fork's guide as it stands, or undefined when it has none. Sync reads it twice, before the overlay and after it.
-export const readGuide = (root: string): string | undefined => {
+export function readGuide(root: string): string | undefined {
   const file = join(root, GUIDE)
   return exists(file) ? read(file) : undefined
 }

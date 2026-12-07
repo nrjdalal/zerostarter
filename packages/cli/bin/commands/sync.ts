@@ -40,7 +40,7 @@ Options:
   -h, --help     Display help`
 
 // Name what the reconcile left alone or took on a guess, so the sync lands as a reviewable diff rather than a silent overwrite.
-export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): void => {
+export function reportReconcile(skills: SkillReconcile, guide: GuideReconcile): void {
   const skillFiles = (names: string[]) => names.map((name) => `.agents/skills/${name}/SKILL.md`)
   const plural = (names: string[]) => (names.length === 1 ? "" : "s")
 
@@ -83,7 +83,7 @@ export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): 
   }
 }
 
-export const sync = async (argv: string[]) => {
+export async function sync(argv: string[]) {
   const { positionals, values } = parseArgsOrExit(helpMessage, {
     allowPositionals: true,
     args: argv,

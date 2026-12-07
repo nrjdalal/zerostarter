@@ -75,10 +75,12 @@ const scaffoldContent = (root: string, brand: Brand): void => {
 export const MARKETING_FONTS = "web/next/src/lib/marketing/fonts.ts"
 
 // True when the fork already owns a marketing fonts module. Sync reads this before the overlay: web/next/src/lib/marketing/ is fork-excluded, so anything there is the fork's own and only a module the overlay introduced means the exclude drifted.
-export const ownsMarketingFonts = (root: string): boolean => exists(p(root, MARKETING_FONTS))
+export function ownsMarketingFonts(root: string): boolean {
+  return exists(p(root, MARKETING_FONTS))
+}
 
 // Strip the dangling /hire entry the route excludes leave in the shared navbar, then fail loudly on drift. `forkOwnsMarketingFonts` marks a marketing fonts module that predates the overlay, which is the fork's own and not a leak.
-export const fixDangling = (root: string, forkOwnsMarketingFonts = false): void => {
+export function fixDangling(root: string, forkOwnsMarketingFonts = false): void {
   const fontsPath = p(root, "web/next/src/lib/fonts.ts")
   const marketingFontsPath = p(root, MARKETING_FONTS)
   const navPath = p(root, "web/next/src/components/common/navbar.tsx")
@@ -102,7 +104,7 @@ export const fixDangling = (root: string, forkOwnsMarketingFonts = false): void 
 }
 
 // Rebrand the portless dev-URL names so a fork serves <slug>.localhost, not zerostarter.localhost. Sync re-runs this because merging the starter's app manifests brings the starter's names back with them.
-export const rebrandPortless = (root: string, slug: string): void => {
+export function rebrandPortless(root: string, slug: string): void {
   for (const [rel, portlessName] of [
     ["web/next", slug],
     ["api/hono", `api.${slug}`],
@@ -123,7 +125,7 @@ export const rebrandPortless = (root: string, slug: string): void => {
 }
 
 // Re-apply the portless rebrand from the fork's own root package.json name, for sync, which has no brand prompt (mergePkg keeps the root's `name`). A missing name (never scaffolded) is a no-op.
-export const rebrandPortlessFromRoot = (root: string): void => {
+export function rebrandPortlessFromRoot(root: string): void {
   const name = readJson<{ name?: string }>(p(root, "package.json")).name
   if (name) rebrandPortless(root, slugify(name))
 }
@@ -140,11 +142,11 @@ const rebrand = (root: string, b: Brand, features: FeatureFlags): void => {
   rebrandPortless(root, slug)
 }
 
-export const convertRepo = (
+export function convertRepo(
   root: string,
   brand: Brand,
   features: FeatureFlags = DEFAULT_FEATURES,
-): void => {
+): void {
   removeForkExcludes(root)
   scaffoldContent(root, brand)
   fixDangling(root)

@@ -70,7 +70,7 @@ export class Client {
   }
 }
 
-export const signInAsAgent = async (): Promise<Client> => {
+export async function signInAsAgent(): Promise<Client> {
   const client = new Client(API)
   const response = await client.fetch("/api/agents/sign-in-as", {
     headers: { origin: WEB },
@@ -83,12 +83,12 @@ export const signInAsAgent = async (): Promise<Client> => {
 }
 
 // End the session a sign-in minted, so a run leaves no session rows behind.
-export const signOut = async (client: Client): Promise<void> => {
+export async function signOut(client: Client): Promise<void> {
   const { status } = await client.send("POST", "/api/auth/sign-out")
   if (status !== 200) throw new Error(`sign-out answered ${status}`)
 }
 
-export const withAgent = async (step: (agent: Client) => Promise<void>): Promise<void> => {
+export async function withAgent(step: (agent: Client) => Promise<void>): Promise<void> {
   const agent = await signInAsAgent()
   try {
     await step(agent)
@@ -114,7 +114,7 @@ const VOLATILE_KEYS = new Set([
 ])
 
 // Replace every run-dependent value with a placeholder so a snapshot captures the shape and the stable content, and nothing else.
-export const normalize = (value: unknown, key = ""): unknown => {
+export function normalize(value: unknown, key = ""): unknown {
   if (Array.isArray(value)) return value.map((item) => normalize(item))
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(
@@ -156,17 +156,17 @@ const openDisposable = async (): Promise<Bun.SQL> => {
 }
 
 // Seed rows the API offers no route for (a second user), only when the run names the database. Fake rows, fixed ids, removed again at the end.
-export const seedUser = async (): Promise<void> => {
+export async function seedUser(): Promise<void> {
   const sql = await openDisposable()
   await sql`delete from "user" where email = ${SEEDED_EMAIL}`
   await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_ID}, ${"Golden Seed"}, ${SEEDED_EMAIL}, true, now() - interval '1 day', now() - interval '1 day', ${"user"})`
   await sql.end()
 }
 
-export const withAgentAs = async (
+export async function withAgentAs(
   role: string,
   step: (agent: Client) => Promise<void>,
-): Promise<void> => {
+): Promise<void> {
   const sql = await openDisposable()
   try {
     await withAgent(async (agent) => {
@@ -182,7 +182,7 @@ export const withAgentAs = async (
   }
 }
 
-export const removeSeededUser = async (): Promise<void> => {
+export async function removeSeededUser(): Promise<void> {
   const sql = await openDisposable()
   await sql`delete from "user" where email = ${SEEDED_EMAIL}`
   await sql.end()

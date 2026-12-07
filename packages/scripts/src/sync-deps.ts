@@ -40,7 +40,7 @@ export const MIN_AGE_MS = 86_400_000
 
 const STABLE = /^\d+\.\d+\.\d+$/
 
-export const latestEligible = (doc: Packument, now: number): string | undefined => {
+export function latestEligible(doc: Packument, now: number): string | undefined {
   let latest: string | undefined
   for (const [version, published] of Object.entries(doc.time)) {
     if (!STABLE.test(version) || !(now - Date.parse(published) >= MIN_AGE_MS)) continue
@@ -55,11 +55,11 @@ const fromRegistry = async (name: string): Promise<Packument> => {
   return (await response.json()) as Packument
 }
 
-export const checkPins = async (
+export async function checkPins(
   list: Pin[],
   { fetchPackument = fromRegistry, now = Date.now(), root = process.cwd() }: Options = {},
-): Promise<Result[]> =>
-  Promise.all(
+): Promise<Result[]> {
+  return Promise.all(
     list.map(async (pin): Promise<Result> => {
       const text = await Bun.file(join(root, pin.file))
         .text()
@@ -77,9 +77,10 @@ export const checkPins = async (
       }
     }),
   )
+}
 
-export const report = (results: Result[]): string[] =>
-  results.map((result) => {
+export function report(results: Result[]): string[] {
+  return results.map((result) => {
     const { pin } = result
     switch (result.kind) {
       case "current":
@@ -94,6 +95,7 @@ export const report = (results: Result[]): string[] =>
         return `could not check ${pin.id}: ${result.error}`
     }
   })
+}
 
 const inherit = (command: string[]) =>
   Bun.spawn(command, { stderr: "inherit", stdin: "inherit", stdout: "inherit" }).exited
@@ -103,12 +105,12 @@ const UPDATE = [
   ["bun", "install"],
 ]
 
-export const syncDeps = async ({
+export async function syncDeps({
   exec = inherit,
   list = pins,
   log = console.log,
   ...options
-}: Sync = {}): Promise<number> => {
+}: Sync = {}): Promise<number> {
   for (const command of UPDATE) {
     const code = await exec(command)
     if (code !== 0) {

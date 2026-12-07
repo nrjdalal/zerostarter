@@ -6,7 +6,7 @@ import { ok, run, runTail } from "@/spawn"
 const GITPICK = "gitpick@6.1.1"
 
 // Install dependencies in `dir`, showing a rolling window of bun's output that collapses to a done step, keeping the tail (which carries bun's "N packages installed [time]" summary line). Runs the fork's lifecycle scripts (git hooks via prepare, catalog sync) as a normal `bun install` would.
-export const bunInstall = async (dir: string): Promise<void> => {
+export async function bunInstall(dir: string): Promise<void> {
   await runTail("bun", ["install"], {
     cwd: dir,
     label: "Installing dependencies",
@@ -20,11 +20,11 @@ const bunOnPath = async (): Promise<void> => {
 }
 
 // Whether bun is usable. Trusts two signals before spawning, because a bare `bun --version` can misfire even when bun is present (notably on Windows): running under the Bun runtime (bunx --bun / bun run) and being invoked via bunx (npm_config_user_agent starts with "bun/") both guarantee bun. Only when neither holds do we fall back to the spawn probe. All three inputs default to the live process and are injectable for tests.
-export const bunAvailable = async (
+export async function bunAvailable(
   probe: () => void | Promise<void> = bunOnPath,
   bunRuntime: boolean = Boolean(process.versions.bun),
   userAgent: string = process.env.npm_config_user_agent || "",
-): Promise<boolean> => {
+): Promise<boolean> {
   if (bunRuntime) return true
   if (userAgent.startsWith("bun/")) return true
   try {
@@ -36,11 +36,11 @@ export const bunAvailable = async (
 }
 
 // --bun runs gitpick under the Bun runtime, not Node.
-export const fetchZerostarter = async (dir: string, ref = "main"): Promise<void> => {
+export async function fetchZerostarter(dir: string, ref = "main"): Promise<void> {
   await run("bunx", ["--bun", GITPICK, `https://github.com/nrjdalal/zerostarter/tree/${ref}`, dir])
 }
 
-export const overlayZerostarter = async (dir: string, ref = "main"): Promise<void> => {
+export async function overlayZerostarter(dir: string, ref = "main"): Promise<void> {
   await run("bunx", [
     "--bun",
     GITPICK,
@@ -51,17 +51,18 @@ export const overlayZerostarter = async (dir: string, ref = "main"): Promise<voi
 }
 
 // Read the starter's .gitpickignore from GitHub (gitpick never copies it into a fork).
-export const fetchGitpickignore = async (ref = "main"): Promise<string> => {
+export async function fetchGitpickignore(ref = "main"): Promise<string> {
   const url = `https://raw.githubusercontent.com/nrjdalal/zerostarter/${ref}/.gitpickignore`
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Could not fetch .gitpickignore from ${ref} (HTTP ${res.status}).`)
   return res.text()
 }
 
-export const gitIsClean = async (dir: string): Promise<boolean> =>
-  (await run("git", ["status", "--porcelain"], dir)).trim() === ""
+export async function gitIsClean(dir: string): Promise<boolean> {
+  return (await run("git", ["status", "--porcelain"], dir)).trim() === ""
+}
 
-export const gitRestore = async (dir: string, paths: string[]): Promise<void> => {
+export async function gitRestore(dir: string, paths: string[]): Promise<void> {
   for (const path of paths) {
     try {
       await run("git", ["checkout", "--", path], dir)
@@ -73,25 +74,25 @@ export const gitRestore = async (dir: string, paths: string[]): Promise<void> =>
   }
 }
 
-export const gitResetHard = async (dir: string): Promise<void> => {
+export async function gitResetHard(dir: string): Promise<void> {
   await run("git", ["reset", "--hard", "HEAD"], dir)
   await run("git", ["clean", "-fd"], dir)
 }
 
-export const requireCleanRepo = async (
+export async function requireCleanRepo(
   dir: string,
   notGitMsg: string,
   dirtyMsg: string,
-): Promise<void> => {
+): Promise<void> {
   if (!exists(join(dir, ".git"))) throw new Error(notGitMsg)
   if (!(await gitIsClean(dir))) throw new Error(dirtyMsg)
 }
 
-export const withRollback = async (
+export async function withRollback(
   dir: string,
   onFail: string,
   fn: () => Promise<void> | void,
-): Promise<void> => {
+): Promise<void> {
   try {
     await fn()
   } catch (err) {
@@ -101,15 +102,15 @@ export const withRollback = async (
   }
 }
 
-export const gitInit = async (dir: string): Promise<void> => {
+export async function gitInit(dir: string): Promise<void> {
   await run("git", ["init", "-q", "-b", "canary"], dir)
 }
 
-export const gitBranch = async (dir: string, name: string): Promise<void> => {
+export async function gitBranch(dir: string, name: string): Promise<void> {
   await run("git", ["branch", name], dir)
 }
 
-export const gitCommitAll = async (dir: string, message: string): Promise<void> => {
+export async function gitCommitAll(dir: string, message: string): Promise<void> {
   await run("git", ["add", "-A"], dir)
   try {
     await run("git", ["commit", "--no-verify", "-q", "-m", message], dir)

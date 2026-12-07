@@ -39,7 +39,7 @@ const skipTemplate = (text: string, from: number): number => {
 
 const lineAt = (text: string, to: number): number => text.slice(0, to).split("\n").length - 1
 
-export const commentLines = (text: string): number => {
+export function commentLines(text: string): number {
   const lines = new Set<number>()
   let at = 0
   while (at < text.length) {
@@ -71,7 +71,7 @@ export const commentLines = (text: string): number => {
   return lines.size
 }
 
-export const scanFiles = async (root: string, files: string[]): Promise<Record<string, number>> => {
+export async function scanFiles(root: string, files: string[]): Promise<Record<string, number>> {
   const found: Record<string, number> = {}
   for (const file of files.toSorted()) {
     if (!SCANNED.test(file) || SKIPPED.some((path) => file.startsWith(path))) continue
@@ -84,24 +84,23 @@ export const scanFiles = async (root: string, files: string[]): Promise<Record<s
 
 const lines = (count: number) => `${count} comment line${count === 1 ? "" : "s"}`
 
-export const checkCounts = (
-  found: Record<string, number>,
-  base: Record<string, number>,
-): string[] =>
-  Object.entries(found)
+export function checkCounts(found: Record<string, number>, base: Record<string, number>): string[] {
+  return Object.entries(found)
     .filter(([file, count]) => count > (base[file] ?? 0))
     .map(([file, count]) => `${file}: ${lines(count)}, ${base[file] ?? 0} on canary`)
     .toSorted()
+}
 
 const git = (root: string, args: string[]) => {
   const run = Bun.spawnSync(["git", "-C", root, ...args], { stderr: "ignore" })
   return run.exitCode === 0 ? new TextDecoder().decode(run.stdout).trim() : null
 }
 
-export const isStarter = (root: string): Promise<boolean> =>
-  Bun.file(join(root, ".gitpickignore")).exists()
+export function isStarter(root: string): Promise<boolean> {
+  return Bun.file(join(root, ".gitpickignore")).exists()
+}
 
-export const resolveBase = (root: string): string | null => {
+export function resolveBase(root: string): string | null {
   if (git(root, ["rev-parse", "--verify", "-q", "origin/canary"]) === null) {
     git(root, ["fetch", "-q", "origin", "canary"])
   }
@@ -110,7 +109,7 @@ export const resolveBase = (root: string): string | null => {
   return git(root, ["merge-base", "HEAD", "origin/canary"]) ?? tip
 }
 
-export const renamedFiles = (root: string, ref: string): Record<string, string> => {
+export function renamedFiles(root: string, ref: string): Record<string, string> {
   const renames: Record<string, string> = {}
   for (const line of (git(root, ["diff", "-M", "--name-status", ref]) ?? "").split("\n")) {
     const [status, from, to] = line.split("\t")
@@ -119,12 +118,12 @@ export const renamedFiles = (root: string, ref: string): Record<string, string> 
   return renames
 }
 
-export const baseCounts = async (
+export async function baseCounts(
   root: string,
   files: string[],
   ref: string,
   renames: Record<string, string> = {},
-): Promise<Record<string, number>> => {
+): Promise<Record<string, number>> {
   const sha = git(root, ["rev-parse", ref]) ?? ref
   const script = Bun.hash(await Bun.file(import.meta.path).text()).toString(36)
   const cache = join(root, ".generated", `comment-counts-${sha}-${script}.json`)

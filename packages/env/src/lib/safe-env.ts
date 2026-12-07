@@ -1,6 +1,6 @@
 import { isLocal } from "@/lib/constants"
 
-export const getSafeEnv = (env: Record<string, unknown>, appName?: string) => {
+export function getSafeEnv(env: Record<string, unknown>, appName?: string) {
   const redactKeys = [
     "database_url",
     "db_url",

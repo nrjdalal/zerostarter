@@ -1,7 +1,7 @@
 // Pre-push guard for fresh forks, GitHub remotes only (other remotes are left alone). The user's first `git push origin canary` creates canary, which GitHub makes the default branch; on the next push the hook seeds the release branches (main by default, from RELEASE_BRANCHES) as separate refs, so they never collide with the canary push, so auto-canary-into-main opens the release PR. No gh or repo-admin is needed: the default branch falls out of push order. A per-branch, per-remote git-config marker makes it a no-op once done; shared via lefthook.yml so it runs here and in every fork.
 
 // Per-branch, per-remote local-only marker; the remote is sanitized and prefixed so the key is always a valid git-config name.
-export const markerKey = (branch: string, remote: string): string => {
+export function markerKey(branch: string, remote: string): string {
   const safe = remote.replace(/[^A-Za-z0-9-]/g, "-")
   return `zerostarter.seeded.${branch}.${/^[A-Za-z]/.test(safe) ? safe : `r-${safe}`}`
 }
@@ -13,12 +13,12 @@ const git = (args: string[]): string => {
   return proc.stdout.toString().trim()
 }
 
-export const settingsUrl = (remoteUrl: string): string => {
+export function settingsUrl(remoteUrl: string): string {
   const m = remoteUrl.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/)
   return m ? `https://github.com/${m[1]}/${m[2]}/settings/actions` : ""
 }
 
-export const repoSlug = (remoteUrl: string): string => {
+export function repoSlug(remoteUrl: string): string {
   const m = remoteUrl.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/)
   return m ? `${m[1]}/${m[2]}` : ""
 }
