@@ -35,7 +35,7 @@ const pointer = (parts: string[]) =>
   `/${parts.map((part) => part.replaceAll("~", "~0").replaceAll("/", "~1")).join("/")}`
 
 export const checkJson = (path: string, text: string): Finding[] => {
-  const fixable = !/^\s*\/[*/]/m.test(text)
+  const fixable = !/\/[*/]/.test(text.replace(/"(?:[^"\\]|\\.)*"/g, ""))
   const found: Finding[] = []
   const walk = (value: unknown, parts: string[]) => {
     if (Array.isArray(value)) {
@@ -157,18 +157,22 @@ if (import.meta.main) {
     exceptions.some((e) => e.path === path && e.anchor === anchor)
   const files = (await Bun.$`git -C ${root} ls-files`.text()).split("\n").filter(scanned)
   const all: Finding[] = []
+  const written: string[] = []
   for (const path of files) {
     const file = Bun.file(join(root, path))
     if (!(await file.exists())) continue
     const text = await file.text()
     const found = JSON_FILE.test(path) ? checkJson(path, text) : checkCode(path, text)
     all.push(...found)
-    if (fix && found.some((f) => f.fixable && !kept(path)(f.anchor)))
+    if (fix && found.some((f) => f.fixable && !kept(path)(f.anchor))) {
       await Bun.write(
         file,
         JSON_FILE.test(path) ? fixJson(text, kept(path)) : fixCode(path, text, kept(path)),
       )
+      written.push(path)
+    }
   }
+  if (written.length) await Bun.$`bun fmt ${written}`.cwd(root).quiet()
   const stale = unknownExceptions(exceptions, all)
   const unordered = isSorted(exceptions.map((e) => `${e.path} ${e.anchor}`)) ? [] : ["entries"]
   const blank = exceptions.filter((e) => !e.reason.trim())

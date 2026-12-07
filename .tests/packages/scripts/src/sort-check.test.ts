@@ -49,6 +49,8 @@ describe("checkJson", () => {
 
   test("marks a file with comments as one to sort by hand", () => {
     expect(checkJson("a.jsonc", '{\n  // note\n  "b": 1,\n  "a": 2\n}')[0]?.fixable).toBe(false)
+    expect(checkJson("a.jsonc", '{ "b": 1, // note\n  "a": "http://x" }')[0]?.fixable).toBe(false)
+    expect(checkJson("a.json", '{ "b": "http://x", "a": "/*" }')[0]?.fixable).toBe(true)
   })
 })
 

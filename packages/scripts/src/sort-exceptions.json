@@ -60,16 +60,6 @@
     "reason": "written by the skills CLI on each install"
   },
   {
-    "anchor": "/tasks/build:vercel/outputs",
-    "path": "turbo.json",
-    "reason": "the !.next/cache/** glob must follow the .next/** glob it carves out of"
-  },
-  {
-    "anchor": "/tasks/build/outputs",
-    "path": "turbo.json",
-    "reason": "the !.next/cache/** glob must follow the .next/** glob it carves out of"
-  },
-  {
     "anchor": "/",
     "path": "web/next/components.json",
     "reason": "written by shadcn init on each bun run sync:shadcn, which would undo a sort"
