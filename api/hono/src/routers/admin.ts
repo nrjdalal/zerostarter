@@ -840,7 +840,7 @@ const { data, error } = await unwrap(
       }
       return c.json({
         data: {
-          // Built key by key: the inserted row arrives in the table's column order, and a spread would carry that order into the reply, since re-assigning a key afterwards changes its value and not its position. Every other mapper here spreads safely only because its own select lists columns A to Z.
+          // Built key by key, so the reply's key order never hangs on the order the inserted row's columns arrive in: re-assigning a key after a spread changes its value and not its position.
           rule: {
             actor: actor.email,
             actorId: created.actorId,
