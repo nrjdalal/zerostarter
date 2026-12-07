@@ -57,7 +57,7 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
   for (const res of [trusted, untrusted, none]) {
     expect(res.status).toBe(200)
     expect(JSON.parse(res.body)).toEqual({
-      data: { message: "ok", version: expect.any(String), environment: "test" },
+      data: { environment: "test", message: "ok", version: expect.any(String) },
     })
     expect(res.headers["content-type"]).toBe("application/json")
     expect(res.headers.vary).toBe("Origin")

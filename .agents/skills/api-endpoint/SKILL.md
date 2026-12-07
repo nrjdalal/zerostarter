@@ -28,19 +28,19 @@ const bodySchema = z.object({
 export const exampleRouter = new Hono().post(
   "/",
   describeRoute({
-    tags: ["Example"],
     description: "...",
     responses: {
       200: {
-        description: "OK",
         content: {
           "application/json": {
             schema: resolver(z.object({ data: z.object({ message: z.string() }) })),
           },
         },
+        description: "OK",
       },
       ...validationErrorResponses,
     },
+    tags: ["Example"],
   }),
   // Validation failures throw ApiError so onError shapes the 400 VALIDATION_ERROR envelope in one place.
   validator("json", bodySchema, (result) => {

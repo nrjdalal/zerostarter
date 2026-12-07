@@ -63,7 +63,7 @@ export const parseLaunch = (out: string): Launch | null => {
   if (!url) return null
   const started = out.match(/name "([^" ]+) :\d+" started/)
   const similar = out.match(/similar name "([^"]+)"/)
-  return { url: url[0], container: started ? started[1] : similar ? similar[1] : "" }
+  return { container: started ? started[1] : similar ? similar[1] : "", url: url[0] }
 }
 
 // Run pglaunch (-k keeps the container, --bun runs it under the Bun runtime) and return what it launched, or null when it prints no URL. On a name collision pglaunch exits non-zero but still prints the already-running container's URL, so we reuse that instead of failing. Passing confirm adds -c to force a brand-new container even when a similar-named one is already running.
@@ -104,7 +104,7 @@ export const provisionDatabase = async (dir: string): Promise<void> => {
   await waitForPostgres(result.launch.container)
   await runTail("bun", ["run", "db:migrate"], {
     cwd: dir,
-    label: "Provisioning a local Postgres database",
     done: "Provisioned a local Postgres database",
+    label: "Provisioning a local Postgres database",
   })
 }
