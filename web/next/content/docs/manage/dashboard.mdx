@@ -18,14 +18,16 @@ Two checks guard the group, split the way [Next's authentication guide](https://
 
 The optimistic check is Next's own routing table in `web/next/next.config.ts`: a [redirect](https://nextjs.org/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching) and a `beforeFiles` [rewrite](https://nextjs.org/docs/app/api-reference/config/next-config-js/rewrites), which Next applies before anything renders, with no session lookup and no code of the app's running. With no session cookie, `/dashboard` redirects to `/` (a `307`) and `/console` answers the `404` page. Each rule's `missing` item tests the whole `Cookie` header for a name that ends in `session_token`, since a `cookie` item matches one exact name, so it holds under every cookie prefix and the `__Secure-` form.
 
-The real check is in the layout, which reads the session server-side and bounces anyone without one:
+The real check is `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts`, which reads the session and redirects anyone without one:
 
 ```ts
 const session = await auth.api.getSession({ disableCookieCache: true })
 if (!session?.user) redirect("/")
 ```
 
-`auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. A layout renders beside its page, not before it, so the layout's redirect alone would still send the page's content in the response: `dashboard/page.tsx` checks again (`if (!(await auth.api.getSession({ disableCookieCache: true }))?.user) redirect("/")`), and a page you add under `(protected)` takes the same line. The redirect happens on the server, so there is no client-side flash.
+`auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. The read goes past the session cookie cache, like the console's gate, so someone just promoted sees the Console link on their next request.
+
+The layout renders that check under `<Suspense>`, with the empty sidebar shell as its fallback, so the shell streams at once and the session check no longer holds the first byte. A layout renders beside its page, not before it, so the layout's redirect alone would still send the page's content in the response: `dashboard/page.tsx` awaits `assertDashboardAccess()` itself, and a page you add under `(protected)` takes the same line; React's `cache()` keeps that to one session read per request. A request with a made-up session cookie passes the routing table, gets the empty shell under a `200`, and is then redirected in the browser: none of the page reaches it.
 
 ## The sidebar
 
@@ -57,13 +59,16 @@ Pages never hand-roll centering, width, or padding. They wrap content in two com
 - **`PageShell`** (`web/next/src/components/shell/page-shell.tsx`): the container. Owns `mx-auto`, width, and `p-4 sm:p-6` via a `size` variant: `sm`, `md` (default), `lg`, `full`.
 - **`PageHeader`** (`web/next/src/components/shell/page-header.tsx`): the title row. Takes `title`, an optional `description`, and optional `actions`, and renders the page's single `<h1>`.
 
-A new protected page is just a file under `(protected)/` (it inherits the guard and sidebar automatically) with its content wrapped in the shell:
+A new protected page is a file under `(protected)/` that awaits the guard first (it inherits the sidebar automatically), with its content wrapped in the shell:
 
 ```tsx
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
+import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-export default function Page() {
+export default async function Page() {
+  await assertDashboardAccess()
+
   return (
     <PageShell>
       <PageHeader

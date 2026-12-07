@@ -179,7 +179,7 @@ import { authClient } from "@/lib/auth/client"
 const { data: session } = authClient.useSession()
 ```
 
-The `(protected)` layout (`web/next/src/app/(protected)/layout.tsx`) redirects unauthenticated users server-side; API routes validate the session in the auth middleware (`api/hono/src/middlewares/auth.ts`).
+A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no session cookie home, and `assertDashboardAccess()` (`web/next/src/lib/auth/dashboard.ts`), which the `(protected)` layout and each of its pages await, redirects one whose session does not check out (see [Dashboard](/docs/manage/dashboard#the-guard)); API routes validate the session in the auth middleware (`api/hono/src/middlewares/auth.ts`).
 
 ## Next
 
