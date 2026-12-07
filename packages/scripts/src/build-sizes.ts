@@ -1,6 +1,6 @@
 import { $, Glob } from "bun"
 
-async function dirSize(path: string, exclude?: string): Promise<number> {
+const dirSize = async (path: string, exclude?: string): Promise<number> => {
   try {
     if (exclude) {
       const glob = new Glob(`**/*`)
@@ -20,7 +20,7 @@ async function dirSize(path: string, exclude?: string): Promise<number> {
   }
 }
 
-function formatSize(bytes: number): string {
+const formatSize = (bytes: number): string => {
   if (bytes === 0) return "-"
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`
