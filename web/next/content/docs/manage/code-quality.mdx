@@ -20,11 +20,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "overrides": [
     {
-      "files": [
-        "web/next/src/components/ui/**",
-        "web/next/src/hooks/use-mobile.ts",
-        "web/next/src/lib/utils.ts",
-      ],
+      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
       "rules": { "func-style": "off" },
     },
     {
