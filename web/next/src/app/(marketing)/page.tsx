@@ -19,7 +19,7 @@ import {
 } from "@remixicon/react"
 import { cn } from "cn"
 import Image from "next/image"
-import { Fragment, type ReactNode } from "react"
+import { Fragment } from "react"
 import { codeToHtml } from "shiki"
 
 import { ForesightLink } from "@/components/common/foresight-link"
@@ -174,7 +174,7 @@ function PrimaryActions({ className }: { className?: string }) {
   )
 }
 
-function Eyebrow({ children }: { children: ReactNode }) {
+function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
     <span className="mb-4 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm text-muted-foreground">
       <span className="size-1.5 rounded-full bg-success" aria-hidden />
