@@ -5,7 +5,7 @@
 
 ## The status: a real 404 at every rung
 
-A `notFound()` inside the `(console)` area answers HTTP 404, from the layout's gate and from a page alike. Signed out, the 404 now comes earlier, from a rewrite in `web/next/next.config.ts` before any render (below). Measured on 2 Dec 2026 at canary `bcf4fa74` (next 16.4.6) with curl, on a build served from `.next/standalone` and again on `next dev`, with `/console/users` as the control:
+A `notFound()` inside the `(console)` area answers HTTP 404, from the layout's gate and from a page alike. With no session cookie, the 404 now comes earlier, from a rewrite in `web/next/next.config.ts` before any render (below). Measured on 2 Dec 2026 at canary `bcf4fa74` (next 16.4.6) with curl, on a build served from `.next/standalone` and again on `next dev`, with `/console/users` as the control:
 
 | Path                                       | Signed out | Below the rung | Owner |
 | ------------------------------------------ | ---------- | -------------- | ----- |
@@ -27,7 +27,7 @@ Every `notFound()` thrown during a render answers its 404 in Next's internal fal
 
 Two exits for the gate's case. Rendering the not-found from the layout instead of throwing removes the flash and themes it, at the cost of returning 200 where a real 404 is returned today: rejected. Gating in middleware removes the flash, with a real status and no React render, and was first rejected because it adds a middleware layer and a session lookup per console request.
 
-The signed-out visit takes the second exit's result with neither cost: no middleware layer and no lookup. A `beforeFiles` rewrite in `web/next/next.config.ts`, applied only when the `Cookie` header holds no name ending in `session_token`, sends a `/console` request to a path no route matches, so it gets the themed root not-found in its HTML with a real 404, and the console never renders. Next applies it from its routing table before any render, which is where a request-time 404 has to be decided once a gate streams. A visitor who holds a session cookie below the rung still reaches the layout's gate, and that answer, like a page's own, still arrives in the fallback document.
+A visit with no session cookie takes the second exit's result with neither cost: no middleware layer and no lookup. A `beforeFiles` rewrite in `web/next/next.config.ts`, applied only when the `Cookie` header holds no name ending in `session_token`, sends a `/console` request to a path no route matches, so it gets the themed root not-found in its HTML with a real 404, and the console never renders. Next applies it from its routing table before any render. A visitor who holds a session cookie below the rung, or one whose session has ended, still reaches the layout's gate, and that answer, like a page's own, still arrives in the fallback document.
 
 Scope check for what remains: it is one white paint on a 404, for a visitor who typed or followed a dead address. Every console path still answers identically at every rung, so nothing is enumerable either way.
 
