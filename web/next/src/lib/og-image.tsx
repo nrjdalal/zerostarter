@@ -10,7 +10,7 @@ interface RenderOgImageOptions {
 
 export async function renderOgElement(element: ReactElement): Promise<Response> {
   try {
-    const png = await render(element, { width: 1200, height: 630, format: "png" })
+    const png = await render(element, { format: "png", height: 630, width: 1200 })
     return new Response(new Uint8Array(png), {
       headers: {
         "Cache-Control": "public, immutable, no-transform, max-age=31536000",
@@ -34,50 +34,50 @@ export async function renderOgImage(options: RenderOgImageOptions): Promise<Resp
   const element = (
     <div
       style={{
-        fontSize: 64,
+        alignItems: "flex-start",
         background: "linear-gradient(135deg, #000 0%, #1a1a1a 100%)",
-        width: "100%",
-        height: "100%",
+        color: "white",
         display: "flex",
         flexDirection: "column",
-        alignItems: "flex-start",
-        justifyContent: "center",
-        color: "white",
         fontFamily: "system-ui",
+        fontSize: 64,
+        height: "100%",
+        justifyContent: "center",
         padding: 80,
+        width: "100%",
       }}
     >
       <div
         style={{
+          color: "#666",
           display: "flex",
           fontSize: 28,
-          color: "#666",
-          marginBottom: 20,
           fontWeight: 500,
+          marginBottom: 20,
         }}
       >
         {label}
       </div>
       <div
         style={{
-          display: "flex",
-          fontSize: titleFontSize,
-          fontWeight: "bold",
-          marginBottom: 30,
-          lineHeight: 1.2,
-          maxWidth: 1040,
           background: "linear-gradient(90deg, #fff 0%, #a0a0a0 100%)",
           backgroundClip: "text",
           color: "transparent",
+          display: "flex",
+          fontSize: titleFontSize,
+          fontWeight: "bold",
+          lineHeight: 1.2,
+          marginBottom: 30,
+          maxWidth: 1040,
         }}
       >
         {title}
       </div>
       <div
         style={{
+          color: "#a0a0a0",
           display: "flex",
           fontSize: 28,
-          color: "#a0a0a0",
           lineHeight: 1.4,
           maxWidth: 900,
         }}

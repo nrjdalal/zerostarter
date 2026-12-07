@@ -7,7 +7,6 @@ import { parse } from "tldts"
 // One build step for both deploy consumers; tldts's Public Suffix List runs only here at build, never in a shipped bundle. Each target picks its URL source (a different env module, so only the env that build actually has is validated) and the `.generated/<target>-env.json` the consumer reads: auth bakes the full host breakdown for cookieConfig via tsdown define, web bakes just the client isPrivate signal that next.config inlines (next.config cannot read NEXT_PUBLIC_ vars itself).
 const TARGETS = {
   auth: {
-    url: () => import("@packages/env/auth").then((m) => m.env.HONO_APP_URL),
     file: "auth-env.json",
     out: (h: ReturnType<typeof parse>) => ({
       domain: h.domain,
@@ -16,11 +15,12 @@ const TARGETS = {
       publicSuffix: h.publicSuffix,
       subdomain: h.subdomain,
     }),
+    url: () => import("@packages/env/auth").then((m) => m.env.HONO_APP_URL),
   },
   web: {
-    url: () => import("@packages/env/web-next").then((m) => m.env.NEXT_PUBLIC_API_URL),
     file: "web-env.json",
     out: (h: ReturnType<typeof parse>) => ({ isPrivate: h.isPrivate === true }),
+    url: () => import("@packages/env/web-next").then((m) => m.env.NEXT_PUBLIC_API_URL),
   },
 } as const
 

@@ -35,9 +35,9 @@ let highlighter: Promise<HighlighterCore> | undefined
 
 function getHighlighter() {
   highlighter ??= createHighlighterCore({
-    themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
-    langs: [],
     engine: createJavaScriptRegexEngine({ forgiving: true }),
+    langs: [],
+    themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
   })
 
   return highlighter
@@ -75,10 +75,10 @@ export async function loadHighlighter(language: string) {
     highlight(code: string, state?: GrammarState) {
       const tokenize = (text: string) =>
         shiki.codeToTokens(text, {
-          lang,
-          themes: { light: "github-light", dark: "github-dark" },
           defaultColor: false,
           grammarState: state,
+          lang,
+          themes: { dark: "github-dark", light: "github-light" },
         }).tokens
 
       // ANSI has no grammar state, so each line is tokenized on its own and gets the same colors whether it arrives in one piece or streams.

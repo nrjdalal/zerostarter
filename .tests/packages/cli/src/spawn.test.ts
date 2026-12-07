@@ -66,9 +66,9 @@ test("runTail draws a rolling window on a TTY, then collapses to the summary", a
         "for (let i = 0; i < 8; i++) console.log('pkg ' + i); console.log('42 packages installed')",
       ],
       {
-        lines: 5,
-        label: "Installing",
         done: "Installed dependencies",
+        label: "Installing",
+        lines: 5,
       },
     )
   } finally {
@@ -125,7 +125,7 @@ test("printError does not repeat output runTail already dumped", async () => {
         await runTail(
           "node",
           ["-e", "process.stderr.write(process.env.ZS_TEST_STDERR + '\\n'); process.exit(1)"],
-          { label: "Working", done: "done" },
+          { done: "done", label: "Working" },
         )
       } catch (err) {
         caught = err

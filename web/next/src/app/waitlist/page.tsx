@@ -24,13 +24,13 @@ const formSchema = z.object({
 function WaitlistCount() {
   // the API returns a display-ready count (floored and rounded server-side)
   const { data } = useQuery({
-    queryKey: ["waitlist-count"],
     queryFn: async () => {
       const { data, error } = await unwrap(apiClient.waitlist.$get())
       // swallowing the error is deliberate: the count is non-critical chrome, so a failure just hides it
       if (error) return null
       return data
     },
+    queryKey: ["waitlist-count"],
   })
 
   // fixed-height slot so the count appearing never shifts the layout
@@ -69,25 +69,25 @@ export default function Page() {
       const { error } = await unwrap(apiClient.waitlist.$post({ json: value }))
       if (error) throw new Error(error.message)
     },
+    onError: (error) => {
+      toast.add({ title: error.message, type: "error" })
+    },
     onSuccess: () => {
       setJoined(true)
       queryClient.invalidateQueries({ queryKey: ["waitlist-count"] })
-    },
-    onError: (error) => {
-      toast.add({ title: error.message, type: "error" })
     },
   })
 
   const form = useForm({
     // `subject` is a honeypot: humans never see it, bots fill it (dodges browser autofill)
     defaultValues: { email: "", subject: "" },
-    validators: {
-      onSubmit: formSchema,
-      onChange: formSchema,
-      onBlur: formSchema,
-    },
     onSubmit: ({ value }) => {
       joinWaitlist.mutate(value)
+    },
+    validators: {
+      onBlur: formSchema,
+      onChange: formSchema,
+      onSubmit: formSchema,
     },
   })
 

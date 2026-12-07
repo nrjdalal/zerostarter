@@ -31,10 +31,10 @@ export function createRateLimiter(config: RateLimiterConfig = {}) {
   const { limit = 60, windowMs = 60000, getUserId, getApiKey } = config
 
   return rateLimiter({
+    handler: (c) => jsonError(c, 429, "TOO_MANY_REQUESTS", "Too Many Requests"),
+    keyGenerator: (c) => generateRateLimitKey(c, getUserId, getApiKey),
     limit,
     windowMs,
-    keyGenerator: (c) => generateRateLimitKey(c, getUserId, getApiKey),
-    handler: (c) => jsonError(c, 429, "TOO_MANY_REQUESTS", "Too Many Requests"),
   })
 }
 
