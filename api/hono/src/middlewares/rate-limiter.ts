@@ -6,11 +6,11 @@ import { rateLimiter } from "hono-rate-limiter"
 
 import { jsonError } from "@/lib/error"
 
-function generateRateLimitKey(
+const generateRateLimitKey = (
   c: Context,
   getUserId?: (c: Context) => string | undefined,
   getApiKey?: (c: Context) => string | undefined,
-): string {
+): string => {
   const userId = getUserId?.(c)
   if (userId) return `userid:${userId}`
 
@@ -27,7 +27,7 @@ interface RateLimiterConfig {
   getApiKey?: (c: Context) => string | undefined
 }
 
-export function createRateLimiter(config: RateLimiterConfig = {}) {
+export const createRateLimiter = (config: RateLimiterConfig = {}) => {
   const { limit = 60, windowMs = 60000, getUserId, getApiKey } = config
 
   return rateLimiter({

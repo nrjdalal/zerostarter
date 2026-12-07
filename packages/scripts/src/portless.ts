@@ -1,6 +1,6 @@
 // Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; a transparent pass-through when PORTLESS_URL is unset (PORTLESS=0, CI).
 
-export function deriveUrls(portlessUrl: string): { web: string; api: string } {
+export const deriveUrls = (portlessUrl: string): { web: string; api: string } => {
   const labels = new URL(portlessUrl).hostname.split(".")
   const apiIdx = labels.length - 3
   const isApi = apiIdx >= 0 && labels[apiIdx] === "api"
