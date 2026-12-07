@@ -5,6 +5,6 @@ const shell = await Bun.file(
 ).text()
 
 test("the sidebar imports none of the create-organization dialog's form code", () => {
-  for (const mod of ["@/components/ui/dialog", "@tanstack/react-form", "zod"])
+  for (const mod of ["@/components/ui/dialog", "@/lib/zod", "@tanstack/react-form"])
     expect(shell.includes(`from "${mod}"`)).toBe(false)
 })

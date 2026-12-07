@@ -8,6 +8,6 @@ const shell = await Bun.file(
 ).text()
 
 test("the allowlist table imports none of the add-rule dialog's form code", () => {
-  for (const mod of ["@tanstack/react-form", "zod"])
+  for (const mod of ["@/lib/zod", "@tanstack/react-form"])
     expect(shell.includes(`from "${mod}"`)).toBe(false)
 })
