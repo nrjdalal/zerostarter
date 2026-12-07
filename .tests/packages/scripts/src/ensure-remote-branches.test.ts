@@ -55,7 +55,7 @@ test("repoSlug detects GitHub remotes (SSH and HTTPS) and is empty otherwise", (
 const SCRIPT = join(import.meta.dir, "../../../../packages/scripts/src/ensure-remote-branches.ts")
 
 const sh = (cwd: string, args: string[]): string => {
-  const proc = Bun.spawnSync(args, { cwd, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
+  const proc = Bun.spawnSync(args, { cwd, stderr: "pipe", stdin: "ignore", stdout: "pipe" })
   if (proc.exitCode !== 0) throw new Error(proc.stderr.toString())
   return proc.stdout.toString().trim()
 }
@@ -63,9 +63,9 @@ const sh = (cwd: string, args: string[]): string => {
 const runHook = (cwd: string): { code: number; stderr: string } => {
   const proc = Bun.spawnSync([process.execPath, SCRIPT, "origin"], {
     cwd,
+    stderr: "pipe",
     stdin: "ignore",
     stdout: "pipe",
-    stderr: "pipe",
   })
   return { code: proc.exitCode, stderr: proc.stderr.toString() }
 }
@@ -96,7 +96,7 @@ test("seeds main on a fresh GitHub remote once canary exists, then no-ops via th
     expect(second.code).toBe(0)
     expect(second.stderr).toBe("")
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    rmSync(root, { force: true, recursive: true })
   }
 })
 
@@ -110,6 +110,6 @@ test("leaves a non-GitHub remote alone", () => {
     expect(run.code).toBe(0)
     expect(run.stderr).toBe("")
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    rmSync(root, { force: true, recursive: true })
   }
 })

@@ -8,7 +8,7 @@ export const markerKey = (branch: string, remote: string): string => {
 
 // Throws on a non-zero exit like execFileSync did, which every try/catch below relies on.
 const git = (args: string[]): string => {
-  const proc = Bun.spawnSync(["git", ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" })
+  const proc = Bun.spawnSync(["git", ...args], { stderr: "pipe", stdin: "ignore", stdout: "pipe" })
   if (proc.exitCode !== 0) throw new Error(proc.stderr.toString().trim() || `git ${args[0]} failed`)
   return proc.stdout.toString().trim()
 }
@@ -117,9 +117,9 @@ const ensureRemoteBranches = (remote: string): void => {
     )
     try {
       const push = Bun.spawnSync(["git", "push", "--no-verify", remote, branch], {
+        stderr: "inherit",
         stdin: "ignore",
         stdout: "inherit",
-        stderr: "inherit",
       })
       if (push.exitCode !== 0) throw new Error(`git push exited ${push.exitCode}`)
     } catch {

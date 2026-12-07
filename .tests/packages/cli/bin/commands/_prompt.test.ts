@@ -28,17 +28,17 @@ describe("promptMultiselect (non-interactive)", () => {
 
   test("echoes and returns the pre-checked defaults", async () => {
     const result = await promptMultiselect("Which features?", [
-      { value: "apiDocs", label: "API docs", checked: true },
-      { value: "blog", label: "Blog", checked: false },
-      { value: "docs", label: "Docs", checked: true },
+      { checked: true, label: "API docs", value: "apiDocs" },
+      { checked: false, label: "Blog", value: "blog" },
+      { checked: true, label: "Docs", value: "docs" },
     ])
     expect(result).toEqual(["apiDocs", "docs"])
   })
 
   test("returns [] when nothing is pre-checked", async () => {
     const result = await promptMultiselect("Which features?", [
-      { value: "a", label: "A", checked: false },
-      { value: "b", label: "B", checked: false },
+      { checked: false, label: "A", value: "a" },
+      { checked: false, label: "B", value: "b" },
     ])
     expect(result).toEqual([])
   })

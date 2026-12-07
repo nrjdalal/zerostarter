@@ -81,37 +81,37 @@ export async function generatePageMetadata<K extends ContentKind>(
     ? toBlogDate(article.data.updatedAt ?? article.data.publishedAt).toISOString()
     : undefined
   const images = imageUrl
-    ? [{ url: imageUrl, width: 1200, height: 630, alt: page.data.title }]
+    ? [{ alt: page.data.title, height: 630, url: imageUrl, width: 1200 }]
     : undefined
   const openGraph = article
     ? {
-        type: "article" as const,
-        title: page.data.title,
-        description: page.data.description,
-        siteName: site.name,
-        url: pageUrl,
-        images,
-        publishedTime,
-        modifiedTime,
         authors: article.data.author ? [article.data.author] : undefined,
+        description: page.data.description,
+        images,
+        modifiedTime,
+        publishedTime,
+        siteName: site.name,
         tags: article.data.tags,
+        title: page.data.title,
+        type: "article" as const,
+        url: pageUrl,
       }
     : {
-        type: "website" as const,
-        title: page.data.title,
         description: page.data.description,
-        siteName: site.name,
-        url: pageUrl,
         images,
+        siteName: site.name,
+        title: page.data.title,
+        type: "website" as const,
+        url: pageUrl,
       }
 
   return {
-    title: page.data.title,
     description: page.data.description,
     openGraph,
     other: {
       "og:logo": `${config.app.url}/favicon.ico`,
     },
+    title: page.data.title,
     twitter: {
       card: "summary_large_image",
       images: imageUrl ? [imageUrl] : undefined,
