@@ -50,7 +50,7 @@ describe("autoWidthUnits", () => {
   })
 })
 
-const columns = (ids: string[]) => ids.map((id) => ({ id, header: id }))
+const columns = (ids: string[]) => ids.map((id) => ({ header: id, id }))
 
 describe("applyColumnManager", () => {
   const config: Record<string, ColumnConfig> = {
@@ -63,11 +63,11 @@ describe("applyColumnManager", () => {
   const byId = (id: string) => applied.find((column) => column.id === id)
 
   test("an explicit width is exact and marked fixed", () => {
-    expect(byId("select")).toMatchObject({ size: 12, meta: { auto: false } })
+    expect(byId("select")).toMatchObject({ meta: { auto: false }, size: 12 })
   })
 
   test("a widthless column sizes from its label and is marked auto", () => {
-    expect(byId("name")).toMatchObject({ size: autoWidthUnits("name", 36), meta: { auto: true } })
+    expect(byId("name")).toMatchObject({ meta: { auto: true }, size: autoWidthUnits("name", 36) })
   })
 
   test("flex capability reaches back to every column before the flex one", () => {
@@ -90,7 +90,7 @@ describe("applyColumnManager", () => {
 
   test("meta.label is preferred over the id when measuring", () => {
     const [column] = applyColumnManager(
-      [{ id: "createdAt", header: "Joined", meta: { label: "Joined" } }],
+      [{ header: "Joined", id: "createdAt", meta: { label: "Joined" } }],
       { createdAt: { extra: 18 } },
     )
     expect(column.size).toBe(autoWidthUnits("Joined", 18))

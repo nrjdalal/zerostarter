@@ -8,8 +8,8 @@ export const caveat = localFont({
 })
 
 export const lora = localFont({
-  src: "../../fonts/marketing/lora-latin-wght-italic.woff2",
   adjustFontFallback: "Times New Roman",
+  src: "../../fonts/marketing/lora-latin-wght-italic.woff2",
   style: "italic",
   variable: "--font-lora",
   weight: "400 700",

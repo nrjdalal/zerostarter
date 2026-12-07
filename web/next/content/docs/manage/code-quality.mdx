@@ -10,7 +10,10 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds one: `no-console` across `web/next/src`, so client code reports an error with a toast alone. It is off only for the three files that log on purpose, two server files and the error boundary:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds two:
+
+- `no-console` across `web/next/src`, so client code reports an error with a toast alone. It is off only for the three files that log on purpose, two server files and the error boundary.
+- `sort-keys`, which holds object keys A to Z (`oxlint --fix` sorts most of them). `web/next/src/components/ui/**` keeps its order, since `bun run sync:shadcn` rewrites it, and an object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
 
 ```jsonc
 {
@@ -28,7 +31,15 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
       ],
       "rules": { "no-console": "off" },
     },
+    {
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "sort-keys": "off" },
+    },
   ],
+  "rules": {
+    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+  },
 }
 ```
 
