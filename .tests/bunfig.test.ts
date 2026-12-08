@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import { MIN_AGE_MS } from "../packages/scripts/src/sync-deps"
 
