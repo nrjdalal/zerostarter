@@ -20,6 +20,7 @@ import {
 import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Features } from "@/lib/data-table-features"
+import { relativeTime } from "@/lib/time"
 
 // Row shape inferred from GET /api/v1/admin/allowlist, so the endpoint cannot drift from these columns.
 export type AllowlistRuleRow = InferResponseType<
@@ -75,7 +76,7 @@ export const allowlistColumns = (
     accessorKey: "createdAt",
     cell: ({ column, row }) => (
       <DataTableCellText column={column}>
-        {new Date(row.original.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+        {relativeTime(row.original.createdAt, new Date())}
       </DataTableCellText>
     ),
     header: ({ column }) => <DataTableColumnHeader column={column} />,
