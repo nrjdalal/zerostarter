@@ -56,6 +56,10 @@ const listQueryShape = {
 const facetSchema = <T extends readonly [string, ...string[]]>(values: T) =>
   z
     .string()
+    .meta({
+      description: `One or more of ${values.join(", ")}, comma-separated. Any other value returns 400.`,
+      example: values.slice(0, 2).join(","),
+    })
     .optional()
     .transform((value) => (value ? [...new Set(value.split(","))] : []))
     .pipe(z.array(z.enum(values)).max(values.length))
