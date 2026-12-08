@@ -1,8 +1,9 @@
 // Brand identity for this app: the single source a fork edits to rebrand. web reads it via lib/config.ts.
 export const site = {
+  name: "ZeroStarter",
   agent: {
-    email: "agent@local.host",
     name: "LocalAgent",
+    email: "agent@local.host",
   },
   // Injectable long-form text blocks. These are starter defaults; a fork overrides them to inject its own.
   apiReferenceDescription: `API Reference for your instance.
@@ -60,7 +61,6 @@ Major versions are listed where they matter; see the root \`package.json\` catal
 **Code style:**
 - Use workspace imports (\`@api/hono\`, \`@packages/*\`) and the \`@/\` path alias; avoid deep relative paths.
 - No semicolons (enforced by bun fmt). Keep documentation in sync with code changes.`,
-  name: "ZeroStarter",
   social: {
     discord: "https://discord.gg/38FeAUmHSZ",
     github: "https://github.com/nrjdalal/zerostarter",

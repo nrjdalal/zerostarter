@@ -14,8 +14,8 @@ import { resolveDocsNav } from "@/lib/docs"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  robots: { follow: false, index: false },
   title: "Console",
+  robots: { follow: false, index: false },
 }
 
 const Layout = async ({ children }: { children: ReactNode }) => {

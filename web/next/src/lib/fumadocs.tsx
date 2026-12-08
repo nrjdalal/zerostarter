@@ -85,6 +85,7 @@ export const generatePageMetadata = async <K extends ContentKind>(
     : undefined
   const openGraph = article
     ? {
+        title: page.data.title,
         authors: article.data.author ? [article.data.author] : undefined,
         description: page.data.description,
         images,
@@ -92,26 +93,25 @@ export const generatePageMetadata = async <K extends ContentKind>(
         publishedTime,
         siteName: site.name,
         tags: article.data.tags,
-        title: page.data.title,
         type: "article" as const,
         url: pageUrl,
       }
     : {
+        title: page.data.title,
         description: page.data.description,
         images,
         siteName: site.name,
-        title: page.data.title,
         type: "website" as const,
         url: pageUrl,
       }
 
   return {
+    title: page.data.title,
     description: page.data.description,
     openGraph,
     other: {
       "og:logo": `${config.app.url}/favicon.ico`,
     },
-    title: page.data.title,
     twitter: {
       card: "summary_large_image",
       images: imageUrl ? [imageUrl] : undefined,

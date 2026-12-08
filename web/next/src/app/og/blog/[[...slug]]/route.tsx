@@ -17,8 +17,8 @@ export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: 
   const page = blog.getPageOr404(slug)
 
   return renderOgImage({
+    title: page.data.title || `${site.name} - Blog`,
     description: page.data.description || `Blog post from ${site.name}`,
     sectionName: "Blog",
-    title: page.data.title || `${site.name} - Blog`,
   })
 }

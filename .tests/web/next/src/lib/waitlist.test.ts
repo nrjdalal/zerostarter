@@ -4,8 +4,8 @@ import { waitlistEmails } from "../../../../../web/next/src/lib/waitlist"
 
 describe("waitlistEmails", () => {
   const signups = [
-    { createdAt: "2026-07-20T10:00:00.000Z", email: "second@example.com" },
-    { createdAt: "2026-07-19T10:00:00.000Z", email: "first@example.com" },
+    { email: "second@example.com", createdAt: "2026-07-20T10:00:00.000Z" },
+    { email: "first@example.com", createdAt: "2026-07-19T10:00:00.000Z" },
   ]
 
   test("one address per line, so it pastes into whatever sends the mail", () => {

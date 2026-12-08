@@ -82,7 +82,7 @@ await db.transaction(async (tx) => {
   await tx.update(project).set({ archived: true }).where(eq(project.id, id))
   await recordActivity(tx, {
     action: "project.archive",
-    actor: { email: session.user.email, id: session.user.id },
+    actor: { id: session.user.id, email: session.user.email },
     summary: projectArchiveSummary(name),
   })
 })

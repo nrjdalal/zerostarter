@@ -88,20 +88,20 @@ const BAN_MESSAGES: Record<BanRefusal, string> = {
 }
 
 const allowlistSchema = z.object({
-  actor: z.string().nullable().meta({ example: "ada@example.com" }),
-  actorId: z.string().nullable().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
-  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
   id: z.string().meta({ example: "3f7a1c92-0b64-4e5d-9a13-5c2f8e6d4b70" }),
+  actorId: z.string().nullable().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
+  actor: z.string().nullable().meta({ example: "ada@example.com" }),
   kind: z.enum(ALLOWLIST_KINDS).meta({ example: "domain" }),
   value: z.string().meta({ example: "@example.com" }),
+  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
 })
 
 // Last activity is the newest session touch per person, grouped once and joined rather than correlated per row. A ban deletes their sessions and a sign-out removes one, so plenty of people have none, which is why the list's order is explicit about NULLs.
 // Built at module scope so the sort map below can name the column instead of quoting the alias: renaming it is then a type error rather than a query that sorts by nothing.
 const lastActiveByUser = db
   .select({
-    lastActive: sql<Date | null>`max(${session.updatedAt})`.as("last_active"),
     userId: session.userId,
+    lastActive: sql<Date | null>`max(${session.updatedAt})`.as("last_active"),
   })
   .from(session)
   .groupBy(session.userId)
@@ -119,25 +119,25 @@ const allowlistQuerySchema = z.object({
 const allowlistSortColumns = {
   // Resolved the same way the row renders, so sorting sorts what you see. A seeded rule has neither side, which is why the order below is explicit about NULLs.
   actor: sql`coalesce(${user.email}, ${allowlist.actor})`,
-  createdAt: allowlist.createdAt,
   kind: allowlist.kind,
   value: allowlist.value,
+  createdAt: allowlist.createdAt,
 } satisfies Record<(typeof ALLOWLIST_SORTS)[number], unknown>
 
 const activitySchema = z.object({
+  id: z.string().meta({ example: "9f1c2a44-7b3e-4d21-9d64-2a1b0c8e7f55" }),
+  actorId: z.string().nullable().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
   // The stored code, not z.enum(ACTIVITY_ACTIONS): a fork that adds a verb, or a row written before one was removed, still has to come back as what it is. The query side stays enumerated, since filtering by a verb nothing writes is a client bug.
   action: z.string().meta({ example: "role.change" }),
   actor: z.string().meta({ example: "ada@example.com" }),
-  actorId: z.string().nullable().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
-  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
-  id: z.string().meta({ example: "9f1c2a44-7b3e-4d21-9d64-2a1b0c8e7f55" }),
   summary: z.string().meta({ example: "Changed ada@example.com from member to admin" }),
+  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
 })
 
 const waitlistSchema = z.object({
-  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
-  email: z.string().meta({ example: "ada@example.com", format: "email" }),
   id: z.string().meta({ example: "b81d5e3a-92c4-4f17-8ad6-1e70c3f92a4b" }),
+  email: z.string().meta({ example: "ada@example.com", format: "email" }),
+  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
 })
 
 // One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
@@ -149,8 +149,8 @@ const waitlistQuerySchema = z.object({
 })
 
 const waitlistSortColumns = {
-  createdAt: waitlist.createdAt,
   email: waitlist.email,
+  createdAt: waitlist.createdAt,
 } satisfies Record<(typeof WAITLIST_SORTS)[number], unknown>
 
 const allowlistBatchSchema = batchInput({})
@@ -197,11 +197,11 @@ const asUserResponse = (row: {
 })
 
 const userSchema = z.object({
+  id: z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
+  name: z.string().meta({ example: "John Doe" }),
   banned: z.boolean().meta({ example: false }),
-  createdAt: z.string().meta({ example: "2025-12-17T14:33:40.317Z", format: "date-time" }),
   email: z.string().meta({ example: "user@example.com" }),
   emailVerified: z.boolean().meta({ example: true }),
-  id: z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
   image: z.string().nullable().meta({ example: "https://example.com/avatar.png" }),
   // Optional rather than nullable-and-always-present: only the list joins the sessions subquery for it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
   lastActive: z
@@ -209,21 +209,21 @@ const userSchema = z.object({
     .nullable()
     .optional()
     .meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
-  name: z.string().meta({ example: "John Doe" }),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
+  createdAt: z.string().meta({ example: "2025-12-17T14:33:40.317Z", format: "date-time" }),
 })
 
 const sortColumns = {
+  name: user.name,
   // status sorts by the backing flag; null means never banned
   banned: sql`coalesce(${user.banned}, false)`,
-  createdAt: user.createdAt,
   email: user.email,
   lastActive: lastActiveByUser.lastActive,
-  name: user.name,
   // By rank, not alphabetically: the whole point of the ladder is that it is an ordering, so owner leads and user trails. Derived from CONSOLE_ROLES, and an unrecognized value scores with the rung it displays as.
   role: sql.raw(
     `case "user"."role" ${CONSOLE_ROLES.map((role, index) => `when '${role}' then ${index}`).join(" ")} else ${CONSOLE_ROLES.length - 1} end`,
   ),
+  createdAt: user.createdAt,
 } satisfies Record<(typeof SORTS)[number], unknown>
 
 // Console endpoints, mounted under /v1 behind authMiddleware; the console gate layers the fresh rank check on top. Every route here is a console surface for admins, whether that is who reaches the console, the rules that let them, the trail of those changes, or the waitlist, so the whole router requires admin rather than the console's lower rung.
@@ -299,15 +299,15 @@ const { data, error } = await unwrap(
       const [rows, total] = await Promise.all([
         db
           .select({
+            id: user.id,
+            name: user.name,
             banned: user.banned,
-            createdAt: user.createdAt,
             email: user.email,
             emailVerified: user.emailVerified,
-            id: user.id,
             image: user.image,
             lastActive: lastActiveByUser.lastActive,
-            name: user.name,
             role: user.role,
+            createdAt: user.createdAt,
           })
           .from(user)
           .leftJoin(lastActiveByUser, eq(lastActiveByUser.userId, user.id))
@@ -477,7 +477,7 @@ const { data, error } = await unwrap(
         // Locked whenever the set writes an owner row, not only when it bans one. An unban writes owner rows too, and a transaction that writes them without holding this lock can deadlock against one that takes it: this select acquires in scan order while the loop below takes its rows in id order, so the two orders can cross. Taking it first in every transaction that touches an owner makes "owner set, then targets ascending" a single order everything follows.
         const owners = rows.some((row) => row.role === "owner")
           ? await tx
-              .select({ banned: user.banned, id: user.id })
+              .select({ id: user.id, banned: user.banned })
               .from(user)
               .where(eq(user.role, "owner"))
               .for("update")
@@ -618,13 +618,13 @@ const { data, error } = await unwrap(
       const [rows, counted] = await Promise.all([
         db
           .select({
+            id: activity.id,
+            actorId: activity.actorId,
             action: activity.action,
             // The actor's current email when the account is still there, else what was stored when they acted.
             actor: sql<string>`coalesce(${user.email}, ${activity.actor})`,
-            actorId: activity.actorId,
-            createdAt: activity.createdAt,
-            id: activity.id,
             summary: activity.summary,
+            createdAt: activity.createdAt,
           })
           .from(activity)
           .leftJoin(user, eq(user.id, activity.actorId))
@@ -715,13 +715,13 @@ const { data, error } = await unwrap(
       const [rows, counted] = await Promise.all([
         db
           .select({
+            id: allowlist.id,
+            actorId: allowlist.actorId,
             // The author's current email when the account is still there, else the email stored when the rule was added. Null only for a rule nobody created.
             actor: sql<string | null>`coalesce(${user.email}, ${allowlist.actor})`,
-            actorId: allowlist.actorId,
-            createdAt: allowlist.createdAt,
-            id: allowlist.id,
             kind: allowlist.kind,
             value: allowlist.value,
+            createdAt: allowlist.createdAt,
           })
           .from(allowlist)
           .leftJoin(user, eq(user.id, allowlist.actorId))
@@ -744,8 +744,8 @@ const { data, error } = await unwrap(
       const data = {
         rules: rows.map((row) => ({
           ...row,
-          createdAt: row.createdAt.toISOString(),
           kind: row.kind === "email" ? ("email" as const) : ("domain" as const),
+          createdAt: row.createdAt.toISOString(),
         })),
         ...paging({ page, perPage, total: countedTotal(counted) }),
       }
@@ -815,7 +815,7 @@ const { data, error } = await unwrap(
         created = await db.transaction(async (tx) => {
           const [row] = await tx
             .insert(allowlist)
-            .values({ actor: actor.email, actorId: actor.id, value: rule.value })
+            .values({ actorId: actor.id, actor: actor.email, value: rule.value })
             .returning()
           if (!row) return undefined
           await recordActivity(tx, {
@@ -839,13 +839,13 @@ const { data, error } = await unwrap(
         data: {
           // Built key by key, so the reply's key order never hangs on the order the inserted row's columns arrive in: re-assigning a key after a spread changes its value and not its position.
           rule: {
-            actor: actor.email,
-            actorId: created.actorId,
-            createdAt: created.createdAt.toISOString(),
             id: created.id,
+            actorId: created.actorId,
+            actor: actor.email,
             // Narrowed the way the GET narrows it: kind is a text column in the row type, and the declared schema says the union.
             kind: created.kind === "email" ? ("email" as const) : ("domain" as const),
             value: created.value,
+            createdAt: created.createdAt.toISOString(),
           },
         },
       })
@@ -966,9 +966,9 @@ const { data, error } = await unwrap(
       const [rows, counted] = await Promise.all([
         db
           .select({
-            createdAt: waitlist.createdAt,
-            email: waitlist.email,
             id: waitlist.id,
+            email: waitlist.email,
+            createdAt: waitlist.createdAt,
           })
           .from(waitlist)
           .where(where)
@@ -1032,7 +1032,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
         const removed = await tx
           .delete(waitlist)
           .where(inArray(waitlist.id, targets))
-          .returning({ email: waitlist.email, id: waitlist.id })
+          .returning({ id: waitlist.id, email: waitlist.email })
         const byId = new Map(removed.map((row) => [row.id, row]))
         await recordActivity(
           tx,

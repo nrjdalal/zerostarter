@@ -43,7 +43,7 @@ export const activityJson = <
 ) => {
   const ordered = [...events]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    // oxlint-disable-next-line sort-keys -- the export reads as a sentence, who did what and when, with the ids last
+    // oxlint-disable perfectionist/sort-objects -- the export reads as a sentence, who did what and when, with the ids last
     .map((event) => ({
       actor: event.actor,
       action: event.action,
@@ -52,5 +52,6 @@ export const activityJson = <
       actorId: event.actorId,
       id: event.id,
     }))
+  // oxlint-enable perfectionist/sort-objects
   return JSON.stringify(ordered, null, 2)
 }
