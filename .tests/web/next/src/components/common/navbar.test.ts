@@ -17,7 +17,6 @@ describe("navbar links", () => {
 })
 
 describe("navbar session read", () => {
-  // The dashboard's streamed shell hydrates before its gate restores the last active org, so a session read there caches a session with no org.
   test("Navbar returns in the dashboard and the console before any session read", () => {
     const navbar = source.slice(
       source.indexOf("export function Navbar()"),

@@ -70,7 +70,6 @@ function SocialLinks({ onClick }: { onClick?: () => void }) {
   )
 }
 
-// The session read lives below the area check: the dashboard's shell hydrates before its gate restores the last active org, and a read then would cache a session with no org.
 export function Navbar() {
   const area = useSelectedLayoutSegment()
   if (area === "(console)" || area === "(protected)") return null
