@@ -8,6 +8,7 @@
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
         "sort-keys": "off",
+        "typescript/consistent-type-imports": "off",
       },
     },
   ],
