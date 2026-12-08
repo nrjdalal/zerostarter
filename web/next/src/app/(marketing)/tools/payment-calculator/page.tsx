@@ -341,7 +341,7 @@ function TypeGrid() {
                   className="flex min-h-11 items-start gap-2 rounded-xl border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted"
                   key={id}
                   title={kind.label}
-                  onClick={() => void setQuery({ type: id }, { history: "push" })}
+                  onClick={() => void setQuery({ type: id }, { history: "push", scroll: true })}
                   type="button"
                 >
                   <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -410,6 +410,7 @@ function Calculator() {
   const back = () =>
     void setQuery(Object.fromEntries(Object.keys(parsers).map((key) => [key, null])), {
       history: "push",
+      scroll: true,
     })
 
   return (
@@ -419,7 +420,9 @@ function Calculator() {
           <RiArrowLeftLine />
           Back
         </Button>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold md:text-3xl">{kind.label}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-bold md:text-3xl">
+          {tileNames[kindId]}
+        </h1>
         <Button
           aria-label="Copy link"
           className="size-11 md:size-8"
