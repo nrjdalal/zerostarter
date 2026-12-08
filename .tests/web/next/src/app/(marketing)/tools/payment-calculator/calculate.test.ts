@@ -156,6 +156,17 @@ describe("the GST pack's nine differences", () => {
     ])
   })
 
+  test("4. a registered host takes the cut's GST back as credit only on a supply taxed with ITC", () => {
+    expect(calculate(cashfree, base).hostCredit).toBe(true)
+    expect(calculate(cashfree, { ...base, amount: 5000 }).hostCredit).toBe(false)
+    expect(
+      calculate(cashfree, { ...base, hostLiable: false, hostRegistered: false }).hostCredit,
+    ).toBe(false)
+    const activity = { ...base, hostLiable: false, kind: "activity" as const }
+    expect(calculate(cashfree, activity).hostCredit).toBe(true)
+    expect(calculate(cashfree, { ...activity, kind: "wellness" }).hostCredit).toBe(false)
+  })
+
   test("5. TDS is 0.1% with PAN, nil for a small individual, 5% without PAN", () => {
     const tds = (tdsCase: Scenario["tds"]) =>
       calculate(cashfree, { ...base, mode: "exclusive", tds: tdsCase }).tds
