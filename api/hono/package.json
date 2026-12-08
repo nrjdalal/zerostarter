@@ -14,7 +14,7 @@
     "check-types": "bun check",
     "dev": "portless",
     "dev:app": "bun run --parallel --no-exit-on-error dev:serve dev:watch",
-    "dev:serve": "bun ../../packages/scripts/src/portless.ts bun --hot src/index.ts",
+    "dev:serve": "../../target/release/portless bun --hot src/index.ts",
     "dev:watch": "tsdown --watch",
     "start": "bun --no-install bundle/index.mjs"
   },

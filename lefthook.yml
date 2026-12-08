@@ -19,7 +19,8 @@ pre-commit:
       glob:
         - ".gitignore"
         - "packages/scripts/src/sync-ignore.ts"
-      run: bun packages/scripts/src/sync-ignore.ts && git add .dockerignore
+        - "packages/scripts/rust/sync-ignore/**"
+      run: if [ -x ./target/release/sync-ignore ]; then ./target/release/sync-ignore; else bun packages/scripts/src/sync-ignore.ts; fi && git add .dockerignore
     format:
       priority: 4
       run: bun fmt --no-error-on-unmatched-pattern {staged_files}
@@ -47,4 +48,4 @@ pre-push:
       only:
         - ref: canary
     ensure-branches:
-      run: bun packages/scripts/src/ensure-remote-branches.ts {1}
+      run: if [ -x ./target/release/ensure-remote-branches ]; then ./target/release/ensure-remote-branches {1}; else bun packages/scripts/src/ensure-remote-branches.ts {1}; fi

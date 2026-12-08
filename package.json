@@ -18,11 +18,12 @@
     "web/*"
   ],
   "scripts": {
-    "auth:schema": "bun packages/scripts/src/auth-schema.ts",
-    "build": "turbo run build --summarize && bun packages/scripts/src/build-sizes.ts",
+    "auth:schema": "./target/release/auth-schema",
+    "build": "turbo run build --summarize && ./target/release/build-sizes",
+    "build:rust": "cargo build --release --workspace",
     "check-types": "turbo run check-types --summarize && bun run check-types:tests",
     "check-types:tests": "if [ -d .tests ]; then find .tests -name tsconfig.json -print0 | xargs -0 -n1 bun check -p; fi",
-    "clean": "bun packages/scripts/src/clean.ts",
+    "clean": "./target/release/clean",
     "console:roles": "bun packages/scripts/src/console-roles.ts",
     "db:generate": "turbo run build --filter=@packages/env && bun --cwd packages/db drizzle-kit generate",
     "db:migrate": "turbo run build --filter=@packages/env && bun --cwd packages/db drizzle-kit migrate",
@@ -38,11 +39,11 @@
     "release:version": "bun packages/scripts/src/release-version.ts",
     "start": "turbo run start",
     "sync:config": "bun packages/scripts/src/sync-config.ts",
-    "sync:deps": "bun packages/scripts/src/sync-deps.ts",
-    "sync:ignore": "bun packages/scripts/src/sync-ignore.ts",
-    "sync:shadcn": "bun packages/scripts/src/sync-shadcn.ts && bun i",
+    "sync:deps": "./target/release/sync-deps",
+    "sync:ignore": "./target/release/sync-ignore",
+    "sync:shadcn": "./target/release/sync-shadcn && bun i",
     "sync:skills": "bun packages/scripts/src/skills-manager.ts",
-    "test": "if [ -d .tests ]; then turbo run build --filter='./packages/*' && bun packages/scripts/src/data-table-metrics.ts && bun test --timeout 30000 ./.tests; fi",
+    "test": "if [ -d .tests ]; then turbo run build --filter='./packages/*' && ./target/release/data-table-metrics && bun test --timeout 30000 ./.tests; fi",
     "test:e2e": "[ ! -d .tests ] || E2E_API_URL=${E2E_API_URL:-http://localhost:4000} E2E_WEB_URL=${E2E_WEB_URL:-http://localhost:3000} bun test --timeout 30000 $(find ./.tests -name '*.e2e.test.ts')"
   },
   "devDependencies": {
