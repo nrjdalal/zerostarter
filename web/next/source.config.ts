@@ -65,6 +65,7 @@ export const consoleDocs = defineDocs({
 
 export default defineConfig({
   mdxOptions: {
+    // WHY: a build worker's first lines can pass Shiki's default 500 ms per-line limit, which leaves the rest of the line one light colour, and a markdown fence colours nested bash only once bash is loaded.
     rehypeCodeOptions: { langs: ["bash"], tokenizeTimeLimit: 0 },
   },
 })
