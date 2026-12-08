@@ -10,7 +10,7 @@ Three rules, in order:
 
 1. **Bun-first.** When the file runs under Bun and a native equivalent exists, use it: `Bun.file`, `Bun.write`, `Bun.spawn`/`Bun.spawnSync`, `Bun.Glob`, `Bun.YAML`, `Bun.serve`.
 2. **Else the `node:` prefix.** Reach for the Node built-in with its protocol prefix: `import { tmpdir } from "node:os"`, `require("node:fs")`. Never the bare specifier: write `node:os`, not `os`.
-3. **Paths through `pathe`.** `import { join } from "pathe"` for every path: pathe writes forward slashes on every OS, so a path built or compared on Windows matches the one on macOS and Linux. Oxlint's `no-restricted-imports` refuses `node:path` and `path` with "use pathe". A `Bun.Glob` scan hands back the OS separator, so each result goes through pathe's `normalize`. pathe's `delimiter` stays the OS one (`;` on Windows), so `PATH` splitting reads it too. A bundled package (`packages/cli`) takes pathe as a devDependency, which tsdown inlines, so the binary keeps no runtime dependency.
+3. **Paths through `pathe`.** `import { join } from "pathe"` for every path: pathe writes forward slashes on every OS, so a path built or compared on Windows matches the one on macOS and Linux. Oxlint's `no-restricted-imports` refuses `node:path` and `path` with "use pathe". A `Bun.Glob` scan hands back the OS separator, so each result goes through pathe's `normalize`. pathe's `delimiter` stays the OS one (`;` on Windows), so `PATH` splitting reads it too. A bundled package (`packages/cli`) takes pathe as a devDependency, which tsdown inlines, so the binary keeps no runtime dependency. The one exception is `.github/workflows/auto-labeler.yml`'s `actions/github-script` block, which oxlint does not read, so its `require("node:path")` stays.
 
 The prefix is mandatory even in Bun-only code: it marks the import as a built-in rather than an npm package, so resolution is identical under every runtime.
 
@@ -20,9 +20,9 @@ The prefix is mandatory even in Bun-only code: it marks the import as a built-in
 
 | Area | Runtime | Rule |
 | --- | --- | --- |
-| `packages/cli/**` | Node | `node:` only. Published to npm, launched via `npx` (bin shebang `#!/usr/bin/env node`); `Bun.*` breaks every npx user. |
-| `web/next/**` | Node + Bun | `node:` only. `next dev` runs under the system Node locally; Docker (`bun server.js`) and Vercel (`bunVersion`, built via `bun run --bun`) run it under Bun. Stays portable. |
-| `packages/env/**` | Node + Bun | `node:` only. Imported by web (Node and Bun) and api (Bun); stays portable. Stricter for `web-next-client.ts`, `web-next.ts` and the package index: client components import them, so they carry no `node:*` at all, prefixed or not. The `.env` load (`pathe` + `dotenv`) lives in `load-dotenv.ts`, which only the server targets import; a new server target imports `@/load-dotenv` first, and a script that reaches env through `web-next` or the index imports `@packages/env/load-dotenv` itself. |
+| `packages/cli/**` | Node | `node:` built-ins and `pathe` only, no `Bun.*`. Published to npm, launched via `npx` (bin shebang `#!/usr/bin/env node`); `Bun.*` breaks every npx user. |
+| `web/next/**` | Node + Bun | `node:` built-ins and `pathe` only, no `Bun.*`. `next dev` runs under the system Node locally; Docker (`bun server.js`) and Vercel (`bunVersion`, built via `bun run --bun`) run it under Bun. Stays portable. |
+| `packages/env/**` | Node + Bun | `node:` built-ins and `pathe` only, no `Bun.*`. Imported by web (Node and Bun) and api (Bun); stays portable. Stricter for `web-next-client.ts`, `web-next.ts` and the package index: client components import them, so they carry no `node:*` at all, prefixed or not. The `.env` load (`pathe` + `dotenv`) lives in `load-dotenv.ts`, which only the server targets import; a new server target imports `@/load-dotenv` first, and a script that reaches env through `web-next` or the index imports `@packages/env/load-dotenv` itself. |
 | `.github/workflows/*` (`actions/github-script`) | Node | `require("node:...")`. |
 
 Bun-first therefore applies to the Bun-only files: `packages/scripts/src/*.ts` (`bun x.ts`) and the `.tests/` helpers `stack.ts` and `glob.ts` (`bun test`). The CLI test files run under `bun test` but mirror the CLI's `node:` style on purpose.
