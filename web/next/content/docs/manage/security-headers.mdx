@@ -26,7 +26,7 @@ The Scalar page at `/api/docs` sets its own report-only CSP:
 
 ## The web
 
-`headers()` covers every path except `/api/*`. Those requests go to the API through the rewrite, so they keep the API's headers. The exceptions are the redirects Next answers from its routes: the `307` that `redirects()` sends a signed-out `/dashboard` visit to `/`, and the `308` Next adds to drop a trailing slash. Next matches `headers()` first, then answers a redirect without the headers it matched, so those responses carry none of them. They have no body and point at the same origin, so none of them would change what the browser does. The web sends:
+`headers()` covers every path except `/api/*`. Those requests go to the API through the rewrite, so they keep the API's headers. The exceptions are the redirects Next answers from its routes: the `307` that `redirects()` sends a signed-out `/dashboard` visit to `/`, and the `308` Next adds to drop a trailing slash. Next matches `headers()` first, then answers a redirect without the headers it matched, so those responses carry none of them. Each one's body is only its target URL, on the same origin, and the browser follows it at once, so none of the headers would change what the browser does. The web sends:
 
 - `Content-Security-Policy-Report-Only` (below)
 - `Cross-Origin-Opener-Policy: same-origin`. Social sign-in is a full-page redirect, not a popup, so it needs no opener.
