@@ -20,6 +20,7 @@ import {
   reconcileForkGuideFromRoot,
   reconcileForkSkillsFromRoot,
   regenerateSkillTables,
+  SKILLS_MANAGER,
   snapshotSkills,
 } from "@/skills"
 import type { GuideReconcile, SkillReconcile } from "@/skills"
@@ -38,6 +39,27 @@ you commit yourself.
 
 Options:
   -h, --help     Display help`
+
+// The skills tables list what this reconcile left in place, so regenerate them from the fork's own skills.
+export const fillSkillTables = async (target: string): Promise<void> => {
+  if (!(await regenerateSkillTables(target))) {
+    logWarn(
+      `Your fork has no ${SKILLS_MANAGER}, so the AGENTS.md skills tables were not updated.`,
+      ["Restore it from the starter, then run:", `bun ${SKILLS_MANAGER}`],
+    )
+  }
+
+  if (missingSkillTableMarkers(target)) {
+    logWarn(
+      "Your AGENTS.md has no skills-table markers, so the pre-commit hook that fills them fails.",
+      [
+        "Add these two pairs under a ## Skills heading, then commit:",
+        "<!-- skills:custom -->  <!-- /skills:custom -->",
+        "<!-- skills:vendored -->  <!-- /skills:vendored -->",
+      ],
+    )
+  }
+}
 
 // Name what the reconcile left alone or took on a guess, so the sync lands as a reviewable diff rather than a silent overwrite.
 export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): void => {
@@ -152,19 +174,7 @@ export const sync = async (argv: string[]) => {
 
   await bunInstall(target)
 
-  // The skills tables list what this reconcile left in place, so regenerate them from the fork's own skills.
-  await regenerateSkillTables(target)
-
-  if (missingSkillTableMarkers(target)) {
-    logWarn(
-      "Your AGENTS.md has no skills-table markers, so the pre-commit hook that fills them fails.",
-      [
-        "Add these two pairs under a ## Skills heading, then commit:",
-        "<!-- skills:custom -->  <!-- /skills:custom -->",
-        "<!-- skills:vendored -->  <!-- /skills:vendored -->",
-      ],
-    )
-  }
+  await fillSkillTables(target)
 
   reportReconcile(skills, guide)
 
