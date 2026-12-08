@@ -6,14 +6,6 @@
       "rules": { "no-console": "error" },
     },
     {
-      "files": [
-        "web/next/src/app/(protected)/layout.tsx",
-        "web/next/src/components/common/route-error.tsx",
-        "web/next/src/lib/og-image.tsx",
-      ],
-      "rules": { "no-console": "off" },
-    },
-    {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
       "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
       "rules": {

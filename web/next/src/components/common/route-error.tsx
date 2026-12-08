@@ -22,6 +22,7 @@ export function RouteError({
   className?: string
 }) {
   useEffect(() => {
+    // oxlint-disable-next-line no-console
     console.error(error)
   }, [error])
 

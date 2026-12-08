@@ -21,6 +21,7 @@ export async function renderOgElement(element: ReactElement): Promise<Response> 
     if (process.env.NEXT_PHASE === "phase-production-build") throw e
     const cause =
       e instanceof Error && e.cause instanceof Error ? ` | cause: ${e.cause.message}` : ""
+    // oxlint-disable-next-line no-console
     console.error(`og render failed: ${e instanceof Error ? e.message : String(e)}${cause}`)
     return new Response("og render failed", { status: 500 })
   }
