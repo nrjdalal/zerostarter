@@ -95,7 +95,8 @@ for (const file of [...expected.keys()].sort()) {
 }
 
 const unused: string[] = []
-for await (const name of new Glob("*.json").scan({ cwd: here })) {
+for await (const raw of new Glob("*.json").scan({ cwd: here })) {
+  const name = normalize(raw)
   if (!usedPatches.has(name)) unused.push(name)
 }
 if (unused.length) {
