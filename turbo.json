@@ -7,6 +7,7 @@
     // build-time generators (font metrics, env derivation): a build cached before an edit here would ship their stale output
     "packages/scripts/src/**"
   ],
+  // KEEP ORDER: grouped by category
   "globalEnv": [
     // CI variables
     "SKIP_ENV_VALIDATION",

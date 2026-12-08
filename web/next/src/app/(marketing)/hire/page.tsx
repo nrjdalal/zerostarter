@@ -51,6 +51,7 @@ const proof: { value: string; label: string }[] = [
   { label: "weekly npm downloads", value: "30,000+" },
 ]
 
+// KEEP ORDER: the roles /hire shows, best fit first
 const roles = [
   "AI product engineer",
   "Senior full-stack engineer",

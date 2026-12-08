@@ -249,6 +249,7 @@ export const missingSkillTableMarkers = (root: string): boolean => {
 }
 
 // Where a fork keeps its maintainer script: packages/scripts now, .github/scripts in a fork from before the move.
+// KEEP ORDER: paths tried in this order: today's packages/scripts, then the older .github/scripts
 const SKILLS_MANAGER = [
   "packages/scripts/src/skills-manager.ts",
   ".github/scripts/skills-manager.ts",

@@ -1,53 +1,8 @@
 [
   {
-    "anchor": "routes.responses.200.content.application/json.schema.data.environment",
-    "path": "api/hono/src/index.ts",
-    "reason": "environments in promotion order, local to production, as NODE_ENV lists them"
-  },
-  {
-    "anchor": "CONSOLE_ROLES",
-    "path": "packages/auth/src/access.ts",
-    "reason": "roles by rank, owner down to user: RANK reads each role's index"
-  },
-  {
-    "anchor": "rebrandPortless",
-    "path": "packages/cli/src/convert.ts",
-    "reason": "each pair is [app folder, its portless name]"
-  },
-  {
-    "anchor": "SKILLS_MANAGER",
-    "path": "packages/cli/src/skills.ts",
-    "reason": "paths tried in this order: today's packages/scripts, then the older .github/scripts"
-  },
-  {
-    "anchor": "PULSE",
-    "path": "packages/cli/src/style.ts",
-    "reason": "spinner frames play in this order: hollow, then filled"
-  },
-  {
     "anchor": "exeExtensions",
     "path": "packages/cli/src/vendor/nano-spawn.ts",
     "reason": "vendored nano-spawn, kept as upstream writes it"
-  },
-  {
-    "anchor": "NODE_ENV",
-    "path": "packages/env/src/lib/node-env.ts",
-    "reason": "environments in promotion order, local to production"
-  },
-  {
-    "anchor": "GRANTABLE",
-    "path": "packages/scripts/src/console-roles.ts",
-    "reason": "roles by rank, owner down to member: RANK_CASE orders the listing by each role's index"
-  },
-  {
-    "anchor": "UPDATE",
-    "path": "packages/scripts/src/sync-deps.ts",
-    "reason": "each inner list is one command's argv, and the commands run in this order"
-  },
-  {
-    "anchor": "DOCKER_TAIL",
-    "path": "packages/scripts/src/sync-ignore.ts",
-    "reason": "lines of .dockerignore's tail: its heading first, and !.env.example after the rules it overrides"
   },
   {
     "anchor": "/",
@@ -58,11 +13,6 @@
     "anchor": "/skills/agent-browser",
     "path": "skills-lock.json",
     "reason": "written by the skills CLI on each install"
-  },
-  {
-    "anchor": "/globalEnv",
-    "path": "turbo.json",
-    "reason": "grouped by category under a comment heading, A to Z inside each group"
   },
   {
     "anchor": "/",
@@ -78,30 +28,5 @@
     "anchor": "/tailwind",
     "path": "web/next/components.json",
     "reason": "written by shadcn init on each bun run sync:shadcn, which would undo a sort"
-  },
-  {
-    "anchor": "isPrivate",
-    "path": "web/next/next.config.ts",
-    "reason": "paths tried in this order: next build's own folder, then the repo root"
-  },
-  {
-    "anchor": "roles",
-    "path": "web/next/src/app/(marketing)/hire/page.tsx",
-    "reason": "the roles /hire shows, best fit first"
-  },
-  {
-    "anchor": "Home",
-    "path": "web/next/src/app/(marketing)/page.tsx",
-    "reason": "the home page's agent-file chips, in the order the copy beside them names them"
-  },
-  {
-    "anchor": "experience.points",
-    "path": "web/next/src/app/(marketing)/resume/page.tsx",
-    "reason": "each job's points on /resume, its headline first"
-  },
-  {
-    "anchor": "strengths",
-    "path": "web/next/src/app/(marketing)/resume/page.tsx",
-    "reason": "the strengths on /resume, strongest first"
   }
 ]

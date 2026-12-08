@@ -75,6 +75,7 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
               schema: resolver(
                 z.object({
                   data: z.object({
+                    // KEEP ORDER: environments in promotion order, local to production, as NODE_ENV lists them
                     environment: z
                       .enum(["local", "development", "test", "staging", "production"])
                       .meta({ example: env.NODE_ENV }),
