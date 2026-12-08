@@ -13,7 +13,7 @@ const search = createFromSource(consoleDocs.source, {
   language: "english",
 })
 
-export async function GET(request: Request) {
+export const GET = async (request: Request) => {
   if (!consoleDocs.enabled || !(await getConsoleSession())) {
     return new Response(null, { status: 404 })
   }

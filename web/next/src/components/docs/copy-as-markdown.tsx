@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { copyToClipboard } from "@/lib/clipboard"
 
-export function CopyAsMarkdown({ url }: { url: string }) {
+export const CopyAsMarkdown = ({ url }: { url: string }) => {
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(false)
 

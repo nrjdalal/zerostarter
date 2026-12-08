@@ -8,7 +8,7 @@ import { PageShell } from "@/components/shell/page-shell"
 import { assertConsoleAccess } from "@/lib/auth/console"
 
 // h-svh makes the shell definite so the table fills the viewport and scrolls internally. The rung and why it is its own nav group are argued where the group is declared, in the console sidebar.
-export default async function Page() {
+const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   if (!features.waitlist) notFound()
   return (
@@ -21,3 +21,5 @@ export default async function Page() {
     </PageShell>
   )
 }
+
+export default Page

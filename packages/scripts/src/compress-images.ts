@@ -28,7 +28,7 @@ type Result = { file: string; before: number; after: number }
 const results: Result[] = []
 let total = 0
 
-async function compressRaster(file: string): Promise<Result | null> {
+const compressRaster = async (file: string): Promise<Result | null> => {
   const filePath = `${publicDir}/${file}`
 
   try {
@@ -66,7 +66,7 @@ async function compressRaster(file: string): Promise<Result | null> {
   return null
 }
 
-async function compressSvg(file: string): Promise<Result | null> {
+const compressSvg = async (file: string): Promise<Result | null> => {
   const filePath = `${publicDir}/${file}`
 
   try {
@@ -84,6 +84,12 @@ async function compressSvg(file: string): Promise<Result | null> {
     console.warn(`  WARN: failed to optimize ${file}: ${err}`)
   }
   return null
+}
+
+const formatSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
 const rasterFiles: string[] = []
@@ -138,10 +144,4 @@ if (results.length === 0) {
   console.log(
     `\n  compressed ${results.length}/${total} images: ${formatSize(totalBefore)} → ${formatSize(totalAfter)} (−${totalSaved}%)`,
   )
-}
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }

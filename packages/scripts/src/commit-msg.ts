@@ -65,7 +65,7 @@ const fits = (text: string) =>
 export type Verdict = { errors: string[]; warnings: string[] }
 
 // Pure: the rules' verdict on one message, comment lines read by commentChar as git's core.commentChar sets them
-export function lint(message: string, commentChar = "#"): Verdict {
+export const lint = (message: string, commentChar = "#"): Verdict => {
   const errors: string[] = []
   const warnings: string[] = []
   if (!message.trim() || IGNORES.some((ignored) => ignored(message.trimEnd())))

@@ -4,10 +4,7 @@ import { RouteError } from "@/components/common/route-error"
 
 import "@/app/globals.css"
 
-export default function GlobalError(props: {
-  error: Error & { digest?: string }
-  reset: () => void
-}) {
+const GlobalError = (props: { error: Error & { digest?: string }; reset: () => void }) => {
   return (
     <html lang="en">
       <body className="flex min-h-svh flex-col">
@@ -16,3 +13,5 @@ export default function GlobalError(props: {
     </html>
   )
 }
+
+export default GlobalError

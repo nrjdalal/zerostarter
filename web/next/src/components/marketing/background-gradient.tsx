@@ -380,7 +380,7 @@ const compile = (gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
 export const skipsGrain = (renderer: string | null) =>
   renderer !== null && /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer)
 
-function setupGrainGL(off: HTMLCanvasElement) {
+const setupGrainGL = (off: HTMLCanvasElement) => {
   const gl = off.getContext("webgl2", {
     alpha: true,
     premultipliedAlpha: false,
@@ -438,7 +438,7 @@ function setupGrainGL(off: HTMLCanvasElement) {
 }
 
 // Resolve the oklch --chart-* tokens to sRGB via a 1x1 2D canvas, so the grain matches them exactly.
-function readStops(): Float32Array {
+const readStops = (): Float32Array => {
   const swatch = document.createElement("canvas")
   swatch.width = 1
   swatch.height = 1
@@ -463,7 +463,7 @@ function readStops(): Float32Array {
   return new Float32Array(flat)
 }
 
-export function BackgroundGradient({ className }: { className?: string }) {
+export const BackgroundGradient = ({ className }: { className?: string }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { resolvedTheme } = useTheme()
   const themeRef = useRef(resolvedTheme)

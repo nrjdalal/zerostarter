@@ -12,7 +12,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 
-export function RouteError({
+export const RouteError = ({
   error,
   reset,
   className,
@@ -20,7 +20,7 @@ export function RouteError({
   error: Error & { digest?: string }
   reset: () => void
   className?: string
-}) {
+}) => {
   useEffect(() => {
     // oxlint-disable-next-line no-console
     console.error(error)
