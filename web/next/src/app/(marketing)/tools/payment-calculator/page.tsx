@@ -476,7 +476,7 @@ function Calculator() {
                   [
                     "hostRegistered",
                     "Host is GST-registered",
-                    "GSTIN on file. The host owes GST on an experience, with TCS; a stay's GST stays with the platform unless the host is liable.",
+                    "GSTIN on file. The host owes GST on an experience, with TCS; the platform pays a meal's or a cab's, and a stay's unless the host is liable.",
                     query.hostLiable,
                   ],
                   [
@@ -679,13 +679,9 @@ function MoneyFlow({ name, result }: { name: string; result: Breakdown }) {
         </dl>
         <p className="text-sm text-muted-foreground">
           Host gets is before TCS and TDS, which the platform holds back and pays over as tax, so
-          the host is paid {inr(result.hostPayout)}. The gateway fee is before its{" "}
-          {inr(result.gatewayGst)} GST; the platform takes {inr(result.creditUsed)} of it back as
-          credit
-          {result.unusedCredit > 0
-            ? `, and the ${inr(result.unusedCredit)} it cannot take back counts against what it keeps`
-            : ""}
-          .
+          the host is paid {inr(result.hostPayout)}.
+          {result.gatewayGst > 0 &&
+            ` The gateway fee is before its ${inr(result.gatewayGst)} GST; the platform takes ${inr(result.creditUsed)} of it back as credit${result.unusedCredit > 0 ? `, and the ${inr(result.unusedCredit)} it cannot take back counts against what it keeps` : ""}.`}
         </p>
         {result.platformKeeps < 0 && (
           <p className="text-sm text-destructive">
@@ -887,7 +883,8 @@ function HowTaxesWork({
       label: `GST on the platform's ${inr(result.commission)} cut, ${percent(rules.feeGst.percent)}, ${inside ? "inside it" : "on top"}`,
       paidBy: `${inside ? "the platform, from its cut" : "the host, on top of the cut"}; ${result.hostCredit ? "the host, registered, takes it back as input credit" : "the host cannot take it back as credit, as it is not registered or sells without ITC"}`,
       refs: rules.feeGst.refs,
-      remittedBy: "the platform, less its gateway GST credit",
+      remittedBy:
+        result.creditUsed > 0 ? "the platform, less its gateway GST credit" : "the platform",
     },
     {
       amount: result.gatewayGst,
@@ -919,8 +916,8 @@ function HowTaxesWork({
         },
     {
       amount: result.tds,
-      evidence: rules.tds.evidence,
-      label: `TDS, ${percent(rules.tds[tds])} of the gross${tdsNote}`,
+      evidence: "open",
+      label: `TDS, ${percent(rules.tds[tds])} of the value before tax${tdsNote}; whether GST shown apart counts in the base is open`,
       paidBy: "the host: held back from the payout and claimed back against income tax",
       refs: rules.tds.refs,
       remittedBy: "the platform",

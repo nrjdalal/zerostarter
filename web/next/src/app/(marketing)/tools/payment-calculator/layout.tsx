@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 export const metadata: Metadata = {
   description:
-    "What a guest pays for one night, and where each rupee goes on Cashfree and Razorpay.",
+    "What a guest pays for a booking, and where each rupee goes on Cashfree and Razorpay.",
   title: "Payment gateway fee calculator",
 }
 
