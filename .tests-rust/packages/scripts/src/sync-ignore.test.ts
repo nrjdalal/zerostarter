@@ -12,7 +12,7 @@ afterAll(() => {
   for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
 })
 
-// Runs the script in a scratch folder that holds only the given ignore files, so the checkout is never written.
+// WHY: Runs the script in a scratch folder that holds only the given ignore files, so the checkout is never written.
 const sync = async (gitignore: string, dockerignore?: string, ...args: string[]) => {
   const dir = mkdtempSync(join(tmpdir(), "sync-ignore-"))
   dirs.push(dir)
@@ -33,7 +33,7 @@ const dockerTail = "\n# docker overrides\n.git\n!.env.example\n"
 describe("sync-ignore writes .dockerignore from .gitignore", () => {
   test("the checkout's .gitignore gives its .dockerignore, line for line", async () => {
     const gitignore = await Bun.file(join(root, ".gitignore")).text()
-    // A Windows checkout holds .dockerignore with CRLF while the script writes LF, so the compare ignores CR as --check does.
+    // WHY: A Windows checkout holds .dockerignore with CRLF while the script writes LF, so the compare ignores CR as --check does.
     const dockerignore = (await Bun.file(join(root, ".dockerignore")).text()).replaceAll(
       "\r\n",
       "\n",

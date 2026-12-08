@@ -1,5 +1,3 @@
 [package]
 name = "sync-shadcn"
-version.workspace = true
 edition.workspace = true
-publish = false

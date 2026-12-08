@@ -1,5 +1,3 @@
 [package]
 name = "ensure-remote-branches"
-version.workspace = true
 edition.workspace = true
-publish = false

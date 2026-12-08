@@ -1,8 +1,6 @@
 [package]
 name = "sync-config"
-version.workspace = true
 edition.workspace = true
-publish = false
 
 [dependencies]
 glob = { workspace = true }

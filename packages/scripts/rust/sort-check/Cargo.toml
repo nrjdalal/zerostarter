@@ -1,8 +1,6 @@
 [package]
 name = "sort-check"
-version.workspace = true
 edition.workspace = true
-publish = false
 
 [dependencies]
 oxc_allocator = { workspace = true }

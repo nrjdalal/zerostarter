@@ -52,7 +52,7 @@ test("repoSlug detects GitHub remotes (SSH and HTTPS) and is empty otherwise", (
   expect(repoSlug("https://gitlab.com/acme/widgets.git")).toBe("")
 })
 
-// End to end against a throwaway remote: a local bare repo at a path ending in github.com/acme/widgets.git, added by its file:// URL so the hook's GitHub detection matches on Windows too (a joined path there uses backslashes). Every real git call runs (remote get-url, rev-parse, ls-remote, push --no-verify) and the config marker makes the second run a no-op. An insteadOf rewrite would not do: get-url returns the rewritten URL.
+// WHY: End to end against a throwaway remote: a local bare repo at a path ending in github.com/acme/widgets.git, added by its file:// URL so the hook's GitHub detection matches on Windows too (a joined path there uses backslashes). Every real git call runs (remote get-url, rev-parse, ls-remote, push --no-verify) and the config marker makes the second run a no-op. An insteadOf rewrite would not do: get-url returns the rewritten URL.
 const SCRIPT = join(import.meta.dir, "../../../../target/release/ensure-remote-branches")
 
 const sh = (cwd: string, args: string[]): string => {

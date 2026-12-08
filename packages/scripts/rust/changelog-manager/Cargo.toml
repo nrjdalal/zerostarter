@@ -1,8 +1,6 @@
 [package]
 name = "changelog-manager"
-version.workspace = true
 edition.workspace = true
-publish = false
 
 [dependencies]
 regex = { workspace = true }
