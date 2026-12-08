@@ -378,10 +378,7 @@ function Calculator() {
                     label="Extra guest or bed, per room per night (₹)"
                     max={AMOUNT_MAX}
                     min={0}
-                    onValue={(value) => {
-                      setBlank((current) => ({ ...current, extra: value === null }))
-                      void setQuery({ extra: value ?? 0 })
-                    }}
+                    onValue={set("extra")}
                     value={query.extra}
                   >
                     <FieldDescription>
@@ -476,7 +473,7 @@ function Calculator() {
                   [
                     "hostRegistered",
                     "Host is GST-registered",
-                    "GSTIN on file. The host owes GST on an experience, with TCS; the platform pays a meal's or a cab's, and a stay's unless the host is liable.",
+                    "GSTIN on file. The host owes GST on an experience or outdoor catering, with TCS; the platform pays a meal's or a cab's, and a stay's unless the host is liable.",
                     query.hostLiable,
                   ],
                   [
@@ -972,8 +969,13 @@ function HowTaxesWork({
 
 function Sources() {
   return (
-    <footer className="flex flex-col gap-2 text-sm text-muted-foreground">
-      <h2 className="font-medium text-foreground">Sources</h2>
+    <section
+      aria-labelledby="sources-heading"
+      className="flex flex-col gap-2 text-sm text-muted-foreground"
+    >
+      <h2 className="font-medium text-foreground" id="sources-heading">
+        Sources
+      </h2>
       <ol className="flex flex-col gap-1">
         {(Object.keys(sources) as SourceId[]).map((id) => (
           <li key={id}>
@@ -989,7 +991,7 @@ function Sources() {
           </li>
         ))}
       </ol>
-    </footer>
+    </section>
   )
 }
 
