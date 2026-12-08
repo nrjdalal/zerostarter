@@ -118,4 +118,10 @@ describe("unknownExceptions", () => {
       stale,
     ])
   })
+
+  test("in a fork, skips an entry for a file the fork does not have", () => {
+    const missing = { anchor: "/", path: "packages/cli/a.json", reason: "kept" }
+    const stale = { anchor: "/", path: "b.json", reason: "gone" }
+    expect(unknownExceptions([missing, stale], [], ["b.json"])).toEqual([stale])
+  })
 })

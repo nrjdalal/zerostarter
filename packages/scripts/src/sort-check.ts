@@ -1,6 +1,8 @@
 import { join } from "pathe"
 import { Node, Project, SyntaxKind } from "ts-morph"
 
+import { isStarter } from "./check-comments"
+
 // WHY: holds AGENTS.md's A to Z rule for every JSON object's keys, every JSON string array and every string-literal array in TS/TSX; oxfmt already sorts imports and package.json, and an entry in sort-exceptions.json keeps a list whose order means something.
 
 export type Exception = { anchor: string; path: string; reason: string }
@@ -145,8 +147,17 @@ export const fixCode = (path: string, text: string, keep: (anchor: string) => bo
   return project.getSourceFileOrThrow(path).getFullText()
 }
 
-export const unknownExceptions = (exceptions: Exception[], findings: Finding[]) =>
-  exceptions.filter((e) => !findings.some((f) => f.path === e.path && f.anchor === e.anchor))
+// WHY: a fork lacks the paths .gitpickignore lists, such as packages/cli, so in a fork an entry for a file it does not have is not stale.
+export const unknownExceptions = (
+  exceptions: Exception[],
+  findings: Finding[],
+  present?: string[],
+) =>
+  exceptions.filter(
+    (e) =>
+      (!present || present.includes(e.path)) &&
+      !findings.some((f) => f.path === e.path && f.anchor === e.anchor),
+  )
 
 if (import.meta.main) {
   const root = process.cwd()
@@ -172,7 +183,8 @@ if (import.meta.main) {
     }
   }
   if (written.length) await Bun.$`bun fmt ${written}`.cwd(root).quiet()
-  const stale = unknownExceptions(exceptions, all)
+  const fork = !(await isStarter(root))
+  const stale = unknownExceptions(exceptions, all, fork ? files : undefined)
   const unordered = !isSorted(exceptions.map((e) => `${e.path} ${e.anchor}`))
   const blank = exceptions.filter((e) => !e.reason?.trim())
   const left = all.filter((f) => !kept(f.path)(f.anchor) && !(fix && f.fixable))
