@@ -4,7 +4,7 @@ title: Security Headers
 description: The security headers both hosts send, and a Content Security Policy in report-only mode.
 ---
 
-Both hosts send a set of security headers on every response, except an API CORS preflight ([below](#the-api)) and the web's signed-out `/dashboard` redirect ([below](#the-web)). The API sets them with Hono's [`secureHeaders`](https://hono.dev/docs/middleware/builtin/secure-headers) middleware in `api/hono/src/lib/secure-headers.ts`. The web sets them with [`headers()`](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers) in `web/next/next.config.ts`.
+Both hosts send a set of security headers on every response, except an API CORS preflight ([below](#the-api)) and a redirect the web answers from its routes ([below](#the-web)). The API sets them with Hono's [`secureHeaders`](https://hono.dev/docs/middleware/builtin/secure-headers) middleware in `api/hono/src/lib/secure-headers.ts`. The web sets them with [`headers()`](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers) in `web/next/next.config.ts`.
 
 ## The API
 
@@ -26,7 +26,7 @@ The Scalar page at `/api/docs` sets its own report-only CSP:
 
 ## The web
 
-`headers()` covers every path except `/api/*`. Those requests go to the API through the rewrite, so they keep the API's headers. The one exception is the `307` that `redirects()` sends a signed-out `/dashboard` visit to `/`: Next answers a config redirect before it applies `headers()`, so that response carries none of them. It has no body and points at the same origin, so none of them would change what the browser does. The web sends:
+`headers()` covers every path except `/api/*`. Those requests go to the API through the rewrite, so they keep the API's headers. The exceptions are the redirects Next answers from its routes: the `307` that `redirects()` sends a signed-out `/dashboard` visit to `/`, and the `308` Next adds to drop a trailing slash. Next matches `headers()` first, then answers a redirect without the headers it matched, so those responses carry none of them. They have no body and point at the same origin, so none of them would change what the browser does. The web sends:
 
 - `Content-Security-Policy-Report-Only` (below)
 - `Cross-Origin-Opener-Policy: same-origin`. Social sign-in is a full-page redirect, not a popup, so it needs no opener.
