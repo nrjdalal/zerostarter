@@ -3,16 +3,12 @@
   "overrides": [
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
-      "files": ["web/next/src/components/ui/**"],
+      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
       "rules": {
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
         "sort-keys": "off",
       },
-    },
-    {
-      "files": ["web/next/src/hooks/use-mobile.ts"],
-      "rules": { "import/no-namespace": "off" },
     },
   ],
   "plugins": ["import", "oxc", "typescript", "unicorn"],

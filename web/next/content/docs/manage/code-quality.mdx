@@ -17,7 +17,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 - `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
 - `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
-`web/next/src/components/ui/**` and `web/next/src/hooks/use-mobile.ts` keep the form `bun run sync:shadcn` writes, so each rule they break is off there:
+`web/next/src/components/ui/**` and `web/next/src/hooks/use-mobile.ts` keep the form `bun run sync:shadcn` writes, so `import/consistent-type-specifier-style`, `import/no-namespace` and `sort-keys` are off there:
 
 ```jsonc
 {
@@ -25,16 +25,12 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
   "overrides": [
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
-      "files": ["web/next/src/components/ui/**"],
+      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
       "rules": {
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
         "sort-keys": "off",
       },
-    },
-    {
-      "files": ["web/next/src/hooks/use-mobile.ts"],
-      "rules": { "import/no-namespace": "off" },
     },
   ],
   "plugins": ["import", "oxc", "typescript", "unicorn"],
