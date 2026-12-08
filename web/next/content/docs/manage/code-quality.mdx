@@ -10,7 +10,7 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds seven:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds these rules:
 
 - `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
