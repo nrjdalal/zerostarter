@@ -1,4 +1,4 @@
-import { join } from "node:path"
+import { join } from "pathe"
 
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
-import path from "node:path"
 
 import { $, Glob } from "bun"
+import path, { normalize } from "pathe"
 
 // Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
 //   bun packages/scripts/src/skills-manager.ts            rewrite the AGENTS.md tables from the skills (default)
@@ -52,14 +52,15 @@ const isVendored = (source: string) => !source.includes("/") && source !== "loca
 async function readSkills(): Promise<Skill[]> {
   const glob = new Glob("*/SKILL.md")
   const skills: Skill[] = []
-  for await (const rel of glob.scan({ cwd: SKILLS_DIR })) {
+  for await (const raw of glob.scan({ cwd: SKILLS_DIR })) {
+    const rel = normalize(raw)
     const file = path.join(SKILLS_DIR, rel)
     const fm = frontmatter(await Bun.file(file).text())
     if (!fm.name || !fm.description || !fm.source)
       throw new Error(`${rel}: frontmatter needs name, description, and source`)
     skills.push({
       description: fm.description,
-      dir: rel.split(/[/\\]/)[0]!,
+      dir: rel.split("/")[0]!,
       file,
       name: fm.name,
       source: fm.source,

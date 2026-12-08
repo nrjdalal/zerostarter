@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path"
+import { join, normalize, resolve } from "pathe"
 
 if (process.argv.includes("--help")) {
   console.log(
@@ -14,7 +14,7 @@ const { rootMainFiles }: { rootMainFiles: string[] } = await Bun.file(
 const routes: Record<string, { entryJSFiles: Record<string, string[]> }> = {}
 Object.assign(globalThis, { __RSC_MANIFEST: routes })
 for (const file of new Bun.Glob("server/app/**/page_client-reference-manifest.js").scanSync(dir))
-  await import(join(dir, file))
+  await import(join(dir, normalize(file)))
 
 const kb = (bytes: number) => `${(bytes / 1000).toFixed(1).padStart(7)} KB`
 const lines: string[] = []

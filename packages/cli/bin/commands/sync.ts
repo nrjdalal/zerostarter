@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path"
+import { join, resolve } from "pathe"
 
 import { fixDangling, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/convert"
 import { parseForkLayout } from "@/fork-layout"
