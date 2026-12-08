@@ -307,7 +307,7 @@ export const init = async (argv: string[]) => {
   )
   logSuccess(`${name} is ready`)
   const steps: string[] = []
-  if (target !== process.cwd()) steps.push(orange(`cd ${dir}`))
+  if (target !== resolve()) steps.push(orange(`cd ${dir}`))
   if (!hasPostgresUrl(target)) steps.push("set POSTGRES_URL in .env")
   if (!dbReady) steps.push(orange("bun run db:migrate"))
   steps.push(orange("bun run dev"))
