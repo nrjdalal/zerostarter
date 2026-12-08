@@ -15,7 +15,7 @@ export const remove = (path: string): void => {
   rmSync(path, { force: true, recursive: true })
 }
 
-const HEAVY_DIRS = new Set(["node_modules", ".next", ".turbo", "dist"])
+const HEAVY_DIRS = new Set([".next", ".turbo", "dist", "node_modules"])
 
 // Remove everything except the repo's top-level .git and .env* files (any depth) outside the heavy build dirs, which are wiped wholesale. Only the top-level .git is kept: a nested .git is an embedded git repo (e.g. a gitignored test fixture) and is wiped like any other directory, so a later `git add -A` does not choke on it.
 export const emptyDir = (dir: string, isRoot = true): void => {

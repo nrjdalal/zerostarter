@@ -38,6 +38,7 @@
           { "elementNamePattern": "^name$", "groupName": "name" },
           { "elementNamePattern": "At$", "groupName": "timestamp" },
         ],
+        // KEEP ORDER: the order an object's keys sort in, group by group
         "groups": ["id", "foreign-id", "title", "name", "unknown", "timestamp"],
         "type": "natural",
         "useConfigurationIf": { "objectType": "non-destructured" },
