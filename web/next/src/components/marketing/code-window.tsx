@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 
 import { ShikiRegion } from "@/components/marketing/shiki-region"
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/toast"
+import { copyToClipboard } from "@/lib/clipboard"
 
 const CopyButton = ({ code, label }: { code: string; label: string }) => {
   const [copied, setCopied] = useState(false)
@@ -17,13 +17,7 @@ const CopyButton = ({ code, label }: { code: string; label: string }) => {
   }, [copied])
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-      toast.add({ title: "Could not copy to clipboard", type: "error" })
-    }
+    setCopied(await copyToClipboard(code))
   }
 
   return (
