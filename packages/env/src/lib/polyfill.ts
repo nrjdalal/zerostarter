@@ -1,4 +1,4 @@
-import { z } from "zod"
+import type { z } from "zod"
 
 const base = process.env.SKIP_ENV_VALIDATION === "true"
 const skipServer = base || process.env.SKIP_ENV_VALIDATION_SERVER === "true"
