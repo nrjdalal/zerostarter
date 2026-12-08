@@ -27,11 +27,13 @@ const Layout = async ({ children }: { children: ReactNode }) => {
           method: "POST",
         })
         if (!response.ok) {
+          // oxlint-disable-next-line no-console
           console.error(
             `failed to restore active organization: ${response.status} ${response.statusText}`,
           )
         }
       } catch (error) {
+        // oxlint-disable-next-line no-console
         console.error("failed to restore active organization", error)
       }
     }

@@ -15,6 +15,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 - `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
+- `no-console` across `web/next/src`, so client code reports an error with a toast alone. A line that logs on purpose, in the two server files and the error boundary, takes a `// oxlint-disable-next-line no-console` line right above it.
 - `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows.
 - [perfectionist](https://perfectionist.dev)'s `sort-objects`, through oxlint's JS plugins, holds an object's keys in groups: `id`, then the ids it points at (`userId`), then `title`, then `name`, then the rest A to Z, then the timestamps (`createdAt`). A group is one line in `customGroups` plus its name in `groups`, and `oxlint --fix` sorts to it. A destructuring pattern keeps its order. A key whose place means something takes a `// oxlint-disable-next-line perfectionist/sort-objects -- <reason>` line above it, and a flat object an `oxlint-disable` and `oxlint-enable` pair around it.
 - `typescript/consistent-type-definitions` holds the house style, an object type written as a `type`, not an `interface`.
@@ -27,6 +28,10 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "jsPlugins": ["eslint-plugin-perfectionist"],
   "overrides": [
+    {
+      "files": ["web/next/src/**"],
+      "rules": { "no-console": "error" },
+    },
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort, a function's form or an import's form.
       "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
