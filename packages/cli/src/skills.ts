@@ -248,22 +248,17 @@ export const missingSkillTableMarkers = (root: string): boolean => {
   return !text.includes("<!-- skills:custom -->") || !text.includes("<!-- skills:vendored -->")
 }
 
-// Where a fork keeps its maintainer script: packages/scripts now, .github/scripts in a fork from before the move.
-// KEEP ORDER: paths tried in this order: today's packages/scripts, then the older .github/scripts
-const SKILLS_MANAGER = [
-  "packages/scripts/src/skills-manager.ts",
-  ".github/scripts/skills-manager.ts",
-]
+export const SKILLS_MANAGER = "packages/scripts/src/skills-manager.ts"
 
-// Fill the fork's AGENTS.md skills tables using the fork's own maintainer script, so the catalog matches the skills this reconcile left in place. Runs after install, since a fork's script from before bun fmt formats through its installed oxfmt. Best-effort: a fork that dropped the script still scaffolds.
-export const regenerateSkillTables = async (root: string): Promise<void> => {
-  const script = SKILLS_MANAGER.find((path) => exists(join(root, path)))
-  if (!script) return
+// Fill the fork's AGENTS.md skills tables using the fork's own maintainer script, so the catalog matches the skills this reconcile left in place. Runs after install, since a fork's script from before bun fmt formats through its installed oxfmt. Best-effort: a fork that dropped the script still scaffolds, and the false it gets back lets sync say so.
+export const regenerateSkillTables = async (root: string): Promise<boolean> => {
+  if (!exists(join(root, SKILLS_MANAGER))) return false
   try {
-    await run("bun", [script], root)
+    await run("bun", [SKILLS_MANAGER], root)
   } catch {
     // a fork that customized the manager or its markers keeps its own AGENTS.md
   }
+  return true
 }
 
 // Rebrand a fork's overlaid skills from its own package.json name. A sync overlay re-adds upstream SKILL.md files that name "zerostarter" and there is no brand prompt, so source the fork identity from the preserved root package.json (mergePkg keeps `name` on sync). A missing name (never scaffolded) is a no-op.

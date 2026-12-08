@@ -58,6 +58,10 @@ const appDevHost = (() => {
   }
 })()
 
+const signedOut = [
+  { key: "cookie", type: "header" as const, value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
+]
+
 const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
@@ -76,8 +80,11 @@ const nextConfig: NextConfig = {
     },
   }),
   reactCompiler: true,
-  rewrites: async () => {
-    return [
+  redirects: async () => [
+    { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },
+  ],
+  rewrites: async () => ({
+    afterFiles: [
       {
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
         source: "/api/:path*",
@@ -98,8 +105,9 @@ const nextConfig: NextConfig = {
         destination: "/llms.txt/docs/:path*",
         source: "/docs/:path*.txt",
       },
-    ]
-  },
+    ],
+    beforeFiles: [{ destination: "/_404", missing: signedOut, source: "/console/:path*" }],
+  }),
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 }
 
