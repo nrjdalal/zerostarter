@@ -1,4 +1,4 @@
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { isAbsolute, join, relative, resolve, sep } from "pathe"
 
 import { parseForkLayout } from "@/fork-layout"
 import { exists, read, readJson, remove, removeMatch, write, writeJson } from "@/io"

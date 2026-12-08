@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import { FEATURE_DEFS } from "../../../packages/cli/bin/commands/init"
 import { DEFAULT_FEATURES, siteTemplate } from "../../../packages/cli/src/templates"

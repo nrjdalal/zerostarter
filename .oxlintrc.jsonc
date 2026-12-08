@@ -16,6 +16,16 @@
   "rules": {
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          { "message": "use pathe", "name": "node:path" },
+          { "message": "use pathe", "name": "path" },
+        ],
+        "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
+      },
+    ],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
     "typescript/consistent-type-imports": "error",
   },

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 const root = join(import.meta.dir, "../../../..")
 

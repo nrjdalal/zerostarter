@@ -1,5 +1,4 @@
-import { resolve } from "node:path"
-
+import { resolve } from "pathe"
 // web-next.ts does not load .env, because client components import it. The target imports below read env, so the load has to happen here first.
 import "@packages/env/load-dotenv"
 import { parse } from "tldts"

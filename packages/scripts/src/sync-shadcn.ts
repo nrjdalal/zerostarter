@@ -1,5 +1,6 @@
 import { rm } from "node:fs/promises"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 // Rescaffolds web/next's shadcn components, then reapplies shadcn-customize.ts and formats. Runs from the repo root (cwd).
 
