@@ -59,6 +59,7 @@ import {
   kindOf,
   normalizeMix,
   parseAmount,
+  sharesOf,
   taxModes,
   tdsCases,
 } from "./calculate"
@@ -162,14 +163,16 @@ const groups: { ids: KindId[]; title: string }[] = [
 type NumberKey = "amount" | "cut" | "nights" | "rooms"
 
 const segments = [
-  { color: "bg-chart-2", key: "hostPayout", label: "Host gets" },
-  { color: "bg-success", key: "platformKeeps", label: "You keep" },
-  { color: "bg-muted-foreground", key: "taxes", label: "Taxes" },
-  { color: "bg-destructive", key: "gatewayFee", label: "Gateway fee" },
+  { color: "bg-chart-2", key: "hostPayout", label: "Host gets", short: "Host" },
+  { color: "bg-success", key: "platformKeeps", label: "You keep", short: "You" },
+  { color: "bg-muted-foreground", key: "taxes", label: "Taxes", short: "Taxes" },
+  { color: "bg-destructive", key: "gatewayFee", label: "Gateway fee", short: "Gateway" },
 ] as const
 
 const inr = (rupees: number) =>
   `${rupees < 0 ? "−" : ""}₹${Math.abs(rupees).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
+
+const share = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%`
 
 const percent = (value: number) => `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`
 
@@ -428,7 +431,7 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-4 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24 lg:grid lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
+    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-3 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24 lg:grid lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
       <header className="flex items-center gap-3 lg:col-span-2">
         <Button
           aria-label="Back to booking types"
@@ -718,22 +721,28 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
 function Results({ result }: { result: Breakdown }) {
   const taxes = result.government + result.tcs + result.tds
   const values = { ...result, taxes }
+  const shares = sharesOf(result)
   // WHY: a loss draws as nothing, so the bar shares out only the parts above zero and still fills its width.
   const whole = segments.reduce((sum, { key }) => sum + Math.max(0, values[key]), 0)
   const numbers = [
-    { color: "", label: "Guest pays", value: result.guestPays },
-    ...segments.slice(0, 3).map(({ color, key, label }) => ({ color, label, value: values[key] })),
-  ]
+    { color: "", key: "guestPays", label: "Guest pays", value: result.guestPays },
+    ...segments
+      .slice(0, 3)
+      .map(({ color, key, label }) => ({ color, key, label, value: values[key] })),
+  ] as const
 
   return (
-    <Card className="py-4">
-      <CardContent className="flex flex-col gap-3 px-4">
+    <Card className="py-3 md:py-4">
+      <CardContent className="flex flex-col gap-2 px-4 md:gap-3">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-4">
-          {numbers.map(({ color, label, value }) => (
+          {numbers.map(({ color, key, label, value }) => (
             <div className="flex min-w-0 flex-col" key={label}>
-              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                {color && <span className={cn("size-2 rounded-full", color)} />}
+              <dt className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
+                {color && <span className={cn("size-2 shrink-0 rounded-full", color)} />}
                 {label}
+                {key !== "guestPays" && (
+                  <span className="tabular-nums">· {share(shares[key])}</span>
+                )}
               </dt>
               <dd
                 className={cn(
@@ -747,19 +756,36 @@ function Results({ result }: { result: Breakdown }) {
             </div>
           ))}
         </dl>
-        <div aria-hidden className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
-          {segments.map(({ color, key }) => (
-            <div
-              className={color}
-              key={key}
-              style={{ width: `${(Math.max(0, values[key]) / whole) * 100}%` }}
-            />
-          ))}
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
+          {segments
+            .filter(({ key }) => values[key] > 0)
+            .map(({ color, key, label }) => (
+              <div
+                aria-label={`${label} ${share(shares[key])}`}
+                className={color}
+                key={key}
+                role="img"
+                style={{ width: `${(values[key] / whole) * 100}%` }}
+                title={`${label} ${share(shares[key])}`}
+              />
+            ))}
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="size-2 rounded-full bg-destructive" />
-          Gateway fee <span className="tabular-nums">{inr(result.gatewayFee)}</span>
-        </p>
+        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {segments.map(({ color, key, short }) => (
+            <li
+              className={cn(
+                "flex items-center gap-1.5 whitespace-nowrap",
+                values[key] < 0 && "text-destructive",
+              )}
+              key={key}
+            >
+              <span className={cn("size-2 rounded-full", color)} />
+              {short}
+              {key === "gatewayFee" && <span className="tabular-nums">{inr(values[key])} ·</span>}
+              <span className="tabular-nums">{share(shares[key])}</span>
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   )

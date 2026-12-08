@@ -192,3 +192,28 @@ export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
     unusedCredit: toRupees(unusedCredit),
   }
 }
+
+export const shareKeys = ["hostPayout", "platformKeeps", "taxes", "gatewayFee"] as const
+export type ShareKey = (typeof shareKeys)[number]
+
+// WHY: each share of what the guest pays rounds to a tenth and the largest takes the remainder, so the four always read 100.0% together, a loss as a negative share.
+export function sharesOf(result: Breakdown): Record<ShareKey, number> {
+  const parts: Record<ShareKey, number> = {
+    gatewayFee: result.gatewayFee,
+    hostPayout: result.hostPayout,
+    platformKeeps: result.platformKeeps,
+    taxes: result.government + result.tcs + result.tds,
+  }
+  const whole = Math.round(result.guestPays * 100)
+  const tenths = shareKeys.map((key) =>
+    whole > 0 ? Math.round((Math.round(parts[key] * 100) / whole) * 1000) : 0,
+  )
+  const largest = shareKeys.indexOf(
+    shareKeys.reduce((top, key) => (parts[key] > parts[top] ? key : top)),
+  )
+  if (whole > 0) tenths[largest] += 1000 - tenths.reduce((sum, tenth) => sum + tenth, 0)
+  return Object.fromEntries(shareKeys.map((key, index) => [key, tenths[index] / 10])) as Record<
+    ShareKey,
+    number
+  >
+}

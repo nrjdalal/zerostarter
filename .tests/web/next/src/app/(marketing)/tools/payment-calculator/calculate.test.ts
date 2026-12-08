@@ -7,6 +7,8 @@ import {
   gstRate,
   normalizeMix,
   parseAmount,
+  shareKeys,
+  sharesOf,
   taxModes,
 } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/calculate"
 import {
@@ -299,5 +301,68 @@ describe("normalizeMix", () => {
     expect(normalizeMix(90, 50)).toEqual({ card: 10, foreign: 0, upi: 90 })
     expect(normalizeMix(-10, 200)).toEqual({ card: 100, foreign: 0, upi: 0 })
     expect(normalizeMix(Number.NaN, Number.NaN)).toEqual({ card: 0, foreign: 0, upi: 100 })
+  })
+})
+
+describe("sharesOf", () => {
+  const tenths = (shares: ReturnType<typeof sharesOf>) =>
+    shareKeys.reduce((sum, key) => sum + Math.round(shares[key] * 10), 0)
+
+  test("the real booking reads its host's ₹7,781.99 as a share, and the four add up to 100.0%", () => {
+    const r = calculate(cashfree, {
+      ...base,
+      amount: 2447.165,
+      cut: 15.5,
+      hostLiable: false,
+      hostRegistered: false,
+      mode: "exclusive",
+      nights: 4,
+      tds: "noPan",
+    })
+    expect(r.hostPayout).toBe(7781.99)
+    expect(sharesOf(r)).toEqual({
+      gatewayFee: 2.2,
+      hostPayout: 75.6,
+      platformKeeps: 10.4,
+      taxes: 11.8,
+    })
+    expect(tenths(sharesOf(r))).toBe(1000)
+  })
+
+  test("the rounding remainder goes to the largest share", () => {
+    const r = calculate(cashfree, base)
+    expect(sharesOf(r)).toEqual({
+      gatewayFee: 2.2,
+      hostPayout: 75.7,
+      platformKeeps: 5,
+      taxes: 17.1,
+    })
+    expect(tenths(sharesOf(r))).toBe(1000)
+  })
+
+  test("a loss reads as a negative share, and the four still add up to 100.0%", () => {
+    const r = calculate(cashfree, { ...base, cut: 0 })
+    expect(r.platformKeeps).toBeLessThan(0)
+    expect(sharesOf(r)).toEqual({
+      gatewayFee: 2.2,
+      hostPayout: 84.2,
+      platformKeeps: -2.5,
+      taxes: 16.1,
+    })
+    expect(tenths(sharesOf(r))).toBe(1000)
+  })
+
+  test("every amount and mix adds up to 100.0%", () => {
+    for (const amount of [1, 999, 2447.165, 7500, 17_500, 1e6])
+      for (const cut of [0, 3, 15.5, 100])
+        for (const mode of taxModes) {
+          const r = calculate(razorpay, { ...base, amount, cut, mix: normalizeMix(40, 30), mode })
+          expect(tenths(sharesOf(r))).toBe(1000)
+        }
+  })
+
+  test("nothing paid reads as no shares", () => {
+    const r = calculate(cashfree, { ...base, amount: 0 })
+    expect(sharesOf(r)).toEqual({ gatewayFee: 0, hostPayout: 0, platformKeeps: 0, taxes: 0 })
   })
 })
