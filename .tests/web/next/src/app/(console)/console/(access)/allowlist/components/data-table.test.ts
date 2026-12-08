@@ -21,7 +21,6 @@ describe("allowlist table sorting", () => {
     const sortable = allowlistColumns(() => {})
       .filter((column) => column.enableSorting !== false)
       .map((column) => column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""))
-      .filter((id) => id !== "select")
     expect(sortable).toContain("rule")
     expect(sortable.filter((id) => !keys.includes(id))).toEqual([])
   })
