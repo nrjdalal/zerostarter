@@ -33,7 +33,7 @@
     "format": "bun fmt",
     "format:changed": "bun fmt --check --changed=origin/canary",
     "format:check": "bun fmt --check",
-    "lint": "oxlint --deny-warnings && ./target/release/check-comments && bun packages/scripts/src/sort-check.ts",
+    "lint": "oxlint --deny-warnings && ./target/release/check-comments && ./target/release/sort-check",
     "postinstall": "if [ -x ./target/release/deps-manager ]; then ./target/release/deps-manager; else bun packages/scripts/src/deps-manager.ts; fi",
     "prepare": "bunx lefthook install",
     "release:version": "bun packages/scripts/src/release-version.ts",

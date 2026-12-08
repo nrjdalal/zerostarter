@@ -10,15 +10,15 @@ use regex::Regex;
 const SKIPPED: [&str; 1] = ["web/next/src/components/ui/"];
 
 static SCANNED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.(?:js|jsonc|mjs|ts|tsx)$").unwrap());
-static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
+// group 1 is a directive, which skips a block comment of any length; a KEEP ORDER: or WHY: marker skips a one-line comment alone
+static SKIP: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(
-        r"^{S}*(?:oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|/{S}*<reference)",
-        S = JS_SPACE
+        r"^(?:{S}*(oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|/{S}*<reference)| (?:KEEP ORDER|WHY): [^{N}])",
+        S = JS_SPACE,
+        N = &JS_SPACE[1..JS_SPACE.len() - 1]
     ))
     .unwrap()
 });
-static WHY: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(&format!(r"^ WHY: [^{}]", &JS_SPACE[1..JS_SPACE.len() - 1])).unwrap());
 
 const JS_SPACE: &str = r"[\t\n\x0B\x0C\r \u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]";
 const SLASH: u16 = b'/' as u16;
@@ -74,7 +74,7 @@ fn comment_lines(text: &str) -> usize {
         if c == SLASH && next == Some(SLASH) {
             let stop = find(&text, &[NL], at).unwrap_or(text.len());
             let body = s(at + 2, stop);
-            if !DIRECTIVE.is_match(&body) && !WHY.is_match(&body) {
+            if !SKIP.is_match(&body) {
                 lines.insert(line_at(at));
             }
             at = stop;
@@ -83,10 +83,8 @@ fn comment_lines(text: &str) -> usize {
             let stop = close.map_or(text.len(), |c| c + 2);
             let body = s(at, stop);
             let inner = s(at + 2, if close.is_some() { stop - 2 } else { stop });
-            if !body.contains("Apache License")
-                && !DIRECTIVE.is_match(&s(at + 2, stop))
-                && !(WHY.is_match(&inner) && !body.contains('\n'))
-            {
+            let skip = SKIP.captures(&inner).is_some_and(|c| c.get(1).is_some() || !body.contains('\n'));
+            if !body.contains("Apache License") && !skip {
                 let first = line_at(at);
                 for line in first..first + body.split('\n').count() {
                     lines.insert(line);
