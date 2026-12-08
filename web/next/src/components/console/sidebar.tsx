@@ -1,9 +1,9 @@
 "use client"
 
-import { ACCESS_ROLE, type ConsoleRole, roleAtLeast } from "@packages/auth/access"
+import { ACCESS_ROLE, roleAtLeast } from "@packages/auth/access"
+import type { ConsoleRole } from "@packages/auth/access"
 import { features } from "@packages/config/site"
 import {
-  type RemixiconComponentType,
   RiBookLine,
   RiDashboardLine,
   RiGroupLine,
@@ -11,6 +11,7 @@ import {
   RiMailLine,
   RiShieldKeyholeLine,
 } from "@remixicon/react"
+import type { RemixiconComponentType } from "@remixicon/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 

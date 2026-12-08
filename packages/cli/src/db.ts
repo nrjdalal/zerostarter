@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import { exists, read, write } from "@/io"
 import { ok, run, runTail } from "@/spawn"

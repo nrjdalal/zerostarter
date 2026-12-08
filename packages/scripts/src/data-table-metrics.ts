@@ -1,6 +1,5 @@
-import { join, resolve } from "node:path"
-
-import * as fontkit from "fontkit"
+import { create } from "fontkit"
+import { join, resolve } from "pathe"
 import wawoff2 from "wawoff2"
 
 // Generates the data-table font metrics: per-character advances for the app header font's whole character set plus a sparse kerning-pair table, in px at 500 14px, so any header label (current or future) measures by pure arithmetic on the server and the client alike; nothing touches a canvas and SSR ships final widths. wawoff2 decompresses the woff2 first: fontkit's own woff2 path loses the cmap under getVariation, while the decompressed TTF at wght 500 matches browser canvas metrics exactly.
@@ -14,7 +13,7 @@ const HEADER_FONT_WEIGHT = 500
 const OUT = resolve(import.meta.dir, "../../../.generated/data-table-metrics.json")
 
 const ttf = Buffer.from(await wawoff2.decompress(await Bun.file(FONT).bytes()))
-const base = fontkit.create(ttf)
+const base = create(ttf)
 if ("fonts" in base) throw new Error(`Expected a single font, got a collection: ${FONT}`)
 const font = base.getVariation({ wght: HEADER_FONT_WEIGHT })
 const shapedPx = (text: string) =>

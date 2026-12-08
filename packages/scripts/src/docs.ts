@@ -1,14 +1,13 @@
-import path from "node:path"
-
 import { Glob } from "bun"
+import path, { normalize } from "pathe"
 
 import docsConfig from "../../../web/next/docs.config"
 import {
-  type BlogPostMeta,
   compareBlogPostPublishOrder,
   isBlogPostPublished,
   normalizeBlogTimestamp,
 } from "../../../web/next/src/lib/blog-policy"
+import type { BlogPostMeta } from "../../../web/next/src/lib/blog-policy"
 import type { DocsCollection, DocsItem, DocsMeta } from "../../../web/next/src/lib/docs"
 
 // Derives content/<collection>/meta.json from docs.config and owns the full per-page MDX frontmatter, so authors only write the body. Page keys are full URLs; the collection base is stripped to find the .mdx and build meta.json.
@@ -50,7 +49,7 @@ async function existingSlugs(dir: string): Promise<Set<string>> {
   const slugs = new Set<string>()
   const glob = new Glob("**/*.mdx")
   for await (const file of glob.scan({ cwd: path.join(CONTENT, dir) })) {
-    slugs.add(file.replaceAll("\\", "/").replace(/\.mdx$/, ""))
+    slugs.add(normalize(file).replace(/\.mdx$/, ""))
   }
   return slugs
 }

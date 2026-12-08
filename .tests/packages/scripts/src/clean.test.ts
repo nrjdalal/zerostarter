@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+
+import { dirname, join } from "pathe"
 
 const script = join(import.meta.dir, "../../../../packages/scripts/src/clean.ts")
 

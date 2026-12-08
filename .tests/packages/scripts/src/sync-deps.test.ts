@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import { parseForkLayout } from "../../../../packages/cli/src/fork-layout"
 import pins from "../../../../packages/scripts/src/pins.json"
 import {
   checkPins,
   latestEligible,
-  type Packument,
-  type Pin,
   report,
   syncDeps,
 } from "../../../../packages/scripts/src/sync-deps"
+import type { Packument, Pin } from "../../../../packages/scripts/src/sync-deps"
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000

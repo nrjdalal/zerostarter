@@ -1,5 +1,4 @@
-import { join } from "node:path"
-
+import { join } from "pathe"
 import { Node, Project, SyntaxKind } from "ts-morph"
 
 // WHY: holds AGENTS.md's A to Z rule for every JSON object's keys, every JSON string array and every string-literal array in TS/TSX; oxfmt already sorts imports and package.json, and an entry in sort-exceptions.json keeps a list whose order means something.
