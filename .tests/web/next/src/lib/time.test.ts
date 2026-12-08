@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { join } from "node:path"
 
-import { Glob } from "bun"
+import { join } from "pathe"
 
+import { scan } from "../../../../../glob"
 import { relativeTime } from "../../../../../web/next/src/lib/time"
 
 // Fixed so the assertions describe the function rather than the moment the suite ran.
@@ -47,7 +47,7 @@ describe("relativeTime", () => {
 test("no data table formats a date with toLocaleDateString", async () => {
   const root = join(import.meta.dir, "../../../../../web/next/src/app")
   const offenders: string[] = []
-  for await (const file of new Glob("**/data-columns*.tsx").scan({ cwd: root })) {
+  for await (const file of scan("**/data-columns*.tsx", root)) {
     if ((await Bun.file(join(root, file)).text()).includes("toLocaleDateString"))
       offenders.push(file)
   }
