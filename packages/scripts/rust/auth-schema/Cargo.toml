@@ -1,0 +1,5 @@
+[package]
+name = "auth-schema"
+version.workspace = true
+edition.workspace = true
+publish = false
