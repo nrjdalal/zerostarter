@@ -164,6 +164,23 @@ describe("KEEP ORDER marker", () => {
       ),
     ).toEqual([1, 5])
   })
+
+  test("reads the marker in the comment ratchet's shape alone, and names any other spacing by its line", () => {
+    const text = [
+      "//KEEP ORDER: no space",
+      'const a = ["b", "a"]',
+      "//  KEEP ORDER: two spaces",
+      'const b = ["d", "c"]',
+      "// KEEP ORDER:no space after the colon",
+      'const c = ["f", "e"]',
+      "{/*KEEP ORDER: tight in JSX*/}",
+      "// KEEP ORDER: by rank",
+      'const d = ["h", "g"]',
+    ].join("\n")
+    expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["a", "b", "c"])
+    expect(miscased(text)).toEqual([1, 3, 5, 7])
+    expect(reasonless(text)).toEqual([])
+  })
 })
 
 describe("unknownExceptions", () => {
