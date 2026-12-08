@@ -32,10 +32,10 @@ PostHog initializes after the page has loaded, so call it from an event handler 
 Capture events and identify users from the shared client:
 
 ```ts
-async function onSignup(user: { email: string; id: string; name: string }) {
+const onSignup = async (user: { email: string; id: string; name: string }) => {
   const { default: posthog } = await import("posthog-js")
   posthog.capture("signup_clicked", { plan: "pro" })
-  posthog.identify(user.id, { email: user.email, name: user.name })
+  posthog.identify(user.id, { name: user.name, email: user.email })
 }
 ```
 
@@ -44,7 +44,7 @@ Read a flag the same way, in the handler that acts on it (`isFeatureEnabled` ret
 ```tsx
 import { useRouter } from "next/navigation"
 
-function DashboardLink() {
+const DashboardLink = () => {
   const router = useRouter()
   const open = async () => {
     const { default: posthog } = await import("posthog-js")

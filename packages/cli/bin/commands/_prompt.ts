@@ -131,7 +131,7 @@ export const promptConfirm = async (question: string, def = true): Promise<boole
       clearPrompt()
       resolve(value)
     }
-    function onData(key: string): void {
+    const onData = (key: string): void => {
       if (key === "\x03") {
         cleanup()
         clearPrompt()
@@ -211,7 +211,7 @@ export const promptMultiselect = async (
       stdin.removeListener("data", onData)
     }
 
-    function onData(key: string): void {
+    const onData = (key: string): void => {
       if (key === "\x03") {
         cleanup()
         out.write(`\x1b[${options.length + 1}A\r\x1b[0J${P}${cyan(S.submit)}  ${dim(question)}\n`)

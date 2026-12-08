@@ -20,12 +20,12 @@ describe("actionLabel", () => {
 })
 
 const event = {
+  id: "9f1c2a44-7b3e-4d21-9d64-2a1b0c8e7f55",
+  actorId: "d2Tuq5r0MjmFIHkpCyV7dfKptTVsFxLk",
   action: "role.change" as const,
   actor: "taoya@example.com",
-  actorId: "d2Tuq5r0MjmFIHkpCyV7dfKptTVsFxLk",
-  createdAt: "2026-07-26T12:00:00.000Z",
-  id: "9f1c2a44-7b3e-4d21-9d64-2a1b0c8e7f55",
   summary: "Changed ada@example.com from member to admin",
+  createdAt: "2026-07-26T12:00:00.000Z",
 }
 
 describe("activityJson", () => {
@@ -53,19 +53,19 @@ describe("activityJson", () => {
 
   test("pins that order whatever order the fields arrive in", () => {
     const shuffled = {
+      id: event.id,
+      actorId: event.actorId,
       action: event.action,
       actor: event.actor,
-      actorId: event.actorId,
-      createdAt: event.createdAt,
-      id: event.id,
       summary: event.summary,
+      createdAt: event.createdAt,
     }
     expect(activityJson([shuffled])).toEqual(activityJson([event]))
   })
 
   test("orders oldest first, whatever order the table handed it", () => {
     // A log read anywhere else reads forwards, and the caller should not have to remember that.
-    const older = { ...event, createdAt: "2026-07-25T12:00:00.000Z", id: "older" }
+    const older = { ...event, id: "older", createdAt: "2026-07-25T12:00:00.000Z" }
     const rows = JSON.parse(activityJson([event, older]))
     expect(rows.map((row: { id: string }) => row.id)).toEqual(["older", event.id])
   })

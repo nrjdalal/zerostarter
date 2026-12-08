@@ -18,9 +18,9 @@ test("escapeLike escapes the escape character itself, so a literal backslash sta
 describe("isUniqueViolation", () => {
   // What Bun's driver actually throws: the SQLSTATE is errno, and code carries a driver constant.
   const bunError = Object.assign(new Error("duplicate key value violates unique constraint"), {
+    name: "PostgresError",
     code: "ERR_POSTGRES_SERVER_ERROR",
     errno: "23505",
-    name: "PostgresError",
   })
 
   test("recognizes the Bun driver's shape, where the SQLSTATE is errno", () => {

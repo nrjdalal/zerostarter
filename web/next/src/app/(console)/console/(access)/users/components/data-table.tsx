@@ -33,7 +33,7 @@ import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
 
 // Who has been around lately, rather than who signed up lately: the console is usually opened to find someone active.
-const DEFAULT_SORT = { desc: true, id: "lastActive" }
+const DEFAULT_SORT = { id: "lastActive", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 
 // Derived from the ladder rather than restated, so a new rung shows up in the facet instead of quietly missing from it.
@@ -46,21 +46,21 @@ type UsersSort = NonNullable<
   InferRequestType<typeof apiClient.v1.admin.users.$get>["query"]["sort"]
 >
 const SORT_FIELDS = {
-  createdAt: "createdAt",
+  name: "name",
   email: "email",
   lastActive: "lastActive",
-  name: "name",
   role: "role",
   status: "banned",
+  createdAt: "createdAt",
 } as const satisfies Record<string, UsersSort>
 
-async function fetchUsers({
+const fetchUsers = async ({
   filters,
   page,
   perPage,
   search,
   sorting,
-}: DataTablePageInput): Promise<DataTablePage<ConsoleUser>> {
+}: DataTablePageInput): Promise<DataTablePage<ConsoleUser>> => {
   const sort = sorting.length ? sorting[0] : DEFAULT_SORT
   const sortId = resolveSort(SORT_FIELDS, sort.id, "lastActive")
   // Drop values the API's enum would reject, so a hand-written ?role=bogus degrades to an unfiltered list (which is what the facet UI shows, since it cannot select an unknown value) instead of 400ing the table into its error state.
@@ -82,7 +82,7 @@ async function fetchUsers({
 }
 
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
-export function UsersDataTable() {
+export const UsersDataTable = () => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingRole, setPendingRole] = useState<ConsoleRole | null>(null)

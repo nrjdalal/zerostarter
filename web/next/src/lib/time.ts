@@ -12,7 +12,7 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 // Under a minute reads as now in either direction, which is also what keeps the seconds unit unreachable.
 const JUST_NOW_MS = 60 * 1000
 
-export function relativeTime(value: Date | string, now: Date, locale?: string): string {
+export const relativeTime = (value: Date | string, now: Date, locale?: string): string => {
   const then = typeof value === "string" ? new Date(value) : value
   const elapsed = now.getTime() - then.getTime()
   if (Number.isNaN(elapsed)) return ""

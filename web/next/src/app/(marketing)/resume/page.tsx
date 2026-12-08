@@ -9,12 +9,13 @@ import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
 
 const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
+  title: "Neeraj Dalal",
   description: "AI-native engineer & SaaS architect",
   section: "Résumé",
-  title: "Neeraj Dalal",
 }).toString()}`
 
 export const metadata: Metadata = {
+  title: "Résumé - Neeraj Dalal",
   description:
     "AI-native Product Engineer building SaaS, developer tools, and AI agent infrastructure. Experience, projects, skills.",
   openGraph: {
@@ -23,10 +24,10 @@ export const metadata: Metadata = {
     type: "website",
     url: `${config.app.url}/resume`,
   },
-  title: "Résumé - Neeraj Dalal",
   twitter: { card: "summary_large_image", images: [ogImageUrl] },
 }
 
+// KEEP ORDER: the strengths on /resume, strongest first
 const strengths = [
   "AI product engineering and agent tooling",
   "Multi-agent orchestration, review gates and guardrails for coding agents",
@@ -51,6 +52,7 @@ const experience: {
     company: "LightWork AI",
     href: "https://lightwork.co",
     meta: "London, UK (Remote) · Jun 2025 – Present",
+    // KEEP ORDER: each job's points on /resume, its headline first
     points: [
       "Shipped features across frontend, backend, infrastructure, and product workflows on an AI-powered property-management platform.",
       "Built AI agent tooling that lets the product take structured actions on behalf of users.",
@@ -66,6 +68,7 @@ const experience: {
   {
     company: "Open source (ZeroStarter, Playground)",
     meta: "Nov 2025 – Present",
+    // KEEP ORDER: each job's points on /resume, its headline first
     points: [
       "Built ZeroStarter, a type-safe SaaS starter on Bun, Hono, Better Auth, Drizzle and TanStack: shared types from database to UI, one database schema, self-healing release automation, and an agent sign-in for AI agents.",
       "Built Playground on ZeroStarter: an agent factory on Claude Code, skills, MCP and the Claude Agent SDK, where sessions plan, build, review and merge software from a live dashboard, behind review gates and guardrails.",
@@ -76,6 +79,7 @@ const experience: {
   {
     company: "Stealth AI Startup",
     meta: "Oct 2023 – May 2025",
+    // KEEP ORDER: each job's points on /resume, its headline first
     points: [
       "Early product engineer building a new AI product from 0 to 1 across the full stack.",
       "Built frontend and backend features end to end, from product UI through APIs, data, and deployment.",
@@ -87,6 +91,7 @@ const experience: {
   {
     company: "Warewe",
     meta: "New Delhi · Sep 2022 – Sep 2023",
+    // KEEP ORDER: each job's points on /resume, its headline first
     points: [
       "Built Hetrolinks, a SaaS for repairing broken Amazon affiliate links: engineered AWS Lambda as rotating proxies to bypass captcha for ~90% proxy-cost savings, plus a scraper covering 2,000+ pages in 5-10 min.",
       "Re-architected the backend from Python to Node.js on AWS Lambda for ~50% better performance, with queueing and rate limiting for concurrent jobs.",
@@ -97,6 +102,7 @@ const experience: {
   {
     company: "VeroXyle",
     meta: "New Delhi · May 2020 – Aug 2022",
+    // KEEP ORDER: each job's points on /resume, its headline first
     points: [
       "Delivered and maintained 10+ client-facing web projects across frontend and backend.",
       "Automated CI/CD pipelines (~40% faster deploys) and built nginx/Certbot deploy and server-management tooling that cut infra costs ~20%.",
@@ -114,38 +120,38 @@ const experience: {
 
 const projects: { name: string; href: string; note: string }[] = [
   {
-    href: "https://github.com/nrjdalal/gitpick",
     name: "gitpick",
+    href: "https://github.com/nrjdalal/gitpick",
     note: "TypeScript, Bun. A zero-dependency degit replacement that clones any file, folder, or branch by URL: 345,000+ npm downloads in the last year; used by TanStack Router, SST, Electric SQL, and Storybook.",
   },
   {
-    href: "https://github.com/nrjdalal/smart-registry",
     name: "smart-registry",
+    href: "https://github.com/nrjdalal/smart-registry",
     note: "TypeScript. A zero-config shadcn registry builder that auto-detects files and dependencies, removing most registry.json boilerplate.",
   },
   {
-    href: "https://github.com/nrjdalal/karabiner-human-config",
     name: "karabiner-human-config",
+    href: "https://github.com/nrjdalal/karabiner-human-config",
     note: "TypeScript. A human-readable Karabiner config compiler, listed among the official Karabiner-Elements generators.",
   },
   {
-    href: "https://github.com/nrjdalal/rdt-li",
     name: "rdt.li",
+    href: "https://github.com/nrjdalal/rdt-li",
     note: "Next.js, Drizzle, Postgres. A self-hostable, open-source URL shortener with analytics, charts, and one-click deploy.",
   },
   {
-    href: "https://github.com/nrjdalal/tailwind-animate",
     name: "tailwind-animate",
+    href: "https://github.com/nrjdalal/tailwind-animate",
     note: "TypeScript. A Tailwind CSS v4 animation plugin replacing tailwindcss-animate: 22,000+ weekly npm downloads.",
   },
   {
-    href: "https://github.com/nrjdalal/shadcn-ui-snippets",
     name: "shadcn-ui snippets",
+    href: "https://github.com/nrjdalal/shadcn-ui-snippets",
     note: "VS Code, Bun. An editor extension for shadcn/ui snippets, 13,500+ installs across its two Marketplace listings, built via a Markdown-to-snippet pipeline.",
   },
   {
-    href: "https://github.com/nrjdalal/onset",
     name: "onset",
+    href: "https://github.com/nrjdalal/onset",
     note: "Next.js, Drizzle, Auth.js. A documented full-stack starter that teaches the architecture step by step.",
   },
 ]
@@ -189,7 +195,7 @@ const skills: { group: string; items: string }[] = [
 const sectionHeading = `${caveat.className} text-muted-foreground text-3xl font-bold tracking-wide`
 const linkClass = "border-border hover:border-ring border-b transition-colors"
 
-export default function Page() {
+const Page = () => {
   return (
     <main className="min-h-svh space-y-16 bg-background py-24 text-base text-foreground">
       {/* header */}
@@ -359,3 +365,5 @@ export default function Page() {
     </main>
   )
 }
+
+export default Page

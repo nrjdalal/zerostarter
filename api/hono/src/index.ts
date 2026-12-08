@@ -23,7 +23,7 @@ const app = new Hono()
 app.use(
   "*",
   cors({
-    allowHeaders: ["content-type", "authorization"],
+    allowHeaders: ["authorization", "content-type"],
     allowMethods: ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"],
     credentials: true,
     exposeHeaders: ["content-length"],
@@ -77,6 +77,7 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
               schema: resolver(
                 z.object({
                   data: z.object({
+                    // KEEP ORDER: environments in promotion order, local to production, as NODE_ENV lists them
                     environment: z
                       .enum(["local", "development", "test", "staging", "production"])
                       .meta({ example: env.NODE_ENV }),
@@ -159,8 +160,8 @@ socket.addEventListener("message", (event) => {
           },
           documentation: {
             info: {
-              description: site.apiReferenceDescription,
               title: site.name,
+              description: site.apiReferenceDescription,
               version: BUILD_VERSION,
             },
           },
