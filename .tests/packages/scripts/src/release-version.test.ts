@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import {
   bump,
@@ -124,7 +125,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("a feature window at 0.x earns a patch, and a breaking commit turns it minor", async () => {
     const dir = await repo("0.1.27")
@@ -137,7 +138,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("a window of nothing but mechanical commits earns nothing", async () => {
     const dir = await repo("0.1.27")
@@ -153,7 +154,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("a window of one non-conventional commit earns nothing", async () => {
     const dir = await repo("0.1.27")
@@ -164,7 +165,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("a type the config only inherits from Object.prototype earns nothing", async () => {
     const dir = await repo("0.1.27")
@@ -175,7 +176,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("reads a type whatever its case, as changelogen's command does", async () => {
     const dir = await repo("0.1.27")
@@ -186,7 +187,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("a window whose commits changelogen drops from the changelog earns nothing", async () => {
     const dir = await repo("0.1.27")
@@ -200,7 +201,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("the version field is read and written whatever its spacing", async () => {
     const dir = await repo("0.1.27")
@@ -217,7 +218,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("the version field is the package's own, not one nested deeper", async () => {
     const dir = mkdtempSync(join(tmpdir(), "release-version-"))
@@ -250,7 +251,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("agrees with changelogen's own command on the number a window earns", async () => {
     const dir = await repo("0.1.27")
@@ -317,7 +318,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("a hand-set major stays, and the computation touches no file", async () => {
     const dir = await repo("0.1.27")
@@ -331,7 +332,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("tags that HEAD cannot reach stop the script instead of counting as no tag", async () => {
     const dir = await repo("0.1.27")
@@ -344,7 +345,7 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 
   test("a tree below the last tag is refused", async () => {
     const dir = await repo("0.1.27")
@@ -355,5 +356,5 @@ describe("decideIn, against real repositories", () => {
     } finally {
       cleanup(dir)
     }
-  }, 30000)
+  })
 })

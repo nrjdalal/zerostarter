@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+
+import { dirname, join } from "pathe"
 
 const root = join(import.meta.dir, "../../../..")
 const script = join(root, "packages/scripts/src/sync-config.ts")
@@ -70,10 +71,11 @@ describe("sync:config --check", () => {
           ...template.package,
           scripts: { ...template.package.scripts, "check-types": "fake patched command" },
         }
+        // pathe's join would turn the backslash into a separator, so the folder path is built by hand.
         for (const name of ["packages/fake/pkg", "packages/fake\\pkg"]) {
-          mkdirSync(join(dir, name), { recursive: true })
-          await Bun.write(join(dir, name, "package.json"), JSON.stringify(pkg))
-          await Bun.write(join(dir, name, "tsconfig.json"), JSON.stringify(template.tsconfig))
+          mkdirSync(`${dir}/${name}`, { recursive: true })
+          await Bun.write(`${dir}/${name}/package.json`, JSON.stringify(pkg))
+          await Bun.write(`${dir}/${name}/tsconfig.json`, JSON.stringify(template.tsconfig))
         }
         await Bun.write(
           join(dir, "packages/scripts/src/sync-config/packages-fake-pkg.json"),

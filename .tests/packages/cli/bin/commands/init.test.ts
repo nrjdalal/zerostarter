@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
 

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
 
-import { posix } from "./glob"
+import { normalize } from "pathe"
 
 describe("scanned paths compare the same on every platform", () => {
   test("a Windows path comes back with forward slashes", () => {
-    expect(posix("api\\hono\\src\\lib\\error.ts")).toBe("api/hono/src/lib/error.ts")
+    expect(normalize("api\\hono\\src\\lib\\error.ts")).toBe("api/hono/src/lib/error.ts")
   })
 })
