@@ -6,13 +6,14 @@ pre-commit:
       glob:
         - ".agents/skills/**/*.md"
         - "packages/scripts/src/skills-manager.ts"
-      run: bun run sync:skills && git add AGENTS.md
+        - "packages/scripts/rust/skills-manager/**"
+      run: if [ -x ./target/release/skills-manager ]; then ./target/release/skills-manager; else bun packages/scripts/src/skills-manager.ts; fi && git add AGENTS.md
     deps-manager:
       priority: 2
       glob:
         - "package.json"
         - "**/package.json"
-      run: bun packages/scripts/src/deps-manager.ts
+      run: if [ -x ./target/release/deps-manager ]; then ./target/release/deps-manager; else bun packages/scripts/src/deps-manager.ts; fi
       stage_fixed: true
     sync-ignore:
       priority: 3
@@ -39,7 +40,7 @@ pre-commit:
 commit-msg:
   commands:
     commit-msg:
-      run: bun packages/scripts/src/commit-msg.ts {1}
+      run: if [ -x ./target/release/commit-msg ]; then ./target/release/commit-msg {1}; else bun packages/scripts/src/commit-msg.ts {1}; fi
 
 pre-push:
   commands:
