@@ -107,6 +107,39 @@ describe("calculate matches a real booking, exclusive, 4 nights", () => {
   })
 })
 
+describe("calculate meets the source deck's 2-night rows at ₹5,000 a night", () => {
+  test("exclusive, UPI, 10% cut, 5% guest fee, host registered, to the paisa", () => {
+    const scenario: Scenario = {
+      ...base,
+      amount: 5000,
+      guestFee: true,
+      mode: "exclusive",
+      nights: 2,
+    }
+    for (const [gateway, keeps] of [
+      [cashfree, 1038.65],
+      [razorpay, 1031.73],
+    ] as const) {
+      const r = calculate(gateway, scenario)
+      expect([r.guestPays, r.hostGets, r.government, r.platformKeeps]).toEqual([
+        11_090,
+        9000,
+        770,
+        keeps,
+      ])
+    }
+  })
+
+  test("inclusive, UPI, 10% cut, host unregistered: one paisa more GST than the deck", () => {
+    const scenario: Scenario = { ...base, amount: 5000, hostGst: false, nights: 2 }
+    const r = calculate(cashfree, scenario)
+    expect([r.hostGets, r.stayGst, r.government, r.platformKeeps]).toEqual([
+      8571.43, 476.2, 647.63, 527.24,
+    ])
+    expect(calculate(razorpay, scenario).platformKeeps).toBe(519.65)
+  })
+})
+
 describe("calculate", () => {
   test("the nights multiply the stay, and the band reads one night", () => {
     const r = calculate(cashfree, { ...base, nights: 2 })
