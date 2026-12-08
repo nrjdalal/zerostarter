@@ -475,22 +475,6 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
 
             <div className="grid grid-cols-2 items-end gap-3">
               <NumberField
-                id="amount"
-                label={`Price per ${kind.perDay ? "night" : "person"} (₹)`}
-                max={AMOUNT_MAX}
-                min={0}
-                onValue={set("amount")}
-                value={query.amount}
-              />
-              <NumberField
-                id="cut"
-                label="Platform cut (%)"
-                max={CUT_MAX}
-                min={0}
-                onValue={set("cut")}
-                value={query.cut}
-              />
-              <NumberField
                 id="rooms"
                 integer
                 label={kind.perDay ? "Rooms" : "People"}
@@ -510,6 +494,24 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
                   value={query.nights}
                 />
               )}
+            </div>
+            <div className="grid grid-cols-2 items-end gap-3">
+              <NumberField
+                id="amount"
+                label={`Price per ${kind.perDay ? "night" : "person"} (₹)`}
+                max={AMOUNT_MAX}
+                min={0}
+                onValue={set("amount")}
+                value={query.amount}
+              />
+              <NumberField
+                id="cut"
+                label="Platform cut (%)"
+                max={CUT_MAX}
+                min={0}
+                onValue={set("cut")}
+                value={query.cut}
+              />
             </div>
 
             {/* WHY: keepMounted holds a field's typed text, such as a cleared or half-typed extra, while the panel is closed. */}
