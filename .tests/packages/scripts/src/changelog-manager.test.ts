@@ -19,7 +19,7 @@ let inFlight = 0
 let maxInFlight = 0
 let fetchSpy: { mockRestore: () => void } | undefined
 
-function stubFetch(routes: Record<string, Route>) {
+const stubFetch = (routes: Record<string, Route>) => {
   fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
     input: RequestInfo | URL,
     init?: RequestInit,
@@ -80,7 +80,7 @@ describe("the GitHub reads", () => {
 
   test("getFullNameByUsername returns the profile name, and null when the user is missing", async () => {
     stubFetch({
-      "https://api.github.com/users/octo-cat": { body: { login: "octo-cat", name: "Octo Cat" } },
+      "https://api.github.com/users/octo-cat": { body: { name: "Octo Cat", login: "octo-cat" } },
     })
     expect(await getFullNameByUsername("t0ken", "octo-cat")).toBe("Octo Cat")
     expect(await getFullNameByUsername("t0ken", "nobody")).toBeNull()

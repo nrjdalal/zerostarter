@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { getLLMText } from "../../../../../web/next/src/lib/llms"
 
 const page = (processed: string) => ({
-  data: { getText: async () => processed, title: "X" },
+  data: { title: "X", getText: async () => processed },
   url: "/docs/x",
 })
 const bodyOf = async (processed: string) =>

@@ -52,7 +52,7 @@ describe("mergePkg", () => {
   })
 
   test("keeps fork-only top-level keys the starter does not define", () => {
-    const out = ws({ browserslist: ["last 2 versions"], name: "web" }, { name: "web" })
+    const out = ws({ name: "web", browserslist: ["last 2 versions"] }, { name: "web" })
     expect(out.browserslist).toEqual(["last 2 versions"])
   })
 
@@ -83,7 +83,7 @@ describe("mergePkg", () => {
   test("root keeps the fork's name/version and drops starter author fields the fork lacks", () => {
     const out = root(
       { name: "myapp", version: "1.2.0" },
-      { author: "nrjdalal", homepage: "x", name: "zerostarter", version: "0.0.0" },
+      { name: "zerostarter", author: "nrjdalal", homepage: "x", version: "0.0.0" },
     )
     expect(out.name).toBe("myapp")
     expect(out.version).toBe("1.2.0")
@@ -93,8 +93,8 @@ describe("mergePkg", () => {
 
   test("root restores the fork's own author/repository when it set them", () => {
     const out = root(
-      { author: "Jane", name: "myapp", repository: "github.com/jane/myapp" },
-      { author: "nrjdalal", name: "zerostarter" },
+      { name: "myapp", author: "Jane", repository: "github.com/jane/myapp" },
+      { name: "zerostarter", author: "nrjdalal" },
     )
     expect(out.author).toBe("Jane")
     expect(out.repository).toBe("github.com/jane/myapp")
@@ -115,7 +115,7 @@ describe("mergePkg", () => {
   })
 
   test("description is not stripped: it keeps the starter's, matching init", () => {
-    const out = root({ description: "stale", name: "myapp" }, { description: "latest", name: "z" })
+    const out = root({ name: "myapp", description: "stale" }, { name: "z", description: "latest" })
     expect(out.description).toBe("latest")
   })
 

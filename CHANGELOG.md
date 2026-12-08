@@ -1,3 +1,25 @@
+## v0.1.53
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.52...v0.1.53)
+
+### 🚀 Enhancements
+
+- **scripts:** A check that holds json keys and string lists a to z, with exceptions ([#1058](https://github.com/nrjdalal/zerostarter/pull/1058))
+
+### 🔥 Performance
+
+- **web:** Answer signed-out dashboard and console visits from next.config ([#1049](https://github.com/nrjdalal/zerostarter/pull/1049))
+
+### 💅 Refactors
+
+- **cli:** Drop the .github/scripts skills-manager fallback, and warn a fork without one ([#1079](https://github.com/nrjdalal/zerostarter/pull/1079))
+- Write object types as type and props inline, held by oxlint ([#1061](https://github.com/nrjdalal/zerostarter/pull/1061))
+- Write every named function as a const arrow ([#1068](https://github.com/nrjdalal/zerostarter/pull/1068))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.52
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.51...v0.1.52)

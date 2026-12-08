@@ -19,8 +19,8 @@ const DAY = 86_400_000
 const ago = (days: number) => new Date(NOW - days * DAY).toISOString()
 
 const pin: Pin = {
-  file: "src/page.ts",
   id: "scalar",
+  file: "src/page.ts",
   marker: "@scalar/api-reference@1.85.0",
   package: "@scalar/api-reference",
   recopy: "bump SCALAR_ESM_URL",
@@ -110,7 +110,7 @@ describe("checkPins", () => {
 
   test("a pinned file that is gone is drift, and the other pins still report", async () => {
     await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
-      const gone: Pin = { ...pin, file: "src/renamed.ts", id: "gone" }
+      const gone: Pin = { ...pin, id: "gone", file: "src/renamed.ts" }
       const doc = packument({ "1.85.0": 90 })
       const results = await checkPins([gone, pin], {
         fetchPackument: registry(doc),
@@ -126,7 +126,7 @@ describe("checkPins", () => {
 
   test("a starter-only pin whose file a fork does not take is skipped, not drift", async () => {
     await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
-      const gone: Pin = { ...pin, file: "packages/cli/gone.ts", id: "gone", starterOnly: true }
+      const gone: Pin = { ...pin, id: "gone", file: "packages/cli/gone.ts", starterOnly: true }
       const doc = packument({ "1.85.0": 90, "1.90.2": 10 })
       const results = await checkPins([gone], { fetchPackument: registry(doc), now: NOW, root })
       expect(results).toEqual([{ id: "gone", kind: "skipped", pin: gone }])
@@ -138,7 +138,7 @@ describe("checkPins", () => {
 
   test("a pin that is not starter-only stays drift when its file is gone", async () => {
     await withTree("x", async (root) => {
-      const gone: Pin = { ...pin, file: "src/none.ts", id: "gone" }
+      const gone: Pin = { ...pin, id: "gone", file: "src/none.ts" }
       const [result] = await checkPins([gone], {
         fetchPackument: registry(packument({})),
         now: NOW,
@@ -155,7 +155,7 @@ describe("checkPins", () => {
         now: NOW,
         root,
       })
-      expect(result).toEqual({ error: "HTTP 503", id: "scalar", kind: "unchecked", pin })
+      expect(result).toEqual({ id: "scalar", error: "HTTP 503", kind: "unchecked", pin })
       expect(report([result]).join("\n")).toContain("could not check scalar: HTTP 503")
     })
   })

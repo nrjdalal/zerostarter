@@ -10,7 +10,7 @@ import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
 import { getMDXComponents } from "@/mdx-components"
 
-export function baseOptions(): BaseLayoutProps {
+export const baseOptions = (): BaseLayoutProps => {
   return {
     nav: {
       title: site.name,
@@ -18,12 +18,12 @@ export function baseOptions(): BaseLayoutProps {
   }
 }
 
-function blogArticle<K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) {
+const blogArticle = <K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) => {
   if (cs.kind !== "blog" || page.url === "/blog") return null
   return page as PageOf<"blog">
 }
 
-export function renderPageContent<K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) {
+export const renderPageContent = <K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) => {
   const MDX = page.data.body
   const isDocsPage = cs.kind === "docs"
   const isBlogMainPage = cs.kind === "blog" && page.url === "/blog"
@@ -61,10 +61,10 @@ export function renderPageContent<K extends ContentKind>(cs: ContentSource<K>, p
   )
 }
 
-export async function generatePageMetadata<K extends ContentKind>(
+export const generatePageMetadata = async <K extends ContentKind>(
   cs: ContentSource<K>,
   page: PageOf<K>,
-): Promise<Metadata> {
+): Promise<Metadata> => {
   const pageUrl = `${config.app.url}${page.url}`
   // page.url always starts with cs.baseUrl (the loader prefixes it), so slicing the base off yields the slug path. This assumes no frontmatter slug override makes page.url diverge from the route param slug; none exists in the starter.
   const slugPath = page.url.slice(cs.baseUrl.length).replace(/^\//, "")
@@ -85,6 +85,7 @@ export async function generatePageMetadata<K extends ContentKind>(
     : undefined
   const openGraph = article
     ? {
+        title: page.data.title,
         authors: article.data.author ? [article.data.author] : undefined,
         description: page.data.description,
         images,
@@ -92,26 +93,25 @@ export async function generatePageMetadata<K extends ContentKind>(
         publishedTime,
         siteName: site.name,
         tags: article.data.tags,
-        title: page.data.title,
         type: "article" as const,
         url: pageUrl,
       }
     : {
+        title: page.data.title,
         description: page.data.description,
         images,
         siteName: site.name,
-        title: page.data.title,
         type: "website" as const,
         url: pageUrl,
       }
 
   return {
+    title: page.data.title,
     description: page.data.description,
     openGraph,
     other: {
       "og:logo": `${config.app.url}/favicon.ico`,
     },
-    title: page.data.title,
     twitter: {
       card: "summary_large_image",
       images: imageUrl ? [imageUrl] : undefined,

@@ -5,18 +5,20 @@ import { generatePageMetadata, renderPageContent } from "@/lib/fumadocs"
 
 const docs = contentSource("docs")
 
-export default async function Page(props: { params: Promise<{ slug?: string[] }> }) {
+const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await props.params
   return renderPageContent(docs, docs.getPageOr404(slug))
 }
 
-export function generateStaticParams() {
+export default Page
+
+export const generateStaticParams = () => {
   return docs.params()
 }
 
-export async function generateMetadata(props: {
+export const generateMetadata = async (props: {
   params: Promise<{ slug?: string[] }>
-}): Promise<Metadata> {
+}): Promise<Metadata> => {
   const { slug } = await props.params
   return generatePageMetadata(docs, docs.getPageOr404(slug))
 }

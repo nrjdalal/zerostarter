@@ -28,15 +28,15 @@ export const waitlistRemoveSummary = (email: string) => `Removed ${email} from t
 // Takes the caller's transaction, so the record commits or rolls back with the change it describes.
 export type ActivityEvent = { action: ActivityAction; actor: ActivityActor; summary: string }
 
-export async function recordActivity(tx: Transaction, event: ActivityEvent | ActivityEvent[]) {
+export const recordActivity = async (tx: Transaction, event: ActivityEvent | ActivityEvent[]) => {
   const events = Array.isArray(event) ? event : [event]
   // Nothing to say is not an insert. A set route can end with every row refused, and an empty VALUES list is a syntax error rather than a no-op.
   if (events.length === 0) return
   await tx.insert(activity).values(
     events.map((entry) => ({
+      actorId: "label" in entry.actor ? null : entry.actor.id,
       action: entry.action,
       actor: "label" in entry.actor ? entry.actor.label : entry.actor.email,
-      actorId: "label" in entry.actor ? null : entry.actor.id,
       summary: entry.summary,
     })),
   )

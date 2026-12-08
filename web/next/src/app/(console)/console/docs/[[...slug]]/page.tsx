@@ -4,8 +4,10 @@ import { renderPageContent } from "@/lib/fumadocs"
 
 const consoleDocs = contentSource("console")
 
-export default async function Page(props: { params: Promise<{ slug?: string[] }> }) {
+const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
   await assertConsoleAccess()
   const { slug } = await props.params
   return renderPageContent(consoleDocs, consoleDocs.getPageOr404(slug))
 }
+
+export default Page

@@ -8,17 +8,17 @@ export const revalidate = 60
 
 const blog = contentSource("blog")
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return blog.params()
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await params
   const page = blog.getPageOr404(slug)
 
   return renderOgImage({
+    title: page.data.title || `${site.name} - Blog`,
     description: page.data.description || `Blog post from ${site.name}`,
     sectionName: "Blog",
-    title: page.data.title || `${site.name} - Blog`,
   })
 }

@@ -34,7 +34,7 @@ const fontMetrics: {
   kerning: Record<string, number>
 } = rawFontMetrics
 
-export function measureLabelPx(label: string): number {
+export const measureLabelPx = (label: string): number => {
   let widthPx = 0
   let previous = ""
   for (const char of label) {
@@ -50,22 +50,22 @@ export function measureLabelPx(label: string): number {
 }
 
 // px converts to spacing units at the default scale (1 unit = 4px).
-export function autoWidthUnits(label: string, extraUnits: number): number {
+export const autoWidthUnits = (label: string, extraUnits: number): number => {
   return Math.ceil((measureLabelPx(label) / 4 + extraUnits) / 3) * 3
 }
 
 // Folds a table's column config into its defs by column id (id, else accessorKey), so useTable sees size plus the align/flex/wrap meta. A widthless config sizes from its header label via the bundled metrics. Flex capability reaches back from a flex column to every column before it. useDataTable applies this via its columnConfig option; client-side tables call it directly.
-export function applyColumnManager<TData extends RowData>(
+export const applyColumnManager = <TData extends RowData>(
   columns: ColumnDef<Features, TData, unknown>[],
   columnConfig: Record<string, ColumnConfig>,
-): ColumnDef<Features, TData, unknown>[] {
+): ColumnDef<Features, TData, unknown>[] => {
   const configFor = (column: ColumnDef<Features, TData, unknown>) => {
     const id = column.id
       ? column.id
       : "accessorKey" in column
         ? String(column.accessorKey)
         : undefined
-    return { config: id ? columnConfig[id] : undefined, id }
+    return { id, config: id ? columnConfig[id] : undefined }
   }
   let lastFlex = -1
   columns.forEach((column, index) => {
@@ -98,9 +98,9 @@ export function applyColumnManager<TData extends RowData>(
 }
 
 // Slack ownership over the visible columns, in order: of the flex-capable ones (capability reaches back from a flex column) only the last grows, so the rest hold their width, hiding the growing column hands growth backward, and two growing neighbors cannot fight. A table with no flex column spreads its widthless columns instead. Everything else holds its width, so a narrow viewport overflows into the region's horizontal scroll rather than crushing cells. Keyed by id because headers and cells iterate their own arrays.
-export function growingColumnIds(
+export const growingColumnIds = (
   columns: { auto?: boolean; flex?: boolean; id: string }[],
-): Set<string> {
+): Set<string> => {
   const growing = new Set<string>()
   const anyCapable = columns.some((column) => column.flex)
   columns.forEach((column, index) => {
@@ -115,24 +115,24 @@ export function growingColumnIds(
 }
 
 // Maps a table's column id onto the endpoint's sort whitelist. hasOwn, not `in`: the URL parser accepts any id, and `"constructor" in fields` is true through the prototype chain, so `in` would send Object itself as the sort and park the table on the API's 400.
-export function resolveSort<TFields extends Record<string, string>>(
+export const resolveSort = <TFields extends Record<string, string>>(
   fields: TFields,
   id: string,
   fallback: TFields[keyof TFields],
-): TFields[keyof TFields] {
+): TFields[keyof TFields] => {
   return Object.hasOwn(fields, id) ? fields[id as keyof TFields] : fallback
 }
 
 // Facet options from the values an endpoint accepts, so a filter cannot offer a value the API would reject or miss one it would take.
 // The values of a facet the endpoint would accept, dropping the rest, so a hand-written ?role=bogus degrades to an unfiltered list instead of 400ing the table into its error state. Written once here now that all three console tables want it.
-export function acceptedFacet<T extends string>(
+export const acceptedFacet = <T extends string>(
   selected: string[] | undefined,
   allowed: readonly T[],
-): T[] {
+): T[] => {
   if (!selected) return []
   return selected.filter((value): value is T => allowed.some((option) => option === value))
 }
 
-export function facetOptions<T extends string>(values: readonly T[]) {
+export const facetOptions = <T extends string>(values: readonly T[]) => {
   return values.map((value) => ({ label: `${value[0].toUpperCase()}${value.slice(1)}`, value }))
 }
