@@ -5,12 +5,12 @@ import {
   RiAncientPavilionLine,
   RiArrowDownSLine,
   RiArrowLeftSLine,
-  RiCloseLine,
   RiBankLine,
   RiBookOpenLine,
   RiCake3Line,
   RiCalculatorLine,
   RiCarLine,
+  RiCloseLine,
   RiFilmLine,
   RiHotelLine,
   RiInformationLine,
@@ -889,8 +889,9 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
           <li key={id}>
             <button
               className="relative rounded-full bg-muted px-2.5 py-1 text-xs whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-0 after:-inset-y-2.5 hover:text-foreground md:after:-inset-y-1"
+              aria-label={`Change ${label} in Settings`}
               onClick={() => openSettings(id)}
-              title={`Change in Settings: ${label}`}
+              title={`Change ${label} in Settings`}
               type="button"
             >
               {label}
@@ -1101,12 +1102,12 @@ function Results({ result }: { result: Breakdown }) {
   return (
     <Card className="py-3 md:py-4">
       <CardContent className="flex flex-col gap-2 px-4 md:gap-3">
-        <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-2">
           {tiles.map(({ color, key, label, portion, value }) => (
             <div
               className={cn(
                 "flex min-w-0 flex-col rounded-lg bg-muted/50 px-3 py-1.5",
-                key === "guest" && "col-span-2 md:col-span-4",
+                key === "guest" && "col-span-2",
               )}
               key={key}
             >

@@ -15,12 +15,24 @@ import {
 } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/params"
 
 const items = new Map<string, string>()
-const localStorage = {
-  getItem: (key: string) => items.get(key) ?? null,
-  removeItem: (key: string) => void items.delete(key),
-  setItem: (key: string, value: string) => void items.set(key, value),
+class Storage {
+  getItem = (key: string) => items.get(key) ?? null
+  removeItem = (key: string) => void items.delete(key)
+  setItem = (key: string, value: string) => void items.set(key, value)
 }
-Object.assign(globalThis, { window: { localStorage } })
+const localStorage = new Storage()
+type StorageEventLike = { key: string; newValue: string | null; storageArea: Storage }
+const listeners = new Set<(event: StorageEventLike) => void>()
+Object.assign(globalThis, {
+  window: {
+    addEventListener: (_type: string, listener: (event: StorageEventLike) => void) =>
+      void listeners.add(listener),
+    localStorage,
+    removeEventListener: (_type: string, listener: (event: StorageEventLike) => void) =>
+      void listeners.delete(listener),
+    Storage,
+  },
+})
 
 const { storedAtom } =
   await import("../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/store")
@@ -75,6 +87,16 @@ describe("the stored values", () => {
     const store = visit()
     expect(price(store.get(storedAtom), "type=stay&amount=7000")).toBe(7000)
     expect(visit().get(storedAtom)).toEqual({ amount: "2500" })
+  })
+
+  test("a price entered in another tab reaches this one", () => {
+    items.clear()
+    const store = visit()
+    const newValue = JSON.stringify(serialize({ amount: 4200 }))
+    items.set("payment-calculator", newValue)
+    for (const listener of listeners)
+      listener({ key: "payment-calculator", newValue, storageArea: localStorage })
+    expect(price(store.get(storedAtom), "type=stay")).toBe(4200)
   })
 
   test("reset clears the stored values, so the defaults come back", () => {
