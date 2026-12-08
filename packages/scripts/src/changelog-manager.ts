@@ -1,6 +1,6 @@
 const CHANGELOG_PATH = "CHANGELOG.md"
 
-async function githubGet<T>(token: string, path: string): Promise<T> {
+const githubGet = async <T>(token: string, path: string): Promise<T> => {
   const response = await fetch(`https://api.github.com${path}`, {
     headers: {
       Accept: "application/vnd.github+json",
@@ -13,10 +13,12 @@ async function githubGet<T>(token: string, path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-function extractEmailAndUsername(contributorLine: string): {
+const extractEmailAndUsername = (
+  contributorLine: string,
+): {
   email: string | null
   username: string | null
-} {
+} => {
   const content = contributorLine.replace(/^-\s+/, "").trim()
 
   const markdownLinkMatch = content.match(/\(\[@(\w+)\]\(https?:\/\/github\.com\/[\w-]+\/?\)\)/)
@@ -42,12 +44,12 @@ function extractEmailAndUsername(contributorLine: string): {
   return { email: null, username: null }
 }
 
-export async function findUsernameByEmail(
+export const findUsernameByEmail = async (
   token: string,
   email: string,
   repoOwner: string,
   repoName: string,
-): Promise<string | null> {
+): Promise<string | null> => {
   try {
     const commits = await githubGet<{ author: { login: string } | null }[]>(
       token,
@@ -59,10 +61,10 @@ export async function findUsernameByEmail(
   }
 }
 
-export async function getFullNameByUsername(
+export const getFullNameByUsername = async (
   token: string,
   username: string,
-): Promise<string | null> {
+): Promise<string | null> => {
   try {
     const user = await githubGet<{ name: string | null }>(
       token,
@@ -74,7 +76,7 @@ export async function getFullNameByUsername(
   }
 }
 
-function updateCompareLinks(lines: string[], repoOwner: string, repoName: string): void {
+const updateCompareLinks = (lines: string[], repoOwner: string, repoName: string): void => {
   const versionSections: number[] = []
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].trim().match(/^## v\d+\.\d+\.\d+/)) {
@@ -111,7 +113,7 @@ function updateCompareLinks(lines: string[], repoOwner: string, repoName: string
   }
 }
 
-export async function processChangelog() {
+export const processChangelog = async () => {
   const [repoOwner, repoName] = process.env.GITHUB_REPOSITORY!.split("/")
 
   const content = await Bun.file(CHANGELOG_PATH).text()

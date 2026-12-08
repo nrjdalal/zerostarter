@@ -29,13 +29,13 @@ type Organization = {
 const LAST_ORG_COOKIE = "last-active-org"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 400
 
-function setLastOrgId(userId: string, orgId: string) {
+const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
 const CreateOrgDialog = lazy(() => import("@/components/dashboard/create-org-dialog"))
 
-export function OrgSwitcher() {
+export const OrgSwitcher = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
@@ -127,13 +127,13 @@ export function OrgSwitcher() {
   )
 }
 
-export function DashboardFooter({
+export const DashboardFooter = ({
   user,
   canAccessConsole,
 }: {
   user: User
   canAccessConsole: boolean
-}) {
+}) => {
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
     if (isMobile) setOpenMobile(false)

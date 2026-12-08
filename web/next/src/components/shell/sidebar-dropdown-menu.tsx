@@ -22,7 +22,7 @@ type Identity = {
   secondaryClassName?: string
 }
 
-function SidebarIdentity({ primary, secondary, secondaryClassName }: Omit<Identity, "leading">) {
+const SidebarIdentity = ({ primary, secondary, secondaryClassName }: Omit<Identity, "leading">) => {
   return (
     <div className="grid flex-1 text-left text-sm leading-tight">
       <span className="truncate font-medium">{primary}</span>
@@ -32,7 +32,7 @@ function SidebarIdentity({ primary, secondary, secondaryClassName }: Omit<Identi
 }
 
 // Shared sidebar footer dropdown used by the user menu and org switcher: a SidebarMenuButton trigger (leading visual + identity + expand chevron) over a content panel that repeats the identity as a header, then the consumer's items, keeping the trigger/content/identity markup in one place.
-export function SidebarDropdownMenu({
+export const SidebarDropdownMenu = ({
   trigger,
   header,
   align,
@@ -44,7 +44,7 @@ export function SidebarDropdownMenu({
   align: "start" | "end"
   mobileSide: "top" | "bottom"
   children: ReactNode
-}) {
+}) => {
   const { isMobile } = useSidebar()
 
   return (

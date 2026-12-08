@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 import { loadHighlighter } from "@/lib/highlighter"
 
-export function useHighlightedCode(value: string, language: string) {
+export const useHighlightedCode = (value: string, language: string) => {
   // A trailing newline would render as an extra empty line.
   const code = value.endsWith("\n") ? value.slice(0, -1) : value
   const [loaded, setLoaded] = useState<{

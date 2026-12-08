@@ -24,7 +24,7 @@ const formSchema = z.object({
   subject: z.string(),
 })
 
-function WaitlistCount() {
+const WaitlistCount = () => {
   // the API returns a display-ready count (floored and rounded server-side)
   const { data } = useQuery({
     queryFn: async () => {
@@ -61,7 +61,7 @@ function WaitlistCount() {
   )
 }
 
-export default function WaitlistPage() {
+const WaitlistPage = () => {
   if (!features.waitlist) notFound()
 
   const [joined, setJoined] = useState(false)
@@ -174,3 +174,5 @@ export default function WaitlistPage() {
     </main>
   )
 }
+
+export default WaitlistPage

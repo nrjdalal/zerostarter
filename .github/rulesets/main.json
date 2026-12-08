@@ -1,14 +1,19 @@
 {
-  "name": "main",
-  "target": "branch",
-  "source_type": "Repository",
-  "enforcement": "active",
+  "bypass_actors": [
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+    }
+  ],
   "conditions": {
     "ref_name": {
       "exclude": [],
       "include": ["refs/heads/main"]
     }
   },
+  "enforcement": "active",
+  "name": "main",
   "rules": [
     {
       "type": "deletion"
@@ -17,23 +22,18 @@
       "type": "non_fast_forward"
     },
     {
-      "type": "pull_request",
       "parameters": {
-        "required_approving_review_count": 1,
+        "allowed_merge_methods": ["merge"],
         "dismiss_stale_reviews_on_push": true,
-        "required_reviewers": [],
         "require_code_owner_review": false,
         "require_last_push_approval": false,
+        "required_approving_review_count": 1,
         "required_review_thread_resolution": false,
-        "allowed_merge_methods": ["merge"]
-      }
+        "required_reviewers": []
+      },
+      "type": "pull_request"
     }
   ],
-  "bypass_actors": [
-    {
-      "actor_id": 5,
-      "actor_type": "RepositoryRole",
-      "bypass_mode": "always"
-    }
-  ]
+  "source_type": "Repository",
+  "target": "branch"
 }

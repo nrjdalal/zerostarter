@@ -6,7 +6,11 @@ import { stripVTControlCharacters } from "node:util"
 
 import { join } from "pathe"
 
-import { reportReconcile, sync } from "../../../../../packages/cli/bin/commands/sync"
+import {
+  fillSkillTables,
+  reportReconcile,
+  sync,
+} from "../../../../../packages/cli/bin/commands/sync"
 import { emptyReconcile } from "../../../../../packages/cli/src/skills"
 import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli/src/skills"
 
@@ -76,6 +80,16 @@ describe("sync refuses before it fetches or overlays anything", () => {
     expect(error).toContain("uncommitted changes")
     expect(out).toBe("")
     expect(readFileSync(join(dir, "mine.txt"), "utf8")).toBe("edited")
+  })
+})
+
+describe("the skills tables", () => {
+  test("a fork with no skills-manager is told so, with the path to restore", async () => {
+    const { out } = await capture(() => fillSkillTables(dir))
+    expect(out).toContain(
+      "Your fork has no packages/scripts/src/skills-manager.ts, so the AGENTS.md skills tables were not updated.",
+    )
+    expect(out).toContain("bun packages/scripts/src/skills-manager.ts")
   })
 })
 

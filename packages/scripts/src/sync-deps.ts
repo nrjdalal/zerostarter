@@ -99,6 +99,7 @@ const inherit = (command: string[]) =>
   Bun.spawn(command, { stderr: "inherit", stdin: "inherit", stdout: "inherit" }).exited
 
 const UPDATE = [
+  // KEEP ORDER: one command's argv, in the order bun reads it
   ["bun", "update", "-r", "--latest"],
   ["bun", "install"],
 ]

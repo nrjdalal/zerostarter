@@ -33,13 +33,13 @@ const formSchema = z.object({
   ),
 })
 
-function describeRule(rule: AllowlistRule) {
+const describeRule = (rule: AllowlistRule) => {
   return rule.kind === "domain"
     ? `Anyone at ${rule.value.slice(1)} gets console access`
     : `${rule.value} gets console access`
 }
 
-export default function AddRuleDialog({
+const AddRuleDialog = ({
   onAdded,
   open,
   setOpen,
@@ -47,7 +47,7 @@ export default function AddRuleDialog({
   onAdded: () => void
   open: boolean
   setOpen: (open: boolean) => void
-}) {
+}) => {
   const create = useMutation({
     mutationFn: async (input: string) => {
       const { data, error } = await unwrap(
@@ -143,3 +143,5 @@ export default function AddRuleDialog({
     </Dialog>
   )
 }
+
+export default AddRuleDialog

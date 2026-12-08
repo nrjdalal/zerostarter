@@ -37,12 +37,12 @@ const SORT_FIELDS = {
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = MAX_EMAIL_LENGTH
 
-async function fetchSignups({
+const fetchSignups = async ({
   page,
   perPage,
   search,
   sorting,
-}: DataTablePageInput): Promise<DataTablePage<WaitlistSignup>> {
+}: DataTablePageInput): Promise<DataTablePage<WaitlistSignup>> => {
   const sort = sorting.length ? sorting[0] : DEFAULT_SORT
   const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
   const { data, error } = await unwrap(
@@ -61,7 +61,7 @@ async function fetchSignups({
 }
 
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
-export function WaitlistDataTable() {
+export const WaitlistDataTable = () => {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingDelete, setPendingDelete] = useState<{
