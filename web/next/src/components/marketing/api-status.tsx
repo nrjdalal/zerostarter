@@ -12,7 +12,7 @@ const RECONNECT_BASE_MS = 3000
 const RECONNECT_MAX_MS = 30000
 
 // Frames aren't RPC-typed (Hono types the route, not the payload), so read the one field we need defensively.
-function isOperational(raw: unknown): boolean {
+const isOperational = (raw: unknown): boolean => {
   if (typeof raw !== "string") return false
   try {
     const frame = JSON.parse(raw) as { message?: unknown }
@@ -22,7 +22,7 @@ function isOperational(raw: unknown): boolean {
   }
 }
 
-export function ApiStatus() {
+export const ApiStatus = () => {
   // REST is the always-honest baseline (polled whenever no frame is live); the socket only overlays a live pulse and faster updates. wsFrame is the latest frame's health, or null when nothing is currently streaming.
   const [wsFrame, setWsFrame] = useState<boolean | null>(null)
 

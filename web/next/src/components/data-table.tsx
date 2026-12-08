@@ -116,16 +116,16 @@ const baseParsers = {
   sort: parseAsSorting.withDefault([]),
 }
 
-function resolveUpdater<T>(updater: Updater<T>, previous: T): T {
+const resolveUpdater = <T,>(updater: Updater<T>, previous: T): T => {
   return typeof updater === "function" ? (updater as (old: T) => T)(previous) : updater
 }
 
 // URL-synced table state shaped for useTable: spread the returned state into `state` and the handlers into the matching onChange options. Filter ids share the query-string namespace, so keep them clear of q/sort.
-export function useDataTableState(
+export const useDataTableState = (
   filterIds: string[] = [],
   defaultSorting: SortingState = EMPTY_SORTING,
   sortableIds?: Set<string>,
-) {
+) => {
   const filterKey = filterIds.join(",")
   const filterParsers = useMemo(() => {
     const parsers: Record<string, typeof filterParser> = {}
@@ -196,9 +196,9 @@ export type DataTablePage<TRow> = {
 }
 
 // The select column, so a second table cannot ship a third variant of it. label names the row for a screen reader, which is the part that had already drifted.
-export function selectColumn<TData extends RowData>(
+export const selectColumn = <TData extends RowData>(
   label: (row: TData) => string,
-): ColumnDef<Features, TData, unknown> {
+): ColumnDef<Features, TData, unknown> => {
   return {
     cell: ({ row }) => (
       <Checkbox
@@ -223,7 +223,7 @@ export function selectColumn<TData extends RowData>(
 }
 
 // The generic server-driven table wiring. A page brings only what a generic hook cannot know (its columns, its fetcher, its filter ids, its column config) and spreads tableProps into DataTable. Client-side tables skip this and use useDataTableState directly.
-export function useDataTable<TRow extends RowData>({
+export const useDataTable = <TRow extends RowData>({
   batchSize = 25,
   columnConfig,
   columns,
@@ -243,7 +243,7 @@ export function useDataTable<TRow extends RowData>({
   filterIds?: string[]
   getRowId?: (row: TRow) => string
   queryKey: string
-}) {
+}) => {
   const managedColumns = useMemo(
     () => (columnConfig ? applyColumnManager(columns, columnConfig) : columns),
     [columnConfig, columns],
@@ -365,7 +365,7 @@ export function useDataTable<TRow extends RowData>({
 const ROW_ESTIMATE_PX = 45
 
 // Renders a table instance the page owns as a virtualized infinite-scroll region, following TanStack Table's virtualized-infinite-scrolling example: semantic table tags flipped to grid/flex so absolutely positioned virtual rows work, a sticky header, onLoadMore fired within 500px of the bottom, a spinner while loading, and an Empty fallback. The wrapper is the scroll container, focusable and named so keyboard users can reach the overflow; the inner shadcn container is flattened via its data-slot.
-export function DataTable<TData extends RowData>({
+export const DataTable = <TData extends RowData>({
   "aria-label": ariaLabel,
   empty,
   errorMessage,
@@ -392,7 +392,7 @@ export function DataTable<TData extends RowData>({
   selectionActions?: ReactNode
   table: TableInstance<Features, TData>
   total?: number
-}) {
+}) => {
   const containerRef = useRef<HTMLDivElement>(null)
 
   const rows = table.getRowModel().rows
@@ -626,13 +626,13 @@ export function DataTable<TData extends RowData>({
 // Column header: a plain title with a bare sort icon.
 
 // Sortable column header: the title stays text so it aligns with cell content natively; the only control is the icon, a native button for keyboard and screen readers with a focus ring as its only chrome, toggling asc and desc (hiding lives in the view options). A right-aligned header mirrors the icon to the left so the title stays flush with the cell text. Falls back to a plain label for non-sortable columns.
-export function DataTableColumnHeader<TData extends RowData, TValue>({
+export const DataTableColumnHeader = <TData extends RowData, TValue>({
   className,
   column,
 }: {
   className?: string
   column: Column<Features, TData, TValue>
-}) {
+}) => {
   // meta.label is the one source for this column's header text, its measured width, and its view-options entry; a separate title prop would silently desync the width from what the header actually renders.
   const title =
     column.columnDef.meta && column.columnDef.meta.label ? column.columnDef.meta.label : column.id
@@ -670,7 +670,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
 // Cell text: overflow behavior from the column config.
 
 // Text cells render through this so column widths never move with content. The mode comes from the column config's wrap flag through column meta: false truncates to one line with an ellipsis and reveals the full value in a tooltip only when actually cut (measured on hover); true flows onto multiple lines and lets the self-measured virtual row grow. Truncation is CSS-only, so the full value stays in the DOM and assistive tech reads it whether or not the tooltip ever opens; the tooltip is a sighted-pointer convenience, which is why the trigger takes no tab stop (one per text cell would bury the table's real controls).
-export function DataTableCellText<TData extends RowData, TValue>({
+export const DataTableCellText = <TData extends RowData, TValue>({
   children,
   className,
   column,
@@ -678,7 +678,7 @@ export function DataTableCellText<TData extends RowData, TValue>({
   children: ReactNode
   className?: string
   column?: Column<Features, TData, TValue>
-}) {
+}) => {
   const ref = useRef<HTMLSpanElement>(null)
   const [truncated, setTruncated] = useState(false)
 
@@ -709,7 +709,7 @@ export function DataTableCellText<TData extends RowData, TValue>({
 }
 
 // Search box wired to the table's global filter, a children slot for faceted filters, a reset button once anything filters, and on the right the view-options toggle followed by an actions slot.
-export function DataTableToolbar<TData extends RowData>({
+export const DataTableToolbar = <TData extends RowData>({
   actions,
   children,
   searchMaxLength,
@@ -722,7 +722,7 @@ export function DataTableToolbar<TData extends RowData>({
   searchMaxLength?: number
   searchPlaceholder?: string
   table: TableInstance<Features, TData>
-}) {
+}) => {
   const globalFilter = table.state.globalFilter
   const search = typeof globalFilter === "string" ? globalFilter : ""
   const isFiltered = search !== "" || table.state.columnFilters.length > 0
@@ -764,11 +764,11 @@ export function DataTableToolbar<TData extends RowData>({
   )
 }
 
-export function DataTableViewOptions<TData extends RowData>({
+export const DataTableViewOptions = <TData extends RowData>({
   table,
 }: {
   table: TableInstance<Features, TData>
-}) {
+}) => {
   const columns = table
     .getAllColumns()
     .filter((column) => typeof column.accessorFn !== "undefined" && column.getCanHide())
@@ -803,7 +803,7 @@ export function DataTableViewOptions<TData extends RowData>({
 }
 
 // Multi-select filter over a column's values; renders nothing when the column is absent so call sites can pass table.getColumn(...) directly.
-export function DataTableFacetedFilter<TData extends RowData, TValue>({
+export const DataTableFacetedFilter = <TData extends RowData, TValue>({
   column,
   options,
   title,
@@ -811,7 +811,7 @@ export function DataTableFacetedFilter<TData extends RowData, TValue>({
   column: Column<Features, TData, TValue> | undefined
   options: { icon?: RemixiconComponentType; label: string; value: string }[]
   title: string
-}) {
+}) => {
   if (!column) return null
 
   // Returns an empty map when the faceted row models are not wired (server-driven tables), so counts simply stay hidden.

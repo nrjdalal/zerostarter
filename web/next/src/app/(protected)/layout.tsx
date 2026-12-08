@@ -6,7 +6,7 @@ import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-export default function Layout({ children }: { children: ReactNode }) {
+const Layout = ({ children }: { children: ReactNode }) => {
   return (
     <Suspense fallback={<SidebarShell footer={null}>{null}</SidebarShell>}>
       <Gate>{children}</Gate>
@@ -14,7 +14,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   )
 }
 
-async function Gate({ children }: { children: ReactNode }) {
+const Gate = async ({ children }: { children: ReactNode }) => {
   const session = await assertDashboardAccess()
 
   return (
@@ -28,3 +28,5 @@ async function Gate({ children }: { children: ReactNode }) {
     </SidebarShell>
   )
 }
+
+export default Layout

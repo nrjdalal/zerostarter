@@ -1,4 +1,4 @@
-export interface ForkLayout {
+export type ForkLayout = {
   excludes: string[]
   preserve: string[]
 }

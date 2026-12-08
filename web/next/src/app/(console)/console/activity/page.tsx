@@ -6,7 +6,7 @@ import { PageShell } from "@/components/shell/page-shell"
 import { assertConsoleAccess } from "@/lib/auth/console"
 
 // Admin and above, like Access: this names who changed whose account, which is not a member's business. The console layout only guarantees member, so the page asserts its own rung.
-export default async function Page() {
+const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   return (
     <PageShell size="lg" className="flex h-svh flex-col">
@@ -18,3 +18,5 @@ export default async function Page() {
     </PageShell>
   )
 }
+
+export default Page

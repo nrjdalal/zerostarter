@@ -1,4 +1,4 @@
-export interface Pkg {
+export type Pkg = {
   name?: string
   version?: string
   scripts?: Record<string, unknown>
@@ -10,7 +10,7 @@ export interface Pkg {
 }
 
 // package.json author fields the starter carries that a fork does not inherit (convert.ts rebrand deletes these).
-export const AUTHOR_FIELDS = ["homepage", "bugs", "license", "author", "repository", "funding"]
+export const AUTHOR_FIELDS = ["author", "bugs", "funding", "homepage", "license", "repository"]
 
 const IDENTITY_FIELDS = ["name", "version", ...AUTHOR_FIELDS]
 
@@ -26,14 +26,14 @@ export const unionArrays = (fork: unknown, starter: unknown): string[] | undefin
 }
 
 const MERGE_FIELDS = [
+  "catalog",
   "dependencies",
   "devDependencies",
   "optionalDependencies",
+  "overrides",
   "peerDependencies",
   "resolutions",
-  "catalog",
   "scripts",
-  "overrides",
 ]
 
 // Starter-base merge: shared map fields take the starter's latest so a re-baseline updates tooling; workspaces union so a fork's area is never dropped; the fork keeps its extra keys and (root) identity. Dropped deps aren't auto-removed; review the diff.

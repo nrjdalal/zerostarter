@@ -44,7 +44,7 @@ for (const a of ascii) {
 }
 
 // The runtime calculator's exact algorithm; a drift here or in data-table.tsx fails the build instead of shipping wrong widths.
-function calculatorPx(label: string): number {
+const calculatorPx = (label: string): number => {
   let widthPx = 0
   let previous = ""
   for (const char of label) {

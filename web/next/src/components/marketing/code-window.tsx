@@ -7,7 +7,7 @@ import { ShikiRegion } from "@/components/marketing/shiki-region"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 
-function CopyButton({ code, label }: { code: string; label: string }) {
+const CopyButton = ({ code, label }: { code: string; label: string }) => {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -46,7 +46,15 @@ function CopyButton({ code, label }: { code: string; label: string }) {
 }
 
 // `html` is server-highlighted by shiki; `code` is the same source kept raw so it can be copied.
-export function CodeWindow({ label, html, code }: { label: string; html: string; code: string }) {
+export const CodeWindow = ({
+  label,
+  html,
+  code,
+}: {
+  label: string
+  html: string
+  code: string
+}) => {
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border bg-card text-left">
       <div className="flex items-center gap-2 border-b bg-card py-2.5 pr-2 pl-4">

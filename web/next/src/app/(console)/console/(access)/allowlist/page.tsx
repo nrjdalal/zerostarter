@@ -8,7 +8,7 @@ import { PageShell } from "@/components/shell/page-shell"
 import { assertConsoleAccess } from "@/lib/auth/console"
 
 // Access surfaces are an admin concern, and the console layout only guarantees member, so this page asserts its own rung. h-svh makes the shell definite so the table fills the viewport and scrolls internally.
-export default async function Page() {
+const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   if (!features.allowlist) notFound()
   return (
@@ -21,3 +21,5 @@ export default async function Page() {
     </PageShell>
   )
 }
+
+export default Page
