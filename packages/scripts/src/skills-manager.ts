@@ -59,10 +59,10 @@ const readSkills = async (): Promise<Skill[]> => {
     if (!fm.name || !fm.description || !fm.source)
       throw new Error(`${rel}: frontmatter needs name, description, and source`)
     skills.push({
+      name: fm.name,
       description: fm.description,
       dir: rel.split("/")[0]!,
       file,
-      name: fm.name,
       source: fm.source,
       summary: summaryOf(fm.description),
     })

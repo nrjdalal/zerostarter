@@ -34,9 +34,9 @@ export const recordActivity = async (tx: Transaction, event: ActivityEvent | Act
   if (events.length === 0) return
   await tx.insert(activity).values(
     events.map((entry) => ({
+      actorId: "label" in entry.actor ? null : entry.actor.id,
       action: entry.action,
       actor: "label" in entry.actor ? entry.actor.label : entry.actor.email,
-      actorId: "label" in entry.actor ? null : entry.actor.id,
       summary: entry.summary,
     })),
   )
