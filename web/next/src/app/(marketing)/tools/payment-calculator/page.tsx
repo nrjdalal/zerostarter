@@ -367,6 +367,7 @@ function PaymentCalculator() {
 function Calculator() {
   const [query, setQuery] = useQueryStates(parsers, queryOptions)
   const [blank, setBlank] = useState<Partial<Record<NumberKey, boolean>>>({})
+  const [moreOpen, setMoreOpen] = useState(false)
   const kindId = query.type ?? "stay"
   const kind = kindOf(kindId)
   const [perDay, setPerDay] = useState(kind.perDay)
@@ -500,7 +501,7 @@ function Calculator() {
             </div>
 
             {/* WHY: keepMounted holds a field's typed text while the panel is closed, so it never drifts from its empty flag. */}
-            <Accordion keepMounted>
+            <Accordion keepMounted onValueChange={(value) => setMoreOpen(value.includes("more"))}>
               <AccordionItem value="more">
                 <AccordionTrigger className={accordionTrigger}>More options</AccordionTrigger>
                 <AccordionContent>
@@ -533,15 +534,18 @@ function Calculator() {
 
                     <Field>
                       <FieldLabel id="mix-label">How guests pay</FieldLabel>
-                      <Slider
-                        aria-labelledby="mix-label"
-                        className="**:data-[slot=slider-thumb]:after:-inset-4 md:**:data-[slot=slider-thumb]:after:-inset-2"
-                        onValueChange={(value) => {
-                          const [upi, upiAndCard] = value as number[]
-                          void setQuery({ card: upiAndCard - upi, upi })
-                        }}
-                        value={[mix.upi, mix.upi + mix.card]}
-                      />
+                      {/* WHY: a slider measured inside the closed panel draws no thumbs, so it mounts only once the panel is open. */}
+                      {moreOpen && (
+                        <Slider
+                          aria-labelledby="mix-label"
+                          className="**:data-[slot=slider-thumb]:after:-inset-4 md:**:data-[slot=slider-thumb]:after:-inset-2"
+                          onValueChange={(value) => {
+                            const [upi, upiAndCard] = value as number[]
+                            void setQuery({ card: upiAndCard - upi, upi })
+                          }}
+                          value={[mix.upi, mix.upi + mix.card]}
+                        />
+                      )}
                       <FieldDescription className="tabular-nums">
                         UPI {percent(mix.upi)} · Card {percent(mix.card)} · Foreign card{" "}
                         {percent(mix.foreign)}
