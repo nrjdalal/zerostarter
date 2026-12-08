@@ -27,12 +27,15 @@ const sorted = (items: string[]) => items.toSorted(compare)
 const isSorted = (items: string[]) =>
   items.every((item, i) => i === 0 || compare(items[i - 1]!, item) <= 0)
 
-const MARKER = /^\s*(?:\/\/|\{\/\*)\s*KEEP ORDER:(.*?)(?:\*\/\})?\s*$/
+const MARKER = /^\s*(?:\/\/|\{\/\*) KEEP ORDER:(?: ((?!\*\/)\S.*?))?(?: \*\/\})?\s*$/
 
 const ANY_CASE = /^\s*(?:\/\/|\{\/\*)\s*keep order:/i
 
 export const reasonless = (text: string) =>
-  text.split("\n").flatMap((line, i) => (MARKER.exec(line)?.[1]?.trim() === "" ? [i + 1] : []))
+  text.split("\n").flatMap((line, i) => {
+    const marker = MARKER.exec(line)
+    return marker && !marker[1] ? [i + 1] : []
+  })
 
 export const miscased = (text: string) =>
   text.split("\n").flatMap((line, i) => (ANY_CASE.test(line) && !MARKER.test(line) ? [i + 1] : []))
