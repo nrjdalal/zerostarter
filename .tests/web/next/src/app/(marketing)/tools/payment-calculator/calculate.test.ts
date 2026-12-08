@@ -7,6 +7,7 @@ import {
   gstRate,
   normalizeMix,
   parseAmount,
+  rateGap,
   shareKeys,
   sharesOf,
   taxModes,
@@ -364,5 +365,54 @@ describe("sharesOf", () => {
   test("nothing paid reads as no shares", () => {
     const r = calculate(cashfree, { ...base, amount: 0 })
     expect(sharesOf(r)).toEqual({ gatewayFee: 0, hostPayout: 0, platformKeeps: 0, taxes: 0 })
+  })
+})
+
+describe("rateGap", () => {
+  const stay = (amount: number) => ({ ...base, amount, hostLiable: false, hostRegistered: false })
+  const cases = [
+    { amount: 7875, gap: false, rate: 5 },
+    { amount: 7875.01, gap: true, rate: 18 },
+    { amount: 8500, gap: true, rate: 18 },
+    { amount: 8850, gap: true, rate: 18 },
+    { amount: 8850.01, gap: false, rate: 18 },
+  ]
+
+  for (const { amount, gap, rate } of cases)
+    test(`an inclusive ₹${amount} stay ${gap ? "fits no band and takes" : "fits"} ${rate}%, and its four parts add up to it`, () => {
+      const scenario = stay(amount)
+      const r = calculate(cashfree, scenario)
+      expect(rateGap(scenario)).toEqual(
+        gap ? { high: 18, highFrom: 8850.01, low: 5, lowTo: 7875 } : null,
+      )
+      expect([r.supplyGstPercent, r.guestPays]).toEqual([rate, amount])
+      expect(sums(r)).toBe(paise(r.guestPays))
+    })
+
+  test("an exclusive price reads the value as typed, so it never falls in a gap", () => {
+    expect(rateGap({ ...stay(8500), mode: "exclusive" })).toBeNull()
+  })
+
+  test("the other band edges have their own gaps", () => {
+    expect(rateGap({ ...base, amount: 1000, kind: "religious-stay" })).toEqual({
+      high: 5,
+      highFrom: 1050,
+      low: 0,
+      lowTo: 999.99,
+    })
+    expect(rateGap({ ...base, amount: 1050, kind: "religious-stay" })).toBeNull()
+    expect(rateGap({ ...base, amount: 590, kind: "event" })).toEqual({
+      high: 18,
+      highFrom: 590.01,
+      low: 0,
+      lowTo: 500,
+    })
+    expect(rateGap({ ...base, amount: 110, kind: "cinema" })).toEqual({
+      high: 18,
+      highFrom: 118.01,
+      low: 5,
+      lowTo: 105,
+    })
+    expect(rateGap({ ...base, amount: 9000, kind: "wellness" })).toBeNull()
   })
 })

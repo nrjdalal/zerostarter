@@ -217,3 +217,27 @@ export function sharesOf(result: Breakdown): Record<ShareKey, number> {
     number
   >
 }
+
+export type RateGap = { high: number; highFrom: number; low: number; lowTo: number }
+
+// WHY: the band reads the value before GST (R4, R12), so an inclusive price above one band's top at its own rate but not yet past the next band's bottom fits neither; bandOf then takes the higher rate, so tax is never understated.
+export function rateGap({
+  amount,
+  kind,
+  mode,
+}: Pick<Scenario, "amount" | "kind" | "mode">): RateGap | null {
+  if (mode !== "inclusive") return null
+  const { bands } = kindOf(kind)
+  for (const [index, band] of bands.slice(0, -1).entries()) {
+    const next = bands[index + 1]
+    const limit = band.upTo ?? band.below
+    if (limit === undefined) continue
+    const top = limit * (100 + band.percent)
+    const bottom = limit * (100 + next.percent)
+    const lowTo = (band.upTo !== undefined ? top : top - 1) / 100
+    const highFrom = (band.upTo !== undefined ? bottom + 1 : bottom) / 100
+    if (amount > lowTo && amount < highFrom)
+      return { high: next.percent, highFrom, low: band.percent, lowTo }
+  }
+  return null
+}

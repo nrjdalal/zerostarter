@@ -4,6 +4,7 @@ import type { RemixiconComponentType } from "@remixicon/react"
 import {
   RiAncientPavilionLine,
   RiArrowLeftSLine,
+  RiCloseLine,
   RiBankLine,
   RiBookOpenLine,
   RiCake3Line,
@@ -18,6 +19,7 @@ import {
   RiRestaurantLine,
   RiRunLine,
   RiSailboatLine,
+  RiSettings3Line,
   RiSuitcaseLine,
   RiTaxiLine,
   RiTicketLine,
@@ -27,7 +29,7 @@ import { cn } from "cn"
 import { useSearchParams } from "next/navigation"
 import { useQueryStates } from "nuqs"
 import type { ReactNode } from "react"
-import { Suspense, useState } from "react"
+import { Suspense, useState, useSyncExternalStore } from "react"
 
 import {
   Accordion,
@@ -47,25 +49,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { copyToClipboard } from "@/lib/clipboard"
 
 import type { Breakdown, CommissionGstMode, Scenario, TaxMode, TdsCase } from "./calculate"
 import {
   calculate,
-  commissionGstModes,
   kindOf,
   normalizeMix,
   parseAmount,
+  rateGap,
   sharesOf,
   taxModes,
   tdsCases,
 } from "./calculate"
-import { opensCalculator, parsers } from "./params"
+import type { Settings } from "./params"
+import {
+  bookingParsers,
+  linkOf,
+  opensCalculator,
+  parsers,
+  readStored,
+  resolveSettings,
+  serializeSettings,
+  settingKeys,
+  settingParsers,
+} from "./params"
 import type { Evidence, Gateway, Kind, KindId, SourceId } from "./rates"
-import { gateways, kinds, rules } from "./rates"
+import { gateways, rules } from "./rates"
 import { register } from "./register"
 
 const AMOUNT_MAX = 1_00_00_000
@@ -95,8 +117,8 @@ const modeLabels: Record<TaxMode, { description: string; tab: string }> = {
 }
 
 const commissionGstLabels: Record<CommissionGstMode, string> = {
-  inside: "Inside the cut",
-  onTop: "On top, to the host",
+  inside: "Inside the cut (like Airbnb)",
+  onTop: "Added on top (like MakeMyTrip)",
 }
 
 const tdsLabels: Record<TdsCase, string> = {
@@ -105,9 +127,13 @@ const tdsLabels: Record<TdsCase, string> = {
   pan: "0.1%: PAN on file",
 }
 
-const kindItems = kinds.map((kind) => ({ label: kind.label, value: kind.id }))
+const commissionGstItems = (["onTop", "inside"] as const).map((value) => ({
+  label: commissionGstLabels[value],
+  value,
+}))
 const gatewayItems = gateways.map((gateway) => ({ label: gateway.name, value: gateway.id }))
 const tdsItems = tdsCases.map((value) => ({ label: tdsLabels[value], value }))
+const tdsShort: Record<TdsCase, string> = { nil: "Nil TDS", noPan: "No PAN", pan: "PAN on file" }
 const queryOptions = { clearOnDefault: false, history: "replace" } as const
 
 const icons: Record<KindId, RemixiconComponentType> = {
@@ -160,7 +186,7 @@ const groups: { ids: KindId[]; title: string }[] = [
   { ids: ["meal", "catering", "cab-5", "cab-18"], title: "Food and transport" },
 ]
 
-type NumberKey = "amount" | "cut" | "nights" | "rooms"
+type NumberKey = "amount" | "nights" | "rooms"
 
 const segments = [
   { color: "bg-chart-2", key: "hostPayout", label: "Host gets", short: "Host" },
@@ -171,6 +197,9 @@ const segments = [
 
 const inr = (rupees: number) =>
   `${rupees < 0 ? "−" : ""}₹${Math.abs(rupees).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
+
+const price = (rupees: number) =>
+  `₹${rupees.toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 0 })}`
 
 const share = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%`
 
@@ -283,12 +312,14 @@ function SwitchField({
 }
 
 function SelectField<T extends string>({
+  description,
   id,
   items,
   label,
   onChange,
   value,
 }: {
+  description?: string
   id: string
   items: { label: string; value: T }[]
   label: string
@@ -316,18 +347,30 @@ function SelectField<T extends string>({
           ))}
         </SelectContent>
       </Select>
+      {description && <FieldDescription>{description}</FieldDescription>}
     </Field>
   )
 }
 
 function TypeGrid({ onPick }: { onPick: () => void }) {
-  const [, setQuery] = useQueryStates(parsers, queryOptions)
+  const [, setQuery] = useQueryStates(bookingParsers, queryOptions)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const { settings, update } = useSettings(false)
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-3 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold md:text-3xl">Payment calculator</h1>
-        <p className="text-muted-foreground">Pick what the guest is booking.</p>
+      <header className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-2xl font-bold md:text-3xl">Payment calculator</h1>
+          <p className="text-muted-foreground">Pick what the guest is booking.</p>
+        </div>
+        <SettingsButton onClick={() => setSettingsOpen(true)} />
       </header>
+      <SettingsSheet
+        onOpenChange={setSettingsOpen}
+        open={settingsOpen}
+        settings={settings}
+        update={update}
+      />
       {groups.map((group, index) => (
         <section
           aria-labelledby={`group-${index}`}
@@ -377,10 +420,208 @@ function PaymentCalculator() {
   )
 }
 
+const storageKey = "payment-calculator:settings"
+
+const subscribeStorage = (onChange: () => void) => {
+  window.addEventListener("storage", onChange)
+  window.addEventListener(storageKey, onChange)
+  return () => {
+    window.removeEventListener("storage", onChange)
+    window.removeEventListener(storageKey, onChange)
+  }
+}
+
+// WHY: settings live on this device and in the link at once; a step 2 change also goes in the link, so the page and a copied link show the same figures.
+function useSettings(inLink: boolean) {
+  const [link, setLink] = useQueryStates(settingParsers, queryOptions)
+  const text = useSyncExternalStore(
+    subscribeStorage,
+    () => window.localStorage.getItem(storageKey),
+    () => null,
+  )
+  const stored = readStored(text)
+  const settings = resolveSettings(link, stored)
+  const update = (patch: Partial<Settings>) => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({ ...stored, ...serializeSettings(patch) }),
+    )
+    window.dispatchEvent(new Event(storageKey))
+    if (inLink) void setLink(linkOf({ ...settings, ...patch }))
+  }
+  return { settings, update }
+}
+
+function SettingsButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      aria-label="Settings"
+      className="size-11 shrink-0 md:size-8"
+      onClick={onClick}
+      size="icon"
+      title="Settings"
+      variant="ghost"
+    >
+      <RiSettings3Line />
+    </Button>
+  )
+}
+
+function SettingsSheet({
+  onOpenChange,
+  open,
+  settings,
+  update,
+}: {
+  onOpenChange: (open: boolean) => void
+  open: boolean
+  settings: Settings
+  update: (patch: Partial<Settings>) => void
+}) {
+  const isMobile = useIsMobile()
+  const mix = normalizeMix(settings.upi, settings.card)
+  return (
+    <Sheet onOpenChange={onOpenChange} open={open}>
+      <SheetContent
+        className="gap-0 data-[side=bottom]:max-h-[85svh] data-[side=bottom]:rounded-t-xl"
+        showCloseButton={false}
+        side={isMobile ? "bottom" : "right"}
+      >
+        <SheetHeader className="flex-row items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <SheetTitle>Settings</SheetTitle>
+            <SheetDescription>For every booking type. Saved on this device.</SheetDescription>
+          </div>
+          <SheetClose
+            render={
+              <Button
+                aria-label="Close settings"
+                className="-mt-1 -mr-1 size-11 md:size-8"
+                size="icon"
+                variant="ghost"
+              />
+            }
+          >
+            <RiCloseLine />
+          </SheetClose>
+        </SheetHeader>
+        <FieldGroup className="min-h-0 flex-1 gap-5 overflow-y-auto px-4 pb-6">
+          <NumberField
+            id="cut"
+            label="Platform cut (%)"
+            max={CUT_MAX}
+            min={0}
+            onValue={(value) => {
+              if (value !== null) update({ cut: value })
+            }}
+            value={settings.cut}
+          >
+            <FieldDescription>
+              Your commission on the booking value before GST; 18% GST applies to it (R11).
+            </FieldDescription>
+          </NumberField>
+          <SelectField
+            description="Charged to the host either way; a GST-registered host in the 18% band can claim it back."
+            id="commissionGst"
+            items={commissionGstItems}
+            label="GST on your cut"
+            onChange={(value) => update({ commissionGst: value })}
+            value={settings.commissionGst}
+          />
+          <Field>
+            <FieldLabel id="mode-label">Prices you type</FieldLabel>
+            <Tabs onValueChange={(mode) => update({ mode: mode as TaxMode })} value={settings.mode}>
+              <TabsList aria-labelledby="mode-label" className={tabsList}>
+                {taxModes.map((mode) => (
+                  <TabsTrigger
+                    className={tabsTrigger}
+                    key={mode}
+                    title={modeLabels[mode].description}
+                    value={mode}
+                  >
+                    {modeLabels[mode].tab}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <FieldDescription>
+              Inclusive: the price holds the GST. Exclusive: GST goes on top. The rate reads one
+              room for one night before GST (R12).
+            </FieldDescription>
+          </Field>
+          <SelectField
+            description="GST on its fee is credit against your 18% on the cut, never against a stay's s.9(5) GST (R41)."
+            id="gateway"
+            items={gatewayItems}
+            label="Payment gateway"
+            onChange={(value) => update({ gateway: value })}
+            value={settings.gateway}
+          />
+          <Field>
+            <FieldLabel id="mix-label">How guests pay</FieldLabel>
+            <Slider
+              aria-labelledby="mix-label"
+              className="**:data-[slot=slider-thumb]:after:-inset-4 md:**:data-[slot=slider-thumb]:after:-inset-2"
+              onValueChange={(value) => {
+                const [upi, upiAndCard] = value as number[]
+                update({ card: upiAndCard - upi, upi })
+              }}
+              value={[mix.upi, mix.upi + mix.card]}
+            />
+            <FieldDescription className="tabular-nums">
+              UPI {percent(mix.upi)} · Card {percent(mix.card)} · Foreign card{" "}
+              {percent(mix.foreign)}. A card payment up to ₹2,000 has no GST on its fee (R42).
+            </FieldDescription>
+          </Field>
+          <SwitchField
+            checked={settings.split}
+            description="The gateway pays each host their share, for its split fee."
+            id="split"
+            label="Gateway splits the payment"
+            onChange={(checked) => update({ split: checked })}
+          />
+          <SwitchField
+            checked={settings.hostLiable}
+            description="Turnover above ₹20 lakh, or ₹10 lakh in special category States. If not, you pay a stay's GST under CGST Act s.9(5)."
+            id="hostLiable"
+            label="Host is liable to register for GST"
+            onChange={(checked) => update({ hostLiable: checked })}
+          />
+          <SwitchField
+            checked={settings.hostLiable || settings.hostRegistered}
+            description="GSTIN on file: you collect TCS of 0.5% under CGST Act s.52 (R8, R33)."
+            disabled={settings.hostLiable}
+            id="hostRegistered"
+            label="Host is GST-registered"
+            onChange={(checked) => update({ hostRegistered: checked })}
+          />
+          <SelectField
+            description="0.1% with PAN, 5% without, nil for a small individual host: Income-tax Act, 2025 s.393 (R47)."
+            id="tds"
+            items={tdsItems}
+            label="TDS on the host"
+            onChange={(value) => update({ tds: value })}
+            value={settings.tds}
+          />
+          <SwitchField
+            checked={settings.guestFee}
+            description={`${percent(rules.guestFee.percent)} of the price plus GST, your own supply apart from the booking (R41). Counts only when exclusive.`}
+            disabled={settings.mode !== "exclusive"}
+            id="guestFee"
+            label="Guest service fee"
+            onChange={(checked) => update({ guestFee: checked })}
+          />
+        </FieldGroup>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
 function Calculator({ fromGrid }: { fromGrid: boolean }) {
-  const [query, setQuery] = useQueryStates(parsers, queryOptions)
+  const [query, setQuery] = useQueryStates(bookingParsers, queryOptions)
+  const { settings, update } = useSettings(true)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [blank, setBlank] = useState<Partial<Record<NumberKey, boolean>>>({})
-  const [moreOpen, setMoreOpen] = useState(false)
   const kindId = query.type ?? "stay"
   const kind = kindOf(kindId)
   const KindIcon = icons[kindId]
@@ -390,33 +631,34 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
     setPerDay(kind.perDay)
     setBlank(({ nights: _nights, ...rest }) => rest)
   }
-  const mix = normalizeMix(query.upi, query.card)
+  const mix = normalizeMix(settings.upi, settings.card)
   const amount = bound(query.amount, 0, AMOUNT_MAX)
-  const cut = bound(query.cut, 0, CUT_MAX)
+  const cut = bound(settings.cut, 0, CUT_MAX)
   const extra = kind.perDay ? bound(query.extra, 0, AMOUNT_MAX) : 0
   const nights = kind.perDay ? bound(query.nights, 1, NIGHTS_MAX) : 1
   const units = bound(query.rooms, 1, UNITS_MAX)
   const scenario: Scenario = {
     amount,
-    commissionGst: query.commissionGst,
+    commissionGst: settings.commissionGst,
     cut,
     extra,
-    guestFee: query.guestFee,
-    hostLiable: query.hostLiable,
-    hostRegistered: query.hostLiable || query.hostRegistered,
+    guestFee: settings.guestFee,
+    hostLiable: settings.hostLiable,
+    hostRegistered: settings.hostLiable || settings.hostRegistered,
     kind: kindId,
     mix,
-    mode: query.mode,
+    mode: settings.mode,
     nights,
-    split: query.split,
-    tds: query.tds,
+    split: settings.split,
+    tds: settings.tds,
     units,
   }
-  const gateway = gateways.find((option) => option.id === query.gateway) ?? gateways[0]
+  const gateway = gateways.find((option) => option.id === settings.gateway) ?? gateways[0]
   const other = gateways.find((option) => option.id !== gateway.id) ?? gateways[1]
   const result = calculate(gateway, scenario)
+  const gap = rateGap({ amount: amount + extra, kind: kindId, mode: settings.mode })
   const otherKeeps = calculate(other, scenario).platformKeeps
-  const missing = blank.amount || blank.cut || blank.rooms || (kind.perDay && blank.nights)
+  const missing = blank.amount || blank.rooms || (kind.perDay && blank.nights)
   const count = units * nights
   const set = (key: NumberKey) => (value: number | null) => {
     setBlank((current) => ({ ...current, [key]: value === null }))
@@ -429,6 +671,22 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
       scroll: true,
     })
   }
+  const copyLink = () => {
+    const url = new URL(window.location.href)
+    const link = linkOf(settings)
+    for (const key of settingKeys) {
+      const value = link[key]
+      if (value === null) url.searchParams.delete(key)
+      else url.searchParams.set(key, String(value))
+    }
+    void copyToClipboard(url.toString(), "Link copied")
+  }
+  const summary = [
+    `${percent(cut)} cut`,
+    gateway.name,
+    modeLabels[settings.mode].tab,
+    tdsShort[settings.tds],
+  ].join(" · ")
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-3 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24 lg:grid lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
@@ -452,10 +710,11 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
           </h1>
           <p className="truncate text-sm leading-tight text-muted-foreground">{gstLine(kind)}</p>
         </div>
+        <SettingsButton onClick={() => setSettingsOpen(true)} />
         <Button
           aria-label="Share"
           className="size-11 sm:w-auto sm:px-2.5 md:h-8"
-          onClick={() => void copyToClipboard(window.location.href, "Link copied")}
+          onClick={copyLink}
           title="Copy a link to this calculation"
           variant="ghost"
         >
@@ -463,32 +722,17 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
           <span className="hidden sm:inline">Share</span>
         </Button>
       </header>
+      <SettingsSheet
+        onOpenChange={setSettingsOpen}
+        open={settingsOpen}
+        settings={settings}
+        update={update}
+      />
 
       <Card className="py-4 lg:row-span-2">
         <CardContent className="px-4">
           <h2 className="sr-only">Your booking</h2>
           <FieldGroup className="gap-3">
-            <Field>
-              <FieldLabel id="mode-label">Taxes</FieldLabel>
-              <Tabs
-                onValueChange={(mode) => void setQuery({ mode: mode as TaxMode })}
-                value={query.mode}
-              >
-                <TabsList aria-labelledby="mode-label" className={tabsList}>
-                  {taxModes.map((mode) => (
-                    <TabsTrigger
-                      className={tabsTrigger}
-                      key={mode}
-                      title={modeLabels[mode].description}
-                      value={mode}
-                    >
-                      {modeLabels[mode].tab}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            </Field>
-
             <div className="grid grid-cols-2 items-end gap-3">
               <NumberField
                 id="rooms"
@@ -511,7 +755,7 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
                 />
               )}
             </div>
-            <div className="grid grid-cols-2 items-end gap-3">
+            <div className={cn("grid items-end gap-3", kind.perDay && "grid-cols-2")}>
               <NumberField
                 id="amount"
                 label={`Price per ${kind.perDay ? "night" : "person"} (₹)`}
@@ -520,134 +764,36 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
                 onValue={set("amount")}
                 value={query.amount}
               />
-              <NumberField
-                id="cut"
-                label="Platform cut (%)"
-                max={CUT_MAX}
-                min={0}
-                onValue={set("cut")}
-                value={query.cut}
-              />
+              {kind.perDay && (
+                <NumberField
+                  blankAs={0}
+                  id="extra"
+                  label="Extra guest or bed (₹)"
+                  max={AMOUNT_MAX}
+                  min={0}
+                  onValue={(value) => void setQuery({ extra: value })}
+                  value={query.extra}
+                />
+              )}
             </div>
-
-            {/* WHY: keepMounted holds a field's typed text, such as a cleared or half-typed extra, while the panel is closed. */}
-            <Accordion keepMounted onValueChange={(value) => setMoreOpen(value.includes("more"))}>
-              <AccordionItem value="more">
-                <AccordionTrigger className={accordionTrigger}>More options</AccordionTrigger>
-                <AccordionContent>
-                  <FieldGroup className="pt-2">
-                    <SelectField
-                      id="type"
-                      items={kindItems}
-                      label="Booking type"
-                      onChange={(value) => void setQuery({ type: value })}
-                      value={kindId}
-                    />
-                    {kind.perDay && (
-                      <NumberField
-                        id="extra"
-                        label="Extra guest or bed, per room per night (₹)"
-                        max={AMOUNT_MAX}
-                        min={0}
-                        blankAs={0}
-                        onValue={(value) => void setQuery({ extra: value })}
-                        value={query.extra}
-                      />
-                    )}
-
-                    <SelectField
-                      id="gateway"
-                      items={gatewayItems}
-                      label="Payment gateway"
-                      onChange={(value) => void setQuery({ gateway: value })}
-                      value={gateway.id}
-                    />
-
-                    <Field>
-                      <FieldLabel id="mix-label">How guests pay</FieldLabel>
-                      {/* WHY: a slider measured inside the closed panel draws no thumbs, so it mounts only once the panel is open. */}
-                      {moreOpen && (
-                        <Slider
-                          aria-labelledby="mix-label"
-                          className="**:data-[slot=slider-thumb]:after:-inset-4 md:**:data-[slot=slider-thumb]:after:-inset-2"
-                          onValueChange={(value) => {
-                            const [upi, upiAndCard] = value as number[]
-                            void setQuery({ card: upiAndCard - upi, upi })
-                          }}
-                          value={[mix.upi, mix.upi + mix.card]}
-                        />
-                      )}
-                      <FieldDescription className="tabular-nums">
-                        UPI {percent(mix.upi)} · Card {percent(mix.card)} · Foreign card{" "}
-                        {percent(mix.foreign)}
-                      </FieldDescription>
-                    </Field>
-
-                    <SwitchField
-                      checked={query.split}
-                      description="The gateway pays each host their share."
-                      id="split"
-                      label="Gateway splits the payment"
-                      onChange={(checked) => void setQuery({ split: checked })}
-                    />
-                    <SwitchField
-                      checked={query.hostLiable}
-                      description="Turnover above ₹20 lakh, or ₹10 lakh in special category States."
-                      id="hostLiable"
-                      label="Host is liable to register for GST"
-                      onChange={(checked) => void setQuery({ hostLiable: checked })}
-                    />
-                    <SwitchField
-                      checked={scenario.hostRegistered}
-                      description="GSTIN on file."
-                      disabled={query.hostLiable}
-                      id="hostRegistered"
-                      label="Host is GST-registered"
-                      onChange={(checked) => void setQuery({ hostRegistered: checked })}
-                    />
-
-                    <SelectField
-                      id="tds"
-                      items={tdsItems}
-                      label="TDS on the host"
-                      onChange={(value) => void setQuery({ tds: value })}
-                      value={query.tds}
-                    />
-
-                    <Field>
-                      <FieldLabel id="commission-label">GST on the platform cut</FieldLabel>
-                      <Tabs
-                        onValueChange={(mode) =>
-                          void setQuery({ commissionGst: mode as CommissionGstMode })
-                        }
-                        value={query.commissionGst}
-                      >
-                        <TabsList aria-labelledby="commission-label" className={tabsList}>
-                          {commissionGstModes.map((mode) => (
-                            <TabsTrigger className={tabsTrigger} key={mode} value={mode}>
-                              {commissionGstLabels[mode]}
-                            </TabsTrigger>
-                          ))}
-                        </TabsList>
-                      </Tabs>
-                    </Field>
-
-                    <SwitchField
-                      checked={query.guestFee}
-                      description={
-                        query.mode === "exclusive"
-                          ? `${percent(rules.guestFee.percent)} of the price, plus GST.`
-                          : "Counts only when exclusive."
-                      }
-                      disabled={query.mode !== "exclusive"}
-                      id="guestFee"
-                      label="Guest service fee"
-                      onChange={(checked) => void setQuery({ guestFee: checked })}
-                    />
-                  </FieldGroup>
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
+            {gap && (
+              <p className="text-sm text-muted-foreground">
+                No GST rate fits {price(amount + extra)} inclusive: list at {price(gap.lowTo)} or
+                less ({gap.low}%) or {price(gap.highFrom)} or more ({gap.high}%). The rate reads the
+                price before GST (R4, R12), so this uses {gap.high}%.
+              </p>
+            )}
+            <Button
+              className="-mx-2 h-auto min-h-11 justify-between gap-3 px-2 text-left font-normal whitespace-normal md:min-h-8"
+              onClick={() => setSettingsOpen(true)}
+              variant="ghost"
+            >
+              <span className="min-w-0 text-muted-foreground tabular-nums">{summary}</span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <RiSettings3Line />
+                Settings
+              </span>
+            </Button>
           </FieldGroup>
         </CardContent>
       </Card>
@@ -665,7 +811,7 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
                 <RiCalculatorLine />
               </EmptyMedia>
               <EmptyTitle>Type a price to begin</EmptyTitle>
-              <EmptyDescription>Fill in the price, nights and platform cut.</EmptyDescription>
+              <EmptyDescription>Fill in the rooms, nights and price.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}
@@ -694,11 +840,11 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
                   count={count}
                   gateway={gateway}
                   inclusive={scenario.mode === "inclusive"}
-                  inside={query.commissionGst === "inside"}
+                  inside={settings.commissionGst === "inside"}
                   kind={kind}
                   result={result}
                   split={scenario.split}
-                  tds={query.tds}
+                  tds={settings.tds}
                 />
               </AccordionContent>
             </AccordionItem>
