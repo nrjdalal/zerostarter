@@ -9,8 +9,8 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import type { ChartConfig } from "@/components/ui/chart"
 import {
-  type ChartConfig,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
@@ -24,15 +24,10 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { copyToClipboard } from "@/lib/clipboard"
 
-import {
-  type Breakdown,
-  calculate,
-  normalizeMix,
-  type Scenario,
-  type TaxMode,
-  taxModes,
-} from "./calculate"
-import { type Evidence, gateways, rules } from "./rates"
+import type { Breakdown, Scenario, TaxMode } from "./calculate"
+import { calculate, normalizeMix, taxModes } from "./calculate"
+import type { Evidence } from "./rates"
+import { gateways, rules } from "./rates"
 
 const AMOUNT_MAX = 1_00_00_000
 const SLIDER_MAX = 1_00_000

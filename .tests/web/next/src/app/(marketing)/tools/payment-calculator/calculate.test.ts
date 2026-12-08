@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
 
+import type { Scenario } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/calculate"
 import {
   calculate,
   normalizeMix,
-  type Scenario,
   taxModes,
 } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/calculate"
 import { gateways } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/rates"

@@ -1,4 +1,5 @@
-import { type Gateway, type Method, rules } from "./rates"
+import type { Gateway, Method } from "./rates"
+import { rules } from "./rates"
 
 export const taxModes = ["before", "included", "on-top"] as const
 
