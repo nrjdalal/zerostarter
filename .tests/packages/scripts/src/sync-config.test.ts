@@ -60,7 +60,7 @@ describe("sync:config --check", () => {
     "compares and names win32-shaped paths with forward slashes",
     () =>
       withCopy(async (dir) => {
-        // A folder name carrying a backslash, beside its twin at the split path, stands in for the backslash paths the scan hands back on Windows: the normalized key reads the twin. The patch's check-types holds only while the patch is found, as web/next's is on posix.
+        // A folder name carrying a backslash, beside its twin at the split path, stands in for the backslash paths the scan hands back on Windows: the normalized key reads the twin. Its path is built by hand, since pathe's join reads the backslash as a separator. The patch's check-types holds only while the patch is found, as web/next's is on posix.
         const template = (await Bun.file(
           join(dir, "packages/scripts/src/sync-config/template.json"),
         ).json()) as {
@@ -71,7 +71,6 @@ describe("sync:config --check", () => {
           ...template.package,
           scripts: { ...template.package.scripts, "check-types": "fake patched command" },
         }
-        // pathe's join would turn the backslash into a separator, so the folder path is built by hand.
         for (const name of ["packages/fake/pkg", "packages/fake\\pkg"]) {
           mkdirSync(`${dir}/${name}`, { recursive: true })
           await Bun.write(`${dir}/${name}/package.json`, JSON.stringify(pkg))
