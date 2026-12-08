@@ -1,14 +1,31 @@
 "use client"
 
-import { RiCalculatorLine, RiLinkM } from "@remixicon/react"
-import { cn } from "cn"
+import type { RemixiconComponentType } from "@remixicon/react"
 import {
-  parseAsBoolean,
-  parseAsFloat,
-  parseAsInteger,
-  parseAsStringLiteral,
-  useQueryStates,
-} from "nuqs"
+  RiAncientPavilionLine,
+  RiArrowLeftLine,
+  RiBankLine,
+  RiBookOpenLine,
+  RiCake3Line,
+  RiCalculatorLine,
+  RiCarLine,
+  RiFilmLine,
+  RiHotelLine,
+  RiLeafLine,
+  RiLinkM,
+  RiMap2Line,
+  RiPaletteLine,
+  RiRestaurantLine,
+  RiRunLine,
+  RiSailboatLine,
+  RiSuitcaseLine,
+  RiTaxiLine,
+  RiTicketLine,
+  RiTrophyLine,
+} from "@remixicon/react"
+import { cn } from "cn"
+import { useSearchParams } from "next/navigation"
+import { useQueryStates } from "nuqs"
 import type { ReactNode } from "react"
 import { Suspense, useState } from "react"
 
@@ -45,6 +62,7 @@ import {
   taxModes,
   tdsCases,
 } from "./calculate"
+import { opensCalculator, parsers } from "./params"
 import type { Evidence, Gateway, Kind, KindId, SourceId } from "./rates"
 import { gateways, kinds, rules } from "./rates"
 import { register } from "./register"
@@ -54,24 +72,23 @@ const CUT_MAX = 50
 const NIGHTS_MAX = 365
 const UNITS_MAX = 1000
 
-// WHY: below md every control is 44 px tall with 16 px text, so a tap lands and iOS does not zoom.
+// WHY: below md every control is 44 px tall and every field takes 16 px text, so a tap lands and iOS does not zoom.
 const tall = "h-11 md:h-8"
-const tabsList = "w-full group-data-horizontal/tabs:h-auto md:group-data-horizontal/tabs:h-8"
-const tabsTrigger = "h-11 text-base md:h-[calc(100%-1px)] md:text-sm"
+const tabsList =
+  "w-full p-0 group-data-horizontal/tabs:h-11 md:p-[3px] md:group-data-horizontal/tabs:h-8"
+const tabsTrigger = "h-full md:h-[calc(100%-1px)]"
 const selectTrigger =
   "w-full text-base data-[size=default]:h-11 md:text-sm md:data-[size=default]:h-8"
 const selectItem = "min-h-11 text-base md:min-h-0 md:text-sm"
 const accordionTrigger = "min-h-11 items-center"
 
-const modeLabels: Record<TaxMode, { description: string; suffix: string; tab: string }> = {
+const modeLabels: Record<TaxMode, { description: string; tab: string }> = {
   exclusive: {
     description: "Taxes go on top of the price.",
-    suffix: "before tax",
     tab: "Exclusive",
   },
   inclusive: {
     description: "Taxes are inside the price.",
-    suffix: "taxes inside",
     tab: "Inclusive",
   },
 }
@@ -87,33 +104,62 @@ const tdsLabels: Record<TdsCase, string> = {
   pan: "0.1%: PAN on file",
 }
 
-const gatewayIds = ["cashfree", "razorpay"] as const satisfies readonly Gateway["id"][]
-const kindIds = kinds.map((kind) => kind.id)
 const kindItems = kinds.map((kind) => ({ label: kind.label, value: kind.id }))
 const gatewayItems = gateways.map((gateway) => ({ label: gateway.name, value: gateway.id }))
 const tdsItems = tdsCases.map((value) => ({ label: tdsLabels[value], value }))
+const queryOptions = { clearOnDefault: false, history: "replace" } as const
 
-// WHY: nuqs caches parsed values per parser identity, so the parsers live outside the component.
-const parsers = {
-  amount: parseAsFloat.withDefault(10_000),
-  card: parseAsFloat.withDefault(0),
-  commissionGst: parseAsStringLiteral(commissionGstModes).withDefault("inside"),
-  cut: parseAsFloat.withDefault(10),
-  extra: parseAsFloat.withDefault(0),
-  gateway: parseAsStringLiteral(gatewayIds).withDefault("cashfree"),
-  guestFee: parseAsBoolean.withDefault(false),
-  hostLiable: parseAsBoolean.withDefault(false),
-  hostRegistered: parseAsBoolean.withDefault(false),
-  kind: parseAsStringLiteral(kindIds).withDefault("stay"),
-  mode: parseAsStringLiteral(taxModes).withDefault("inclusive"),
-  nights: parseAsInteger.withDefault(1),
-  split: parseAsBoolean.withDefault(true),
-  tds: parseAsStringLiteral(tdsCases).withDefault("pan"),
-  units: parseAsInteger.withDefault(1),
-  upi: parseAsFloat.withDefault(100),
+const icons: Record<KindId, RemixiconComponentType> = {
+  activity: RiRunLine,
+  "art-class": RiPaletteLine,
+  "cab-5": RiTaxiLine,
+  "cab-18": RiCarLine,
+  casino: RiTrophyLine,
+  catering: RiCake3Line,
+  cinema: RiFilmLine,
+  class: RiBookOpenLine,
+  event: RiTicketLine,
+  meal: RiRestaurantLine,
+  museum: RiBankLine,
+  park: RiSailboatLine,
+  "religious-stay": RiAncientPavilionLine,
+  stay: RiHotelLine,
+  tour: RiMap2Line,
+  "tour-package": RiSuitcaseLine,
+  wellness: RiLeafLine,
 }
 
-type NumberKey = "amount" | "cut" | "extra" | "nights" | "units"
+const tileNames: Record<KindId, string> = {
+  activity: "Activity or sport",
+  "art-class": "Art class",
+  "cab-5": "Cab, 5%",
+  "cab-18": "Cab, 18%",
+  casino: "IPL or casino",
+  catering: "Catering",
+  cinema: "Cinema",
+  class: "Other class",
+  event: "Event ticket",
+  meal: "Restaurant meal",
+  museum: "Museum or zoo",
+  park: "Theme park",
+  "religious-stay": "Religious stay",
+  stay: "Stay",
+  tour: "Tour or guide",
+  "tour-package": "Tour package",
+  wellness: "Wellness",
+}
+
+const groups: { ids: KindId[]; title: string }[] = [
+  { ids: ["stay", "religious-stay"], title: "Stays" },
+  {
+    ids: ["tour-package", "tour", "activity", "park", "wellness", "class", "art-class"],
+    title: "Tours and activities",
+  },
+  { ids: ["event", "museum", "cinema", "casino"], title: "Tickets" },
+  { ids: ["meal", "catering", "cab-5", "cab-18"], title: "Food and transport" },
+]
+
+type NumberKey = "amount" | "cut" | "extra" | "nights" | "rooms"
 
 const segments = [
   { color: "bg-chart-2", key: "hostPayout", label: "Host gets" },
@@ -126,6 +172,15 @@ const inr = (rupees: number) =>
   `${rupees < 0 ? "−" : ""}₹${Math.abs(rupees).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
 
 const percent = (value: number) => `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`
+
+// WHY: a tile reads at a glance, so its line names the rates and the one price that splits them.
+function gstLine({ bands }: Kind) {
+  const [first, second] = bands
+  if (!second) return first.percent === 0 ? "No GST" : `${first.percent}% GST`
+  if (bands.length > 2) return `${bands.map((band) => band.percent).join(", ")}% by price`
+  const limit = (first.upTo ?? first.below ?? 0).toLocaleString("en-IN")
+  return `${first.percent}% to ₹${limit}, then ${second.percent}%`
+}
 
 const bound = (value: number, min: number, max: number) =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min
@@ -222,10 +277,98 @@ function SwitchField({
   )
 }
 
+function SelectField<T extends string>({
+  id,
+  items,
+  label,
+  onChange,
+  value,
+}: {
+  id: string
+  items: { label: string; value: T }[]
+  label: string
+  onChange: (value: T) => void
+  value: T
+}) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Select
+        items={items}
+        onValueChange={(next) => {
+          if (next) onChange(next as T)
+        }}
+        value={value}
+      >
+        <SelectTrigger className={selectTrigger} id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem className={selectItem} key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  )
+}
+
+function TypeGrid() {
+  const [, setQuery] = useQueryStates(parsers, queryOptions)
+  return (
+    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-3 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold md:text-3xl">Payment calculator</h1>
+        <p className="text-muted-foreground">Pick what the guest is booking.</p>
+      </header>
+      {groups.map((group, index) => (
+        <section
+          aria-labelledby={`group-${index}`}
+          className="flex flex-col gap-1.5"
+          key={group.title}
+        >
+          <h2 className="text-sm font-semibold text-muted-foreground" id={`group-${index}`}>
+            {group.title}
+          </h2>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
+            {group.ids.map((id) => {
+              const kind = kindOf(id)
+              const Icon = icons[id]
+              return (
+                <button
+                  className="flex min-h-11 items-start gap-2 rounded-xl border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted"
+                  key={id}
+                  title={kind.label}
+                  onClick={() => void setQuery({ type: id }, { history: "push" })}
+                  type="button"
+                >
+                  <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-sm leading-tight font-medium">{tileNames[id]}</span>
+                    <span className="text-xs text-muted-foreground">{gstLine(kind)}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+    </main>
+  )
+}
+
+function PaymentCalculator() {
+  const search = useSearchParams()
+  return opensCalculator(new URLSearchParams(search.toString())) ? <Calculator /> : <TypeGrid />
+}
+
 function Calculator() {
-  const [query, setQuery] = useQueryStates(parsers, { clearOnDefault: false, history: "replace" })
+  const [query, setQuery] = useQueryStates(parsers, queryOptions)
   const [blank, setBlank] = useState<Partial<Record<NumberKey, boolean>>>({})
-  const kind = kindOf(query.kind)
+  const kindId = query.type ?? "stay"
+  const kind = kindOf(kindId)
   const [perDay, setPerDay] = useState(kind.perDay)
   // WHY: the nights and extra fields remount with the link's value when a stay type comes back, so their empty flags go with them.
   if (kind.perDay !== perDay) {
@@ -237,7 +380,7 @@ function Calculator() {
   const cut = bound(query.cut, 0, CUT_MAX)
   const extra = kind.perDay && !blank.extra ? bound(query.extra, 0, AMOUNT_MAX) : 0
   const nights = kind.perDay ? bound(query.nights, 1, NIGHTS_MAX) : 1
-  const units = bound(query.units, 1, UNITS_MAX)
+  const units = bound(query.rooms, 1, UNITS_MAX)
   const scenario: Scenario = {
     amount,
     commissionGst: query.commissionGst,
@@ -246,7 +389,7 @@ function Calculator() {
     guestFee: query.guestFee,
     hostLiable: query.hostLiable,
     hostRegistered: query.hostLiable || query.hostRegistered,
-    kind: query.kind,
+    kind: kindId,
     mix,
     mode: query.mode,
     nights,
@@ -258,72 +401,88 @@ function Calculator() {
   const other = gateways.find((option) => option.id !== gateway.id) ?? gateways[1]
   const result = calculate(gateway, scenario)
   const otherKeeps = calculate(other, scenario).platformKeeps
-  const missing = blank.amount || blank.cut || blank.units || (kind.perDay && blank.nights)
+  const missing = blank.amount || blank.cut || blank.rooms || (kind.perDay && blank.nights)
   const count = units * nights
   const set = (key: NumberKey) => (value: number | null) => {
     setBlank((current) => ({ ...current, [key]: value === null }))
     if (value !== null) void setQuery({ [key]: value })
   }
+  const back = () =>
+    void setQuery(Object.fromEntries(Object.keys(parsers).map((key) => [key, null])), {
+      history: "push",
+    })
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-6 px-4 py-12 md:px-6 md:py-24 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
-      <header className="flex flex-col gap-2 lg:col-span-2">
-        <h1 className="text-2xl font-bold md:text-3xl">Payment calculator</h1>
-        <p className="text-muted-foreground">
-          See what a guest pays for a booking, and who gets each rupee.
-        </p>
+    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-4 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24 lg:grid lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
+      <header className="flex items-center gap-2 lg:col-span-2">
+        <Button className={cn(tall, "-ml-2.5")} onClick={back} variant="ghost">
+          <RiArrowLeftLine />
+          Back
+        </Button>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-bold md:text-3xl">{kind.label}</h1>
+        <Button
+          aria-label="Copy link"
+          className="size-11 md:size-8"
+          onClick={() => void copyToClipboard(window.location.href, "Link copied")}
+          size="icon"
+          title="Copy link"
+          variant="outline"
+        >
+          <RiLinkM />
+        </Button>
       </header>
 
-      <Card className="lg:row-span-2">
-        <CardContent>
+      <Card className="py-4 lg:row-span-2">
+        <CardContent className="px-4">
           <h2 className="sr-only">Your booking</h2>
-          <FieldGroup>
+          <FieldGroup className="gap-3">
             <Field>
-              <FieldLabel htmlFor="kind">Booking type</FieldLabel>
-              <Select
-                items={kindItems}
-                onValueChange={(value) => value && void setQuery({ kind: value as KindId })}
-                value={query.kind}
-              >
-                <SelectTrigger className={selectTrigger} id="kind">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {kindItems.map((item) => (
-                    <SelectItem className={selectItem} key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field>
+              <FieldLabel id="mode-label">Taxes</FieldLabel>
               <Tabs
                 onValueChange={(mode) => void setQuery({ mode: mode as TaxMode })}
                 value={query.mode}
               >
-                <TabsList aria-label="Taxes in the price" className={tabsList}>
+                <TabsList aria-labelledby="mode-label" className={tabsList}>
                   {taxModes.map((mode) => (
-                    <TabsTrigger className={tabsTrigger} key={mode} value={mode}>
+                    <TabsTrigger
+                      className={tabsTrigger}
+                      key={mode}
+                      title={modeLabels[mode].description}
+                      value={mode}
+                    >
                       {modeLabels[mode].tab}
                     </TabsTrigger>
                   ))}
                 </TabsList>
               </Tabs>
-              <FieldDescription>{modeLabels[query.mode].description}</FieldDescription>
             </Field>
 
-            <NumberField
-              id="amount"
-              label={`Price per ${kind.perDay ? "night" : "person"} (₹)`}
-              max={AMOUNT_MAX}
-              min={0}
-              onValue={set("amount")}
-              value={query.amount}
-            />
-
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-2 items-end gap-3">
+              <NumberField
+                id="amount"
+                label={`Price per ${kind.perDay ? "night" : "person"} (₹)`}
+                max={AMOUNT_MAX}
+                min={0}
+                onValue={set("amount")}
+                value={query.amount}
+              />
+              <NumberField
+                id="cut"
+                label="Platform cut (%)"
+                max={CUT_MAX}
+                min={0}
+                onValue={set("cut")}
+                value={query.cut}
+              />
+              <NumberField
+                id="rooms"
+                integer
+                label={kind.perDay ? "Rooms" : "People"}
+                max={UNITS_MAX}
+                min={1}
+                onValue={set("rooms")}
+                value={query.rooms}
+              />
               {kind.perDay && (
                 <NumberField
                   id="nights"
@@ -335,29 +494,20 @@ function Calculator() {
                   value={query.nights}
                 />
               )}
-              <NumberField
-                id="cut"
-                label="Platform cut (%)"
-                max={CUT_MAX}
-                min={0}
-                onValue={set("cut")}
-                value={query.cut}
-              />
             </div>
 
-            <Accordion>
+            {/* WHY: keepMounted holds a field's typed text while the panel is closed, so it never drifts from its empty flag. */}
+            <Accordion keepMounted>
               <AccordionItem value="more">
                 <AccordionTrigger className={accordionTrigger}>More options</AccordionTrigger>
                 <AccordionContent>
                   <FieldGroup className="pt-2">
-                    <NumberField
-                      id="units"
-                      integer
-                      label={kind.perDay ? "Rooms" : "People"}
-                      max={UNITS_MAX}
-                      min={1}
-                      onValue={set("units")}
-                      value={query.units}
+                    <SelectField
+                      id="type"
+                      items={kindItems}
+                      label="Booking type"
+                      onChange={(value) => void setQuery({ type: value })}
+                      value={kindId}
                     />
                     {kind.perDay && (
                       <NumberField
@@ -370,27 +520,13 @@ function Calculator() {
                       />
                     )}
 
-                    <Field>
-                      <FieldLabel htmlFor="gateway">Payment gateway</FieldLabel>
-                      <Select
-                        items={gatewayItems}
-                        onValueChange={(value) =>
-                          value && void setQuery({ gateway: value as Gateway["id"] })
-                        }
-                        value={gateway.id}
-                      >
-                        <SelectTrigger className={selectTrigger} id="gateway">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {gatewayItems.map((item) => (
-                            <SelectItem className={selectItem} key={item.value} value={item.value}>
-                              {item.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
+                    <SelectField
+                      id="gateway"
+                      items={gatewayItems}
+                      label="Payment gateway"
+                      onChange={(value) => void setQuery({ gateway: value })}
+                      value={gateway.id}
+                    />
 
                     <Field>
                       <FieldLabel id="mix-label">How guests pay</FieldLabel>
@@ -432,35 +568,23 @@ function Calculator() {
                       onChange={(checked) => void setQuery({ hostRegistered: checked })}
                     />
 
-                    <Field>
-                      <FieldLabel htmlFor="tds">TDS on the host</FieldLabel>
-                      <Select
-                        items={tdsItems}
-                        onValueChange={(value) => value && void setQuery({ tds: value as TdsCase })}
-                        value={query.tds}
-                      >
-                        <SelectTrigger className={selectTrigger} id="tds">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {tdsItems.map((item) => (
-                            <SelectItem className={selectItem} key={item.value} value={item.value}>
-                              {item.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
+                    <SelectField
+                      id="tds"
+                      items={tdsItems}
+                      label="TDS on the host"
+                      onChange={(value) => void setQuery({ tds: value })}
+                      value={query.tds}
+                    />
 
                     <Field>
-                      <FieldLabel>GST on the platform cut</FieldLabel>
+                      <FieldLabel id="commission-label">GST on the platform cut</FieldLabel>
                       <Tabs
                         onValueChange={(mode) =>
                           void setQuery({ commissionGst: mode as CommissionGstMode })
                         }
                         value={query.commissionGst}
                       >
-                        <TabsList aria-label="GST on the platform cut" className={tabsList}>
+                        <TabsList aria-labelledby="commission-label" className={tabsList}>
                           {commissionGstModes.map((mode) => (
                             <TabsTrigger className={tabsTrigger} key={mode} value={mode}>
                               {commissionGstLabels[mode]}
@@ -486,23 +610,11 @@ function Calculator() {
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
-
-            <Button
-              className={cn(tall, "w-full")}
-              onClick={() => void copyToClipboard(window.location.href, "Link copied")}
-              variant="outline"
-            >
-              <RiLinkM />
-              Copy link
-            </Button>
           </FieldGroup>
         </CardContent>
       </Card>
 
-      <section
-        aria-labelledby="result-heading"
-        className="sticky bottom-0 z-10 -mx-4 bg-background px-4 pt-2 pb-4 md:-mx-6 md:px-6 lg:static lg:mx-0 lg:p-0"
-      >
+      <section aria-labelledby="result-heading">
         <h2 className="sr-only" id="result-heading">
           Result on {gateway.name}
         </h2>
@@ -571,13 +683,15 @@ function Calculator() {
 function Results({ result }: { result: Breakdown }) {
   const taxes = result.government + result.tcs + result.tds
   const values = { ...result, taxes }
+  // WHY: a loss draws as nothing, so the bar shares out only the parts above zero and still fills its width.
+  const whole = segments.reduce((sum, { key }) => sum + Math.max(0, values[key]), 0)
   const numbers = [
     { color: "", label: "Guest pays", value: result.guestPays },
     ...segments.slice(0, 3).map(({ color, key, label }) => ({ color, label, value: values[key] })),
   ]
 
   return (
-    <Card className="py-4 shadow-md lg:shadow-none">
+    <Card className="py-4">
       <CardContent className="flex flex-col gap-3 px-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-4">
           {numbers.map(({ color, label, value }) => (
@@ -603,7 +717,7 @@ function Results({ result }: { result: Breakdown }) {
             <div
               className={color}
               key={key}
-              style={{ width: `${(Math.max(0, values[key]) / result.guestPays) * 100}%` }}
+              style={{ width: `${(Math.max(0, values[key]) / whole) * 100}%` }}
             />
           ))}
         </div>
@@ -914,7 +1028,7 @@ function Sources() {
 export default function PaymentCalculatorPage() {
   return (
     <Suspense>
-      <Calculator />
+      <PaymentCalculator />
     </Suspense>
   )
 }
