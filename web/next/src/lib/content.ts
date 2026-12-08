@@ -26,7 +26,7 @@ export type PageOf<K extends ContentKind> = NonNullable<ReturnType<SourceOf<K>["
 
 const EMPTY_TREE: Root = { children: [], name: "" }
 
-export interface ContentSource<K extends ContentKind> {
+export type ContentSource<K extends ContentKind> = {
   kind: K
   baseUrl: string
   enabled: boolean

@@ -20,7 +20,7 @@ const generateRateLimitKey = (
   return `ip:${findIp(c.req.raw) || randomUUIDv7()}`
 }
 
-interface RateLimiterConfig {
+type RateLimiterConfig = {
   limit?: number
   windowMs?: number
   getUserId?: (c: Context) => string | undefined
