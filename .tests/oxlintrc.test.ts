@@ -25,7 +25,7 @@ const lint = async (source: string) => {
 }
 
 describe(".oxlintrc.jsonc", () => {
-  test.each(["node:path", "path"])(
+  test.each(["node:path", "path", "node:path/posix", "path/win32"])(
     "refuses an import from %s with the message use pathe",
     async (from) => {
       const helps = await lint(`import { join } from "${from}"\nexport const at = join("a", "b")\n`)

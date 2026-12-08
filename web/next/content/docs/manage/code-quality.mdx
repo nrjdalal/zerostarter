@@ -14,7 +14,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
-- `no-restricted-imports` refuses `node:path` and `path` with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows.
+- `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows.
 - `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
 - `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
@@ -46,6 +46,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
           { "message": "use pathe", "name": "node:path" },
           { "message": "use pathe", "name": "path" },
         ],
+        "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
       },
     ],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
