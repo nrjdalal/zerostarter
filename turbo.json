@@ -8,6 +8,10 @@
     "packages/scripts/src/**"
   ],
   "globalEnv": [
+    // CI variables
+    "SKIP_ENV_VALIDATION",
+    "SKIP_ENV_VALIDATION_SERVER",
+    // Server variables
     "BETTER_AUTH_SECRET",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
@@ -20,15 +24,14 @@
     "HONO_TRUSTED_ORIGINS",
     "HONO_WEB_URL",
     "INTERNAL_API_URL",
+    "NODE_ENV",
+    "POSTGRES_URL",
+    // Client variables
     "NEXT_PUBLIC_API_URL",
     "NEXT_PUBLIC_APP_URL",
     "NEXT_PUBLIC_POSTHOG_HOST",
     "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN",
-    "NEXT_PUBLIC_USERJOT_URL",
-    "NODE_ENV",
-    "POSTGRES_URL",
-    "SKIP_ENV_VALIDATION",
-    "SKIP_ENV_VALIDATION_SERVER"
+    "NEXT_PUBLIC_USERJOT_URL"
   ],
   "globalPassThroughEnv": [
     "PORTLESS",

@@ -60,6 +60,11 @@
     "reason": "written by the skills CLI on each install"
   },
   {
+    "anchor": "/globalEnv",
+    "path": "turbo.json",
+    "reason": "grouped by category under a comment heading, A to Z inside each group"
+  },
+  {
     "anchor": "/",
     "path": "web/next/components.json",
     "reason": "written by shadcn init on each bun run sync:shadcn, which would undo a sort"
