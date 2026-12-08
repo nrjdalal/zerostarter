@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 
-import { basename, dirname, join, parse, resolve } from "pathe"
+import { basename, dirname, join, normalize, parse, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
 import { dockerRunning, hasPostgresUrl, provisionDatabase, seedEnv } from "@/db"
@@ -91,8 +91,8 @@ const isEmptyDir = (dir: string): boolean =>
 const isZerostarter = (dir: string): boolean => exists(join(dir, "packages/config/src/site.ts"))
 
 // `dir` or the nearest ancestor that is a bun workspace root (a lockfile, or a package.json with `workspaces`), or null. Pass the directory bun install would run under; if any level up is a workspace root, bun climbs into it and fails to resolve the new project's own workspace deps.
-const insideExistingProject = (dir: string): string | null => {
-  let cur = dir
+export const insideExistingProject = (dir: string): string | null => {
+  let cur = normalize(dir)
   const { root } = parse(cur)
   while (true) {
     if (existsSync(join(cur, "bun.lock")) || existsSync(join(cur, "bun.lockb"))) return cur
