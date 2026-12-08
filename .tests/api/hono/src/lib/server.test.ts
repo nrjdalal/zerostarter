@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 const API = join(import.meta.dir, "../../../../../api/hono")
 
@@ -41,4 +42,4 @@ test("on Vercel, createServer returns a server that has not listened, whose WebS
   expect(code).toBe(0)
   // Vercel hangs a function whose default export already listens, so the platform must be the one to listen
   expect(JSON.parse(out)).toEqual({ listening: false, message: "hello" })
-}, 15_000)
+})

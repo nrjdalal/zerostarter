@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs"
-import { join } from "node:path"
 
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
+import { join } from "pathe"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 

@@ -1,4 +1,5 @@
 import { $, Glob } from "bun"
+import { normalize } from "pathe"
 
 async function dirSize(path: string, exclude?: string): Promise<number> {
   try {
@@ -6,7 +7,8 @@ async function dirSize(path: string, exclude?: string): Promise<number> {
       const glob = new Glob(`**/*`)
       const excludeGlob = new Glob(exclude)
       let total = 0
-      for await (const entry of glob.scan({ cwd: path, dot: true })) {
+      for await (const raw of glob.scan({ cwd: path, dot: true })) {
+        const entry = normalize(raw)
         if (excludeGlob.match(entry)) continue
         const stat = Bun.file(`${path}/${entry}`)
         total += stat.size

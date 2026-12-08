@@ -10,10 +10,11 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds four:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds five:
 
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
+- `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows.
 - [perfectionist](https://perfectionist.dev)'s `sort-objects`, through oxlint's JS plugins, holds an object's keys in groups: `id`, then the ids it points at (`userId`), then `title`, then `name`, then the rest A to Z, then the timestamps (`createdAt`). A group is one line in `customGroups` plus its name in `groups`, and `oxlint --fix` sorts to it. A destructuring pattern keeps its order. A key whose place means something takes a `// oxlint-disable-next-line perfectionist/sort-objects -- <reason>` line above it, and a flat object an `oxlint-disable` and `oxlint-enable` pair around it.
 - `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
@@ -39,6 +40,16 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
   "rules": {
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          { "message": "use pathe", "name": "node:path" },
+          { "message": "use pathe", "name": "path" },
+        ],
+        "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
+      },
+    ],
     "perfectionist/sort-objects": [
       "error",
       {

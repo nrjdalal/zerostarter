@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+
+import { dirname, join } from "pathe"
 
 export const exists = (path: string): boolean => existsSync(path)
 
