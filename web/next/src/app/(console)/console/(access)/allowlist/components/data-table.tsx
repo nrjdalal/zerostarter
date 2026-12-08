@@ -5,23 +5,22 @@ import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
 
 import {
   allowlistColumnConfig,
   allowlistColumns,
-  type AllowlistRuleRow,
 } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
+import type { AllowlistRuleRow } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
@@ -46,7 +45,7 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = MAX_EMAIL_LENGTH
 
-const AddRuleDialog = React.lazy(
+const AddRuleDialog = lazy(
   () => import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog"),
 )
 
@@ -80,14 +79,14 @@ async function fetchRules({
 export function AllowlistDataTable() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [addOpen, setAddOpen] = React.useState<boolean>()
-  const addLoaded = React.useDeferredValue(addOpen !== undefined)
-  const [pendingDelete, setPendingDelete] = React.useState<{
+  const [addOpen, setAddOpen] = useState<boolean>()
+  const addLoaded = useDeferredValue(addOpen !== undefined)
+  const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
   } | null>(null)
 
-  const columns = React.useMemo(
+  const columns = useMemo(
     () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
     [],
   )
@@ -183,11 +182,11 @@ export function AllowlistDataTable() {
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
-      <React.Suspense>
+      <Suspense>
         {addLoaded && (
           <AddRuleDialog onAdded={refresh} open={addOpen ?? false} setOpen={setAddOpen} />
         )}
-      </React.Suspense>
+      </Suspense>
     </div>
   )
 }

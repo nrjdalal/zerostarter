@@ -3,11 +3,11 @@ import { describe, expect, test } from "bun:test"
 import {
   applyColumnManager,
   autoWidthUnits,
-  type ColumnConfig,
   growingColumnIds,
   measureLabelPx,
   resolveSort,
 } from "../../../../../web/next/src/lib/data-table-layout"
+import type { ColumnConfig } from "../../../../../web/next/src/lib/data-table-layout"
 
 describe("measureLabelPx", () => {
   test("sums the per-character advances of the generated metrics", () => {

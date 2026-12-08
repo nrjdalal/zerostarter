@@ -7,16 +7,15 @@ import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import {
   activityColumnConfig,
   activityColumns,
-  type ActivityEvent,
 } from "@/app/(console)/console/activity/components/data-columns"
+import type { ActivityEvent } from "@/app/(console)/console/activity/components/data-columns"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { actionOptions, activityJson } from "@/lib/activity"

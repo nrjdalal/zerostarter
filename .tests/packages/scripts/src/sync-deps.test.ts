@@ -8,11 +8,10 @@ import pins from "../../../../packages/scripts/src/pins.json"
 import {
   checkPins,
   latestEligible,
-  type Packument,
-  type Pin,
   report,
   syncDeps,
 } from "../../../../packages/scripts/src/sync-deps"
+import type { Packument, Pin } from "../../../../packages/scripts/src/sync-deps"
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000

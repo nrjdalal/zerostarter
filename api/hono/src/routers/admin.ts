@@ -12,7 +12,6 @@ import { ACTIVITY_ACTIONS } from "@packages/config/console"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import {
   activity,
-  type ActivityEvent,
   allowlist,
   allowlistAddSummary,
   allowlistRemoveSummary,
@@ -26,20 +25,14 @@ import {
   waitlist,
   waitlistRemoveSummary,
 } from "@packages/db"
+import type { ActivityEvent } from "@packages/db"
 import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { describeRoute, resolver, validator } from "hono-openapi"
 import { z } from "zod"
 
-import {
-  answerFor,
-  batchInput,
-  type BatchOutcome,
-  batchResponseSchema,
-  raced,
-  refused,
-  uniqueIds,
-} from "@/lib/batch"
+import { answerFor, batchInput, batchResponseSchema, raced, refused, uniqueIds } from "@/lib/batch"
+import type { BatchOutcome } from "@/lib/batch"
 import {
   ApiError,
   authErrorResponses,
