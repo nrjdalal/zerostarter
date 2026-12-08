@@ -1,9 +1,10 @@
-import { join } from "node:path"
+import { join } from "pathe"
 
 // Writes .dockerignore from .gitignore. Docker matches each pattern from the build context's root, while git matches a pattern with no slash before its end at any depth, so each such folder pattern gains a **/ prefix; a pattern with a slash before its end and a file pattern stay as written. The git-only tail, from its `# git overrides` line on, gives way to the docker-only tail. --check writes nothing and exits 1 when .dockerignore differs. Runs from the repo root (cwd).
 
 const GIT_TAIL = "# git overrides"
 // .git stays out of the context: the images build from turbo prune's output, which holds none.
+// KEEP ORDER: lines of .dockerignore's tail: its heading first, and !.env.example after the rules it overrides
 const DOCKER_TAIL = ["# docker overrides", ".git", "!.env.example"]
 // A folder .gitignore writes with no trailing slash, as Vercel's CLI adds it.
 const SLASHLESS_FOLDERS = new Set([".vercel"])

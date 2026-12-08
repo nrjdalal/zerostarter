@@ -38,6 +38,7 @@
     "@packages/config": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "pathe": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
   }

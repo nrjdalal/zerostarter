@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import {
   markerKey,

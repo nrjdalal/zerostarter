@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
-import { dirname, join } from "node:path"
+
+import { dirname, join } from "pathe"
 
 import { manifestPaths } from "../../../packages/scripts/src/deps-manager"
 

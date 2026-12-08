@@ -1,18 +1,19 @@
 import { rm } from "node:fs/promises"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 // Rescaffolds web/next's shadcn components, then reapplies shadcn-customize.ts and formats. Runs from the repo root (cwd).
 
 // shadcn init and add -a rewrite these paths, and shadcn-customize.ts resets some to HEAD. An uncommitted change here can be lost, so the script stops.
 const GUARDED = [
-  "web/next/src/components/ui",
-  "web/next/components.json",
-  "web/next/package.json",
   "bun.lock",
   "package.json",
-  "web/next/src/app/layout.tsx",
+  "web/next/components.json",
+  "web/next/package.json",
   "web/next/src/app/globals.css",
+  "web/next/src/app/layout.tsx",
   "web/next/src/app/shadcn.css",
+  "web/next/src/components/ui",
   "web/next/src/hooks",
   "web/next/src/lib",
 ]

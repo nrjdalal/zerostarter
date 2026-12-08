@@ -1,4 +1,5 @@
 // Ordered by rank, not alphabetically: the ladder is the meaning. Distinct from the organization plugin's per-membership roles, which share three of these words and govern nothing here.
+// KEEP ORDER: roles by rank, owner down to user: RANK reads each role's index
 export const CONSOLE_ROLES = ["owner", "admin", "member", "user"] as const
 
 export type ConsoleRole = (typeof CONSOLE_ROLES)[number]

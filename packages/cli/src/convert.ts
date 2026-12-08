@@ -1,4 +1,4 @@
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { isAbsolute, join, relative, resolve, sep } from "pathe"
 
 import { parseForkLayout } from "@/fork-layout"
 import { exists, read, readJson, remove, removeMatch, write, writeJson } from "@/io"
@@ -104,6 +104,7 @@ export const fixDangling = (root: string, forkOwnsMarketingFonts = false): void 
 export const rebrandPortless = (root: string, slug: string): void => {
   for (const [rel, portlessName] of [
     ["web/next", slug],
+    // KEEP ORDER: each pair is [app folder, its portless name]
     ["api/hono", `api.${slug}`],
   ] as const) {
     const appPath = p(root, rel, "package.json")

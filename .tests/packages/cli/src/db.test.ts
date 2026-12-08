@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import { hasPostgresUrl, parseLaunch, seedEnv } from "../../../../packages/cli/src/db"
 

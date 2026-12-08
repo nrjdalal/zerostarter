@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs"
-import { resolve } from "node:path"
 
 import { getSafeEnv } from "@packages/env"
 // Must stay above the web-next import: that module validates env when it evaluates, and imports hoist, so a call placed lower would run too late. bun fmt leaves a bare import in its place but sorts named imports around it, so keep this one above the web-next import by hand.
@@ -7,11 +6,13 @@ import "@packages/env/load-dotenv"
 import { env } from "@packages/env/web-next"
 import { createMDX } from "fumadocs-mdx/next"
 import type { NextConfig } from "next"
+import { resolve } from "pathe"
 
 getSafeEnv(env, "@web/next")
 
 // @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself); inline it as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false.
 const isPrivate = (() => {
+  // KEEP ORDER: paths tried in this order: next build's own folder, then the repo root
   for (const candidate of [".generated/web-env.json", "../../.generated/web-env.json"]) {
     try {
       return JSON.parse(readFileSync(resolve(process.cwd(), candidate), "utf8")).isPrivate === true
@@ -57,6 +58,10 @@ const appDevHost = (() => {
   }
 })()
 
+const signedOut = [
+  { key: "cookie", type: "header" as const, value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
+]
+
 const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
@@ -75,8 +80,11 @@ const nextConfig: NextConfig = {
     },
   }),
   reactCompiler: true,
-  rewrites: async () => {
-    return [
+  redirects: async () => [
+    { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },
+  ],
+  rewrites: async () => ({
+    afterFiles: [
       {
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
         source: "/api/:path*",
@@ -97,8 +105,9 @@ const nextConfig: NextConfig = {
         destination: "/llms.txt/docs/:path*",
         source: "/docs/:path*.txt",
       },
-    ]
-  },
+    ],
+    beforeFiles: [{ destination: "/_404", missing: signedOut, source: "/console/:path*" }],
+  }),
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
 }
 

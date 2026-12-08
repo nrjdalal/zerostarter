@@ -1,5 +1,6 @@
 import { readdir, rm } from "node:fs/promises"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 // Remove generated, disposable artifacts (build outputs, caches, codegen) tracked in .gitignore so `bun run clean` gives a fresh tree; user config and secrets stay. Like a `**/` glob, the walk never enters a dot-folder it does not remove, so .git and any nested checkout are left alone. Runs from the repo root (cwd).
 

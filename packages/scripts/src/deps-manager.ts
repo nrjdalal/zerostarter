@@ -1,10 +1,12 @@
+import { normalize } from "pathe"
+
 type DepSection = "dependencies" | "devDependencies" | "peerDependencies" | "optionalDependencies"
 
 const DEP_SECTIONS: DepSection[] = [
   "dependencies",
   "devDependencies",
-  "peerDependencies",
   "optionalDependencies",
+  "peerDependencies",
 ]
 
 type JSONPrimitive = null | boolean | number | string
@@ -166,7 +168,7 @@ export const manifestPaths = async (rootPkg: PackageJson, cwd = ".") => {
   const paths = ["package.json"]
   for (const pattern of rootPkg.workspaces ?? []) {
     for await (const file of new Bun.Glob(`${pattern}/package.json`).scan({ cwd })) {
-      paths.push(file.replaceAll("\\", "/"))
+      paths.push(normalize(file))
     }
   }
   return paths.sort()
