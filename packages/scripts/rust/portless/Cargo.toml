@@ -1,0 +1,8 @@
+[package]
+name = "portless"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+url = { workspace = true }

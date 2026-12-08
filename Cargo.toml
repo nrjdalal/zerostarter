@@ -8,6 +8,7 @@ version = "0.0.0"
 
 [workspace.dependencies]
 rustybuzz = "^0.20"
+url = "^2"
 wuff = "^0.2"
 
 [profile.release]

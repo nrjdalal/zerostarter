@@ -1,0 +1,5 @@
+[package]
+name = "build-sizes"
+version.workspace = true
+edition.workspace = true
+publish = false

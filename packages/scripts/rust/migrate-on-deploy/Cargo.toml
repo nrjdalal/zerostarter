@@ -1,0 +1,5 @@
+[package]
+name = "migrate-on-deploy"
+version.workspace = true
+edition.workspace = true
+publish = false

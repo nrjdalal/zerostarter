@@ -1,0 +1,5 @@
+[package]
+name = "sync-ignore"
+version.workspace = true
+edition.workspace = true
+publish = false
