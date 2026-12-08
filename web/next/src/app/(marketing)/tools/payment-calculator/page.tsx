@@ -679,13 +679,18 @@ function MoneyFlow({ name, result }: { name: string; result: Breakdown }) {
         </dl>
         <p className="text-sm text-muted-foreground">
           Host gets is before TCS and TDS, which the platform holds back and pays over as tax, so
-          the host is paid {inr(result.hostPayout)}. The gateway fee is before its GST, which the
-          platform takes back as credit.
+          the host is paid {inr(result.hostPayout)}. The gateway fee is before its{" "}
+          {inr(result.gatewayGst)} GST; the platform takes {inr(result.creditUsed)} of it back as
+          credit
+          {result.unusedCredit > 0
+            ? `, and the ${inr(result.unusedCredit)} it cannot take back counts against what it keeps`
+            : ""}
+          .
         </p>
         {result.platformKeeps < 0 && (
           <p className="text-sm text-destructive">
-            The gateway fee is more than the platform&apos;s cut, so the platform pays to take this
-            booking.
+            The gateway fee and the GST the platform cannot take back are more than its share of
+            this booking, so the platform pays to take it.
           </p>
         )}
       </CardContent>
@@ -758,7 +763,8 @@ function GatewayCard({
           <Row label="Payment fee" value={result.methodFee} />
           {split && <Row label={`${gateway.split.product} fee`} value={result.splitFee} />}
           <Row label="Gateway fee, before GST" strong value={result.gatewayFee} />
-          <Row label="18% GST on it, taken back as credit" value={result.gatewayGst} />
+          <Row label="18% GST on it" value={result.gatewayGst} />
+          <Row label="of which taken back as credit" value={result.creditUsed} />
         </dl>
         <dl className="flex flex-col gap-1 border-t pt-4">
           <Row label="Platform cut" value={result.commission} />
@@ -885,9 +891,9 @@ function HowTaxesWork({
     },
     {
       amount: result.gatewayGst,
-      evidence: "confirmed",
-      label: `GST on the ${gateway.name} fee, ${percent(rules.feeGst.percent)}${result.cardGstExempt ? ", none on the card part: a card payment of ₹2,000 or less is exempt" : ""}`,
-      paidBy: `the platform, and taken back as credit against its own ${inr(result.outputGst)} GST on its cut and fee (${inr(result.creditUsed)} used)`,
+      evidence: result.cardGstExempt ? "open" : "confirmed",
+      label: `GST on the ${gateway.name} fee, ${percent(rules.feeGst.percent)}${result.cardGstExempt ? ", none on the card part: settlement of a card payment of ₹2,000 or less is exempt, tech fees are not, and whether a gateway applies it is not published, so its invoice decides" : ""}`,
+      paidBy: `the platform, which takes ${inr(result.creditUsed)} back as credit against its own ${inr(result.outputGst)} GST on its cut and fee${result.unusedCredit > 0 ? `; the other ${inr(result.unusedCredit)} it cannot take back` : ""}`,
       refs: result.cardGstExempt ? ["R41", "R42"] : ["R41"],
       remittedBy: gateway.name,
     },
