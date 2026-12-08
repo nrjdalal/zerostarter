@@ -49,7 +49,22 @@ fn main() {
     let s = |p: &Path| p.to_string_lossy().into_owned();
     let result = (|| {
         capture(&["bunx", "auth", "generate", "--config", &s(&config), "--output", &s(&scratch), "-y"], &auth_package, None)?;
-        capture(&["bunx", "oxlint", "--fix", &s(&scratch)], &root, None)?;
+        let mut pass = 0;
+        while Command::new("bunx")
+            .args(["oxlint", "--fix", &s(&scratch)])
+            .current_dir(&root)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .status()
+            .map_err(|e| format!("bunx oxlint --fix {} failed: {e}", s(&scratch)))?
+            .code()
+            .is_some_and(|c| c != 0)
+        {
+            pass += 1;
+            if pass == 5 {
+                return Err(format!("oxlint --fix left {} out of order after 5 passes", s(&scratch)));
+            }
+        }
         let text = fs::read_to_string(&scratch).map_err(|e| e.to_string())?;
         capture(&["bun", "fmt", &format!("--stdin-filepath={}", s(&target))], &auth_package, Some(&text))
     })();
