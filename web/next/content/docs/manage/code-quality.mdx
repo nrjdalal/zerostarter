@@ -15,6 +15,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 - `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
+- `no-console` across `web/next/src`, so client code reports an error with a toast alone. A line that logs on purpose, in the two server files and the error boundary, takes a `// oxlint-disable-next-line no-console` line right above it.
 - `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows.
 - `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
 - `typescript/consistent-type-definitions` holds the house style, an object type written as a `type`, not an `interface`.
@@ -26,6 +27,10 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "overrides": [
+    {
+      "files": ["web/next/src/**"],
+      "rules": { "no-console": "error" },
+    },
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort, a function's form or an import's form.
       "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
