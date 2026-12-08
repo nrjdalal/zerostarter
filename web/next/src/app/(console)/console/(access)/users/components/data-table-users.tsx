@@ -11,6 +11,7 @@ import {
   usersColumnConfig,
   usersColumns,
 } from "@/app/(console)/console/(access)/users/components/data-columns-users"
+import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns-users"
 import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
