@@ -2,8 +2,8 @@ import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 
+import { apiUrl } from "@/lib/api/client"
 import { auth } from "@/lib/auth"
-import { config } from "@/lib/config"
 
 export const assertDashboardAccess = cache(async () => {
   const session = await auth.api.getSession({ disableCookieCache: true })
@@ -14,7 +14,7 @@ export const assertDashboardAccess = cache(async () => {
     const cookieStore = await cookies()
     const lastOrgId = cookieStore.get(`last-active-org_${session.user.id}`)?.value
     if (lastOrgId) {
-      const url = `${config.api.internalUrl || config.api.url}/api/auth/organization/set-active`
+      const url = `${apiUrl}/api/auth/organization/set-active`
       const reqHeaders = Object.fromEntries((await headers()).entries())
       try {
         const response = await fetch(url, {

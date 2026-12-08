@@ -20,7 +20,8 @@ import {
 import { cn } from "cn"
 import { cacheLife } from "next/cache"
 import Image from "next/image"
-import { Fragment, type ReactNode } from "react"
+import { Fragment } from "react"
+import type { ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
 import { ForesightLink } from "@/components/common/foresight-link"

@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs"
-import { resolve } from "node:path"
 
 import { definePackageConfig } from "@packages/config/tsdown"
 import { getSafeEnv } from "@packages/env"
 import { env } from "@packages/env/auth"
+import { resolve } from "pathe"
 
 import type { ParsedHost } from "@/lib/utils"
 

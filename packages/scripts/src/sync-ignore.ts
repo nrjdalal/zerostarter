@@ -1,4 +1,4 @@
-import { join } from "node:path"
+import { join } from "pathe"
 
 // Writes .dockerignore from .gitignore. Docker matches each pattern from the build context's root, while git matches a pattern with no slash before its end at any depth, so each such folder pattern gains a **/ prefix; a pattern with a slash before its end and a file pattern stay as written. The git-only tail, from its `# git overrides` line on, gives way to the docker-only tail. --check writes nothing and exits 1 when .dockerignore differs. Runs from the repo root (cwd).
 

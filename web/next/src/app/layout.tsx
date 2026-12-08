@@ -1,12 +1,13 @@
 import { existsSync } from "node:fs"
-import { join } from "node:path"
 
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
+import { join } from "pathe"
 import { Suspense } from "react"
+import type { ReactNode } from "react"
 
 import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
@@ -60,7 +61,7 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: ReactNode
 }>) {
   return (
     <html
