@@ -1,4 +1,4 @@
-import type { Gateway, Kind, KindId, Method } from "./rates"
+import type { Band, Gateway, Kind, KindId, Method } from "./rates"
 import { kinds, rules } from "./rates"
 
 export const taxModes = ["inclusive", "exclusive"] as const
@@ -39,6 +39,7 @@ export type Breakdown = {
   guestFeeAmount: number
   guestFeeGst: number
   guestPays: number
+  hostCredit: boolean
   hostGets: number
   hostPayout: number
   methodFee: number
@@ -79,18 +80,19 @@ export function parseAmount(text: string): number | null {
   return Number(cleaned)
 }
 
-export function gstRate({
-  amount,
-  kind,
-  mode,
-}: Pick<Scenario, "amount" | "kind" | "mode">): number {
+function bandOf({ amount, kind, mode }: Pick<Scenario, "amount" | "kind" | "mode">): Band {
+  const { bands } = kindOf(kind)
   // WHY: the band reads one unit's value before GST (R12); inclusive takes the first band its price, less that band's own rate, fits.
-  for (const band of kindOf(kind).bands) {
+  for (const band of bands) {
     const value = mode === "inclusive" ? amount / (1 + band.percent / 100) : amount
     if (band.below !== undefined ? value < band.below : value <= (band.upTo ?? Infinity))
-      return band.percent
+      return band
   }
-  return 0
+  return bands[bands.length - 1]
+}
+
+export function gstRate(scenario: Pick<Scenario, "amount" | "kind" | "mode">): number {
+  return bandOf(scenario).percent
 }
 
 function payerOf(kind: Kind, percent: number, scenario: Scenario): Payer {
@@ -110,7 +112,8 @@ export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
   const feeGst = rules.feeGst.percent / 100
   const inclusive = scenario.mode === "inclusive"
 
-  const slab = gstRate({ amount: perUnit, kind: scenario.kind, mode: scenario.mode })
+  const band = bandOf({ amount: perUnit, kind: scenario.kind, mode: scenario.mode })
+  const slab = band.percent
   const supplyGstPaidBy = payerOf(kind, slab, scenario)
   const supplyGstPercent = supplyGstPaidBy === "nobody" ? 0 : slab
   const count = units * days
@@ -169,6 +172,8 @@ export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
     guestFeeAmount: toRupees(guestFeeAmount),
     guestFeeGst: toRupees(guestFeeGst),
     guestPays: toRupees(guestPays),
+    // WHY: a registered host takes the cut's GST back as input credit only while its own supply is taxed with ITC (pack section 6).
+    hostCredit: (scenario.hostLiable || scenario.hostRegistered) && slab > 0 && !band.noItc,
     hostGets: toRupees(hostGets),
     hostPayout: toRupees(hostGets - tcs - tds),
     methodFee: toRupees(methodFee),

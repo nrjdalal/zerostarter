@@ -92,7 +92,7 @@ export const sources: Record<SourceId, { title: string; url: string }> = {
   },
 }
 
-export type Band = { percent: number; upTo?: number; below?: number }
+export type Band = { below?: number; noItc?: boolean; percent: number; upTo?: number }
 
 export type KindId =
   | "activity"
@@ -127,7 +127,7 @@ export type Kind = {
 // WHY: in the order the slab map lists them, stays first, so the select reads like the map.
 export const kinds: Kind[] = [
   {
-    bands: [{ percent: 5, upTo: 7500 }, { percent: 18 }],
+    bands: [{ noItc: true, percent: 5, upTo: 7500 }, { percent: 18 }],
     evidence: "confirmed",
     id: "stay",
     label: "Stay",
@@ -136,7 +136,7 @@ export const kinds: Kind[] = [
     refs: ["R11", "R12", "R15", "R25"],
   },
   {
-    bands: [{ below: 1000, percent: 0 }, { percent: 5, upTo: 7500 }, { percent: 18 }],
+    bands: [{ below: 1000, percent: 0 }, { noItc: true, percent: 5, upTo: 7500 }, { percent: 18 }],
     evidence: "confirmed",
     id: "religious-stay",
     label: "Stay in a religious trust's precincts",
@@ -145,7 +145,7 @@ export const kinds: Kind[] = [
     refs: ["R21", "R11", "R25"],
   },
   {
-    bands: [{ percent: 5 }],
+    bands: [{ noItc: true, percent: 5 }],
     evidence: "confirmed",
     id: "tour-package",
     label: "Tour with stay and transport in one price",
@@ -181,7 +181,7 @@ export const kinds: Kind[] = [
     refs: ["R11"],
   },
   {
-    bands: [{ percent: 5 }],
+    bands: [{ noItc: true, percent: 5 }],
     evidence: "confirmed",
     id: "wellness",
     label: "Wellness: yoga, spa, gym",
@@ -244,7 +244,7 @@ export const kinds: Kind[] = [
     refs: ["R11"],
   },
   {
-    bands: [{ percent: 5 }],
+    bands: [{ noItc: true, percent: 5 }],
     evidence: "confirmed",
     id: "meal",
     label: "Meal by a restaurant",
@@ -253,7 +253,7 @@ export const kinds: Kind[] = [
     refs: ["R11", "R27"],
   },
   {
-    bands: [{ percent: 5 }],
+    bands: [{ noItc: true, percent: 5 }],
     evidence: "confirmed",
     id: "catering",
     label: "Outdoor catering",
@@ -262,7 +262,7 @@ export const kinds: Kind[] = [
     refs: ["R11"],
   },
   {
-    bands: [{ percent: 5 }],
+    bands: [{ noItc: true, percent: 5 }],
     evidence: "confirmed",
     id: "cab-5",
     label: "Cab transfer, 5% without ITC",

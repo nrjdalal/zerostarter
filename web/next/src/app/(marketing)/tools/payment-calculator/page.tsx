@@ -107,9 +107,9 @@ type NumberKey = "amount" | "cut" | "extra" | "nights" | "units"
 
 const flow = [
   { color: "var(--chart-2)", key: "hostGets", label: "Host gets" },
-  { color: "oklch(0.696 0.17 162.48)", key: "platformKeeps", label: "Platform keeps" },
-  { color: "oklch(0.769 0.188 70.08)", key: "government", label: "Government gets" },
-  { color: "oklch(0.645 0.246 16.439)", key: "gatewayFee", label: "Gateway fee" },
+  { color: "var(--success)", key: "platformKeeps", label: "Platform keeps" },
+  { color: "var(--muted-foreground)", key: "government", label: "Government gets" },
+  { color: "var(--destructive)", key: "gatewayFee", label: "Gateway fee" },
 ] as const
 
 const chartConfig = Object.fromEntries(
@@ -217,6 +217,12 @@ function Calculator() {
   const [query, setQuery] = useQueryStates(parsers, { clearOnDefault: false, history: "replace" })
   const [blank, setBlank] = useState<Partial<Record<NumberKey, boolean>>>({})
   const kind = kindOf(query.kind)
+  const [perDay, setPerDay] = useState(kind.perDay)
+  // WHY: the nights and extra fields remount with the link's value when a stay type comes back, so their empty flags go with them.
+  if (kind.perDay !== perDay) {
+    setPerDay(kind.perDay)
+    setBlank(({ extra: _extra, nights: _nights, ...rest }) => rest)
+  }
   const mix = normalizeMix(query.upi, query.card)
   const amount = bound(query.amount, 0, AMOUNT_MAX)
   const cut = bound(query.cut, 0, CUT_MAX)
@@ -873,7 +879,7 @@ function HowTaxesWork({
       amount: result.commissionGst,
       evidence: rules.feeGst.evidence,
       label: `GST on the platform's ${inr(result.commission)} cut, ${percent(rules.feeGst.percent)}, ${inside ? "inside it" : "on top"}`,
-      paidBy: inside ? "the platform, from its cut" : "the host, on top of the cut",
+      paidBy: `${inside ? "the platform, from its cut" : "the host, on top of the cut"}; ${result.hostCredit ? "the host, registered, takes it back as input credit" : "the host cannot take it back as credit, as it is not registered or sells without ITC"}`,
       refs: rules.feeGst.refs,
       remittedBy: "the platform, less its gateway GST credit",
     },
@@ -885,7 +891,7 @@ function HowTaxesWork({
       refs: result.cardGstExempt ? ["R41", "R42"] : ["R41"],
       remittedBy: gateway.name,
     },
-    result.tcs > 0
+    result.supplyGstPaidBy === "host"
       ? {
           amount: result.tcs,
           evidence: rules.tcs.evidence,
