@@ -5,7 +5,9 @@ const providers = await Bun.file(
 ).text()
 
 test("a touch screen warms each ForesightJS trigger when it comes into view", () => {
-  expect(providers).toContain(
-    `if (typeof window !== "undefined") ForesightManager.initialize({ touchDeviceStrategy: "viewport" })`,
-  )
+  expect(providers).toContain(`touchDeviceStrategy: "viewport"`)
+})
+
+test("ForesightJS sets no data-* attributes, since SidebarMenuButton styles data-active", () => {
+  expect(providers).toContain(`setDataAttributes: false`)
 })

@@ -11,7 +11,8 @@ import type { ReactNode } from "react"
 
 import { Toaster } from "@/components/ui/toast"
 
-if (typeof window !== "undefined") ForesightManager.initialize({ touchDeviceStrategy: "viewport" })
+if (typeof window !== "undefined")
+  ForesightManager.initialize({ setDataAttributes: false, touchDeviceStrategy: "viewport" })
 
 const Devtools = dynamic(() => import("@/components/common/devtools").then((m) => m.Devtools), {
   ssr: false,
