@@ -46,17 +46,11 @@ jobs:
       - name: Setup Rust
         run: rustup show active-toolchain || rustup toolchain install
 
-      # the Rust example from actions/cache's examples.md
+      # third-party action pinned to a full commit SHA, per GitHub's security hardening guide
       - name: Cache cargo
-        uses: actions/cache@v6
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-trial-a2-${{ hashFiles('**/Cargo.lock') }}
+          prefix-key: v0-rust-trial-b1
 
       - name: Build Rust scripts
         run: bun run build:rust
