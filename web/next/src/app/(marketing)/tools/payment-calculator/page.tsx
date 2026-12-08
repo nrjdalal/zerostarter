@@ -830,9 +830,9 @@ function Breakdowns({
           {
             amount: result.guestFeeGst,
             evidence: rules.feeGst.evidence,
-            label: `GST on the ${inr(result.guestFeeAmount)} guest service fee, ${percent(rules.feeGst.percent)}`,
+            label: `GST on the ${inr(result.guestFeeAmount)} guest service fee, ${percent(rules.feeGst.percent)}: the platform's own supply, apart from the booking's GST`,
             paidBy: "the guest",
-            refs: rules.feeGst.refs,
+            refs: ["R11", "R41"] as const,
             remittedBy: "the platform",
           },
         ]
@@ -860,8 +860,9 @@ function Breakdowns({
           evidence: rules.tcs.evidence,
           label: `TCS, ${percent(rules.tcs.percent)} of the value before tax`,
           paidBy: "the host: held back from the payout and claimed back as tax credit",
-          refs: rules.tcs.refs,
-          remittedBy: "the platform",
+          refs: [...rules.tcs.refs, "R53"] as const,
+          remittedBy:
+            "the platform, on a TCS registration of its own in each State with a listed registered host, apart from its s.9(5) registration",
         }
       : {
           amount: 0,
@@ -876,10 +877,10 @@ function Breakdowns({
         },
     {
       amount: result.tds,
-      evidence: "open",
-      label: `TDS, ${percent(rules.tds[tds])} of the value before tax${tdsNote}; whether GST shown apart counts in the base is open`,
+      evidence: "confirmed",
+      label: `TDS, ${percent(rules.tds[tds])} of the value before tax${tdsNote}: GST shown apart stays out of the base`,
       paidBy: "the host: held back from the payout and claimed back against income tax",
-      refs: rules.tds.refs,
+      refs: [...rules.tds.refs, "R51"] as const,
       remittedBy: "the platform",
     },
   ]
@@ -974,20 +975,36 @@ function Breakdowns({
   )
 }
 
-const openItems = [
-  ...kinds.filter((kind) => kind.evidence === "open").map((kind) => `${kind.label}: the 18% rate`),
-  "Extra guest or bed: whether it adds to the room's value for the band",
-  "TDS: whether GST shown apart counts in the base",
-  "Card settlement up to ₹2,000: whether a gateway applies the exemption",
-  `Guest service fee: ${percent(rules.guestFee.percent)} is an estimate`,
-  "Cashfree Easy Split: whether its fee is on the full payment",
+const notes = [
+  {
+    items: [
+      "Extra guest or bed charges likely count toward the room's value for the band (R39, R56)",
+      "A whole villa let only whole is likely one room here (R55)",
+      "A guided walk, trek or water sport sold alone is likely 18% (R57, R58)",
+      "A cooking class is likely 18%; an art or craft class by an individual is exempt (R23, R59)",
+    ],
+    title: "Likely, not yet settled",
+  },
+  {
+    items: [
+      "Nightly prices that differ in one booking: each night is tested on its own price here",
+      "Guest fee to a foreign guest: kept at 18% until a CA or a circular says it is an export",
+      "Local entertainment tax on events, which differs by city",
+      "What proof backs a credit note for a full refund to a guest",
+      "The 57th Council's planned s.9(5) and s.17(5) changes, not yet law",
+      "Card settlement up to ₹2,000: whether a gateway applies the exemption",
+      `Guest service fee: ${percent(rules.guestFee.percent)} is an estimate`,
+      "Cashfree Easy Split: whether its fee is on the full payment",
+    ],
+    title: "Still open",
+  },
 ]
 
 function Sources() {
   return (
     <div className="flex min-w-0 flex-col gap-6 pt-2">
       <div className="grid gap-6 md:grid-cols-2 md:gap-x-8">
-        {[...register, { rows: [], title: "Still open" }].map((group, index) => (
+        {register.map((group, index) => (
           <section
             aria-labelledby={`sources-${index}`}
             className="flex min-w-0 flex-col gap-1"
@@ -996,32 +1013,40 @@ function Sources() {
             <h4 className="font-semibold" id={`sources-${index}`}>
               {group.title}
             </h4>
-            {group.rows.length > 0 ? (
-              <ul className="flex flex-col">
-                {group.rows.map((row) => (
-                  <li key={`${row.url} ${row.title}`}>
-                    <a
-                      className="flex min-h-11 flex-col justify-center py-1.5 break-words no-underline!"
-                      href={row.url}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      <span className="underline underline-offset-3">
-                        {row.id && `${row.id} `}
-                        {row.title}
-                      </span>
-                      <span className="text-muted-foreground">{row.backs}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
-                {openItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
+            <ul className="flex flex-col">
+              {group.rows.map((row) => (
+                <li key={`${row.url} ${row.title}`}>
+                  <a
+                    className="flex min-h-11 flex-col justify-center py-1.5 break-words no-underline!"
+                    href={row.url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    <span className="underline underline-offset-3">
+                      {row.id && `${row.id} `}
+                      {row.title}
+                    </span>
+                    <span className="text-muted-foreground">{row.backs}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        {notes.map((note, index) => (
+          <section
+            aria-labelledby={`notes-${index}`}
+            className="flex min-w-0 flex-col gap-1"
+            key={note.title}
+          >
+            <h4 className="font-semibold" id={`notes-${index}`}>
+              {note.title}
+            </h4>
+            <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+              {note.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           </section>
         ))}
       </div>

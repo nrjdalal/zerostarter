@@ -117,6 +117,18 @@ export const register: {
         title: "Circular 178/10/2022-GST",
         url: "https://taxinformation.cbic.gov.in/view-pdf/1003115/ENG/Circulars",
       },
+      {
+        backs: "A villa let only whole is one unit of accommodation",
+        id: "R55",
+        title: "Advance ruling, ISPRAVA Hospitality Pvt Ltd",
+        url: "https://gstcouncil.gov.in/sites/default/files/AAR/mah_aar_52_2019-20_b-39_17.03.2020_ihpl.pdf",
+      },
+      {
+        backs: "Meals billed with a room count toward the unit's value, even if shown separately",
+        id: "R56",
+        title: "Advance ruling, Orsino Hotels & Resorts LLP",
+        url: "https://comtax.wb.gov.in/GST/GST_Advance_Ruling/09WBAAR2025-26_20250822.pdf",
+      },
     ],
     title: "GST on stays",
   },
@@ -241,6 +253,13 @@ export const register: {
         title: "Circular 194/06/2023-GST",
         url: "https://taxinformation.cbic.gov.in/view-pdf/1003168/ENG/Circulars",
       },
+      {
+        backs:
+          "Q8 TCS registration in each State; Q10 TCS registration separate from the normal GSTIN",
+        id: "R53",
+        title: "FAQs on TCS under GST (Law Committee, GST Council)",
+        url: "https://cbic-gst.gov.in/pdf/FAQs-TCS-30-11-2018.pdf",
+      },
     ],
     title: "s.9(5) and TCS",
   },
@@ -322,7 +341,8 @@ export const register: {
         url: "https://taxinformation.cbic.gov.in/view-pdf/1010784/ENG/Notifications",
       },
       {
-        backs: "Amusement parks at 18% versus casino or IPL entry",
+        backs:
+          "Amusement parks at 18% versus casino or IPL entry; cloud kitchens are restaurant service (para 3.4)",
         id: "R44",
         title: "Circular 164/20/2021-GST",
         url: "https://taxinformation.cbic.gov.in/view-pdf/1002901/ENG/Circulars",
@@ -339,6 +359,25 @@ export const register: {
         title: "Constitution (101st Amendment) Act, 2016 s.17",
         url: "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2016_consti_amend_act/active/section17_v1.00.html",
       },
+      {
+        backs:
+          "Rides, guides and sightseeing without transport and stay are support services at 18%",
+        id: "R57",
+        title: "Advance ruling, Crown Tours and Travels",
+        url: "https://gstcouncil.gov.in/sites/default/files/AAR/aar_order_no_25_crown_tours_and_travels.pdf",
+      },
+      {
+        backs: "Arranging stays alone is not tour operating",
+        id: "R58",
+        title: "Advance ruling, Golden Vacations Tours and Travels",
+        url: "https://comtax.wb.gov.in/GST/GST_Advance_Ruling/26WBAAR2019-20_20190923.pdf",
+      },
+      {
+        backs: "Entry 80 read strictly: only arts or culture coaching is exempt",
+        id: "R59",
+        title: "Appellate advance ruling, Omnisoft Technologies Pvt Ltd",
+        url: "https://www.gstcouncil.gov.in/sites/default/files/2024-02/guj_gaaar_2019_1_dtd_02.01.19.pdf",
+      },
     ],
     title: "Experiences",
   },
@@ -350,6 +389,20 @@ export const register: {
         id: "R47",
         title:
           "Income-tax Act, 2025 s.393(1) Table Sl. 8(v) and Note 3; s.393(4) Table Sl. 11; s.397(2)(b)(i)(C); s.402(12) to (14), (34)",
+        url: "https://egazette.gov.in/WriteReadData/2025/265620.pdf",
+      },
+      {
+        backs:
+          "TDS without GST shown separately when cut at credit; fees the seller bills the buyer are in the gross amount",
+        id: "R51",
+        title:
+          "CBDT Circular No. 20 of 2023 (copy on taxguru.in; the CBDT site refuses automated reads)",
+        url: "https://taxguru.in/income-tax/cbdt-issues-guidelines-tds-section-194-o-income-tax-act-1961.html",
+      },
+      {
+        backs: "Circulars under the 1961 Act stay in force where not inconsistent",
+        id: "R52",
+        title: "Income-tax Act, 2025 s.536(2)(j)",
         url: "https://egazette.gov.in/WriteReadData/2025/265620.pdf",
       },
     ],

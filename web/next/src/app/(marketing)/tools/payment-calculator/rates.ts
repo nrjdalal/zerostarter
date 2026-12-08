@@ -1,4 +1,4 @@
-export type Evidence = "confirmed" | "estimated" | "measured" | "open"
+export type Evidence = "confirmed" | "estimated" | "likely" | "measured" | "open"
 
 export type Rate = {
   evidence: Evidence
@@ -31,6 +31,11 @@ export type SourceId =
   | "R41"
   | "R42"
   | "R47"
+  | "R51"
+  | "R53"
+  | "R57"
+  | "R58"
+  | "R59"
 
 export type Band = { below?: number; noItc?: boolean; percent: number; upTo?: number }
 
@@ -95,21 +100,21 @@ export const kinds: Kind[] = [
   },
   {
     bands: [{ percent: 18 }],
-    evidence: "open",
+    evidence: "likely",
     id: "tour",
     label: "Other tour or guide",
     payer: "host",
     perDay: false,
-    refs: ["R11"],
+    refs: ["R11", "R57", "R58"],
   },
   {
     bands: [{ percent: 18 }],
-    evidence: "open",
+    evidence: "likely",
     id: "activity",
     label: "Activity or sport",
     payer: "host",
     perDay: false,
-    refs: ["R11"],
+    refs: ["R11", "R57"],
   },
   {
     bands: [{ percent: 18 }],
@@ -176,12 +181,12 @@ export const kinds: Kind[] = [
   },
   {
     bands: [{ percent: 18 }],
-    evidence: "open",
+    evidence: "likely",
     id: "class",
     label: "Other class",
     payer: "host",
     perDay: false,
-    refs: ["R11"],
+    refs: ["R11", "R59"],
   },
   {
     bands: [{ noItc: true, percent: 5 }],
