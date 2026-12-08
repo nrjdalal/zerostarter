@@ -76,7 +76,7 @@ export const Navbar = () => {
   const { data: session, isPending } = authClient.useSession()
 
   const [toDashboard, setToDashboard] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     setToDashboard(false)
@@ -176,7 +176,7 @@ export const Navbar = () => {
           </div>
 
           {/* Mobile Navigation */}
-          <Sheet open={isOpen} onOpenChange={setIsOpen}>
+          <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
                 <Button
@@ -196,7 +196,7 @@ export const Navbar = () => {
                     <Link
                       href="/"
                       className="-mt-1 flex items-center gap-2 text-2xl font-bold"
-                      onClick={() => setIsOpen(false)}
+                      onClick={() => setOpen(false)}
                     />
                   }
                 >
@@ -214,7 +214,7 @@ export const Navbar = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-medium text-foreground/60 transition-colors hover:text-foreground/80"
-                        onClick={() => setIsOpen(false)}
+                        onClick={() => setOpen(false)}
                       >
                         {link.label}
                         <RiArrowRightUpLine className="-mt-3 inline size-3.5" />
@@ -230,7 +230,7 @@ export const Navbar = () => {
                         "font-medium transition-colors",
                         active ? "text-foreground" : "text-foreground/60 hover:text-foreground/80",
                       )}
-                      onClick={() => setIsOpen(false)}
+                      onClick={() => setOpen(false)}
                     >
                       {link.label}
                     </NavLink>
@@ -241,7 +241,7 @@ export const Navbar = () => {
                     role="link"
                     size="sm"
                     className="mt-2 w-fit"
-                    onClick={() => setIsOpen(false)}
+                    onClick={() => setOpen(false)}
                     render={
                       <a href={site.social.github} target="_blank" rel="noopener noreferrer" />
                     }
@@ -253,7 +253,7 @@ export const Navbar = () => {
               </nav>
               {/* Mobile Social Links */}
               <div className="mt-2.5 ml-4 flex items-center gap-2.5">
-                <SocialLinks onClick={() => setIsOpen(false)} />
+                <SocialLinks onClick={() => setOpen(false)} />
               </div>
             </SheetContent>
           </Sheet>

@@ -2,6 +2,10 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "overrides": [
     {
+      "files": ["web/next/src/**"],
+      "rules": { "no-console": "error" },
+    },
+    {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort, a function's form or an import's form.
       "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
       "rules": {
