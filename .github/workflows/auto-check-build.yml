@@ -42,9 +42,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      # the runner image ships rustup; pinning stable is the Cargo book's CI line
+      # the runner image ships rustup; rust-toolchain.toml names the channel, and this installs it when missing (rustup 1.28's documented line)
       - name: Setup Rust
-        run: rustup update stable && rustup default stable
+        run: rustup show active-toolchain || rustup toolchain install
 
       # the Rust example from actions/cache's examples.md
       - name: Cache cargo
@@ -56,7 +56,7 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-trial-a1-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build Rust scripts
         run: bun run build:rust

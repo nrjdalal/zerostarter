@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "../../../..")
+const root = join(import.meta.dir, "../../../../..")
 const script = join(root, "target/release/sync-ignore")
 const dirs: string[] = []
 
