@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use rustybuzz::{Face, UnicodeBuffer, Variation};
+use harfrust::font::Variation;
+use harfrust::{Buffer, Font, ShapeOptions, ShaperFont, Tag};
 
 const HEADER_FONT_PX: f64 = 14.0;
 const HEADER_FONT_WEIGHT: f32 = 500.0;
@@ -77,28 +78,21 @@ fn main() {
 
     let woff2 = std::fs::read(&font_path).expect("read the font");
     let ttf = wuff::decompress_woff2(&woff2).expect("decode the woff2");
-    let mut face = Face::from_slice(&ttf, 0).expect("parse the font");
-    face.set_variations(&[Variation { tag: rustybuzz::ttf_parser::Tag::from_bytes(b"wght"), value: HEADER_FONT_WEIGHT }]);
-    let upem = face.units_per_em() as f64;
+    let font = Font::new(ttf, 0).expect("parse the font").instance_builder().variations([Variation::new(Tag::new(b"wght"), HEADER_FONT_WEIGHT)]).build();
+    let face = ShaperFont::new(&font);
+    let upem = font.units_per_em() as f64;
 
     let shaped_px = |text: &str| -> f64 {
-        let mut buffer = UnicodeBuffer::new();
+        let mut buffer = Buffer::new();
         buffer.push_str(text);
         buffer.guess_segment_properties();
-        let glyphs = rustybuzz::shape(&face, &[], buffer);
-        let advance: i64 = glyphs.glyph_positions().iter().map(|p| p.x_advance as i64).sum();
+        harfrust::shape(&face, &mut buffer, ShapeOptions::new()).expect("shape");
+        let advance: i64 = buffer.glyph_positions().iter().map(|p| p.x_advance as i64).sum();
         advance as f64 / upem * HEADER_FONT_PX
     };
 
     // Every codepoint the font's cmap maps, ascending
-    let mut code_points: Vec<u32> = Vec::new();
-    if let Some(cmap) = face.tables().cmap {
-        for sub in cmap.subtables {
-            if sub.is_unicode() {
-                sub.codepoints(|cp| code_points.push(cp));
-            }
-        }
-    }
+    let mut code_points: Vec<u32> = font.charmap().unicodes().map(|(cp, _)| cp).collect();
     code_points.sort_unstable();
     code_points.dedup();
 
