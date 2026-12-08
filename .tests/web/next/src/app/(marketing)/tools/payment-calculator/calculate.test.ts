@@ -18,6 +18,7 @@ const base: Scenario = {
   hostGst: true,
   mix: { card: 0, foreign: 0, upi: 100 },
   mode: "inclusive",
+  nights: 1,
   split: true,
 }
 
@@ -90,7 +91,35 @@ describe("calculate matches the source deck's one-night rows to the paisa", () =
   })
 })
 
+describe("calculate matches a real booking, exclusive, 4 nights", () => {
+  const booking: Scenario = { ...base, hostGst: false, mode: "exclusive", nights: 4 }
+
+  test("at the unrounded ₹2,447.165 a night, to the paisa", () => {
+    const r = calculate(cashfree, { ...booking, amount: 2447.165 })
+    expect([r.stayGstPercent, r.stayValue, r.stayGst, r.guestPays]).toEqual([
+      5, 9788.66, 489.44, 10_278.1,
+    ])
+  })
+
+  test("at the shown ₹2,447.17 a night, the stay is ₹9,788.68 and the GST the same", () => {
+    const r = calculate(cashfree, { ...booking, amount: 2447.17 })
+    expect([r.stayValue, r.stayGst, r.guestPays]).toEqual([9788.68, 489.44, 10_278.12])
+  })
+})
+
 describe("calculate", () => {
+  test("the nights multiply the stay, and the band reads one night", () => {
+    const r = calculate(cashfree, { ...base, nights: 2 })
+    expect([r.guestPays, r.stayGst, r.stayGstPercent]).toEqual([20_000, 3050.84, 18])
+    const low = calculate(cashfree, { ...base, amount: 7500, mode: "exclusive", nights: 4 })
+    expect([low.stayGstPercent, low.stayValue, low.stayGst]).toEqual([5, 30_000, 1500])
+  })
+
+  test("nights below 1 or unreadable count as 1", () => {
+    for (const nights of [0, -2, Number.NaN])
+      expect(calculate(cashfree, { ...base, nights }).guestPays).toBe(10_000)
+  })
+
   test("Route charges on the host's share, Easy Split on the full payment", () => {
     expect(calculate(razorpay, base).splitFee).toBe(22.5)
     expect(calculate(cashfree, base).splitFee).toBe(23.6)
@@ -150,20 +179,23 @@ describe("calculate", () => {
         for (const amount of amounts)
           for (const mix of mixes)
             for (const cut of [0, 15, 100])
-              for (const flags of [0, 1, 2, 3, 4, 5, 6, 7]) {
-                const scenario: Scenario = {
-                  amount,
-                  cut,
-                  guestFee: (flags & 1) === 1,
-                  hostGst: (flags & 2) === 2,
-                  mix,
-                  mode,
-                  split: (flags & 4) === 4,
+              for (const nights of [1, 4])
+                for (const flags of [0, 1, 2, 3, 4, 5, 6, 7]) {
+                  const scenario: Scenario = {
+                    amount,
+                    cut,
+                    guestFee: (flags & 1) === 1,
+                    hostGst: (flags & 2) === 2,
+                    mix,
+                    mode,
+                    nights,
+                    split: (flags & 4) === 4,
+                  }
+                  const r = calculate(gateway, scenario)
+                  expect({ scenario, sum: sums(r) }).toEqual({ scenario, sum: paise(r.guestPays) })
+                  if (mode === "inclusive")
+                    expect(paise(r.guestPays)).toBe(Math.round(amount * nights * 100))
                 }
-                const r = calculate(gateway, scenario)
-                expect({ scenario, sum: sums(r) }).toEqual({ scenario, sum: paise(r.guestPays) })
-                if (mode === "inclusive") expect(paise(r.guestPays)).toBe(paise(amount))
-              }
     })
   }
 })
