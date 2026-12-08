@@ -5,7 +5,7 @@ import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
+import { lazy, Suspense, useDeferredValue, useMemo, useRef, useState } from "react"
 
 import {
   allowlistColumnConfig,
@@ -123,6 +123,10 @@ export function DataTableAllowlist() {
     },
   })
 
+  const lastDelete = useRef(pendingDelete)
+  if (pendingDelete) lastDelete.current = pendingDelete
+  const shownDelete = pendingDelete ?? lastDelete.current
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DataTableToolbar
@@ -181,9 +185,9 @@ export function DataTableAllowlist() {
         onOpenChange={(open) => !open && setPendingDelete(null)}
         onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
         title={
-          pendingDelete && pendingDelete.rules.length === 1
-            ? `Remove ${pendingDelete.rules[0].value}?`
-            : `Remove ${pendingDelete ? pendingDelete.rules.length : 0} rules?`
+          shownDelete && shownDelete.rules.length === 1
+            ? `Remove ${shownDelete.rules[0].value}?`
+            : `Remove ${shownDelete ? shownDelete.rules.length : 0} rules?`
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
