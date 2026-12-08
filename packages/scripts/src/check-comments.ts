@@ -5,7 +5,7 @@ const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 const SKIPPED = ["web/next/src/components/ui/"]
 
 const SKIP =
-  /^(?:\s*(?<tool>oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
+  /^(?:\s*(oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
 
 const LICENCE = /Apache License/
 
@@ -54,7 +54,7 @@ export const commentLines = (text: string): number => {
       const stop = close === -1 ? text.length : close + 2
       const body = text.slice(at, stop)
       const skip = SKIP.exec(body.slice(2, close === -1 ? undefined : -2))
-      if (!LICENCE.test(body) && !(skip && (skip.groups?.tool || !body.includes("\n")))) {
+      if (!LICENCE.test(body) && !(skip && (skip[1] || !body.includes("\n")))) {
         const first = lineAt(text, at)
         for (let line = first; line < first + body.split("\n").length; line++) lines.add(line)
       }
