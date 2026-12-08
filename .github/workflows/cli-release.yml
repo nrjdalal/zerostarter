@@ -21,6 +21,7 @@ on:
   issue_comment:
     types: [created]
 
+# each event takes a group of its own, and a comment one per comment: comment, workflow_run and dispatch runs take the default branch as their ref, so in one shared group a newer run cancels another event's pending run; two pushes still share one
 concurrency: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'issue_comment' && github.event.comment.id || github.ref }}
 
 jobs:
