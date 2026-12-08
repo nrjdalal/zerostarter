@@ -1,6 +1,5 @@
-import path from "node:path"
-
 import { Glob } from "bun"
+import path, { normalize } from "pathe"
 import sharp from "sharp"
 import { optimize } from "svgo"
 
@@ -97,10 +96,10 @@ const rasterFiles: string[] = []
 const svgFiles: string[] = []
 
 for await (const file of rasterGlob.scan({ cwd: publicDir })) {
-  rasterFiles.push(file)
+  rasterFiles.push(normalize(file))
 }
 for await (const file of svgGlob.scan({ cwd: publicDir })) {
-  svgFiles.push(file)
+  svgFiles.push(normalize(file))
 }
 
 total = rasterFiles.length + svgFiles.length

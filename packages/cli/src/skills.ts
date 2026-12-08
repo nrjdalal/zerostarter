@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { readdirSync } from "node:fs"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 import { exists, read, readJson, write, writeJson } from "@/io"
 import { run } from "@/spawn"

@@ -7,9 +7,9 @@ type Client = ReturnType<typeof hc<AppType>>
 
 const hcWithType = (...args: Parameters<typeof hc>): Client => hc<AppType>(...args)
 
-const url = config.api.internalUrl ? config.api.internalUrl : config.api.url
+export const apiUrl = config.api.internalUrl ? config.api.internalUrl : config.api.url
 
-const honoClient = hcWithType(url, {
+const honoClient = hcWithType(apiUrl, {
   init: {
     credentials: "include",
   },

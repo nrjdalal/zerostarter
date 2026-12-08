@@ -1,6 +1,5 @@
-import path from "node:path"
-
 import { Glob } from "bun"
+import path, { normalize } from "pathe"
 
 import docsConfig from "../../../web/next/docs.config"
 import {
@@ -50,7 +49,7 @@ const existingSlugs = async (dir: string): Promise<Set<string>> => {
   const slugs = new Set<string>()
   const glob = new Glob("**/*.mdx")
   for await (const file of glob.scan({ cwd: path.join(CONTENT, dir) })) {
-    slugs.add(file.replaceAll("\\", "/").replace(/\.mdx$/, ""))
+    slugs.add(normalize(file).replace(/\.mdx$/, ""))
   }
   return slugs
 }

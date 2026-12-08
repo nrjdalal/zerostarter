@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
 import { stripVTControlCharacters } from "node:util"
+
+import { join } from "pathe"
 
 import { reportReconcile, sync } from "../../../../../packages/cli/bin/commands/sync"
 import { emptyReconcile } from "../../../../../packages/cli/src/skills"

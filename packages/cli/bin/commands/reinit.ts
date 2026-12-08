@@ -1,4 +1,4 @@
-import { basename, resolve } from "node:path"
+import { basename, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
 import { hasPostgresUrl, seedEnv } from "@/db"
