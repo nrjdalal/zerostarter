@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
-import * as z from "@/lib/zod"
+import { z } from "@/lib/zod"
 
 const formSchema = z.object({
   email: z

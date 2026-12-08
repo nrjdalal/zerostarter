@@ -1,6 +1,7 @@
 "use client"
 
-import { type AllowlistRule, parseAllowlistRule } from "@packages/auth/access"
+import { parseAllowlistRule } from "@packages/auth/access"
+import type { AllowlistRule } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useForm } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
@@ -19,7 +20,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
-import * as z from "@/lib/zod"
+import { z } from "@/lib/zod"
 
 const RULE_MAX = MAX_EMAIL_LENGTH
 

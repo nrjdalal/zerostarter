@@ -16,7 +16,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { slugify } from "@/lib/utils"
-import * as z from "@/lib/zod"
+import { z } from "@/lib/zod"
 
 const formSchema = z.object({
   name: z.string().check(z.minLength(2), z.maxLength(32)),

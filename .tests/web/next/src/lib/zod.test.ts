@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import * as z from "../../../../../web/next/src/lib/zod"
+import { z } from "../../../../../web/next/src/lib/zod"
 
 describe("@/lib/zod", () => {
   test("is Zod Mini, whose schemas carry no chained methods", () => {
