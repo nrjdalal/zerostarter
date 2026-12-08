@@ -18,9 +18,9 @@ describe("slugify", () => {
         ].map((value) => [value, slugify(value)]),
       ),
     ).toEqual({
-      "1234": "1234",
-      "!!!": "",
       "-leading and trailing-": "leading-and-trailing",
+      "!!!": "",
+      "1234": "1234",
       "already-a-slug": "already-a-slug",
       "  Hello,   World!  ": "hello-world",
       "My Team": "my-team",
