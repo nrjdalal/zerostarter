@@ -21,7 +21,7 @@ on:
   issue_comment:
     types: [created]
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+concurrency: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'issue_comment' && github.event.comment.id || github.ref }}
 
 jobs:
   test:
@@ -59,7 +59,7 @@ jobs:
 
   release:
     if: |
-      always() && !failure() && !cancelled() && (
+      always() && !cancelled() && (needs.test.result == 'success' || github.event_name == 'issue_comment') && (
         github.event_name == 'push' ||
         github.event_name == 'release' ||
         (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') ||
