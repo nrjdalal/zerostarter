@@ -24,7 +24,7 @@ type Skill = {
 }
 
 // Parse the `---` frontmatter into a flat key->string map via real YAML, so a quoted value (a description with a colon must be quoted for strict parsers like GitHub's) is unwrapped, not read literally; fail loudly on an unquoted colon so a GitHub-unrenderable description never lands.
-function frontmatter(text: string): Record<string, string> {
+const frontmatter = (text: string): Record<string, string> => {
   const lines = text.split("\n")
   if (lines[0] !== "---") throw new Error("missing frontmatter")
   const end = lines.indexOf("---", 1)
@@ -49,7 +49,7 @@ const summaryOf = (description: string) =>
 // Vendored skills carry a bare tool name as their source; everything else (an owner/repo or `local`) is maintained here.
 const isVendored = (source: string) => !source.includes("/") && source !== "local"
 
-async function readSkills(): Promise<Skill[]> {
+const readSkills = async (): Promise<Skill[]> => {
   const glob = new Glob("*/SKILL.md")
   const skills: Skill[] = []
   for await (const raw of glob.scan({ cwd: SKILLS_DIR })) {
@@ -77,13 +77,13 @@ const table = (skills: Skill[]) =>
     ...skills.map((s) => `| [${s.name}](.agents/skills/${s.dir}/SKILL.md) | ${s.summary} |`),
   ].join("\n")
 
-function replaceRegion(doc: string, id: string, body: string): string {
+const replaceRegion = (doc: string, id: string, body: string): string => {
   const re = new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
   if (!re.test(doc)) throw new Error(`AGENTS.md is missing the skills:${id} markers`)
   return doc.replace(re, `$1\n\n${body}\n\n$2`)
 }
 
-async function render(): Promise<string> {
+const render = async (): Promise<string> => {
   const skills = await readSkills()
   let doc = await Bun.file(AGENTS).text()
   doc = replaceRegion(doc, "custom", table(skills.filter((s) => !isVendored(s.source))))
@@ -92,7 +92,7 @@ async function render(): Promise<string> {
 }
 
 // bun fmt owns the table-column alignment, so run the render through it, otherwise the compact output drifts from what pre-commit formats and the --check gate flip-flops.
-async function format(doc: string): Promise<string> {
+const format = async (doc: string): Promise<string> => {
   const tmp = path.join(ROOT, ".skills.agents.tmp.md")
   try {
     await Bun.write(tmp, doc)
@@ -105,7 +105,7 @@ async function format(doc: string): Promise<string> {
 
 type LedgerEntry = { ref?: string; upstream: string; written: string }
 
-async function readLedger(): Promise<Record<string, LedgerEntry>> {
+const readLedger = async (): Promise<Record<string, LedgerEntry>> => {
   const file = Bun.file(path.join(SKILLS_DIR, ".sync.json"))
   if (!(await file.exists())) return {}
   try {
@@ -119,7 +119,7 @@ async function readLedger(): Promise<Record<string, LedgerEntry>> {
 const digest = (text: string) =>
   createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
 
-async function outdated(): Promise<void> {
+const outdated = async (): Promise<void> => {
   const skills = await readSkills()
   const ledger = await readLedger()
   for (const s of skills) {

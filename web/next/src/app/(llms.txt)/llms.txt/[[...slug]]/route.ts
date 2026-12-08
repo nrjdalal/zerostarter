@@ -12,7 +12,7 @@ export const revalidate = 60
 const docs = contentSource("docs")
 const blog = contentSource("blog")
 
-async function createPageResponse(page: Parameters<typeof getLLMText>[0], isDocs: boolean) {
+const createPageResponse = async (page: Parameters<typeof getLLMText>[0], isDocs: boolean) => {
   const content = await getLLMText(page)
 
   const footer = isDocs
@@ -26,7 +26,7 @@ async function createPageResponse(page: Parameters<typeof getLLMText>[0], isDocs
   })
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await params
 
   if (!slug || slug.length === 0) {
@@ -97,7 +97,7 @@ ${blogIndex}
   return createPageResponse(source.getPageOr404(pageSlug), kind === "docs")
 }
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   const indexParams = [{ slug: [] }]
   const docsParams = docs.params().map((p) => ({ slug: ["docs", ...p.slug] }))
   const blogParams = blog.params().map((p) => ({ slug: ["blog", ...p.slug] }))

@@ -3,9 +3,10 @@
   "jsPlugins": ["eslint-plugin-perfectionist"],
   "overrides": [
     {
-      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort, a function's form or an import's form.
       "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
       "rules": {
+        "func-style": "off",
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
         "perfectionist/sort-objects": "off",
@@ -15,6 +16,7 @@
   ],
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
+    "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "no-restricted-imports": [

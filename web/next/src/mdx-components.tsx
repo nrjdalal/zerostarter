@@ -3,7 +3,7 @@ import type { MDXComponents } from "mdx/types"
 
 import { BlogPostList } from "@/components/blog/post-list"
 
-export function getMDXComponents(components?: MDXComponents): MDXComponents {
+export const getMDXComponents = (components?: MDXComponents): MDXComponents => {
   return {
     ...defaultMdxComponents,
     BlogPostList,

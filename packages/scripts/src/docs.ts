@@ -20,7 +20,7 @@ const BASE: Record<string, string> = { console: "/console/docs", docs: "/docs" }
 
 type Page = { slug: string; meta: DocsMeta }
 
-function pagesOf(items: DocsItem[], onWarn: (msg: string) => void): Page[] {
+const pagesOf = (items: DocsItem[], onWarn: (msg: string) => void): Page[] => {
   const out: Page[] = []
   for (const item of items) {
     const keys = Object.keys(item)
@@ -38,14 +38,14 @@ function pagesOf(items: DocsItem[], onWarn: (msg: string) => void): Page[] {
 const collectionPages = (collection: DocsCollection, onWarn: (msg: string) => void): Page[] =>
   Object.values(collection).flatMap((items) => pagesOf(items, onWarn))
 
-function toFile(base: string | undefined, slug: string): string | null {
+const toFile = (base: string | undefined, slug: string): string | null => {
   if (!base) return null
   if (slug === base) return "index"
   if (slug.startsWith(`${base}/`)) return slug.slice(base.length + 1)
   return null
 }
 
-async function existingSlugs(dir: string): Promise<Set<string>> {
+const existingSlugs = async (dir: string): Promise<Set<string>> => {
   const slugs = new Set<string>()
   const glob = new Glob("**/*.mdx")
   for await (const file of glob.scan({ cwd: path.join(CONTENT, dir) })) {
@@ -55,7 +55,7 @@ async function existingSlugs(dir: string): Promise<Set<string>> {
 }
 
 // Block-style YAML scalar; double-quotes (JSON-escaped, a subset of YAML) only when the plain form would be ambiguous.
-function yamlScalar(value: string): string {
+const yamlScalar = (value: string): string => {
   const needsQuote =
     value === "" ||
     value !== value.trim() ||
@@ -73,7 +73,7 @@ const toFrontmatter = (fields: Record<string, string>): string =>
     .map(([key, value]) => `${key}: ${yamlScalar(value)}`)
     .join("\n") + "\n"
 
-function frontmatterFields(slug: string, meta: DocsMeta): Record<string, string> {
+const frontmatterFields = (slug: string, meta: DocsMeta): Record<string, string> => {
   const fields: Record<string, string> = { slug }
   if (meta.label && meta.label !== meta.title) fields.label = meta.label
   fields.title = meta.title
@@ -83,7 +83,7 @@ function frontmatterFields(slug: string, meta: DocsMeta): Record<string, string>
 
 type SyncResult = "ok" | "wrote" | "drift"
 
-function localIsoDate(now = new Date()): string {
+const localIsoDate = (now = new Date()): string => {
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, "0")
   const day = String(now.getDate()).padStart(2, "0")
@@ -91,12 +91,12 @@ function localIsoDate(now = new Date()): string {
 }
 
 // Compares the rendered frontmatter block byte-for-byte (the generator owns it): an in-sync file never churns, and a hand edit shows up as drift.
-async function syncFrontmatter(
+const syncFrontmatter = async (
   file: string,
   slug: string,
   meta: DocsMeta,
   strict: boolean,
-): Promise<SyncResult> {
+): Promise<SyncResult> => {
   const text = await Bun.file(file).text()
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/)
   const desired = toFrontmatter(frontmatterFields(slug, meta))
@@ -110,7 +110,7 @@ async function syncFrontmatter(
   return "wrote"
 }
 
-function addBlogCreatedAt(text: string, createdAt: string): string {
+const addBlogCreatedAt = (text: string, createdAt: string): string => {
   const newline = text.includes("\r\n") ? "\r\n" : "\n"
   const line = `createdAt: ${createdAt}`
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/)
@@ -122,7 +122,7 @@ function addBlogCreatedAt(text: string, createdAt: string): string {
 }
 
 // The blog is content-driven: each post owns its frontmatter and `publishedAt` controls order. This derives content/blog/meta.json for the page tree; public blog surfaces apply the same draft/publishedAt rule during render/revalidation.
-async function generateBlogMeta(warnings: string[], strict: boolean): Promise<void> {
+const generateBlogMeta = async (warnings: string[], strict: boolean): Promise<void> => {
   const dir = "blog"
   const now = new Date()
   const slugs = await existingSlugs(dir)
@@ -188,7 +188,7 @@ async function generateBlogMeta(warnings: string[], strict: boolean): Promise<vo
   await Bun.write(path.join(CONTENT, dir, "meta.json"), JSON.stringify({ pages }, null, 2) + "\n")
 }
 
-async function run() {
+const run = async () => {
   const strict = process.argv.includes("--strict")
   const warnings: string[] = []
 

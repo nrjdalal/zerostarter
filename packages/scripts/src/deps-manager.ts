@@ -174,7 +174,7 @@ export const manifestPaths = async (rootPkg: PackageJson, cwd = ".") => {
   return paths.sort()
 }
 
-async function main() {
+const main = async () => {
   const rootPkgPath = "package.json"
 
   const rootRaw = await Bun.file(rootPkgPath).text()

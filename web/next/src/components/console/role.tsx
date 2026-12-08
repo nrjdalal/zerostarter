@@ -10,7 +10,7 @@ type ConsoleViewer = { id: string; role: ConsoleRole }
 
 const ConsoleRoleContext = createContext<ConsoleViewer>({ id: "", role: "user" })
 
-export function ConsoleRoleProvider({
+export const ConsoleRoleProvider = ({
   children,
   id,
   role,
@@ -18,13 +18,13 @@ export function ConsoleRoleProvider({
   children: ReactNode
   id: string
   role: ConsoleRole
-}) {
+}) => {
   // Memoized on the values, not the object: the provider sits above the whole shell, so a new identity each render would re-render every console surface that reads it.
   const viewer = useMemo(() => ({ id, role }), [id, role])
   return <ConsoleRoleContext value={viewer}>{children}</ConsoleRoleContext>
 }
 
-export function useConsoleRole() {
+export const useConsoleRole = () => {
   const viewer = use(ConsoleRoleContext)
   return { viewerId: viewer.id, canWrite: roleAtLeast(viewer.role, ACCESS_ROLE), role: viewer.role }
 }

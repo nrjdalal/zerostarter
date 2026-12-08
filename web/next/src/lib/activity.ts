@@ -12,7 +12,7 @@ export const ACTION_LABELS: Record<ActivityAction, string> = {
 }
 
 // How an action reads, falling back to the stored code. A row keeps whatever verb was written, so a label may not exist for it: a fork's own verb, or one retired after rows already carried it. Showing the code is honest, and inventing a label is not.
-export function actionLabel(action: string) {
+export const actionLabel = (action: string) => {
   // hasOwn, not `in`: a stored code such as "constructor" would otherwise resolve through the prototype chain and hand the cell a function.
   return Object.hasOwn(ACTION_LABELS, action) ? ACTION_LABELS[action as ActivityAction] : action
 }
@@ -29,7 +29,7 @@ export const actionOptions = ACTIVITY_ACTIONS.map((value) => ({
 // Always an array, even for one row, so anything reading it never has to branch on the shape.
 // Fields are rebuilt in reading order rather than passed through, which is the same relevance-before-alphabetical trade the API's paged payloads make: alphabetical wedges actorId between actor and createdAt and leaves summary last, so the sentence the row is saying arrives out of order. Written this way a row reads who did what, to what, and when, then carries the two ids for whatever is on the other end of the paste. It also pins the order, so it no longer follows whatever order the API happened to select in.
 // Oldest first, whatever order the table is sorted in: a log read anywhere else reads forwards. Sorted here rather than by the caller, so the ordering lives with the format, like waitlistEmails.
-export function activityJson<
+export const activityJson = <
   T extends {
     action: string
     actor: string
@@ -38,7 +38,9 @@ export function activityJson<
     id: string
     summary: string
   },
->(events: T[]) {
+>(
+  events: T[],
+) => {
   const ordered = [...events]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     // oxlint-disable perfectionist/sort-objects -- the export reads as a sentence, who did what and when, with the ids last

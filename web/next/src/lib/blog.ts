@@ -10,20 +10,20 @@ type PublishedBlogPage = BlogPage & {
 }
 
 // Naming: "public" includes the /blog index plus published posts (routes, params, page tree); "published" is posts only, excluding the index (listings, sitemap, llms).
-export function isBlogIndexPage(page: BlogPage): boolean {
+export const isBlogIndexPage = (page: BlogPage): boolean => {
   return page.url === "/blog"
 }
 
-function isPublishedBlogPost(page: BlogPage, now = new Date()): page is PublishedBlogPage {
+const isPublishedBlogPost = (page: BlogPage, now = new Date()): page is PublishedBlogPage => {
   return !isBlogIndexPage(page) && isBlogPostPublished(page.data, now)
 }
 
 // The /blog index plus published posts; the publish gate contentSource("blog") applies.
-export function isPublicBlogPage(page: BlogPage, now = new Date()): boolean {
+export const isPublicBlogPage = (page: BlogPage, now = new Date()): boolean => {
   return isBlogIndexPage(page) || isPublishedBlogPost(page, now)
 }
 
-function toBlogPostMeta(page: BlogPage): BlogPostMeta {
+const toBlogPostMeta = (page: BlogPage): BlogPostMeta => {
   return {
     draft: page.data.draft,
     slug: page.slugs.join("/"),
@@ -32,25 +32,25 @@ function toBlogPostMeta(page: BlogPage): BlogPostMeta {
   }
 }
 
-function compareBlogPosts(a: BlogPage, b: BlogPage): number {
+const compareBlogPosts = (a: BlogPage, b: BlogPage): number => {
   return compareBlogPostPublishOrder(toBlogPostMeta(a), toBlogPostMeta(b))
 }
 
-export function getPublishedBlogPosts(now = new Date()): PublishedBlogPage[] {
+export const getPublishedBlogPosts = (now = new Date()): PublishedBlogPage[] => {
   return blogSource
     .getPages()
     .filter((page) => isPublishedBlogPost(page, now))
     .sort(compareBlogPosts)
 }
 
-export function generatePublicBlogParams(now = new Date()) {
+export const generatePublicBlogParams = (now = new Date()) => {
   return blogSource.generateParams().filter((params) => {
     const page = blogSource.getPage(params.slug)
     return page ? isPublicBlogPage(page, now) : false
   })
 }
 
-function filterPublishedBlogNode(node: Node, publishedUrls: Set<string>): Node | null {
+const filterPublishedBlogNode = (node: Node, publishedUrls: Set<string>): Node | null => {
   if (node.type === "page") return publishedUrls.has(node.url) ? node : null
   if (node.type !== "folder") return node
 
@@ -67,7 +67,7 @@ function filterPublishedBlogNode(node: Node, publishedUrls: Set<string>): Node |
   return { ...folder, children } satisfies Folder
 }
 
-export function getPublicBlogPageTree(now = new Date()): Root {
+export const getPublicBlogPageTree = (now = new Date()): Root => {
   const tree = blogSource.getPageTree()
   const publishedUrls = new Set(
     blogSource

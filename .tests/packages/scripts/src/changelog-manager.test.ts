@@ -19,7 +19,7 @@ let inFlight = 0
 let maxInFlight = 0
 let fetchSpy: { mockRestore: () => void } | undefined
 
-function stubFetch(routes: Record<string, Route>) {
+const stubFetch = (routes: Record<string, Route>) => {
   fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
     input: RequestInfo | URL,
     init?: RequestInit,

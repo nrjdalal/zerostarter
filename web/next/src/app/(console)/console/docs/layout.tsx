@@ -8,7 +8,7 @@ import { baseOptions } from "@/lib/fumadocs"
 
 const consoleDocs = contentSource("console")
 
-export default async function Layout({ children }: { children: ReactNode }) {
+const Layout = async ({ children }: { children: ReactNode }) => {
   await assertConsoleAccess()
   return (
     <main className="console-docs">
@@ -34,3 +34,5 @@ export default async function Layout({ children }: { children: ReactNode }) {
     </main>
   )
 }
+
+export default Layout
