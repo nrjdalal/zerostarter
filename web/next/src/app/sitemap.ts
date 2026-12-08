@@ -1,4 +1,4 @@
-import { MetadataRoute } from "next"
+import type { MetadataRoute } from "next"
 
 import { getPublishedBlogPosts } from "@/lib/blog"
 import { toBlogDate } from "@/lib/blog-policy"

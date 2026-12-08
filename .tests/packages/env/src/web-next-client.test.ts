@@ -36,6 +36,7 @@ describe("web-next-client", () => {
   test("re-exports the build version and the env checkers the client uses", async () => {
     const client = await import("../../../../packages/env/src/web-next-client")
     expect(client.BUILD_VERSION).toBe("1.2.3")
+    expect(client.isDevelopment("development")).toBe(true)
     expect(client.isProduction("production")).toBe(true)
   })
 

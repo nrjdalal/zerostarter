@@ -1,13 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 
@@ -24,7 +16,7 @@ const file = (path: string, text: string) => {
   writeFileSync(join(web, path), text)
 }
 
-const read = (path: string) => readFileSync(join(web, path), "utf8")
+const read = (path: string) => Bun.file(join(web, path)).text()
 
 // A stand-in for the shadcn package that sync:shadcn's init installs: its exports map, licence and tailwind.css.
 const shadcn = (license = "MIT License\n\nCopyright (c) 2023 shadcn\n") => {
@@ -52,17 +44,17 @@ test("vendors the installed tailwind.css with its version, licence and copyright
   shadcn()
   file("src/app/globals.css", `@import "tailwindcss";\n${LOCAL_IMPORT}\n`)
   await vendorShadcnCss(web)
-  expect(read("src/app/shadcn.css")).toBe(
+  expect(await read("src/app/shadcn.css")).toBe(
     "/* Vendored from shadcn@9.9.9, https://github.com/shadcn-ui/ui/blob/shadcn@9.9.9/packages/shadcn/src/tailwind.css. MIT License, Copyright (c) 2023 shadcn. bun run sync:shadcn rewrites this file; listed in packages/scripts/src/pins.json. */\n@custom-variant data-open {}\n",
   )
-  expect(read("src/app/globals.css")).toBe(`@import "tailwindcss";\n${LOCAL_IMPORT}\n`)
+  expect(await read("src/app/globals.css")).toBe(`@import "tailwindcss";\n${LOCAL_IMPORT}\n`)
 })
 
 test("points init's package import at the local copy", async () => {
   shadcn()
   file("src/app/globals.css", `@import "tailwindcss";\n${PACKAGE_IMPORT}\n\n@theme inline {}\n`)
   await vendorShadcnCss(web)
-  expect(read("src/app/globals.css")).toBe(
+  expect(await read("src/app/globals.css")).toBe(
     `@import "tailwindcss";\n${LOCAL_IMPORT}\n\n@theme inline {}\n`,
   )
 })
@@ -71,7 +63,7 @@ test("drops init's re-added package import when the local one is already there, 
   shadcn()
   file("src/app/globals.css", `@import "tailwindcss";\n${PACKAGE_IMPORT}\n${LOCAL_IMPORT}\n`)
   await vendorShadcnCss(web)
-  expect(read("src/app/globals.css")).toBe(`@import "tailwindcss";\n${LOCAL_IMPORT}\n`)
+  expect(await read("src/app/globals.css")).toBe(`@import "tailwindcss";\n${LOCAL_IMPORT}\n`)
 })
 
 test("fails when globals.css imports neither", async () => {
@@ -93,7 +85,9 @@ test("two syncs in a row leave one import line and one copy, and remove the inst
     file("node_modules/shadcn/dist/tailwind.css", keyframes)
     // what init does each round: puts its package import back above the theme
     const css =
-      round === 1 ? `@import "tailwindcss";\n${PACKAGE_IMPORT}\n` : read("src/app/globals.css")
+      round === 1
+        ? `@import "tailwindcss";\n${PACKAGE_IMPORT}\n`
+        : await read("src/app/globals.css")
     file(
       "src/app/globals.css",
       round === 1
@@ -102,10 +96,10 @@ test("two syncs in a row leave one import line and one copy, and remove the inst
     )
     await vendorShadcnCss(web)
   }
-  const globals = read("src/app/globals.css")
+  const globals = await read("src/app/globals.css")
   expect(globals.split(LOCAL_IMPORT).length - 1).toBe(1)
   expect(globals).not.toContain(PACKAGE_IMPORT)
-  expect(read("src/app/shadcn.css").split("@keyframes accordion-down").length - 1).toBe(1)
+  expect((await read("src/app/shadcn.css")).split("@keyframes accordion-down").length - 1).toBe(1)
   expect(existsSync(join(web, "node_modules/shadcn"))).toBe(false)
 })
 
@@ -115,8 +109,8 @@ test("fails, and keeps the old copy, when the installed shadcn has no tailwind.c
   file("src/app/shadcn.css", "old\n")
   file("src/app/globals.css", `${PACKAGE_IMPORT}\n`)
   await expect(vendorShadcnCss(web)).rejects.toThrow()
-  expect(read("src/app/shadcn.css")).toBe("old\n")
-  expect(read("src/app/globals.css")).toBe(`${PACKAGE_IMPORT}\n`)
+  expect(await read("src/app/shadcn.css")).toBe("old\n")
+  expect(await read("src/app/globals.css")).toBe(`${PACKAGE_IMPORT}\n`)
 })
 
 test("fails when shadcn no longer exports tailwind.css", async () => {
