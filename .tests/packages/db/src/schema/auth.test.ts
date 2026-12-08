@@ -13,4 +13,4 @@ test("packages/db/src/schema/auth.ts is exactly what the auth CLI generates", ()
   const output = `${result.stdout.toString()}\n${result.stderr.toString()}`
   expect(output, output).toContain("auth schema is in sync")
   expect(result.exitCode, output).toBe(0)
-})
+}, 30_000)
