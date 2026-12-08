@@ -18,7 +18,7 @@ import { baseOptions } from "@/lib/fumadocs"
 
 const docs = contentSource("docs")
 
-export default function Layout({ children }: { children: ReactNode }) {
+const Layout = ({ children }: { children: ReactNode }) => {
   return (
     <SidebarProvider>
       <Sidebar className="md:pt-12" collapsible="offcanvas">
@@ -53,3 +53,5 @@ export default function Layout({ children }: { children: ReactNode }) {
     </SidebarProvider>
   )
 }
+
+export default Layout

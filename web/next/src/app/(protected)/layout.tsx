@@ -8,7 +8,7 @@ import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { apiUrl } from "@/lib/api/client"
 import { auth } from "@/lib/auth"
 
-export default async function Layout({ children }: { children: ReactNode }) {
+const Layout = async ({ children }: { children: ReactNode }) => {
   // Past the cookie cache, like the console's own gate. The Console cross-link is drawn from this, and the browser holds a session snapshot for the cache window, so a cached read leaves someone you just promoted unable to see the console they now have: the link is how they would find it, and /console already lets them in. Costs a session lookup on the API side of a round trip that happens anyway.
   const session = await auth.api.getSession({ disableCookieCache: true })
 
@@ -48,3 +48,5 @@ export default async function Layout({ children }: { children: ReactNode }) {
     </SidebarShell>
   )
 }
+
+export default Layout

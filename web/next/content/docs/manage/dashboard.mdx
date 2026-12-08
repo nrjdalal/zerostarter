@@ -14,7 +14,11 @@ The `/dashboard` page renders a single "Dashboard" heading with its "Intentional
 
 ## The guard
 
-The layout checks the session server-side and bounces anyone without one:
+Two checks guard the group, split the way [Next's authentication guide](https://nextjs.org/docs/app/guides/authentication#optimistic-checks-with-proxy-optional) splits them: an optimistic check on the cookies, then the real check on the session.
+
+The optimistic check is Next's own routing table in `web/next/next.config.ts`: a [redirect](https://nextjs.org/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching) and a `beforeFiles` [rewrite](https://nextjs.org/docs/app/api-reference/config/next-config-js/rewrites), which Next applies before anything renders, with no session lookup and no code of the app's running. With no session cookie, `/dashboard` redirects to `/` (a `307`) and `/console` answers the `404` page. Each rule's `missing` item tests the whole `Cookie` header for a name that ends in `session_token`, since a `cookie` item matches one exact name, so it holds under every cookie prefix and the `__Secure-` form.
+
+The real check is in the layout, which reads the session server-side and bounces anyone without one:
 
 ```ts
 const session = await auth.api.getSession({ disableCookieCache: true })
@@ -59,7 +63,7 @@ A new protected page is just a file under `(protected)/` (it inherits the guard 
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 
-export default function Page() {
+const Page = () => {
   return (
     <PageShell>
       <PageHeader
@@ -70,6 +74,8 @@ export default function Page() {
     </PageShell>
   )
 }
+
+export default Page
 ```
 
 ## Next

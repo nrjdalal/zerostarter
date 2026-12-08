@@ -42,6 +42,13 @@ describe("commentLines", () => {
     expect(commentLines(text)).toBe(1)
   })
 
+  test("leaves sort-check's KEEP ORDER: marker out, in TS and in JSX, and counts a lowercase one", () => {
+    expect(commentLines("// KEEP ORDER: by rank\nconst a = 1\n{/* KEEP ORDER: as named */}")).toBe(
+      0,
+    )
+    expect(commentLines("// keep order: by rank")).toBe(1)
+  })
+
   test("keeps an uppercase WHY: marker and counts a lowercase why:", () => {
     expect(commentLines("// WHY: the API sends dates as strings")).toBe(0)
     expect(commentLines("// why: the API sends dates as strings")).toBe(1)
@@ -71,6 +78,34 @@ describe("commentLines", () => {
       "//\tWHY: a tab",
     ].join("\n")
     expect(commentLines(text)).toBe(10)
+  })
+
+  test("leaves out a one-line KEEP ORDER: marker with its reason, in a line comment, after code and in JSX", () => {
+    const text = [
+      "// KEEP ORDER: roles by rank",
+      "const a = [2, 1] // KEEP ORDER: newest first",
+      "const b = <div>{/* KEEP ORDER: as the copy names them */}</div>",
+    ].join("\n")
+    expect(commentLines(text)).toBe(0)
+  })
+
+  test("counts a bare KEEP ORDER: marker, a two-line block and any other spelling, as WHY: does", () => {
+    const text = [
+      "// KEEP ORDER:",
+      "{/* KEEP ORDER: */}",
+      "/* KEEP ORDER: a block",
+      "on two lines */",
+      "//KEEP ORDER: no space",
+      "//  KEEP ORDER: two spaces",
+      "//\tKEEP ORDER: a tab",
+      "// KEEP ORDER:no space after the colon",
+      "{/* WHY:no space after the colon */}",
+    ].join("\n")
+    expect(commentLines(text)).toBe(9)
+  })
+
+  test("leaves out a tool directive's block on several lines", () => {
+    expect(commentLines("/* eslint-disable\n  no-console */\nconst a = 1")).toBe(0)
   })
 })
 
