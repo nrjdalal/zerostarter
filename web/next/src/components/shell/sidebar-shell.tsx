@@ -1,6 +1,7 @@
 import { site } from "@packages/config/site"
 import { cookies } from "next/headers"
 import Link from "next/link"
+import type { ReactNode } from "react"
 
 import { SidebarAdaptive } from "@/components/shell/sidebar-adaptive"
 import { SidebarFloatingTrigger } from "@/components/shell/sidebar-floating-trigger"
@@ -25,10 +26,10 @@ export async function SidebarShell({
 }: {
   badge?: string
   homeHref?: string
-  header?: React.ReactNode
-  nav?: React.ReactNode
-  footer: React.ReactNode
-  children: React.ReactNode
+  header?: ReactNode
+  nav?: ReactNode
+  footer: ReactNode
+  children: ReactNode
 }) {
   const cookieStore = await cookies()
   const sidebarStateCookie = cookieStore.get("sidebar_state")?.value

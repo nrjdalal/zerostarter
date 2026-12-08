@@ -1,4 +1,4 @@
-import { type NodeEnv } from "@/lib/node-env"
+import type { NodeEnv } from "@/lib/node-env"
 import { polyfillClient } from "@/lib/polyfill"
 
 export { BUILD_VERSION, getBuildVersion, isProduction } from "@/lib/constants"

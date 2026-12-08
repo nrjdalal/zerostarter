@@ -1,10 +1,7 @@
 import type { Folder, Node, Root } from "fumadocs-core/page-tree"
 
-import {
-  type BlogPostMeta,
-  compareBlogPostPublishOrder,
-  isBlogPostPublished,
-} from "@/lib/blog-policy"
+import { compareBlogPostPublishOrder, isBlogPostPublished } from "@/lib/blog-policy"
+import type { BlogPostMeta } from "@/lib/blog-policy"
 import { blogSource } from "@/lib/source"
 
 type BlogPage = NonNullable<ReturnType<typeof blogSource.getPage>>

@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactNode } from "react"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,12 +25,12 @@ export function ConfirmDialog({
   variant,
 }: {
   action: string
-  description: React.ReactNode
+  description: ReactNode
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
   open: boolean
   pending?: boolean
-  title: React.ReactNode
+  title: ReactNode
   variant?: "default" | "destructive"
 }) {
   return (
