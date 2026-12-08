@@ -3,22 +3,17 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { useMemo, useState } from "react"
 
 import {
   waitlistColumnConfig,
   waitlistColumns,
-  type WaitlistSignup,
 } from "@/app/(console)/console/waitlist/components/data-columns-waitlist"
+import type { WaitlistSignup } from "@/app/(console)/console/waitlist/components/data-columns-waitlist"
 import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
-import {
-  DataTable,
-  type DataTablePage,
-  type DataTablePageInput,
-  DataTableToolbar,
-  useDataTable,
-} from "@/components/data-table"
+import { DataTable, DataTableToolbar, useDataTable } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
@@ -68,12 +63,12 @@ async function fetchSignups({
 export function DataTableWaitlist() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [pendingDelete, setPendingDelete] = React.useState<{
+  const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     signups: WaitlistSignup[]
   } | null>(null)
 
-  const columns = React.useMemo(
+  const columns = useMemo(
     () =>
       waitlistColumns((signup) => setPendingDelete({ fromSelection: false, signups: [signup] })),
     [],

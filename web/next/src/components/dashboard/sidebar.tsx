@@ -3,7 +3,7 @@
 import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
-import { type User } from "better-auth/types"
+import type { User } from "better-auth/types"
 import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
 

@@ -10,18 +10,17 @@ import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
 import {
   allowlistColumnConfig,
   allowlistColumns,
-  type AllowlistRuleRow,
 } from "@/app/(console)/console/(access)/allowlist/components/data-columns-allowlist"
+import type { AllowlistRuleRow } from "@/app/(console)/console/(access)/allowlist/components/data-columns-allowlist"
 import { DialogConfirm } from "@/components/common/dialog-confirm"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"

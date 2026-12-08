@@ -19,7 +19,8 @@ import {
 } from "@remixicon/react"
 import { cn } from "cn"
 import Image from "next/image"
-import { Fragment, type ReactNode } from "react"
+import { Fragment } from "react"
+import type { ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
 import { LinkForesight } from "@/components/common/link-foresight"

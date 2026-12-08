@@ -7,6 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
 import { Suspense } from "react"
+import type { ReactNode } from "react"
 
 import { ProvidersInner, ProvidersOuter } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
@@ -60,7 +61,7 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: ReactNode
 }>) {
   return (
     <html

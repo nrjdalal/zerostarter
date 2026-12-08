@@ -97,7 +97,8 @@ Spread `pagingFields` into the response schema and `paging({ page, perPage, tota
 When a route acts on rows the caller picked rather than on one resource, use `api/hono/src/lib/batch.ts` rather than inventing a shape:
 
 ```ts
-import { batchInput, batchResponseSchema, refused, uniqueIds, type BatchOutcome } from "@/lib/batch"
+import { batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
+import type { BatchOutcome } from "@/lib/batch"
 
 const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-empty ids array
 ```

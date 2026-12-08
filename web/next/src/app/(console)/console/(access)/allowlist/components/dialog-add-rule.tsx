@@ -1,6 +1,7 @@
 "use client"
 
-import { type AllowlistRule, parseAllowlistRule } from "@packages/auth/access"
+import { parseAllowlistRule } from "@packages/auth/access"
+import type { AllowlistRule } from "@packages/auth/access"
 import { useForm } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 import { z } from "zod"

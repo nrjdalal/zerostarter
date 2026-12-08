@@ -8,12 +8,8 @@ import type { InferResponseType } from "hono/client"
 
 import { SelectUserRole } from "@/app/(console)/console/(access)/users/components/select-user-role"
 import { useConsoleRole } from "@/components/console/role"
-import {
-  type ColumnConfig,
-  DataTableCellText,
-  DataTableColumnHeader,
-  selectColumn,
-} from "@/components/data-table"
+import { DataTableCellText, DataTableColumnHeader, selectColumn } from "@/components/data-table"
+import type { ColumnConfig } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -23,7 +19,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { apiClient } from "@/lib/api/client"
+import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Features } from "@/lib/data-table-features"
 import { relativeTime } from "@/lib/time"
