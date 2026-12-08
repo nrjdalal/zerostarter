@@ -9,7 +9,7 @@ import {
   RiMessage2Line,
   RiTerminalBoxLine,
 } from "@remixicon/react"
-import { type User } from "better-auth/types"
+import type { User } from "better-auth/types"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"

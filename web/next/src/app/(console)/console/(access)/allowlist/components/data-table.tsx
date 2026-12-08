@@ -1,28 +1,28 @@
 "use client"
 "use no memo"
 
-import { ALLOWLIST_KINDS, type AllowlistRule, parseAllowlistRule } from "@packages/auth/access"
+import { ALLOWLIST_KINDS, parseAllowlistRule } from "@packages/auth/access"
+import type { AllowlistRule } from "@packages/auth/access"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { useMemo, useState } from "react"
 import { z } from "zod"
 
 import {
   allowlistColumnConfig,
   allowlistColumns,
-  type AllowlistRuleRow,
 } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
+import type { AllowlistRuleRow } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -107,12 +107,12 @@ const describeRule = (rule: AllowlistRule) => {
 export const AllowlistDataTable = () => {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [pendingDelete, setPendingDelete] = React.useState<{
+  const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
   } | null>(null)
 
-  const columns = React.useMemo(
+  const columns = useMemo(
     () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
     [],
   )
@@ -204,7 +204,7 @@ export const AllowlistDataTable = () => {
 
 // One field, because a rule is one string. The preview says who it will admit before it is added.
 const AddRuleDialog = ({ onAdded }: { onAdded: () => void }) => {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = useState(false)
 
   const create = useMutation({
     mutationFn: async (input: string) => {

@@ -2,7 +2,7 @@
 
 import { RiExpandUpDownLine } from "@remixicon/react"
 import { cn } from "cn"
-import { type ReactNode } from "react"
+import type { ReactNode } from "react"
 
 import {
   DropdownMenu,

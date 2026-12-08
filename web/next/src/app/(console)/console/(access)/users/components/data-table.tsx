@@ -1,26 +1,26 @@
 "use client"
 "use no memo"
 
-import { CONSOLE_ROLES, type ConsoleRole, grantableRoles, refuseBan } from "@packages/auth/access"
+import { CONSOLE_ROLES, grantableRoles, refuseBan } from "@packages/auth/access"
+import type { ConsoleRole } from "@packages/auth/access"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { useMemo, useRef, useState } from "react"
 
 import {
-  type ConsoleUser,
   usersColumnConfig,
   usersColumns,
 } from "@/app/(console)/console/(access)/users/components/data-columns"
+import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -85,14 +85,14 @@ const fetchUsers = async ({
 export const UsersDataTable = () => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [pendingRole, setPendingRole] = React.useState<ConsoleRole | null>(null)
+  const [pendingRole, setPendingRole] = useState<ConsoleRole | null>(null)
   // Rows and intent travel together, so the row menu and the selection bar open the same confirm and run the same mutation.
-  const [pendingStatus, setPendingStatus] = React.useState<{
+  const [pendingStatus, setPendingStatus] = useState<{
     banned: boolean
     fromSelection: boolean
     users: ConsoleUser[]
   } | null>(null)
-  const columns = React.useMemo(
+  const columns = useMemo(
     () =>
       usersColumns((users, banned) => setPendingStatus({ banned, fromSelection: false, users })),
     [],
@@ -156,7 +156,7 @@ export const UsersDataTable = () => {
   })
 
   // The last intent, kept so the labels hold while the dialog animates closed: pendingStatus goes null on close, and reading it directly would flip Ban to Unban for a frame on the way out.
-  const lastStatus = React.useRef(pendingStatus)
+  const lastStatus = useRef(pendingStatus)
   if (pendingStatus) lastStatus.current = pendingStatus
   const shownStatus = pendingStatus ?? lastStatus.current
 

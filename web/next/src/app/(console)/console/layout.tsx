@@ -1,5 +1,6 @@
 import { consoleRole } from "@packages/auth/access"
 import type { Metadata } from "next"
+import type { ReactNode } from "react"
 
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   title: "Console",
 }
 
-const Layout = async ({ children }: { children: React.ReactNode }) => {
+const Layout = async ({ children }: { children: ReactNode }) => {
   // Gates the console shell. A layout renders beside its page, not before it, so every page and nested layout below asserts access itself too.
   const session = await assertConsoleAccess()
 
