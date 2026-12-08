@@ -37,7 +37,7 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Configure auth (providers, cookies, hooks) | `packages/auth/src/index.ts` | - |
 | Add or change an auth plugin, or a column on `user`/`session` | `packages/auth/src/schema.ts` (`additionalFields` for a column) → `bun run auth:schema` regenerates `packages/db/src/schema/auth.ts` | `db-migration` skill |
 | Add a data table | colocate `data-columns.tsx` + `data-table.tsx` in the page's `components/` folder, composing `web/next/src/components/data-table.tsx` (reference: `(console)/console/(access)/users/`) | `design` skill |
-| Add a test | `.tests/<path of the file under test>.test.ts`; run the suite with `bun run test`. An end-to-end test is `.tests/<path of the router or page it drives>.e2e.test.ts` on the `.tests/stack.ts` helper, run against a stack with `bun run test:e2e` | `docker-test` skill |
+| Add a test | `.tests/<path of the file under test>.test.ts`; run the suite with `bun run test`, which gives each test 30 s (`--timeout 30000`). An end-to-end test is `.tests/<path of the router or page it drives>.e2e.test.ts` on the `.tests/stack.ts` helper, run against a stack with `bun run test:e2e` | `docker-test` skill |
 | Add a build or tooling script | `packages/scripts/src/<name>.ts`, with its deps on that package | - |
 | Prove a route's JS size | `bun run build`, then `bun run first-load-js` prints each route's first-load JS (`packages/scripts/src/first-load-js.ts`) | - |
 | Change a `tsconfig.json`, or a package's type-check devDependencies or `check-types` | `packages/scripts/src/sync-config/template.json` for all, or the target's own patch beside it (`web-next.json`) → `bun run sync:config`; never the generated file | `add-package` skill |

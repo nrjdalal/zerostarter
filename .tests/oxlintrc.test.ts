@@ -1,45 +1,91 @@
-import { expect, test } from "bun:test"
-import { mkdtemp, rm } from "node:fs/promises"
+import { afterAll, describe, expect, test } from "bun:test"
+import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
 
-const ROOT = join(import.meta.dir, "..")
-const OXLINT = join(ROOT, "node_modules/.bin/oxlint")
+import { join } from "pathe"
 
-const lint = async (files: Record<string, string>) => {
-  const dir = await mkdtemp(join(tmpdir(), "oxlintrc-"))
-  try {
-    await Bun.write(join(dir, ".oxlintrc.jsonc"), Bun.file(join(ROOT, ".oxlintrc.jsonc")))
-    for (const [path, text] of Object.entries(files)) await Bun.write(join(dir, path), text)
-    const proc = Bun.spawn(
-      [OXLINT, "-c", ".oxlintrc.jsonc", "--format", "unix", ...Object.keys(files)],
-      {
-        cwd: dir,
-        stderr: "pipe",
-        stdout: "pipe",
-      },
-    )
-    const [out] = await Promise.all([new Response(proc.stdout).text(), proc.exited])
-    return out
-  } finally {
-    await rm(dir, { force: true, recursive: true })
+const root = join(import.meta.dir, "..")
+const config = join(root, ".oxlintrc.jsonc")
+const dir = mkdtempSync(join(tmpdir(), "oxlintrc-"))
+
+afterAll(() => rmSync(dir, { force: true, recursive: true }))
+
+const restricted = (stdout: Buffer) => {
+  const { diagnostics } = JSON.parse(stdout.toString()) as {
+    diagnostics: { code: string; filename: string; help: string }[]
   }
+  return diagnostics.filter(({ code }) => code === "eslint(no-restricted-imports)")
 }
 
-test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", async () => {
-  const out = await lint({
-    "api/hono/src/probe.ts": 'import { z } from "zod"\nexport const s = z.string()\n',
-    "web/next/src/app/probe.tsx": 'import { z } from "zod"\nexport const s = z.string()\n',
-    "web/next/src/components/probe-mini.tsx":
-      'import * as z from "zod/mini"\nexport const s = z.string()\n',
-    "web/next/src/lib/zod.ts": 'export * from "zod"\n',
+const lint = async (source: string) => {
+  const file = join(dir, `${crypto.randomUUID()}.ts`)
+  await Bun.write(file, source)
+  const proc = Bun.spawnSync(
+    [process.execPath, "x", "oxlint", "-c", config, "--format", "json", file],
+    { cwd: root, stderr: "pipe", stdout: "pipe" },
+  )
+  return restricted(proc.stdout).map(({ help }) => help)
+}
+
+const lintTree = async (files: Record<string, string>) => {
+  const tree = join(dir, crypto.randomUUID())
+  await Bun.write(join(tree, ".oxlintrc.jsonc"), Bun.file(config))
+  for (const [path, text] of Object.entries(files)) await Bun.write(join(tree, path), text)
+  const proc = Bun.spawnSync(
+    [
+      join(root, "node_modules/.bin/oxlint"),
+      "-c",
+      ".oxlintrc.jsonc",
+      "--format",
+      "json",
+      ...Object.keys(files),
+    ],
+    { cwd: tree, stderr: "pipe", stdout: "pipe" },
+  )
+  return restricted(proc.stdout)
+    .map(({ filename, help }) => `${filename}: ${help}`)
+    .sort()
+}
+
+const ZOD_HELP = "Import Zod from @/lib/zod, which sets English messages first."
+
+describe(".oxlintrc.jsonc", () => {
+  test.each(["node:path", "path", "node:path/posix", "path/win32"])(
+    "refuses an import from %s with the message use pathe",
+    async (from) => {
+      const helps = await lint(`import { join } from "${from}"\nexport const at = join("a", "b")\n`)
+      expect(helps).toEqual(["use pathe"])
+    },
+  )
+
+  test("takes an import from pathe", async () => {
+    expect(await lint(`import { join } from "pathe"\nexport const at = join("a", "b")\n`)).toEqual(
+      [],
+    )
   })
-  const flagged = out
-    .split("\n")
-    .filter((line) => line.includes("no-restricted-imports"))
-    .map((line) => line.split(":")[0])
-  expect(flagged.sort()).toEqual([
-    "web/next/src/app/probe.tsx",
-    "web/next/src/components/probe-mini.tsx",
-  ])
+
+  test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", async () => {
+    expect(
+      await lintTree({
+        "api/hono/src/probe.ts": 'import { z } from "zod"\nexport const s = z.string()\n',
+        "web/next/src/app/probe.tsx": 'import { z } from "zod"\nexport const s = z.string()\n',
+        "web/next/src/components/probe-mini.tsx":
+          'import * as z from "zod/mini"\nexport const s = z.string()\n',
+        "web/next/src/lib/zod.ts": 'export * from "zod"\n',
+      }),
+    ).toEqual([
+      `web/next/src/app/probe.tsx: ${ZOD_HELP}`,
+      `web/next/src/components/probe-mini.tsx: ${ZOD_HELP}`,
+    ])
+  })
+
+  test("a web file and lib/zod.ts still refuse node:path under the Zod overrides", async () => {
+    const source = 'import { join } from "node:path"\nexport const at = join("a", "b")\n'
+    expect(
+      await lintTree({
+        "web/next/src/app/probe.ts": source,
+        "web/next/src/lib/zod.ts": `${source}export * from "zod"\n`,
+      }),
+    ).toEqual(["web/next/src/app/probe.ts: use pathe", "web/next/src/lib/zod.ts: use pathe"])
+  })
 })

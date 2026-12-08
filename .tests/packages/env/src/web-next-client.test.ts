@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 Object.assign(globalThis, { __BUILD_VERSION__: "1.2.3", __GIT_SHA__: "", __VERSION__: "1.2.3" })
 Object.assign(process.env, {
@@ -36,6 +37,7 @@ describe("web-next-client", () => {
   test("re-exports the build version and the env checkers the client uses", async () => {
     const client = await import("../../../../packages/env/src/web-next-client")
     expect(client.BUILD_VERSION).toBe("1.2.3")
+    expect(client.isDevelopment("development")).toBe(true)
     expect(client.isProduction("production")).toBe(true)
   })
 

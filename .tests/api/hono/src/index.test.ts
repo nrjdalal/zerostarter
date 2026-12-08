@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 const API = join(import.meta.dir, "../../../../api/hono")
 
@@ -85,7 +86,7 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
   expect(post.status).toBe(404)
   expect(JSON.parse(post.body)).toEqual({ error: { code: "NOT_FOUND", message: "Not Found" } })
   expect(post.headers["ratelimit-limit"]).toBeDefined()
-}, 15_000)
+})
 
 const SPEC_PROBE = `
 import options from "./src/index"
@@ -121,4 +122,4 @@ test("the OpenAPI spec documents the query params and the body of every validate
     "POST /api/v1/admin/allowlist": json,
     "POST /api/waitlist": json,
   })
-}, 15_000)
+})

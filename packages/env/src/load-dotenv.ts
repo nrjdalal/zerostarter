@@ -1,7 +1,6 @@
-// The repo keeps one .env at its root, which no runtime finds on its own, so every server entrypoint that validates env imports this first. It stays apart from getSafeEnv on purpose: web-next.ts is imported by client components, and sharing a module with it would drag dotenv, node:path and the whole browserified node graph onto every page.
-import path from "node:path"
-
+// The repo keeps one .env at its root, which no runtime finds on its own, so every server entrypoint that validates env imports this first. It stays apart from getSafeEnv on purpose: web-next.ts is imported by client components, and sharing a module with it would drag dotenv and the whole browserified node graph onto every page.
 import { config } from "dotenv"
+import path from "pathe"
 
 import { NODE_ENV } from "@/lib/node-env"
 

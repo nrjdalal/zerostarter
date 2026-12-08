@@ -8,12 +8,15 @@
           "error",
           {
             "paths": [
+              { "message": "use pathe", "name": "node:path" },
+              { "message": "use pathe", "name": "path" },
               {
                 "message": "Import Zod from @/lib/zod, which sets English messages first.",
                 "name": "zod",
               },
             ],
             "patterns": [
+              { "group": ["node:path/*", "path/*"], "message": "use pathe" },
               {
                 "group": ["zod/*"],
                 "message": "Import Zod from @/lib/zod, which sets English messages first.",
@@ -25,7 +28,18 @@
     },
     {
       "files": ["web/next/src/lib/zod.ts"],
-      "rules": { "no-restricted-imports": "off" },
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "message": "use pathe", "name": "node:path" },
+              { "message": "use pathe", "name": "path" },
+            ],
+            "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
+          },
+        ],
+      },
     },
     {
       // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
@@ -42,6 +56,16 @@
   "rules": {
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          { "message": "use pathe", "name": "node:path" },
+          { "message": "use pathe", "name": "path" },
+        ],
+        "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
+      },
+    ],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
     "typescript/consistent-type-imports": "error",
   },

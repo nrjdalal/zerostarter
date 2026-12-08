@@ -99,7 +99,9 @@ A selection larger than `MAX_BATCH` is split by the client into that many reques
 A route signals failure by throwing:
 
 - `throw new ApiError(status, code, message, extra?)`: a domain code from `api/hono/src/lib/error.ts`.
-- `throw new HTTPException(status, { message })`: a standard Hono error.
+- `throw new HTTPException(status, { message })`: what Hono itself throws, such as a 400 on malformed JSON. App code throws `ApiError`, so the code is named where the error is raised.
+
+Two handlers return `jsonError(c, ...)` instead, since a handler must return its response: `app.notFound` and the rate limiter's 429.
 
 The central `errorHandler` (registered via `app.onError` in `api/hono/src/index.ts`) catches every thrown error and turns it into the `{ error }` envelope. It dispatches in order: `ApiError` (uses its own code) → `ZodError` (400 `VALIDATION_ERROR`) → `HTTPException` (status mapped to a code) → anything else (500 `INTERNAL_SERVER_ERROR`). Because the shaping lives in one function, a new route can't accidentally invent a new error shape.
 
