@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test"
 
+import { join } from "pathe"
+
 import { relativeTime } from "../../../../../web/next/src/lib/time"
+import { scan } from "../../../../glob"
 
 // Fixed so the assertions describe the function rather than the moment the suite ran.
 const NOW = new Date("2026-07-26T12:00:00.000Z")
@@ -39,4 +42,14 @@ describe("relativeTime", () => {
   test("reads the future without inverting the wording", () => {
     expect(relativeTime(new Date(NOW.getTime() + 5 * MINUTE), NOW, "en")).toBe("in 5 min.")
   })
+})
+
+test("no data table formats a date with toLocaleDateString", async () => {
+  const root = join(import.meta.dir, "../../../../../web/next/src/app")
+  const offenders: string[] = []
+  for await (const file of scan("**/data-columns*.tsx", root)) {
+    if ((await Bun.file(join(root, file)).text()).includes("toLocaleDateString"))
+      offenders.push(file)
+  }
+  expect(offenders).toEqual([])
 })
