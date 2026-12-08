@@ -213,7 +213,7 @@ const { data, error } = await unwrap(apiClient.health.$get())"
     },
     "/api/health/ws": {
       "get": {
-        "description": "Live system health over a WebSocket. On connect the server sends a snapshot, then a heartbeat every 5s. Each frame is JSON: { message, version, environment, timestamp }.",
+        "description": "Live system health over a WebSocket. On connect the server sends a snapshot, then a heartbeat every 5s. Each frame is JSON: { environment, message, timestamp, version }.",
         "operationId": "getApiHealthWs",
         "responses": {
           "101": {
