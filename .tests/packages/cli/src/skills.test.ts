@@ -255,31 +255,19 @@ describe("the sync ledger", () => {
 })
 
 describe("regenerateSkillTables", () => {
-  // A stand-in manager that records which path ran, so the test sees the CLI pick the script by where the fork keeps it.
+  // A stand-in manager that records which path ran, so the test sees the CLI run the fork's script.
   const manager = (path: string) =>
     write(join(dir, path), `await Bun.write("ran.txt", ${JSON.stringify(path)})\n`)
 
-  test("runs the manager at packages/scripts/src in a current fork", async () => {
+  test("runs the manager at packages/scripts/src", async () => {
     manager("packages/scripts/src/skills-manager.ts")
-    await regenerateSkillTables(dir)
+    expect(await regenerateSkillTables(dir)).toBe(true)
     expect(read(join(dir, "ran.txt"))).toBe("packages/scripts/src/skills-manager.ts")
   })
 
-  test("falls back to .github/scripts in a fork from before the move", async () => {
+  test("runs nothing and returns false in a fork without one at packages/scripts/src, even with one at .github/scripts", async () => {
     manager(".github/scripts/skills-manager.ts")
-    await regenerateSkillTables(dir)
-    expect(read(join(dir, "ran.txt"))).toBe(".github/scripts/skills-manager.ts")
-  })
-
-  test("prefers packages/scripts/src in a synced fork that still has .github/scripts", async () => {
-    manager(".github/scripts/skills-manager.ts")
-    manager("packages/scripts/src/skills-manager.ts")
-    await regenerateSkillTables(dir)
-    expect(read(join(dir, "ran.txt"))).toBe("packages/scripts/src/skills-manager.ts")
-  })
-
-  test("does nothing in a fork that dropped the manager", async () => {
-    await regenerateSkillTables(dir)
+    expect(await regenerateSkillTables(dir)).toBe(false)
     expect(exists(join(dir, "ran.txt"))).toBe(false)
   })
 })

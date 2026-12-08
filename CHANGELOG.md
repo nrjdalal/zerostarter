@@ -1,3 +1,34 @@
+## v0.1.52
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.51...v0.1.52)
+
+### 🩹 Fixes
+
+- **workflows:** Sweep stale dotted labels off a PR ([#1046](https://github.com/nrjdalal/zerostarter/pull/1046))
+- **workflows:** Run the auto-labeler on pull_request ([#1048](https://github.com/nrjdalal/zerostarter/pull/1048))
+- **test:** Compare scanned paths with forward slashes on windows ([#1075](https://github.com/nrjdalal/zerostarter/pull/1075))
+- **web:** Keep the allowlist remove confirm's title while it closes ([#1073](https://github.com/nrjdalal/zerostarter/pull/1073))
+
+### 💅 Refactors
+
+- Move the tests suite to .tests ([#1042](https://github.com/nrjdalal/zerostarter/pull/1042))
+- Hold one way of writing imports with oxlint ([#1069](https://github.com/nrjdalal/zerostarter/pull/1069))
+- Throw ApiError, build api urls in one place, read NODE_ENV from env ([#1059](https://github.com/nrjdalal/zerostarter/pull/1059))
+- Read paths through pathe, with a lint ban on node:path ([#1076](https://github.com/nrjdalal/zerostarter/pull/1076))
+
+### ✅ Tests
+
+- **db:** Give the auth schema check 30 s for a loaded run ([#1072](https://github.com/nrjdalal/zerostarter/pull/1072))
+- **api:** Match the /api/health/ws snapshot to its sorted description ([#1074](https://github.com/nrjdalal/zerostarter/pull/1074))
+
+### 🎨 Styles
+
+- Object keys read a to z, held by oxlint's sort-keys ([#1064](https://github.com/nrjdalal/zerostarter/pull/1064))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.51
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.50...v0.1.51)

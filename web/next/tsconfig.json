@@ -1,5 +1,4 @@
 {
-  "extends": "@packages/config/tsconfig.json",
   "compilerOptions": {
     "incremental": true,
     "paths": {
@@ -14,12 +13,13 @@
     ],
     "types": ["node"]
   },
+  "exclude": ["node_modules"],
+  "extends": "@packages/config/tsconfig.json",
   "include": [
+    ".next/dev/types/**/*.ts",
+    ".next/types/**/*.ts",
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
     "next-env.d.ts"
-  ],
-  "exclude": ["node_modules"]
+  ]
 }

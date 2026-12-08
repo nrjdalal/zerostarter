@@ -11,7 +11,7 @@ import {
 } from "@remixicon/react"
 import { cn } from "cn"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSelectedLayoutSegment } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { Access } from "@/components/common/access"
@@ -72,6 +72,7 @@ function SocialLinks({ onClick }: { onClick?: () => void }) {
 
 export function Navbar() {
   const pathname = usePathname()
+  const area = useSelectedLayoutSegment()
   const { data: session, isPending } = authClient.useSession()
 
   const [toDashboard, setToDashboard] = useState(false)
@@ -81,7 +82,7 @@ export function Navbar() {
     setToDashboard(false)
   }, [pathname])
 
-  if (pathname?.startsWith("/console") || pathname?.startsWith("/dashboard")) return null
+  if (area === "(console)" || area === "(protected)") return null
 
   // A link with a `feature` is shown only when that feature is enabled; /hire has none, so it always shows (and is stripped from forks by the CLI).
   const allNavLinks: {
