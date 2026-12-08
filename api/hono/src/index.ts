@@ -4,12 +4,11 @@ import { env } from "@packages/env/api-hono"
 import { Hono } from "hono"
 import { describeRoute, generateSpecs, resolver } from "hono-openapi"
 import { cors } from "hono/cors"
-import { HTTPException } from "hono/http-exception"
 import { logger } from "hono/logger"
 import { z } from "zod"
 
 import { apiReference } from "@/lib/api-reference"
-import { errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
+import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
 import { createServer, upgradeWebSocket } from "@/lib/server"
 import { rateLimiterMiddleware, requireFeature } from "@/middlewares"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
@@ -47,7 +46,7 @@ const routes = app
   })
   .get("/headers", (c) => {
     if (env.NODE_ENV !== "local" && env.NODE_ENV !== "development") {
-      throw new HTTPException(403, { message: "Forbidden" })
+      throw new ApiError(403, "FORBIDDEN", "Forbidden")
     }
     const data = c.req.header()
     return c.json({ data })
