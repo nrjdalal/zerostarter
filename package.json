@@ -107,6 +107,7 @@
     "hono-openapi": "^1.6.0",
     "hono-rate-limiter": "^0.5.4",
     "input-otp": "^1.5.0",
+    "jotai": "^3.1.0",
     "js.foresight": "^4.2.1",
     "lefthook": "^2.2.4",
     "nanoid": "^6.0.2",
