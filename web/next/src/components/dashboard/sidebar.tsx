@@ -42,8 +42,8 @@ export const SidebarOrgSwitcher = () => {
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [orgTransitioning, setOrgTransitioning] = useState(false)
   const { elementRef: warmCreateOrg } = useForesight<HTMLButtonElement>({
-    callback: loadDialogCreateOrg,
     name: "create-org",
+    callback: loadDialogCreateOrg,
   })
 
   const { data: session } = authClient.useSession()

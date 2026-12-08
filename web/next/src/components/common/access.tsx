@@ -20,8 +20,8 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const queryClient = useQueryClient()
 
   const { elementRef } = useForesight<HTMLButtonElement>({
-    callback: () => void import("./dialog-access").then((m) => m.warmAccess(queryClient)),
     name: "login",
+    callback: () => void import("./dialog-access").then((m) => m.warmAccess(queryClient)),
   })
 
   useEffect(() => {

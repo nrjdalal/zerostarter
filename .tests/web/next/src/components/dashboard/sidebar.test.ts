@@ -21,7 +21,7 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
   )
   expect(shell).toContain(`from "@foresightjs/react"`)
   expect(shell).toContain(
-    `useForesight<HTMLButtonElement>({\n    callback: loadDialogCreateOrg,\n    name: "create-org",\n  })`,
+    `useForesight<HTMLButtonElement>({\n    name: "create-org",\n    callback: loadDialogCreateOrg,\n  })`,
   )
   expect(shell).toContain("triggerRef={warmCreateOrg}")
   expect(menu).toContain("ref={triggerRef}")

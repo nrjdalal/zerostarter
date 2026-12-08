@@ -27,7 +27,7 @@ import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
 
-const DEFAULT_SORT = { desc: true, id: "createdAt" }
+const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 
 // Column ids mapped to the endpoint's sort whitelist; satisfies makes a server-side rename a compile error here.
@@ -36,9 +36,9 @@ type AllowlistSort = NonNullable<
 >
 const SORT_FIELDS = {
   actor: "actor",
-  createdAt: "createdAt",
   kind: "kind",
   value: "value",
+  createdAt: "createdAt",
 } as const satisfies Record<string, AllowlistSort>
 // Derived from the shared list rather than restated, the same argument the users table makes for its role facet.
 const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
@@ -82,8 +82,8 @@ export const DataTableAllowlist = () => {
   const [addOpen, setAddOpen] = useState<boolean>()
   const addLoaded = useDeferredValue(addOpen !== undefined)
   const { elementRef: warmAddRule } = useForesight<HTMLButtonElement>({
-    callback: loadDialogAddRule,
     name: "add-rule",
+    callback: loadDialogAddRule,
   })
   const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean

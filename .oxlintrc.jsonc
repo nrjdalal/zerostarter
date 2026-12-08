@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["eslint-plugin-perfectionist"],
   "overrides": [
     {
       "files": ["web/next/src/**"],
@@ -12,7 +13,7 @@
         "func-style": "off",
         "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
-        "sort-keys": "off",
+        "perfectionist/sort-objects": "off",
         "typescript/consistent-type-imports": "off",
       },
     },
@@ -32,7 +33,22 @@
         "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
       },
     ],
-    "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+    "perfectionist/sort-objects": [
+      "error",
+      { "type": "unsorted", "useConfigurationIf": { "objectType": "destructured" } },
+      {
+        // WHY: an object reads from what it is: its id, the ids it points at, its title and name, then the rest A to Z, with its timestamps last; a group is one line here plus its name in groups.
+        "customGroups": [
+          { "elementNamePattern": "^id$", "groupName": "id" },
+          { "elementNamePattern": "^(?!get[A-Z]).*Id$", "groupName": "foreign-id" },
+          { "elementNamePattern": "^title$", "groupName": "title" },
+          { "elementNamePattern": "^name$", "groupName": "name" },
+          { "elementNamePattern": "At$", "groupName": "timestamp" },
+        ],
+        // KEEP ORDER: the order an object's keys sort in, group by group
+        "groups": ["id", "foreign-id", "title", "name", "unknown", "timestamp"],
+      },
+    ],
     "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/consistent-type-imports": "error",
   },

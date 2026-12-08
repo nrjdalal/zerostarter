@@ -95,7 +95,7 @@ const parseAsSorting = createParser<SortingState>({
     for (const part of value.split(",")) {
       const [id, direction] = part.split(".")
       if (id && (direction === "asc" || direction === "desc")) {
-        sorting.push({ desc: direction === "desc", id })
+        sorting.push({ id, desc: direction === "desc" })
       }
     }
     return sorting.length ? [sorting[0]] : null
@@ -200,6 +200,7 @@ export const selectColumn = <TData extends RowData>(
   label: (row: TData) => string,
 ): ColumnDef<Features, TData, unknown> => {
   return {
+    id: "select",
     cell: ({ row }) => (
       <Checkbox
         aria-label={`Select ${label(row.original)}`}
@@ -218,7 +219,6 @@ export const selectColumn = <TData extends RowData>(
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
       />
     ),
-    id: "select",
   }
 }
 
@@ -287,7 +287,7 @@ export const useDataTable = <TRow extends RowData>({
     return record
   }, [columnFilters])
 
-  // oxlint-disable-next-line sort-keys -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
+  // oxlint-disable perfectionist/sort-objects -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
   const query = useInfiniteQuery({
     queryKey: [queryKey, search, sorting, filters],
     queryFn: ({ pageParam }) =>
@@ -303,6 +303,7 @@ export const useDataTable = <TRow extends RowData>({
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
     placeholderData: keepPreviousData,
   })
+  // oxlint-enable perfectionist/sort-objects
 
   // Stable identity so DataTable's load-more callback and effect do not re-arm on every render.
   const fetchNextPage = query.fetchNextPage
@@ -432,9 +433,9 @@ export const DataTable = <TData extends RowData>({
 
   const growing = growingColumnIds(
     table.getVisibleLeafColumns().map((column) => ({
+      id: column.id,
       auto: column.columnDef.meta && column.columnDef.meta.auto,
       flex: column.columnDef.meta && column.columnDef.meta.flex,
-      id: column.id,
     })),
   )
   const columnLayout = (column: Column<Features, TData, unknown>) => {

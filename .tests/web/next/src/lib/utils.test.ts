@@ -18,11 +18,11 @@ describe("slugify", () => {
         ].map((value) => [value, slugify(value)]),
       ),
     ).toEqual({
-      "  Hello,   World!  ": "hello-world",
-      "!!!": "",
       "-leading and trailing-": "leading-and-trailing",
+      "!!!": "",
       "1234": "1234",
       "already-a-slug": "already-a-slug",
+      "  Hello,   World!  ": "hello-world",
       "My Team": "my-team",
       "under_score and--dashes": "under-score-and-dashes",
       "Ünïcödé café": "ncd-caf",

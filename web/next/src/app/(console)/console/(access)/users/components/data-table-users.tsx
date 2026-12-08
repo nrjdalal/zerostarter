@@ -33,7 +33,7 @@ import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
 
 // Who has been around lately, rather than who signed up lately: the console is usually opened to find someone active.
-const DEFAULT_SORT = { desc: true, id: "lastActive" }
+const DEFAULT_SORT = { id: "lastActive", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 
 // Derived from the ladder rather than restated, so a new rung shows up in the facet instead of quietly missing from it.
@@ -46,12 +46,12 @@ type UsersSort = NonNullable<
   InferRequestType<typeof apiClient.v1.admin.users.$get>["query"]["sort"]
 >
 const SORT_FIELDS = {
-  createdAt: "createdAt",
+  name: "name",
   email: "email",
   lastActive: "lastActive",
-  name: "name",
   role: "role",
   status: "banned",
+  createdAt: "createdAt",
 } as const satisfies Record<string, UsersSort>
 
 const fetchUsers = async ({

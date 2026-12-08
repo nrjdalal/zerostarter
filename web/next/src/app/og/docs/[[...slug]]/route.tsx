@@ -12,9 +12,9 @@ export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: 
   const page = docs.getPageOr404(slug)
 
   return renderOgImage({
+    title: page.data.title || `${site.name} - Documentation`,
     description: page.data.description || `Documentation for ${site.name}`,
     sectionName: "Documentation",
-    title: page.data.title || `${site.name} - Documentation`,
   })
 }
 

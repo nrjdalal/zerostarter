@@ -18,7 +18,7 @@ test("the Add rule button warms the dialog's chunk on intent, never on render", 
   )
   expect(shell).toContain(`from "@foresightjs/react"`)
   expect(shell).toContain(
-    `useForesight<HTMLButtonElement>({\n    callback: loadDialogAddRule,\n    name: "add-rule",\n  })`,
+    `useForesight<HTMLButtonElement>({\n    name: "add-rule",\n    callback: loadDialogAddRule,\n  })`,
   )
   expect(shell).toContain("ref={warmAddRule}")
   expect(shell).not.toContain("loadDialogAddRule()")
