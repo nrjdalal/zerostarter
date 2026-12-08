@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import { scan } from "../../../../../glob"
 import { relativeTime } from "../../../../../web/next/src/lib/time"
+import { scan } from "../../../../glob"
 
 // Fixed so the assertions describe the function rather than the moment the suite ran.
 const NOW = new Date("2026-07-26T12:00:00.000Z")

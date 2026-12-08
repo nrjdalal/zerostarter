@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import { scan } from "../../../../../glob"
+import { scan } from "../../../../glob"
 
 const src = join(import.meta.dir, "../../../../../web/next/src")
 
