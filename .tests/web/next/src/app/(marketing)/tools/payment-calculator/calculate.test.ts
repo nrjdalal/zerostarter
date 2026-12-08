@@ -4,12 +4,16 @@ import type { Scenario } from "../../../../../../../../web/next/src/app/(marketi
 import {
   calculate,
   commissionGstModes,
+  costSplit,
   gstRate,
+  keepOf,
   normalizeMix,
   parseAmount,
+  partsOf,
   rateGap,
   shareKeys,
   sharesOf,
+  solvePrice,
   taxModes,
 } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/calculate"
 import {
@@ -322,10 +326,10 @@ describe("sharesOf", () => {
     })
     expect(r.hostPayout).toBe(7781.99)
     expect(sharesOf(r)).toEqual({
-      gatewayFee: 2.2,
-      hostPayout: 75.6,
-      platformKeeps: 10.4,
-      taxes: 11.8,
+      govt: 11.4,
+      host: 75.7,
+      payment: 2.5,
+      you: 10.4,
     })
     expect(tenths(sharesOf(r))).toBe(1000)
   })
@@ -333,10 +337,10 @@ describe("sharesOf", () => {
   test("the rounding remainder goes to the largest share", () => {
     const r = calculate(cashfree, base)
     expect(sharesOf(r)).toEqual({
-      gatewayFee: 2.2,
-      hostPayout: 75.7,
-      platformKeeps: 5,
-      taxes: 17.1,
+      govt: 16.7,
+      host: 75.8,
+      payment: 2.5,
+      you: 5,
     })
     expect(tenths(sharesOf(r))).toBe(1000)
   })
@@ -345,10 +349,10 @@ describe("sharesOf", () => {
     const r = calculate(cashfree, { ...base, cut: 0 })
     expect(r.platformKeeps).toBeLessThan(0)
     expect(sharesOf(r)).toEqual({
-      gatewayFee: 2.2,
-      hostPayout: 84.2,
-      platformKeeps: -2.5,
-      taxes: 16.1,
+      govt: 15.8,
+      host: 84.2,
+      payment: 2.5,
+      you: -2.5,
     })
     expect(tenths(sharesOf(r))).toBe(1000)
   })
@@ -362,9 +366,22 @@ describe("sharesOf", () => {
         }
   })
 
+  test("Payment holds the gateway fee and its GST, and the four parts add up to what the guest pays", () => {
+    const paise = (rupees: number) => Math.round(rupees * 100)
+    for (const amount of [999, 2447.165, 17_500])
+      for (const cut of [0, 15.5]) {
+        const r = calculate(razorpay, { ...base, amount, cut, mix: normalizeMix(40, 30) })
+        const parts = partsOf(r)
+        expect(paise(parts.payment)).toBe(paise(r.gatewayFee) + paise(r.gatewayGst))
+        expect(paise(parts.host)).toBe(paise(r.hostPayout))
+        expect(paise(parts.you)).toBe(paise(r.platformKeeps))
+        expect(shareKeys.reduce((sum, key) => sum + paise(parts[key]), 0)).toBe(paise(r.guestPays))
+      }
+  })
+
   test("nothing paid reads as no shares", () => {
     const r = calculate(cashfree, { ...base, amount: 0 })
-    expect(sharesOf(r)).toEqual({ gatewayFee: 0, hostPayout: 0, platformKeeps: 0, taxes: 0 })
+    expect(sharesOf(r)).toEqual({ govt: 0, host: 0, payment: 0, you: 0 })
   })
 })
 
@@ -414,5 +431,82 @@ describe("rateGap", () => {
       lowTo: 105,
     })
     expect(rateGap({ ...base, amount: 9000, kind: "wellness" })).toBeNull()
+  })
+})
+
+describe("solvePrice", () => {
+  const booking: Scenario = {
+    ...base,
+    cut: 15.5,
+    hostLiable: false,
+    hostRegistered: false,
+    mode: "exclusive",
+    nights: 4,
+    tds: "noPan",
+  }
+  const stay: Scenario = { ...base, hostLiable: false, hostRegistered: false }
+
+  test("the booking link's take-home solves back to its price, and round-trips", () => {
+    expect(keepOf(cashfree, { ...booking, amount: 2447.165 })).toBe(1945.5)
+    const solved = solvePrice(cashfree, booking, 1945.5)
+    expect(solved).toEqual({ amount: 2447.17, exact: true, keep: 1945.5 })
+    expect(keepOf(cashfree, { ...booking, amount: solved.amount })).toBe(1945.5)
+  })
+
+  test("a take-home round-trips to the paisa in the 5% band, the 18% band and the gap", () => {
+    for (const keep of [500, 3333.33, 6400, 6742.5, 6800, 9000, 25_000]) {
+      const solved = solvePrice(cashfree, stay, keep)
+      expect(solved.exact).toBe(true)
+      expect(keepOf(cashfree, { ...stay, amount: solved.amount })).toBe(keep)
+    }
+    const keep = keepOf(cashfree, { ...stay, amount: 8500 })
+    const inGap = solvePrice(cashfree, stay, keep)
+    expect(inGap.exact).toBe(true)
+    expect(keepOf(cashfree, { ...stay, amount: inGap.amount })).toBe(keep)
+  })
+
+  test("a take-home two prices give, either side of the ₹7,500 edge, solves to the lower", () => {
+    const top = keepOf(cashfree, { ...stay, amount: 7875 })
+    const bottom = keepOf(cashfree, { ...stay, amount: 7875.01 })
+    expect(bottom).toBeLessThan(top)
+    const keep = Math.round(((top + bottom) / 2) * 100) / 100
+    const solved = solvePrice(cashfree, stay, keep)
+    expect(solved.exact).toBe(true)
+    expect(solved.amount).toBeLessThanOrEqual(7875)
+  })
+
+  test("a take-home no price gives solves to the nearest one any price gives", () => {
+    expect(solvePrice(cashfree, stay, -50)).toEqual({ amount: 0, exact: false, keep: 0 })
+  })
+
+  test("every take-home from ₹1 to ₹12,000 has a price", () => {
+    for (let keep = 1; keep < 12_000; keep += 7.77) {
+      const target = Math.round(keep * 100) / 100
+      expect(solvePrice(cashfree, stay, target).exact).toBe(true)
+    }
+  })
+})
+
+describe("costSplit", () => {
+  test("an unregistered host bears the cut's GST as a real cost", () => {
+    const r = calculate(cashfree, { ...base, hostLiable: false, hostRegistered: false })
+    const { back, real } = costSplit(r, "inside")
+    expect([real.cutGst, back.hostCredit]).toEqual([r.commissionGst, 0])
+    expect(real.cut).toBe(Math.round((r.commission - r.commissionGst) * 100) / 100)
+  })
+
+  test("a registered host on the 18% rate claims the cut's GST back", () => {
+    const r = calculate(cashfree, { ...base, amount: 10_000 })
+    expect(r.supplyGstPercent).toBe(18)
+    const { back, real } = costSplit(r, "inside")
+    expect([real.cutGst, back.hostCredit]).toEqual([0, r.commissionGst])
+    expect([back.tcs, back.tds]).toEqual([r.tcs, r.tds])
+  })
+
+  test("a registered host on the 5% rate, sold without ITC, claims nothing back on the cut", () => {
+    const r = calculate(cashfree, { ...base, amount: 5000 })
+    expect(r.supplyGstPercent).toBe(5)
+    const { back, real } = costSplit(r, "onTop")
+    expect([real.cutGst, back.hostCredit, real.cut]).toEqual([r.commissionGst, 0, r.commission])
   })
 })

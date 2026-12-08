@@ -193,17 +193,28 @@ export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
   }
 }
 
-export const shareKeys = ["hostPayout", "platformKeeps", "taxes", "gatewayFee"] as const
+export const shareKeys = ["host", "you", "govt", "payment"] as const
 export type ShareKey = (typeof shareKeys)[number]
+
+// WHY: the gateway's GST rides with its fee as Payment, so Govt holds the GST, TCS and TDS paid over in cash and the four still add up to what the guest pays.
+export function partsOf(result: Breakdown): Record<ShareKey, number> {
+  const paise = (rupees: number) => Math.round(rupees * 100)
+  return {
+    govt:
+      (paise(result.government) -
+        paise(result.gatewayGst) +
+        paise(result.tcs) +
+        paise(result.tds)) /
+      100,
+    host: result.hostPayout,
+    payment: (paise(result.gatewayFee) + paise(result.gatewayGst)) / 100,
+    you: result.platformKeeps,
+  }
+}
 
 // WHY: each share of what the guest pays rounds to a tenth and the largest takes the remainder, so the four always read 100.0% together, a loss as a negative share.
 export function sharesOf(result: Breakdown): Record<ShareKey, number> {
-  const parts: Record<ShareKey, number> = {
-    gatewayFee: result.gatewayFee,
-    hostPayout: result.hostPayout,
-    platformKeeps: result.platformKeeps,
-    taxes: result.government + result.tcs + result.tds,
-  }
+  const parts = partsOf(result)
   const whole = Math.round(result.guestPays * 100)
   const tenths = shareKeys.map((key) =>
     whole > 0 ? Math.round((Math.round(parts[key] * 100) / whole) * 1000) : 0,
@@ -240,4 +251,95 @@ export function rateGap({
       return { high: next.percent, highFrom, low: band.percent, lowTo }
   }
   return null
+}
+
+const PRICE_MAX_PAISE = 1e9
+
+function countOf(scenario: Pick<Scenario, "kind" | "nights" | "units">): number {
+  const days = kindOf(scenario.kind).perDay ? Math.floor(clamp(scenario.nights, 1, 365)) : 1
+  return Math.floor(clamp(scenario.units, 1, 1000)) * days
+}
+
+// WHY: the host's take-home per room per night (or per person), to the paisa, so a solved price reads back as the take-home that was typed.
+export function keepOf(gateway: Gateway, scenario: Scenario): number {
+  return round((calculate(gateway, scenario).hostPayout * 100) / countOf(scenario)) / 100
+}
+
+export type Solved = { amount: number; exact: boolean; keep: number }
+
+// WHY: take-home drops where a price crosses into a higher band, so each band is searched on its own; the lowest price that gives the take-home wins, and with none the nearest take-home any price gives.
+export function solvePrice(gateway: Gateway, scenario: Scenario, keep: number): Solved {
+  const kind = kindOf(scenario.kind)
+  const target = Math.round(keep * 100)
+  const extra = kind.perDay ? Math.round(clamp(scenario.extra, 0, 1e10) * 100) : 0
+  const at = (paise: number) =>
+    Math.round(keepOf(gateway, { ...scenario, amount: paise / 100 }) * 100)
+  const edges = kind.bands.slice(0, -1).flatMap((band) => {
+    const limit = band.upTo ?? band.below
+    if (limit === undefined) return []
+    const percent = scenario.mode === "inclusive" ? band.percent : 0
+    return [limit * (100 + percent) + (band.upTo !== undefined ? 1 : 0) - extra]
+  })
+  const bounds = [
+    0,
+    ...edges.filter((edge) => edge > 0 && edge <= PRICE_MAX_PAISE),
+    PRICE_MAX_PAISE + 1,
+  ]
+  let best: (Solved & { miss: number }) | null = null
+  for (const [index, low] of bounds.slice(0, -1).entries()) {
+    const high = bounds[index + 1] - 1
+    let from = low
+    let to = high
+    while (from < to) {
+      const middle = Math.floor((from + to) / 2)
+      if (at(middle) >= target) to = middle
+      else from = middle + 1
+    }
+    for (let paise = Math.max(low, from - 3); paise <= Math.min(high, from + 3); paise++) {
+      const reached = at(paise)
+      const miss = Math.abs(reached - target)
+      if (!best || miss < best.miss || (miss === best.miss && paise / 100 < best.amount))
+        best = { amount: paise / 100, exact: miss === 0, keep: reached / 100, miss }
+    }
+  }
+  const { amount, exact, keep: reached } = best ?? { amount: 0, exact: false, keep: 0 }
+  return { amount, exact, keep: reached }
+}
+
+export type CostSplit = {
+  back: { gatewayCredit: number; hostCredit: number; tcs: number; tds: number }
+  real: {
+    bookingGst: number
+    cut: number
+    cutGst: number
+    feeGst: number
+    gatewayFee: number
+    gatewayGst: number
+  }
+}
+
+// WHY: a registered host takes the cut's GST back only while its own supply is taxed with ITC (pack section 6), so an unregistered host or one on the 5% rate bears it as a real cost.
+export function costSplit(result: Breakdown, commissionGst: CommissionGstMode): CostSplit {
+  const paise = (rupees: number) => Math.round(rupees * 100)
+  const hostCredit = result.hostCredit ? result.commissionGst : 0
+  const cut =
+    commissionGst === "inside"
+      ? paise(result.commission) - paise(result.commissionGst)
+      : paise(result.commission)
+  return {
+    back: {
+      gatewayCredit: result.creditUsed,
+      hostCredit,
+      tcs: result.tcs,
+      tds: result.tds,
+    },
+    real: {
+      bookingGst: result.supplyGst,
+      cut: cut / 100,
+      cutGst: (paise(result.commissionGst) - paise(hostCredit)) / 100,
+      feeGst: result.guestFeeGst,
+      gatewayFee: result.gatewayFee,
+      gatewayGst: result.unusedCredit,
+    },
+  }
 }
