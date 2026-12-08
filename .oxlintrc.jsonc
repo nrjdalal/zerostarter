@@ -23,6 +23,7 @@
           { "message": "use pathe", "name": "node:path" },
           { "message": "use pathe", "name": "path" },
         ],
+        "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
       },
     ],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
