@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { join } from "node:path"
+
+import { join } from "pathe"
 
 Object.assign(globalThis, { __BUILD_VERSION__: "1.2.3", __GIT_SHA__: "", __VERSION__: "1.2.3" })
 Object.assign(process.env, {
