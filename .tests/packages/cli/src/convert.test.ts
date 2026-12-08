@@ -129,10 +129,10 @@ describe("convertRepo (in-place)", () => {
     write(
       join(dir, "package.json"),
       JSON.stringify({
+        name: "zerostarter",
         author: "nrjdalal",
         homepage: "https://zerostarter.dev",
         license: "MIT",
-        name: "zerostarter",
         version: "1.2.3",
       }),
     )

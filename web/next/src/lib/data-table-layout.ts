@@ -65,7 +65,7 @@ export const applyColumnManager = <TData extends RowData>(
       : "accessorKey" in column
         ? String(column.accessorKey)
         : undefined
-    return { config: id ? columnConfig[id] : undefined, id }
+    return { id, config: id ? columnConfig[id] : undefined }
   }
   let lastFlex = -1
   columns.forEach((column, index) => {

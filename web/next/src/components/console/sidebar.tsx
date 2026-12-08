@@ -41,10 +41,10 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
   {
     items: [
       {
+        title: "Documentation",
         exact: false,
         feature: "internalDocs",
         icon: RiBookLine,
-        title: "Documentation",
         url: "/console/docs",
       },
     ],
@@ -53,16 +53,16 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
   {
     items: [
       {
+        title: "Users",
         exact: false,
         icon: RiGroupLine,
-        title: "Users",
         url: "/console/users",
       },
       {
+        title: "Allowlist",
         exact: false,
         feature: "allowlist",
         icon: RiShieldKeyholeLine,
-        title: "Allowlist",
         url: "/console/allowlist",
       },
     ],
@@ -73,10 +73,10 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
   {
     items: [
       {
+        title: "Signups",
         exact: false,
         feature: "waitlist",
         icon: RiMailLine,
-        title: "Signups",
         url: "/console/waitlist",
       },
     ],
@@ -87,9 +87,9 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
   {
     items: [
       {
+        title: "Activity",
         exact: false,
         icon: RiHistoryLine,
-        title: "Activity",
         url: "/console/activity",
       },
     ],

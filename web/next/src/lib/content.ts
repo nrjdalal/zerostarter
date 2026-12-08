@@ -24,7 +24,7 @@ type Registry = typeof REGISTRY
 type SourceOf<K extends ContentKind> = Registry[K]["source"]
 export type PageOf<K extends ContentKind> = NonNullable<ReturnType<SourceOf<K>["getPage"]>>
 
-const EMPTY_TREE: Root = { children: [], name: "" }
+const EMPTY_TREE: Root = { name: "", children: [] }
 
 export type ContentSource<K extends ContentKind> = {
   kind: K

@@ -32,17 +32,17 @@ export const agentsRouter = new Hono()
     let user
     if (existing) {
       user = await ctx.internalAdapter.updateUserByEmail(AGENT_EMAIL, {
-        emailVerified: true,
         name: AGENT_NAME,
+        emailVerified: true,
       })
       if (!user) return fail("user update failed")
     } else {
       try {
         user = await ctx.internalAdapter.createUser(
           {
+            name: AGENT_NAME,
             email: AGENT_EMAIL,
             emailVerified: true,
-            name: AGENT_NAME,
           },
           { method: "agent" },
         )

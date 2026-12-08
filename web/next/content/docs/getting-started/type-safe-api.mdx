@@ -59,7 +59,7 @@ export const v1Router = new Hono<{ Variables: Session }>()
     // Named field by field rather than handed out whole: the session object carries more than this route documents.
     const session = c.get("session")
     return c.json({
-      data: { createdAt: session.createdAt, expiresAt: session.expiresAt, id: session.id },
+      data: { id: session.id, createdAt: session.createdAt, expiresAt: session.expiresAt },
     })
   })
 ```
