@@ -13,8 +13,8 @@ import {
   gateways,
   kinds,
   rules,
-  sources,
 } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/rates"
+import { register } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/register"
 
 const [cashfree, razorpay] = gateways
 
@@ -196,7 +196,19 @@ describe("the GST pack's nine differences", () => {
 
   test("9. TDS cites the Income-tax Act, 2025", () => {
     expect(rules.tds.refs).toEqual(["R47"])
-    expect(sources.R47.title).toContain("Income-tax Act, 2025 s.393(1)")
+    const rows = register.flatMap((group) => group.rows)
+    expect(rows.find((row) => row.id === "R47")?.title).toContain("Income-tax Act, 2025 s.393(1)")
+  })
+
+  test("every rule cites a row of the source register", () => {
+    const ids = new Set(register.flatMap((group) => group.rows.map((row) => row.id)))
+    const refs = [
+      ...kinds.flatMap((kind) => kind.refs),
+      ...rules.feeGst.refs,
+      ...rules.tcs.refs,
+      ...rules.tds.refs,
+    ]
+    expect(refs.filter((ref) => !ids.has(ref))).toEqual([])
   })
 })
 

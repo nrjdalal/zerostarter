@@ -1,6 +1,6 @@
 "use client"
 
-import { RiCalculatorLine, RiExternalLinkLine, RiLinkM } from "@remixicon/react"
+import { RiCalculatorLine, RiLinkM } from "@remixicon/react"
 import { cn } from "cn"
 import {
   parseAsBoolean,
@@ -11,23 +11,25 @@ import {
 } from "nuqs"
 import type { ReactNode } from "react"
 import { Suspense, useState } from "react"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { ChartConfig } from "@/components/ui/chart"
 import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart"
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -44,45 +46,52 @@ import {
   tdsCases,
 } from "./calculate"
 import type { Evidence, Gateway, Kind, KindId, SourceId } from "./rates"
-import { gateways, kinds, rules, sources } from "./rates"
+import { gateways, kinds, rules } from "./rates"
+import { register } from "./register"
 
 const AMOUNT_MAX = 1_00_00_000
-const SLIDER_MAX = 50_000
 const CUT_MAX = 50
 const NIGHTS_MAX = 365
 const UNITS_MAX = 1000
 
+// WHY: below md every control is 44 px tall with 16 px text, so a tap lands and iOS does not zoom.
+const tall = "h-11 md:h-8"
+const tabsList = "w-full group-data-horizontal/tabs:h-auto md:group-data-horizontal/tabs:h-8"
+const tabsTrigger = "h-11 text-base md:h-[calc(100%-1px)] md:text-sm"
+const selectTrigger =
+  "w-full text-base data-[size=default]:h-11 md:text-sm md:data-[size=default]:h-8"
+const selectItem = "min-h-11 text-base md:min-h-0 md:text-sm"
+const accordionTrigger = "min-h-11 items-center"
+
 const modeLabels: Record<TaxMode, { description: string; suffix: string; tab: string }> = {
   exclusive: {
-    description: "Taxes are added on top of the price.",
+    description: "Taxes go on top of the price.",
     suffix: "before tax",
     tab: "Exclusive",
   },
   inclusive: {
-    description: "The guest pays the price, with taxes inside it.",
+    description: "Taxes are inside the price.",
     suffix: "taxes inside",
     tab: "Inclusive",
   },
 }
 
-const commissionGstLabels: Record<CommissionGstMode, { description: string; tab: string }> = {
-  inside: {
-    description: "The platform absorbs the 18% GST inside its cut, as Airbnb does.",
-    tab: "Inside the cut",
-  },
-  onTop: {
-    description: "The platform bills the host its cut plus 18% GST.",
-    tab: "On top, to the host",
-  },
+const commissionGstLabels: Record<CommissionGstMode, string> = {
+  inside: "Inside the cut",
+  onTop: "On top, to the host",
 }
 
 const tdsLabels: Record<TdsCase, string> = {
-  nil: "Nil: individual or HUF with PAN, under ₹5 lakh this year",
-  noPan: "5%: the host gave no PAN",
-  pan: "0.1%: the host gave PAN",
+  nil: "Nil: small host with PAN",
+  noPan: "5%: no PAN",
+  pan: "0.1%: PAN on file",
 }
 
+const gatewayIds = ["cashfree", "razorpay"] as const satisfies readonly Gateway["id"][]
 const kindIds = kinds.map((kind) => kind.id)
+const kindItems = kinds.map((kind) => ({ label: kind.label, value: kind.id }))
+const gatewayItems = gateways.map((gateway) => ({ label: gateway.name, value: gateway.id }))
+const tdsItems = tdsCases.map((value) => ({ label: tdsLabels[value], value }))
 
 // WHY: nuqs caches parsed values per parser identity, so the parsers live outside the component.
 const parsers = {
@@ -91,6 +100,7 @@ const parsers = {
   commissionGst: parseAsStringLiteral(commissionGstModes).withDefault("inside"),
   cut: parseAsFloat.withDefault(10),
   extra: parseAsFloat.withDefault(0),
+  gateway: parseAsStringLiteral(gatewayIds).withDefault("cashfree"),
   guestFee: parseAsBoolean.withDefault(false),
   hostLiable: parseAsBoolean.withDefault(false),
   hostRegistered: parseAsBoolean.withDefault(false),
@@ -105,16 +115,12 @@ const parsers = {
 
 type NumberKey = "amount" | "cut" | "extra" | "nights" | "units"
 
-const flow = [
-  { color: "var(--chart-2)", key: "hostGets", label: "Host gets" },
-  { color: "var(--success)", key: "platformKeeps", label: "Platform keeps" },
-  { color: "var(--muted-foreground)", key: "government", label: "Government gets" },
-  { color: "var(--destructive)", key: "gatewayFee", label: "Gateway fee" },
+const segments = [
+  { color: "bg-chart-2", key: "hostPayout", label: "Host gets" },
+  { color: "bg-success", key: "platformKeeps", label: "You keep" },
+  { color: "bg-muted-foreground", key: "taxes", label: "Taxes" },
+  { color: "bg-destructive", key: "gatewayFee", label: "Gateway fee" },
 ] as const
-
-const chartConfig = Object.fromEntries(
-  flow.map(({ color, key, label }) => [key, { color, label }]),
-) satisfies ChartConfig
 
 const inr = (rupees: number) =>
   `${rupees < 0 ? "−" : ""}₹${Math.abs(rupees).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`
@@ -124,37 +130,9 @@ const percent = (value: number) => `${value.toLocaleString("en-IN", { maximumFra
 const bound = (value: number, min: number, max: number) =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min
 
-function EvidenceBadge({ evidence, source }: { evidence: Evidence; source: string }) {
-  return (
-    <Badge
-      render={<a href={source} rel="noreferrer" target="_blank" />}
-      variant={evidence === "measured" ? "secondary" : "outline"}
-    >
-      {evidence}
-      <RiExternalLinkLine />
-    </Badge>
-  )
-}
-
-function SourceBadges({ evidence, refs }: { evidence: Evidence; refs: readonly SourceId[] }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1">
-      <Badge variant={evidence === "confirmed" ? "secondary" : "outline"}>{evidence}</Badge>
-      {refs.map((id) => (
-        <Badge
-          key={id}
-          render={
-            <a href={sources[id].url} rel="noreferrer" target="_blank" title={sources[id].title} />
-          }
-          variant="outline"
-        >
-          {id}
-          <RiExternalLinkLine />
-        </Badge>
-      ))}
-    </span>
-  )
-}
+// WHY: a long amount steps down a size so it never wraps or pushes the 2 by 2 grid wider than a 375 px screen.
+const amountSize = (text: string) =>
+  text.length <= 12 ? "text-xl" : text.length <= 16 ? "text-base" : "text-xs"
 
 function NumberField({
   children,
@@ -177,19 +155,18 @@ function NumberField({
 }) {
   const [text, setText] = useState(String(value))
   const [seen, setSeen] = useState(value)
-  // WHY: a slider or a shared link moves the value; the typed text follows it only when it no longer reads as that value.
+  // WHY: a shared link moves the value; the typed text follows it only when it no longer reads as that value.
   if (value !== seen) {
     setSeen(value)
     if (parseAmount(text) !== value) setText(String(value))
   }
 
   return (
-    <>
-      <FieldLabel htmlFor={id} id={`${id}-label`}>
-        {label}
-      </FieldLabel>
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         autoComplete="off"
+        className={tall}
         id={id}
         inputMode={integer ? "numeric" : "decimal"}
         onBlur={() => {
@@ -209,7 +186,39 @@ function NumberField({
         value={text}
       />
       {children}
-    </>
+    </Field>
+  )
+}
+
+function SwitchField({
+  checked,
+  description,
+  disabled,
+  id,
+  label,
+  onChange,
+}: {
+  checked: boolean
+  description: string
+  disabled?: boolean
+  id: string
+  label: string
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <Field className="min-h-11" orientation="horizontal">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldDescription>{description}</FieldDescription>
+      </div>
+      <Switch
+        checked={checked}
+        className="after:-inset-y-3.5 md:after:-inset-y-2"
+        disabled={disabled}
+        id={id}
+        onCheckedChange={onChange}
+      />
+    </Field>
   )
 }
 
@@ -245,459 +254,375 @@ function Calculator() {
     tds: query.tds,
     units,
   }
-  const results = gateways.map((gateway) => ({ gateway, result: calculate(gateway, scenario) }))
-  const best = results.reduce((a, b) => (b.result.platformKeeps > a.result.platformKeeps ? b : a))
-  const chartData = results.map(({ gateway, result }) => ({ name: gateway.name, ...result }))
+  const gateway = gateways.find((option) => option.id === query.gateway) ?? gateways[0]
+  const other = gateways.find((option) => option.id !== gateway.id) ?? gateways[1]
+  const result = calculate(gateway, scenario)
+  const otherKeeps = calculate(other, scenario).platformKeeps
   const missing = blank.amount || blank.cut || blank.units || (kind.perDay && blank.nights)
-  const unitWord = kind.perDay ? "room" : "person"
   const count = units * nights
-  const countLabel = kind.perDay
-    ? `${count} room-night${count === 1 ? "" : "s"}`
-    : `${count} ${count === 1 ? "person" : "people"}`
   const set = (key: NumberKey) => (value: number | null) => {
     setBlank((current) => ({ ...current, [key]: value === null }))
     if (value !== null) void setQuery({ [key]: value })
   }
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-8 px-4 py-24 md:px-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">Payment gateway fee calculator</h1>
+    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-6 px-4 py-12 md:px-6 md:py-24 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
+      <header className="flex flex-col gap-2 lg:col-span-2">
+        <h1 className="text-2xl font-bold md:text-3xl">Payment calculator</h1>
         <p className="text-muted-foreground">
-          A booking on Cashfree and Razorpay: what the guest pays, and where every rupee goes. Rates
-          are from each gateway&apos;s own pricing page and the GST and income-tax rules in force on
-          8 December 2026; each badge links its source and says if the rule is confirmed, open or
-          estimated. Not tax or legal advice.
+          See what a guest pays for a booking, and who gets each rupee.
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>
-              <h2>Your booking</h2>
-            </CardTitle>
-            <CardDescription>Every change is saved in the link.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="kind">Booking type</FieldLabel>
-                <NativeSelect
-                  className="w-full"
-                  id="kind"
-                  onChange={(event) => void setQuery({ kind: event.target.value as KindId })}
-                  value={query.kind}
-                >
-                  {kinds.map((option) => (
-                    <NativeSelectOption key={option.id} value={option.id}>
-                      {option.label}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-
-              <Field>
-                <Tabs
-                  onValueChange={(mode) => void setQuery({ mode: mode as TaxMode })}
-                  value={query.mode}
-                >
-                  <TabsList className="w-full">
-                    {taxModes.map((mode) => (
-                      <TabsTrigger key={mode} value={mode}>
-                        {modeLabels[mode].tab}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-                <FieldDescription>{modeLabels[query.mode].description}</FieldDescription>
-              </Field>
-
-              <Field>
-                <NumberField
-                  id="amount"
-                  label={`Price per ${unitWord}${kind.perDay ? " per night" : ""}, ${modeLabels[query.mode].suffix} (₹)`}
-                  max={AMOUNT_MAX}
-                  min={0}
-                  onValue={set("amount")}
-                  value={query.amount}
-                >
-                  <Slider
-                    aria-labelledby="amount-label"
-                    largeStep={5000}
-                    max={SLIDER_MAX}
-                    onValueChange={(value) => set("amount")((value as number[])[0])}
-                    step={500}
-                    value={[Math.min(amount, SLIDER_MAX)]}
-                  />
-                  <FieldDescription>
-                    The GST band reads one {unitWord}
-                    {kind.perDay ? " for one night" : ""}, before GST.
-                  </FieldDescription>
-                </NumberField>
-              </Field>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <NumberField
-                    id="units"
-                    integer
-                    label={kind.perDay ? "Rooms" : "People"}
-                    max={UNITS_MAX}
-                    min={1}
-                    onValue={set("units")}
-                    value={query.units}
-                  />
-                </Field>
-                {kind.perDay && (
-                  <Field>
-                    <NumberField
-                      id="nights"
-                      integer
-                      label="Nights"
-                      max={NIGHTS_MAX}
-                      min={1}
-                      onValue={set("nights")}
-                      value={query.nights}
-                    />
-                  </Field>
-                )}
-              </div>
-              {!missing && (
-                <p className="-mt-4 text-sm text-muted-foreground">
-                  {inr(amount + extra)} × {countLabel} ={" "}
-                  {inr(Math.round((amount + extra) * count * 100) / 100)},{" "}
-                  {modeLabels[query.mode].suffix}.
-                </p>
-              )}
-
-              {kind.perDay && (
-                <Field>
-                  <NumberField
-                    id="extra"
-                    label="Extra guest or bed, per room per night (₹)"
-                    max={AMOUNT_MAX}
-                    min={0}
-                    onValue={set("extra")}
-                    value={query.extra}
-                  >
-                    <FieldDescription>
-                      Adds to the room&apos;s value for the band; leave it empty for none. Open: a
-                      question for a CA.
-                    </FieldDescription>
-                  </NumberField>
-                </Field>
-              )}
-
-              <Field>
-                <NumberField
-                  id="cut"
-                  label="Platform cut (%)"
-                  max={CUT_MAX}
-                  min={0}
-                  onValue={set("cut")}
-                  value={query.cut}
-                >
-                  <Slider
-                    aria-labelledby="cut-label"
-                    largeStep={5}
-                    max={CUT_MAX}
-                    onValueChange={(value) => set("cut")((value as number[])[0])}
-                    step={0.5}
-                    value={[cut]}
-                  />
-                </NumberField>
-              </Field>
-
-              <Field>
-                <FieldLabel>GST on the platform cut</FieldLabel>
-                <Tabs
-                  onValueChange={(mode) =>
-                    void setQuery({ commissionGst: mode as CommissionGstMode })
-                  }
-                  value={query.commissionGst}
-                >
-                  <TabsList className="w-full">
-                    {commissionGstModes.map((mode) => (
-                      <TabsTrigger key={mode} value={mode}>
-                        {commissionGstLabels[mode].tab}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-                <FieldDescription>
-                  {commissionGstLabels[query.commissionGst].description}
-                </FieldDescription>
-              </Field>
-
-              <Field>
-                <FieldLabel id="mix-label">How guests pay</FieldLabel>
-                <Slider
-                  aria-labelledby="mix-label"
-                  onValueChange={(value) => {
-                    const [upi, upiAndCard] = value as number[]
-                    void setQuery({ card: upiAndCard - upi, upi })
-                  }}
-                  value={[mix.upi, mix.upi + mix.card]}
-                />
-                <dl className="grid grid-cols-3 gap-2 text-sm">
-                  {(
-                    [
-                      ["UPI", mix.upi],
-                      ["Card", mix.card],
-                      ["Foreign card", mix.foreign],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-muted-foreground">{label}</dt>
-                      <dd className="tabular-nums">{percent(value)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Field>
-
-              {(
-                [
-                  [
-                    "split",
-                    "Gateway splits the payment",
-                    "The gateway pays each host their share.",
-                    false,
-                  ],
-                  [
-                    "hostLiable",
-                    "Host is liable to register",
-                    "Turnover above ₹20 lakh, or ₹10 lakh in special category States. The host then pays a stay's GST, and the platform holds back TCS.",
-                    false,
-                  ],
-                  [
-                    "hostRegistered",
-                    "Host is GST-registered",
-                    "GSTIN on file. The host owes GST on an experience or outdoor catering, with TCS; the platform pays a meal's or a cab's, and a stay's unless the host is liable.",
-                    query.hostLiable,
-                  ],
-                  [
-                    "guestFee",
-                    "Guest service fee",
-                    query.mode === "exclusive"
-                      ? `${percent(rules.guestFee.percent)} of the price, plus GST (estimated).`
-                      : "Counts only when exclusive.",
-                    query.mode !== "exclusive",
-                  ],
-                ] as const
-              ).map(([key, label, description, disabled]) => (
-                <Field key={key} orientation="horizontal">
-                  <Switch
-                    checked={key === "hostRegistered" ? scenario.hostRegistered : query[key]}
-                    disabled={disabled}
-                    id={key}
-                    onCheckedChange={(checked) => void setQuery({ [key]: checked })}
-                  />
-                  <div className="flex flex-col gap-0.5">
-                    <FieldLabel htmlFor={key}>{label}</FieldLabel>
-                    <FieldDescription>{description}</FieldDescription>
-                  </div>
-                </Field>
-              ))}
-
-              <Field>
-                <FieldLabel htmlFor="tds">TDS on the host</FieldLabel>
-                <NativeSelect
-                  className="w-full"
-                  id="tds"
-                  onChange={(event) => void setQuery({ tds: event.target.value as TdsCase })}
-                  value={query.tds}
-                >
-                  {tdsCases.map((option) => (
-                    <NativeSelectOption key={option} value={option}>
-                      {tdsLabels[option]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-
-              <Button
-                onClick={() => void copyToClipboard(window.location.href, "Link copied")}
-                variant="outline"
+      <Card className="lg:row-span-2">
+        <CardContent>
+          <h2 className="sr-only">Your booking</h2>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="kind">Booking type</FieldLabel>
+              <Select
+                items={kindItems}
+                onValueChange={(value) => value && void setQuery({ kind: value as KindId })}
+                value={query.kind}
               >
-                <RiLinkM />
-                Copy link to this scenario
-              </Button>
-            </FieldGroup>
-          </CardContent>
-        </Card>
+                <SelectTrigger className={selectTrigger} id="kind">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {kindItems.map((item) => (
+                    <SelectItem className={selectItem} key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
 
-        {!missing && best.result.guestPays > 0 ? (
-          <div className="flex min-w-0 flex-col gap-6">
-            <MoneyFlow name={best.gateway.name} result={best.result} />
+            <Field>
+              <Tabs
+                onValueChange={(mode) => void setQuery({ mode: mode as TaxMode })}
+                value={query.mode}
+              >
+                <TabsList aria-label="Taxes in the price" className={tabsList}>
+                  {taxModes.map((mode) => (
+                    <TabsTrigger className={tabsTrigger} key={mode} value={mode}>
+                      {modeLabels[mode].tab}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+              <FieldDescription>{modeLabels[query.mode].description}</FieldDescription>
+            </Field>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              {results.map(({ gateway, result }) => (
-                <GatewayCard
-                  best={gateway.id === best.gateway.id}
-                  gateway={gateway}
-                  inside={query.commissionGst === "inside"}
-                  key={gateway.id}
-                  result={result}
-                  split={scenario.split}
-                />
-              ))}
-            </div>
-
-            <HowTaxesWork
-              count={count}
-              gateway={best.gateway}
-              inclusive={scenario.mode === "inclusive"}
-              inside={query.commissionGst === "inside"}
-              kind={kind}
-              result={best.result}
-              tds={query.tds}
+            <NumberField
+              id="amount"
+              label={`Price per ${kind.perDay ? "night" : "person"} (₹)`}
+              max={AMOUNT_MAX}
+              min={0}
+              onValue={set("amount")}
+              value={query.amount}
             />
 
-            <p className="text-sm text-muted-foreground">
-              RBI lets a gateway pay hosts straight from its account only for a platform with more
-              than ₹40 lakh yearly turnover. Below that, the money settles to your own account and
-              you pay each host by payout, so turn the split off.{" "}
-              <a
-                className="underline underline-offset-4"
-                href="https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12896"
-                rel="noreferrer"
-                target="_blank"
-              >
-                RBI directions
-              </a>
-            </p>
+            <div className="grid gap-4 md:grid-cols-2">
+              {kind.perDay && (
+                <NumberField
+                  id="nights"
+                  integer
+                  label="Nights"
+                  max={NIGHTS_MAX}
+                  min={1}
+                  onValue={set("nights")}
+                  value={query.nights}
+                />
+              )}
+              <NumberField
+                id="cut"
+                label="Platform cut (%)"
+                max={CUT_MAX}
+                min={0}
+                onValue={set("cut")}
+                value={query.cut}
+              />
+            </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <h2>Side by side</h2>
-                </CardTitle>
-                <CardDescription>
-                  Where the guest&apos;s money goes on each gateway.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ChartContainer className="aspect-auto h-48 w-full" config={chartConfig}>
-                  <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 8 }}>
-                    <CartesianGrid horizontal={false} />
-                    <XAxis tickFormatter={(value: number) => inr(value)} type="number" />
-                    <YAxis dataKey="name" type="category" width={80} />
-                    <ChartTooltip
-                      content={
-                        <ChartTooltipContent
-                          formatter={(value, name) => (
-                            <span className="flex w-full justify-between gap-4">
-                              <span className="text-muted-foreground">
-                                {chartConfig[name as keyof typeof chartConfig].label}
-                              </span>
-                              <span className="tabular-nums">{inr(Number(value))}</span>
-                            </span>
-                          )}
-                        />
-                      }
+            <Accordion>
+              <AccordionItem value="more">
+                <AccordionTrigger className={accordionTrigger}>More options</AccordionTrigger>
+                <AccordionContent>
+                  <FieldGroup className="pt-2">
+                    <NumberField
+                      id="units"
+                      integer
+                      label={kind.perDay ? "Rooms" : "People"}
+                      max={UNITS_MAX}
+                      min={1}
+                      onValue={set("units")}
+                      value={query.units}
                     />
-                    <ChartLegend content={<ChartLegendContent />} itemSorter={null} />
-                    {flow.map(({ key }) => (
-                      <Bar
-                        dataKey={key}
-                        fill={`var(--color-${key})`}
-                        isAnimationActive={false}
-                        key={key}
-                        stackId="money"
+                    {kind.perDay && (
+                      <NumberField
+                        id="extra"
+                        label="Extra guest or bed, per room per night (₹)"
+                        max={AMOUNT_MAX}
+                        min={0}
+                        onValue={set("extra")}
+                        value={query.extra}
                       />
-                    ))}
-                  </BarChart>
-                </ChartContainer>
-              </CardContent>
-            </Card>
-          </div>
+                    )}
+
+                    <Field>
+                      <FieldLabel htmlFor="gateway">Payment gateway</FieldLabel>
+                      <Select
+                        items={gatewayItems}
+                        onValueChange={(value) =>
+                          value && void setQuery({ gateway: value as Gateway["id"] })
+                        }
+                        value={gateway.id}
+                      >
+                        <SelectTrigger className={selectTrigger} id="gateway">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {gatewayItems.map((item) => (
+                            <SelectItem className={selectItem} key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+
+                    <Field>
+                      <FieldLabel id="mix-label">How guests pay</FieldLabel>
+                      <Slider
+                        aria-labelledby="mix-label"
+                        className="**:data-[slot=slider-thumb]:after:-inset-4 md:**:data-[slot=slider-thumb]:after:-inset-2"
+                        onValueChange={(value) => {
+                          const [upi, upiAndCard] = value as number[]
+                          void setQuery({ card: upiAndCard - upi, upi })
+                        }}
+                        value={[mix.upi, mix.upi + mix.card]}
+                      />
+                      <FieldDescription className="tabular-nums">
+                        UPI {percent(mix.upi)} · Card {percent(mix.card)} · Foreign card{" "}
+                        {percent(mix.foreign)}
+                      </FieldDescription>
+                    </Field>
+
+                    <SwitchField
+                      checked={query.split}
+                      description="The gateway pays each host their share."
+                      id="split"
+                      label="Gateway splits the payment"
+                      onChange={(checked) => void setQuery({ split: checked })}
+                    />
+                    <SwitchField
+                      checked={query.hostLiable}
+                      description="Turnover above ₹20 lakh, or ₹10 lakh in special category States."
+                      id="hostLiable"
+                      label="Host is liable to register for GST"
+                      onChange={(checked) => void setQuery({ hostLiable: checked })}
+                    />
+                    <SwitchField
+                      checked={scenario.hostRegistered}
+                      description="GSTIN on file."
+                      disabled={query.hostLiable}
+                      id="hostRegistered"
+                      label="Host is GST-registered"
+                      onChange={(checked) => void setQuery({ hostRegistered: checked })}
+                    />
+
+                    <Field>
+                      <FieldLabel htmlFor="tds">TDS on the host</FieldLabel>
+                      <Select
+                        items={tdsItems}
+                        onValueChange={(value) => value && void setQuery({ tds: value as TdsCase })}
+                        value={query.tds}
+                      >
+                        <SelectTrigger className={selectTrigger} id="tds">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {tdsItems.map((item) => (
+                            <SelectItem className={selectItem} key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+
+                    <Field>
+                      <FieldLabel>GST on the platform cut</FieldLabel>
+                      <Tabs
+                        onValueChange={(mode) =>
+                          void setQuery({ commissionGst: mode as CommissionGstMode })
+                        }
+                        value={query.commissionGst}
+                      >
+                        <TabsList aria-label="GST on the platform cut" className={tabsList}>
+                          {commissionGstModes.map((mode) => (
+                            <TabsTrigger className={tabsTrigger} key={mode} value={mode}>
+                              {commissionGstLabels[mode]}
+                            </TabsTrigger>
+                          ))}
+                        </TabsList>
+                      </Tabs>
+                    </Field>
+
+                    <SwitchField
+                      checked={query.guestFee}
+                      description={
+                        query.mode === "exclusive"
+                          ? `${percent(rules.guestFee.percent)} of the price, plus GST.`
+                          : "Counts only when exclusive."
+                      }
+                      disabled={query.mode !== "exclusive"}
+                      id="guestFee"
+                      label="Guest service fee"
+                      onChange={(checked) => void setQuery({ guestFee: checked })}
+                    />
+                  </FieldGroup>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+
+            <Button
+              className={cn(tall, "w-full")}
+              onClick={() => void copyToClipboard(window.location.href, "Link copied")}
+              variant="outline"
+            >
+              <RiLinkM />
+              Copy link
+            </Button>
+          </FieldGroup>
+        </CardContent>
+      </Card>
+
+      <section
+        aria-labelledby="result-heading"
+        className="sticky bottom-0 z-10 -mx-4 bg-background px-4 pt-2 pb-4 md:-mx-6 md:px-6 lg:static lg:mx-0 lg:p-0"
+      >
+        <h2 className="sr-only" id="result-heading">
+          Result on {gateway.name}
+        </h2>
+        {!missing && result.guestPays > 0 ? (
+          <Results result={result} />
         ) : (
-          <Empty className="border">
+          <Empty className="border p-4">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <RiCalculatorLine />
               </EmptyMedia>
               <EmptyTitle>Type a price to begin</EmptyTitle>
-              <EmptyDescription>
-                Enter the price, how many, and the platform cut, and the split between host,
-                platform, government and gateway shows here.
-              </EmptyDescription>
+              <EmptyDescription>Fill in the price, nights and platform cut.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}
-      </div>
+      </section>
 
-      <Sources />
+      {!missing && result.guestPays > 0 && (
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2">
+          <p className="text-sm text-muted-foreground">
+            On {other.name} you keep{" "}
+            <span className="whitespace-nowrap text-foreground tabular-nums">
+              {inr(otherKeeps)}
+            </span>
+            .
+          </p>
+          {result.platformKeeps < 0 && (
+            <p className="text-sm text-destructive">
+              The gateway fee and the GST you cannot take back are more than your share, so you pay
+              to take this booking.
+            </p>
+          )}
+          <Accordion>
+            <AccordionItem value="breakdown">
+              <AccordionTrigger className={accordionTrigger}>See the breakdown</AccordionTrigger>
+              <AccordionContent>
+                <Breakdowns
+                  count={count}
+                  gateway={gateway}
+                  inclusive={scenario.mode === "inclusive"}
+                  inside={query.commissionGst === "inside"}
+                  kind={kind}
+                  result={result}
+                  split={scenario.split}
+                  tds={query.tds}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </div>
+      )}
+
+      <Accordion className="lg:col-span-2">
+        <AccordionItem value="sources">
+          <AccordionTrigger className={accordionTrigger}>Sources</AccordionTrigger>
+          <AccordionContent>
+            <Sources />
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </main>
   )
 }
 
-function MoneyFlow({ name, result }: { name: string; result: Breakdown }) {
+function Results({ result }: { result: Breakdown }) {
+  const taxes = result.government + result.tcs + result.tds
+  const values = { ...result, taxes }
+  const numbers = [
+    { color: "", label: "Guest pays", value: result.guestPays },
+    ...segments.slice(0, 3).map(({ color, key, label }) => ({ color, label, value: values[key] })),
+  ]
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Guest pays {inr(result.guestPays)}</h2>
-        </CardTitle>
-        <CardDescription>
-          The money flow on {name}, the gateway that leaves the platform more.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex h-4 w-full overflow-hidden rounded-full bg-muted">
-          {flow.map(({ color, key }) => (
-            <div
-              key={key}
-              style={{
-                backgroundColor: color,
-                width: `${(Math.max(0, result[key]) / result.guestPays) * 100}%`,
-              }}
-            />
-          ))}
-        </div>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {flow.map(({ color, key, label }) => (
-            <div className="flex flex-col gap-1" key={key}>
-              <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
+    <Card className="py-4 shadow-md lg:shadow-none">
+      <CardContent className="flex flex-col gap-3 px-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-4">
+          {numbers.map(({ color, label, value }) => (
+            <div className="flex min-w-0 flex-col" key={label}>
+              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {color && <span className={cn("size-2 rounded-full", color)} />}
                 {label}
               </dt>
               <dd
                 className={cn(
-                  "text-lg font-medium tabular-nums",
-                  result[key] < 0 && "text-destructive",
+                  "font-semibold whitespace-nowrap tabular-nums",
+                  amountSize(inr(value)),
+                  value < 0 && "text-destructive",
                 )}
               >
-                {inr(result[key])}
+                {inr(value)}
               </dd>
             </div>
           ))}
         </dl>
-        <p className="text-sm text-muted-foreground">
-          Host gets is before TCS and TDS, which the platform holds back and pays over as tax, so
-          the host is paid {inr(result.hostPayout)}.
-          {result.gatewayGst > 0 &&
-            ` The gateway fee is before its ${inr(result.gatewayGst)} GST; the platform takes ${inr(result.creditUsed)} of it back as credit${result.unusedCredit > 0 ? `, and the ${inr(result.unusedCredit)} it cannot take back counts against what it keeps` : ""}.`}
+        <div aria-hidden className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
+          {segments.map(({ color, key }) => (
+            <div
+              className={color}
+              key={key}
+              style={{ width: `${(Math.max(0, values[key]) / result.guestPays) * 100}%` }}
+            />
+          ))}
+        </div>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="size-2 rounded-full bg-destructive" />
+          Gateway fee <span className="tabular-nums">{inr(result.gatewayFee)}</span>
         </p>
-        {result.platformKeeps < 0 && (
-          <p className="text-sm text-destructive">
-            The gateway fee and the GST the platform cannot take back are more than its share of
-            this booking, so the platform pays to take it.
-          </p>
-        )}
       </CardContent>
     </Card>
   )
 }
 
-function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+function Row({ label, strong, value }: { label: string; strong?: boolean; value: number }) {
   return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt className={cn(!strong && "text-muted-foreground", strong && "font-medium")}>{label}</dt>
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className={cn("min-w-0", strong ? "font-medium" : "text-muted-foreground")}>{label}</dt>
       <dd
         className={cn(
-          "tabular-nums",
+          "whitespace-nowrap tabular-nums",
           strong && "font-medium",
           strong && value < 0 && "text-destructive",
         )}
@@ -705,91 +630,6 @@ function Row({ label, value, strong }: { label: string; value: number; strong?: 
         {inr(value)}
       </dd>
     </div>
-  )
-}
-
-function GatewayCard({
-  best,
-  gateway,
-  inside,
-  result,
-  split,
-}: {
-  best: boolean
-  gateway: Gateway
-  inside: boolean
-  result: Breakdown
-  split: boolean
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <h2>{gateway.name}</h2>
-          {best && <Badge>Leaves the platform more</Badge>}
-        </CardTitle>
-        <CardDescription>
-          Gateway fee {inr(result.gatewayFee)} before GST, platform keeps{" "}
-          {inr(result.platformKeeps)}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4 text-sm">
-        <ul className="flex flex-col gap-2">
-          {(
-            [
-              ["UPI", gateway.methods.upi],
-              ["Card", gateway.methods.card],
-              ["Foreign card", gateway.methods.foreign],
-              [`${gateway.split.product} (split)`, gateway.split],
-            ] as const
-          ).map(([label, rate]) => (
-            <li className="flex items-center justify-between gap-2" key={label}>
-              <span className="text-muted-foreground">{label}</span>
-              <span className="flex items-center gap-2 tabular-nums">
-                {percent(rate.percent)}
-                <EvidenceBadge evidence={rate.evidence} source={rate.source} />
-              </span>
-            </li>
-          ))}
-        </ul>
-        <dl className="flex flex-col gap-1 border-t pt-4">
-          <Row label="Payment fee" value={result.methodFee} />
-          {split && <Row label={`${gateway.split.product} fee`} value={result.splitFee} />}
-          <Row label="Gateway fee, before GST" strong value={result.gatewayFee} />
-          <Row label="18% GST on it" value={result.gatewayGst} />
-          <Row label="of which taken back as credit" value={result.creditUsed} />
-        </dl>
-        <dl className="flex flex-col gap-1 border-t pt-4">
-          <Row label="Platform cut" value={result.commission} />
-          {result.guestFeeAmount > 0 && (
-            <Row label="Guest service fee" value={result.guestFeeAmount} />
-          )}
-          {inside && <Row label="18% GST inside the cut" value={-result.commissionGst} />}
-          <Row label="Gateway fee, before GST" value={-result.gatewayFee} />
-          {result.unusedCredit > 0 && (
-            <Row label="Gateway GST it cannot use as credit" value={-result.unusedCredit} />
-          )}
-          <Row label="Platform keeps" strong value={result.platformKeeps} />
-        </dl>
-        <dl className="flex flex-col gap-1 border-t pt-4">
-          <Row label="Government gets" strong value={result.government} />
-          <Row label="Host gets" strong value={result.hostGets} />
-          <Row label="less TCS and TDS" value={-(result.tcs + result.tds)} />
-          <Row label="Host is paid" value={result.hostPayout} />
-        </dl>
-        {result.splitBlocked && (
-          <p className="text-destructive">
-            {gateway.split.product} takes INR payments only, so foreign card bookings go to your own
-            account first and then to the host by payout.
-          </p>
-        )}
-        <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
-          {gateway.notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
   )
 }
 
@@ -837,13 +677,14 @@ function supplyLine(kind: Kind, count: number, result: Breakdown): Line {
   }
 }
 
-function HowTaxesWork({
+function Breakdowns({
   count,
   gateway,
   inclusive,
   inside,
   kind,
   result,
+  split,
   tds,
 }: {
   count: number
@@ -852,6 +693,7 @@ function HowTaxesWork({
   inside: boolean
   kind: Kind
   result: Breakdown
+  split: boolean
   tds: TdsCase
 }) {
   const tdsNote =
@@ -922,38 +764,66 @@ function HowTaxesWork({
   ]
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>How taxes work</h2>
-        </CardTitle>
-        <CardDescription>
-          This booking, line by line, on {gateway.name}. TCS and TDS sit inside what the host gets.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4 text-sm">
-        <ol className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6 pt-2">
+      <dl className="flex flex-col gap-1">
+        <Row label="Guest pays" strong value={result.guestPays} />
+        <Row label="GST on the booking" value={-result.supplyGst} />
+        {result.guestFeeAmount > 0 && (
+          <Row
+            label="Guest service fee and its GST"
+            value={-(result.guestFeeAmount + result.guestFeeGst)}
+          />
+        )}
+        <Row label="Value before tax" strong value={result.supplyValue} />
+        <Row label="Platform cut" value={-result.commission} />
+        {!inside && (
+          <Row label="18% GST on the cut, billed to the host" value={-result.commissionGst} />
+        )}
+        <Row label="Host gets" strong value={result.hostGets} />
+        <Row label="TCS and TDS held back" value={-(result.tcs + result.tds)} />
+        <Row label="Host is paid" strong value={result.hostPayout} />
+      </dl>
+
+      <dl className="flex flex-col gap-1">
+        <Row label="Platform cut" value={result.commission} />
+        {result.guestFeeAmount > 0 && (
+          <Row label="Guest service fee" value={result.guestFeeAmount} />
+        )}
+        {inside && <Row label="18% GST inside the cut" value={-result.commissionGst} />}
+        <Row label={`${gateway.name} payment fee`} value={-result.methodFee} />
+        {split && <Row label={`${gateway.split.product} fee`} value={-result.splitFee} />}
+        {result.unusedCredit > 0 && (
+          <Row label="Gateway GST you cannot take back" value={-result.unusedCredit} />
+        )}
+        <Row label="You keep" strong value={result.platformKeeps} />
+      </dl>
+
+      <section aria-labelledby="taxes-heading" className="flex flex-col gap-3">
+        <h4 className="font-semibold" id="taxes-heading">
+          How taxes work
+        </h4>
+        <ol className="flex flex-col gap-3">
           {lines.map((line) => (
             <li className="flex flex-col gap-1" key={line.label}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="flex flex-wrap items-center gap-2 font-medium">
-                  {line.label}
-                  <SourceBadges evidence={line.evidence} refs={line.refs} />
-                </span>
-                {line.amount > 0 && <span className="tabular-nums">{inr(line.amount)}</span>}
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="min-w-0 font-medium">{line.label}</span>
+                {line.amount > 0 && (
+                  <span className="whitespace-nowrap tabular-nums">{inr(line.amount)}</span>
+                )}
               </div>
               <span className="text-muted-foreground">
-                Paid by {line.paidBy}. Paid over to the government by {line.remittedBy}.
+                Paid by {line.paidBy}. Paid over to the government by {line.remittedBy}. (
+                {line.evidence}, {line.refs.join(", ")})
               </span>
             </li>
           ))}
         </ol>
         {result.unusedCredit > 0 && (
           <p className="text-destructive">
-            The gateway&apos;s {inr(result.gatewayGst)} GST is more than the platform&apos;s own{" "}
-            {inr(result.outputGst)} GST on its cut and fee. The rest, {inr(result.unusedCredit)},
-            has nothing to set against on this booking, and credit never pays GST under s.9(5),
-            which goes in cash, so it counts as a cost here (R41).
+            The gateway&apos;s {inr(result.gatewayGst)} GST is more than your own{" "}
+            {inr(result.outputGst)} GST on the cut and fee. The other {inr(result.unusedCredit)} has
+            nothing to set against, and credit never pays GST under s.9(5), so it counts as a cost
+            (R41).
           </p>
         )}
         {inclusive && kind.bands.length > 1 && (
@@ -962,36 +832,82 @@ function HowTaxesWork({
             band; above that, the higher rate comes out of the price.
           </p>
         )}
-      </CardContent>
-    </Card>
+      </section>
+
+      <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+        {result.splitBlocked && (
+          <li className="text-destructive">
+            {gateway.split.product} takes INR payments only, so foreign card bookings go to your own
+            account first and then to the host by payout.
+          </li>
+        )}
+        {gateway.notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+        <li>
+          RBI lets a gateway pay hosts straight from its account only for a platform with more than
+          ₹40 lakh yearly turnover. Below that, turn the split off and pay each host by payout.
+        </li>
+      </ul>
+    </div>
   )
 }
 
+const openItems = [
+  ...kinds.filter((kind) => kind.evidence === "open").map((kind) => `${kind.label}: the 18% rate`),
+  "Extra guest or bed: whether it adds to the room's value for the band",
+  "TDS: whether GST shown apart counts in the base",
+  "Card settlement up to ₹2,000: whether a gateway applies the exemption",
+  `Guest service fee: ${percent(rules.guestFee.percent)} is an estimate`,
+  "Cashfree Easy Split: whether its fee is on the full payment",
+]
+
 function Sources() {
   return (
-    <section
-      aria-labelledby="sources-heading"
-      className="flex flex-col gap-2 text-sm text-muted-foreground"
-    >
-      <h2 className="font-medium text-foreground" id="sources-heading">
-        Sources
-      </h2>
-      <ol className="flex flex-col gap-1">
-        {(Object.keys(sources) as SourceId[]).map((id) => (
-          <li key={id}>
-            <span className="font-medium text-foreground">{id}</span>{" "}
-            <a
-              className="underline underline-offset-4"
-              href={sources[id].url}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {sources[id].title}
-            </a>
-          </li>
+    <div className="flex min-w-0 flex-col gap-6 pt-2">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-x-8">
+        {[...register, { rows: [], title: "Still open" }].map((group, index) => (
+          <section
+            aria-labelledby={`sources-${index}`}
+            className="flex min-w-0 flex-col gap-1"
+            key={group.title}
+          >
+            <h4 className="font-semibold" id={`sources-${index}`}>
+              {group.title}
+            </h4>
+            {group.rows.length > 0 ? (
+              <ul className="flex flex-col">
+                {group.rows.map((row) => (
+                  <li key={`${row.url} ${row.title}`}>
+                    <a
+                      className="flex min-h-11 flex-col justify-center py-1.5 break-words no-underline!"
+                      href={row.url}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      <span className="underline underline-offset-3">
+                        {row.id && `${row.id} `}
+                        {row.title}
+                      </span>
+                      <span className="text-muted-foreground">{row.backs}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+                {openItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </section>
         ))}
-      </ol>
-    </section>
+      </div>
+      <p className="text-muted-foreground">
+        Rules in force on 8 December 2026. Every link was checked that day. Not tax or legal advice.
+      </p>
+    </div>
   )
 }
 

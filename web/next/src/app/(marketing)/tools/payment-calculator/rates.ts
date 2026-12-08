@@ -32,66 +32,6 @@ export type SourceId =
   | "R42"
   | "R47"
 
-export const sources: Record<SourceId, { title: string; url: string }> = {
-  R8: {
-    title: "CGST Act s.52: TCS on the net value, leaving out s.9(5) services",
-    url: "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter10/section52_v1.00.html",
-  },
-  R11: {
-    title: "Notification 11/2017-Central Tax (Rate): service rates",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1000997/ENG/Notifications",
-  },
-  R12: {
-    title: "Notification 20/2019-CT(R): value of supply per unit per day",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1000907/ENG/Notifications",
-  },
-  R15: {
-    title: "Notification 15/2025-CT(R): stays up to ₹7,500, wellness, cinema and IPL-type rates",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1010453/ENG/Notifications",
-  },
-  R21: {
-    title: "Notification 12/2017-Central Tax (Rate): exemptions",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1000996/ENG/Notifications",
-  },
-  R22: {
-    title: "Notification 2/2018-CT(R): tickets up to ₹500 exempt",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1000958/ENG/Notifications",
-  },
-  R23: {
-    title: "Notification 04/2022-CT(R): art and culture classes by an individual",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1009434/ENG/Notifications",
-  },
-  R25: {
-    title: "Notification 17/2017-Central Tax (Rate): the s.9(5) list",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1000990/ENG/Notifications",
-  },
-  R27: {
-    title: "Notification 17/2021-CT(R): restaurant service under s.9(5)",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1000875/ENG/Notifications",
-  },
-  R33: {
-    title: "Notification 15/2024-Central Tax: TCS at 0.5%",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1010100/ENG/Notifications",
-  },
-  R34: {
-    title: "Notification 65/2017-Central Tax: small hosts through a platform need not register",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1000808/ENG/Notifications",
-  },
-  R41: {
-    title: "Circular 240/34/2024-GST: s.9(5) tax in cash; credit only for own services",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1003254/ENG/Circulars",
-  },
-  R42: {
-    title: "Circular 245/02/2025-GST: card settlement up to ₹2,000 exempt",
-    url: "https://taxinformation.cbic.gov.in/view-pdf/1003261/ENG/Circulars",
-  },
-  R47: {
-    title:
-      "Income-tax Act, 2025 s.393(1) Table Sl. 8(v), s.393(4) Sl. 11, s.397(2): e-commerce TDS",
-    url: "https://egazette.gov.in/WriteReadData/2025/265620.pdf",
-  },
-}
-
 export type Band = { below?: number; noItc?: boolean; percent: number; upTo?: number }
 
 export type KindId =
