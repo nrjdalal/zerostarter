@@ -1,0 +1,15 @@
+[package]
+name = "sort-check"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+oxc_allocator = { workspace = true }
+oxc_ast = { workspace = true }
+oxc_ast_visit = { workspace = true }
+oxc_parser = { workspace = true }
+oxc_span = { workspace = true }
+oxc_str = { workspace = true }
+icu_collator = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
