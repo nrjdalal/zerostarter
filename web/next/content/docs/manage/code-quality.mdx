@@ -12,10 +12,10 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds four:
 
-- `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
-- `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema` and `fontkit`.
-- `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
+- `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema` and `fontkit`.
+- `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
+- `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
 `web/next/src/components/ui/**` and `web/next/src/hooks/use-mobile.ts` keep the form `bun run sync:shadcn` writes, so each rule they break is off there:
 
