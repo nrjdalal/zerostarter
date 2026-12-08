@@ -18,8 +18,10 @@ export function AppShellDiagram() {
         <span className="text-foreground/70">SidebarShell</span>
       </div>
       <div className="flex min-h-44">
-        <div className="w-36 shrink-0 space-y-2 border-r p-3">
-          <div className="rounded border border-dashed border-border px-2 py-1.5">OrgSwitcher</div>
+        <div className="w-44 shrink-0 space-y-2 border-r p-3">
+          <div className="rounded border border-dashed border-border px-2 py-1.5">
+            SidebarOrgSwitcher
+          </div>
           {rows.map((row) => (
             <div key={row.label} className="flex items-center gap-1 pt-1">
               {row.gated && <RiLockLine className="size-2.5 shrink-0" />}
