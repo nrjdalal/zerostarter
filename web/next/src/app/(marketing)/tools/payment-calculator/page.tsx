@@ -285,7 +285,7 @@ function Calculator() {
           </CardContent>
         </Card>
 
-        {amount > 0 ? (
+        {best.result.guestPays > 0 ? (
           <div className="flex min-w-0 flex-col gap-6">
             <MoneyFlow name={best.gateway.name} result={best.result} />
 
@@ -565,7 +565,7 @@ function HowTaxesWork({
       remittedBy: `${gateway.name}, for the GST part`,
       source: rules.feeGst,
     },
-    result.tcs > 0
+    result.stayGstPaidBy === "host"
       ? {
           amount: result.tcs,
           label: `TCS, ${percent(rules.tcs.percent)} of the price before tax`,
