@@ -15,3 +15,18 @@ describe("navbar links", () => {
     expect(source.match(/link\.predict \? ForesightLink : Link/g)?.length).toBe(2)
   })
 })
+
+describe("navbar session read", () => {
+  // The dashboard's streamed shell hydrates before its gate restores the last active org, so a session read there caches a session with no org.
+  test("Navbar returns in the dashboard and the console before any session read", () => {
+    const navbar = source.slice(
+      source.indexOf("export function Navbar()"),
+      source.indexOf("function SiteNavbar()"),
+    )
+    expect(navbar).toContain('area === "(console)" || area === "(protected)"')
+    expect(navbar).not.toContain("useSession")
+    expect(source.slice(source.indexOf("function SiteNavbar()"))).toContain(
+      "authClient.useSession()",
+    )
+  })
+})

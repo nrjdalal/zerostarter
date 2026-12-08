@@ -70,9 +70,15 @@ function SocialLinks({ onClick }: { onClick?: () => void }) {
   )
 }
 
+// The session read lives below the area check: the dashboard's shell hydrates before its gate restores the last active org, and a read then would cache a session with no org.
 export function Navbar() {
-  const pathname = usePathname()
   const area = useSelectedLayoutSegment()
+  if (area === "(console)" || area === "(protected)") return null
+  return <SiteNavbar />
+}
+
+function SiteNavbar() {
+  const pathname = usePathname()
   const { data: session, isPending } = authClient.useSession()
 
   const [toDashboard, setToDashboard] = useState(false)
@@ -81,8 +87,6 @@ export function Navbar() {
   useEffect(() => {
     setToDashboard(false)
   }, [pathname])
-
-  if (area === "(console)" || area === "(protected)") return null
 
   // A link with a `feature` is shown only when that feature is enabled; /hire has none, so it always shows (and is stripped from forks by the CLI).
   const allNavLinks: {
