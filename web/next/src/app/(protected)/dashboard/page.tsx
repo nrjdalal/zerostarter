@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-export default async function Page() {
+const Page = async () => {
   await assertDashboardAccess()
 
   return (
@@ -14,3 +14,5 @@ export default async function Page() {
     </PageShell>
   )
 }
+
+export default Page

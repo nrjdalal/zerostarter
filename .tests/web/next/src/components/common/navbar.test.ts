@@ -19,12 +19,12 @@ describe("navbar links", () => {
 describe("navbar session read", () => {
   test("Navbar returns in the dashboard and the console before any session read", () => {
     const navbar = source.slice(
-      source.indexOf("export function Navbar()"),
-      source.indexOf("function SiteNavbar()"),
+      source.indexOf("export const Navbar = () =>"),
+      source.indexOf("const SiteNavbar = () =>"),
     )
     expect(navbar).toContain('area === "(console)" || area === "(protected)"')
     expect(navbar).not.toContain("useSession")
-    expect(source.slice(source.indexOf("function SiteNavbar()"))).toContain(
+    expect(source.slice(source.indexOf("const SiteNavbar = () =>"))).toContain(
       "authClient.useSession()",
     )
   })

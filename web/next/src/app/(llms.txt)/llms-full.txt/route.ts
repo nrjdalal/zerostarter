@@ -5,11 +5,11 @@ import docsMeta from "@/../content/docs/meta.json"
 import { contentSource } from "@/lib/content"
 import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
 
-export async function GET() {
+export const GET = async () => {
   return new Response(await text(), { headers: llmTextHeaders })
 }
 
-async function text() {
+const text = async () => {
   "use cache"
   cacheLife("blog")
   // pages() already applies each kind's feature gate and blog publish policy, returning [] when off.

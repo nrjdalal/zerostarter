@@ -9,7 +9,7 @@ import { assertDashboardAccess } from "@/lib/auth/dashboard"
 // Allowed to block: the gate streams under its Suspense fallback and gets no instant shell of its own yet.
 export const instant = false
 
-export default function Layout({ children }: { children: ReactNode }) {
+const Layout = ({ children }: { children: ReactNode }) => {
   return (
     <Suspense fallback={<SidebarShell footer={null}>{null}</SidebarShell>}>
       <Gate>{children}</Gate>
@@ -17,7 +17,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   )
 }
 
-async function Gate({ children }: { children: ReactNode }) {
+const Gate = async ({ children }: { children: ReactNode }) => {
   const session = await assertDashboardAccess()
 
   return (
@@ -31,3 +31,5 @@ async function Gate({ children }: { children: ReactNode }) {
     </SidebarShell>
   )
 }
+
+export default Layout

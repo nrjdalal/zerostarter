@@ -9,7 +9,7 @@ import { contentSource } from "@/lib/content"
 const docs = contentSource("docs")
 const blog = contentSource("blog")
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   "use cache"
   cacheLife("blog")
   const baseUrl = config.app.url
@@ -44,3 +44,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const allPages = [...staticRoutes, ...docsRoutes, ...blogRoutes]
   return allPages.sort((a, b) => a.url.localeCompare(b.url))
 }
+
+export default sitemap

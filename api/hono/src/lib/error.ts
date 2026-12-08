@@ -25,13 +25,13 @@ export const ERROR_CODES = [
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
 // Spelled out as hono's own JSONRespondReturn is, from the types it exports: the inferred return names an alias hono's d.ts bundle keeps private, which the api's declaration emit cannot reference (TS2883 since hono 4.13.11).
-export function jsonError<S extends ContentfulStatusCode>(
+export const jsonError = <S extends ContentfulStatusCode>(
   c: Context,
   status: S,
   code: ErrorCode,
   message: string,
   extra?: Record<string, unknown>,
-): Response & TypedResponse<JSONParsed<ErrorBody>, S, "json"> {
+): Response & TypedResponse<JSONParsed<ErrorBody>, S, "json"> => {
   return c.json({ error: { ...extra, code, message } }, status)
 }
 

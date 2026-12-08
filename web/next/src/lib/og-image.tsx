@@ -2,13 +2,13 @@ import { site } from "@packages/config/site"
 import { cacheLife } from "next/cache"
 import { render } from "takumi-js"
 
-interface RenderOgImageOptions {
+type RenderOgImageOptions = {
   sectionName?: string
   title: string
   description: string
 }
 
-export async function renderOgImage(options: RenderOgImageOptions): Promise<Response> {
+export const renderOgImage = async (options: RenderOgImageOptions): Promise<Response> => {
   try {
     return new Response(await renderPng(options), {
       headers: {
@@ -25,7 +25,7 @@ export async function renderOgImage(options: RenderOgImageOptions): Promise<Resp
   }
 }
 
-async function renderPng(options: RenderOgImageOptions): Promise<Uint8Array<ArrayBuffer>> {
+const renderPng = async (options: RenderOgImageOptions): Promise<Uint8Array<ArrayBuffer>> => {
   "use cache"
   cacheLife("max")
   const { sectionName, title, description } = options

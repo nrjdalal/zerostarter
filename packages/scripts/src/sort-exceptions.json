@@ -1,0 +1,32 @@
+[
+  {
+    "anchor": "exeExtensions",
+    "path": "packages/cli/src/vendor/nano-spawn.ts",
+    "reason": "vendored nano-spawn, kept as upstream writes it"
+  },
+  {
+    "anchor": "/",
+    "path": "skills-lock.json",
+    "reason": "written by the skills CLI on each install"
+  },
+  {
+    "anchor": "/skills/agent-browser",
+    "path": "skills-lock.json",
+    "reason": "written by the skills CLI on each install"
+  },
+  {
+    "anchor": "/",
+    "path": "web/next/components.json",
+    "reason": "written by shadcn init on each bun run sync:shadcn, which would undo a sort"
+  },
+  {
+    "anchor": "/aliases",
+    "path": "web/next/components.json",
+    "reason": "written by shadcn init on each bun run sync:shadcn, which would undo a sort"
+  },
+  {
+    "anchor": "/tailwind",
+    "path": "web/next/components.json",
+    "reason": "written by shadcn init on each bun run sync:shadcn, which would undo a sort"
+  }
+]

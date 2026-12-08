@@ -10,7 +10,7 @@ import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
 const docs = contentSource("docs")
 const blog = contentSource("blog")
 
-async function createPageResponse(page: Parameters<typeof getLLMText>[0], isDocs: boolean) {
+const createPageResponse = async (page: Parameters<typeof getLLMText>[0], isDocs: boolean) => {
   const content = await getLLMText(page)
 
   const footer = isDocs
@@ -24,17 +24,17 @@ async function createPageResponse(page: Parameters<typeof getLLMText>[0], isDocs
   })
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   return new Response(await text((await params).slug), { headers: llmTextHeaders })
 }
 
-async function text(slug: string[] | undefined) {
+const text = async (slug: string[] | undefined) => {
   "use cache"
   cacheLife("blog")
   return (await respond(slug)).text()
 }
 
-async function respond(slug: string[] | undefined) {
+const respond = async (slug: string[] | undefined) => {
   if (!slug || slug.length === 0) {
     const docsSection = docs.enabled
       ? `
@@ -103,7 +103,7 @@ ${blogIndex}
   return createPageResponse(source.getPageOr404(pageSlug), kind === "docs")
 }
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   const indexParams = [{ slug: [] }]
   const docsParams = docs.params().map((p) => ({ slug: ["docs", ...p.slug] }))
   const blogParams = blog.params().map((p) => ({ slug: ["blog", ...p.slug] }))

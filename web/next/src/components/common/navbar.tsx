@@ -42,7 +42,7 @@ const socialLinks = [
   },
 ]
 
-function SocialLinks({ onClick }: { onClick?: () => void }) {
+const SocialLinks = ({ onClick }: { onClick?: () => void }) => {
   return (
     <div className="flex items-center gap-5 lg:gap-3">
       {socialLinks
@@ -70,13 +70,13 @@ function SocialLinks({ onClick }: { onClick?: () => void }) {
   )
 }
 
-export function Navbar() {
+export const Navbar = () => {
   const area = useSelectedLayoutSegment()
   if (area === "(console)" || area === "(protected)") return null
   return <SiteNavbar />
 }
 
-function SiteNavbar() {
+const SiteNavbar = () => {
   const pathname = usePathname()
   const { data: session, isPending } = authClient.useSession()
 

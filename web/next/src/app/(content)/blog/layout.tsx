@@ -8,7 +8,7 @@ import { baseOptions } from "@/lib/fumadocs"
 
 const blog = contentSource("blog")
 
-export default async function Layout({ children }: { children: ReactNode }) {
+const Layout = async ({ children }: { children: ReactNode }) => {
   "use cache"
   cacheLife("blog")
   return (
@@ -33,3 +33,5 @@ export default async function Layout({ children }: { children: ReactNode }) {
     </main>
   )
 }
+
+export default Layout

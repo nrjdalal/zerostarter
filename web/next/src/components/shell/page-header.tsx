@@ -2,7 +2,7 @@ import { cn } from "cn"
 import type { ReactNode } from "react"
 
 // The title/description/actions row for a protected page: owns the heading typography and spacing so pages never hand-roll the header layout.
-function PageHeader({
+const PageHeader = ({
   title,
   description,
   actions,
@@ -12,7 +12,7 @@ function PageHeader({
   description?: ReactNode
   actions?: ReactNode
   className?: string
-}) {
+}) => {
   return (
     <div
       data-slot="page-header"

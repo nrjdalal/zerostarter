@@ -2,7 +2,7 @@ import { site } from "@packages/config/site"
 
 import { renderOgImage } from "@/lib/og-image"
 
-export function GET(req: Request) {
+export const GET = (req: Request) => {
   const { searchParams } = new URL(req.url)
 
   return renderOgImage({

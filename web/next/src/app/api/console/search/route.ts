@@ -11,7 +11,7 @@ const search = createFromSource(consoleDocs.source, {
 })
 
 // Gated console docs search: 404 for anyone without console access so the index never leaks; it reads the session, so it is never statically cached.
-export async function GET(request: Request) {
+export const GET = async (request: Request) => {
   if (!consoleDocs.enabled || !(await getConsoleSession())) {
     return new Response(null, { status: 404 })
   }

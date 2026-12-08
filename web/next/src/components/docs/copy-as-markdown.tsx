@@ -7,11 +7,7 @@ import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-interface CopyAsMarkdownProps {
-  url: string
-}
-
-export function CopyAsMarkdown({ url }: CopyAsMarkdownProps) {
+export const CopyAsMarkdown = ({ url }: { url: string }) => {
   const [isCopied, setIsCopied] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 

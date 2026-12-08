@@ -4,12 +4,10 @@ const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
 const SKIPPED = ["web/next/src/components/ui/"]
 
-const DIRECTIVE =
-  /^\s*(?:oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)/
+const SKIP =
+  /^(?:\s*(oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
 
 const LICENCE = /Apache License/
-
-const WHY = /^ WHY: \S/
 
 const skipString = (text: string, from: number): number => {
   const quote = text[from]
@@ -49,17 +47,14 @@ export const commentLines = (text: string): number => {
       const end = text.indexOf("\n", at)
       const stop = end === -1 ? text.length : end
       const body = text.slice(at + 2, stop)
-      if (!DIRECTIVE.test(body) && !WHY.test(body)) lines.add(lineAt(text, at))
+      if (!SKIP.test(body)) lines.add(lineAt(text, at))
       at = stop
     } else if (char === "/" && next === "*") {
       const close = text.indexOf("*/", at + 2)
       const stop = close === -1 ? text.length : close + 2
       const body = text.slice(at, stop)
-      if (
-        !LICENCE.test(body) &&
-        !DIRECTIVE.test(body.slice(2)) &&
-        !(WHY.test(body.slice(2, close === -1 ? undefined : -2)) && !body.includes("\n"))
-      ) {
+      const skip = SKIP.exec(body.slice(2, close === -1 ? undefined : -2))
+      if (!LICENCE.test(body) && !(skip && (skip[1] || !body.includes("\n")))) {
         const first = lineAt(text, at)
         for (let line = first; line < first + body.split("\n").length; line++) lines.add(line)
       }

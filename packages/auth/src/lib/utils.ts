@@ -8,11 +8,17 @@ export type ParsedHost = {
 }
 
 // Reconcile the app host's tldts breakdown into the session cookie config, plus tldts's own isPrivate flag passed through.
-export function cookieConfig({ domain, isIp, isPrivate, publicSuffix, subdomain }: ParsedHost): {
+export const cookieConfig = ({
+  domain,
+  isIp,
+  isPrivate,
+  publicSuffix,
+  subdomain,
+}: ParsedHost): {
   cookieDomain?: string
   cookiePrefix?: string
   isPrivate: boolean | null
-} {
+} => {
   // Cross-subdomain cookie domain: a portless *.localhost base shares under its own domain, otherwise drop the api leaf label and scope to the rest. None for an IP, or a bare or apex host with nothing to share under.
   let cookieDomain: string | undefined
   if (!isIp && domain) {
@@ -32,7 +38,7 @@ export function cookieConfig({ domain, isIp, isPrivate, publicSuffix, subdomain 
 }
 
 // Portless serves dev over .localhost subdomains (api.<name>.localhost) injected at runtime, which the build-time breakdown, baked from the fixed-ports .env, cannot see. Re-derive the host from a runtime .localhost app URL so web and api share one Domain cookie; no Public Suffix List is needed since ".localhost" is the known suffix. Bare localhost (Docker, PORTLESS=0) and every real deploy return null and fall through to the baked breakdown.
-export function localhostHost(appUrl: string): ParsedHost | null {
+export const localhostHost = (appUrl: string): ParsedHost | null => {
   let hostname: string
   try {
     hostname = new URL(appUrl).hostname

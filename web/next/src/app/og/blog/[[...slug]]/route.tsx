@@ -6,15 +6,15 @@ import { renderOgImage } from "@/lib/og-image"
 
 const blog = contentSource("blog")
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return blog.params()
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   return renderOgImage(await options((await params).slug))
 }
 
-async function options(slug: string[] | undefined) {
+const options = async (slug: string[] | undefined) => {
   "use cache"
   cacheLife("blog")
   const page = blog.getPageOr404(slug)

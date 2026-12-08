@@ -5,8 +5,8 @@ type DepSection = "dependencies" | "devDependencies" | "peerDependencies" | "opt
 const DEP_SECTIONS: DepSection[] = [
   "dependencies",
   "devDependencies",
-  "peerDependencies",
   "optionalDependencies",
+  "peerDependencies",
 ]
 
 type JSONPrimitive = null | boolean | number | string
@@ -174,7 +174,7 @@ export const manifestPaths = async (rootPkg: PackageJson, cwd = ".") => {
   return paths.sort()
 }
 
-async function main() {
+const main = async () => {
   const rootPkgPath = "package.json"
 
   const rootRaw = await Bun.file(rootPkgPath).text()

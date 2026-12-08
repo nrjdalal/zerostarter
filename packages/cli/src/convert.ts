@@ -104,6 +104,7 @@ export const fixDangling = (root: string, forkOwnsMarketingFonts = false): void 
 export const rebrandPortless = (root: string, slug: string): void => {
   for (const [rel, portlessName] of [
     ["web/next", slug],
+    // KEEP ORDER: each pair is [app folder, its portless name]
     ["api/hono", `api.${slug}`],
   ] as const) {
     const appPath = p(root, rel, "package.json")

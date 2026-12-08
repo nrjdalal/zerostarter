@@ -5,7 +5,7 @@ import { renderOgImage } from "@/lib/og-image"
 
 const docs = contentSource("docs")
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await params
   const page = docs.getPageOr404(slug)
 
@@ -16,6 +16,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug?: 
   })
 }
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return docs.params()
 }
