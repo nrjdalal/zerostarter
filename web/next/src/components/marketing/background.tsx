@@ -13,7 +13,7 @@ const BackgroundLanding = dynamic(
   { ssr: false },
 )
 
-export function Background() {
+export const Background = () => {
   return (
     <>
       <BackgroundGradient />

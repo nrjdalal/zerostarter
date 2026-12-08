@@ -5,11 +5,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { ComponentProps } from "react"
 
-export function LinkForesight({
+export const LinkForesight = ({
   href,
   ref,
   ...props
-}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) {
+}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) => {
   const router = useRouter()
   const { elementRef } = useForesight<HTMLAnchorElement>({
     callback: () => router.prefetch(href),

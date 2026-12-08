@@ -99,7 +99,7 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
   },
 ]
 
-export function SidebarConsoleHeader() {
+export const SidebarConsoleHeader = () => {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
@@ -133,7 +133,7 @@ export function SidebarConsoleHeader() {
   )
 }
 
-export function SidebarConsoleNav({ docsGroups }: { docsGroups: NavGroup[] }) {
+export const SidebarConsoleNav = ({ docsGroups }: { docsGroups: NavGroup[] }) => {
   // Read before any early return below: React.use tolerates a conditional call, but this reads as a hook and the first useState added inside it would break a docs -> users navigation.
   const { role } = useConsoleRole()
   const pathname = usePathname()

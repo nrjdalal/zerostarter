@@ -22,7 +22,7 @@ const formSchema = z.object({
   name: z.string().min(2).max(32),
 })
 
-export default function DialogCreateOrg({
+const DialogCreateOrg = ({
   onCreated,
   open,
   setOpen,
@@ -32,7 +32,7 @@ export default function DialogCreateOrg({
   open: boolean
   setOpen: (open: boolean) => void
   setIsOrgTransitioning: (transitioning: boolean) => void
-}) {
+}) => {
   const form = useForm({
     defaultValues: {
       name: "",
@@ -133,3 +133,5 @@ export default function DialogCreateOrg({
     </Dialog>
   )
 }
+
+export default DialogCreateOrg

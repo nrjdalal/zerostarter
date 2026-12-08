@@ -1,6 +1,6 @@
 import { CodeRegion } from "@/components/marketing/code-region"
 
-export function CodeCard({ html, label }: { html: string; label: string }) {
+export const CodeCard = ({ html, label }: { html: string; label: string }) => {
   return (
     <CodeRegion
       html={html}

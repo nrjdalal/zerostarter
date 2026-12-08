@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/alert-dialog"
 
 // One confirm for every "are you sure" in the app, because the scaffold is the part that drifts: the pending state opens it, preventDefault keeps it open while the work runs, and every control disables so a second click cannot fire the same mutation twice.
-export function DialogConfirm({
+export const DialogConfirm = ({
   action,
   description,
   onConfirm,
@@ -32,7 +32,7 @@ export function DialogConfirm({
   pending?: boolean
   title: ReactNode
   variant?: "default" | "destructive"
-}) {
+}) => {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>

@@ -41,7 +41,7 @@ const project = new Project({
 })
 
 // WHY: button.tsx: Base UI render wiring (registry ships a plain native button).
-function patchButton() {
+const patchButton = () => {
   const sf = project.addSourceFileAtPath(BUTTON)
   const binding = sf.getFunctionOrThrow("Button").getParameters()[0]?.getNameNode()
   if (!binding || !Node.isObjectBindingPattern(binding))
@@ -73,7 +73,7 @@ function patchButton() {
   log(`patched: ${BUTTON}`)
 }
 
-function isButtonPrimitive(el: { getTagNameNode(): { getText(): string } }) {
+const isButtonPrimitive = (el: { getTagNameNode(): { getText(): string } }) => {
   return el.getTagNameNode().getText() === "ButtonPrimitive"
 }
 
@@ -83,7 +83,7 @@ const INDETERMINATE_CLASSES =
 const INDETERMINATE_ICON =
   '<>\n<RiCheckLine className="in-data-indeterminate:hidden" />\n<RiSubtractLine className="hidden in-data-indeterminate:block" />\n</>'
 
-function patchCheckbox() {
+const patchCheckbox = () => {
   const sf = project.addSourceFileAtPath(CHECKBOX)
   const imp = sf.getImportDeclaration((d) => d.getModuleSpecifierValue() === "@remixicon/react")
   if (!imp)
@@ -127,7 +127,7 @@ function patchCheckbox() {
 }
 
 // spinner.tsx: type props off the Remixicon component (registry retypes to "svg").
-function patchSpinner() {
+const patchSpinner = () => {
   const sf = project.addSourceFileAtPath(SPINNER)
   const imp = sf.getImportDeclaration((d) => d.getModuleSpecifierValue() === "@remixicon/react")
   if (!imp)
@@ -153,7 +153,7 @@ function patchSpinner() {
 }
 
 // sidebar.tsx: SidebarTrigger gains an optional children label.
-function patchSidebar() {
+const patchSidebar = () => {
   const sf = project.addSourceFileAtPath(SIDEBAR)
   const binding = sf.getFunctionOrThrow("SidebarTrigger").getParameters()[0]?.getNameNode()
   if (!binding || !Node.isObjectBindingPattern(binding))
@@ -185,7 +185,7 @@ function patchSidebar() {
 }
 
 // globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566).
-async function patchGlobals() {
+const patchGlobals = async () => {
   let css = await Bun.file(GLOBALS).text()
 
   const FONT_FROM = "--font-sans: var(--font-sans);"

@@ -19,7 +19,7 @@ const decodeHexReferences = (text: string) =>
     return code <= 0x10ffff ? String.fromCodePoint(code) : ref
   })
 
-export async function getLLMText(page: LLMPage) {
+export const getLLMText = async (page: LLMPage) => {
   let body: string
 
   try {
@@ -39,11 +39,11 @@ ${body}`
 }
 
 // Orders pages by an explicit slug list (from docs.config), slug derived by stripping baseUrl; pages not in the list fall to the end. Used by the llms.txt routes to match sidebar order.
-export function sortByMeta<T extends { url: string }>(
+export const sortByMeta = <T extends { url: string }>(
   pages: T[],
   order: string[],
   baseUrl: string,
-): T[] {
+): T[] => {
   const getSlug = (url: string) => url.replace(baseUrl, "").replace(/^\//, "") || "index"
 
   const positionMap = new Map<string, number>()

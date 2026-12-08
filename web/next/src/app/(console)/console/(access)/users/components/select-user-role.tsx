@@ -21,7 +21,7 @@ import { apiClient, unwrap } from "@/lib/api/client"
 import type { Features } from "@/lib/data-table-features"
 
 // The role cell for someone who may change roles. A member never renders this, and every rule it appears to enforce is enforced again on the API, which refuses with the reason shown here.
-export function SelectUserRole({
+export const SelectUserRole = ({
   column,
   email,
   role,
@@ -31,7 +31,7 @@ export function SelectUserRole({
   email: string
   role: string
   userId: string
-}) {
+}) => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pending, setPending] = useState<string | null>(null)

@@ -54,13 +54,13 @@ const SORT_FIELDS = {
   status: "banned",
 } as const satisfies Record<string, UsersSort>
 
-async function fetchUsers({
+const fetchUsers = async ({
   filters,
   page,
   perPage,
   search,
   sorting,
-}: DataTablePageInput): Promise<DataTablePage<ConsoleUser>> {
+}: DataTablePageInput): Promise<DataTablePage<ConsoleUser>> => {
   const sort = sorting.length ? sorting[0] : DEFAULT_SORT
   const sortId = resolveSort(SORT_FIELDS, sort.id, "lastActive")
   // Drop values the API's enum would reject, so a hand-written ?role=bogus degrades to an unfiltered list (which is what the facet UI shows, since it cannot select an unknown value) instead of 400ing the table into its error state.
@@ -82,7 +82,7 @@ async function fetchUsers({
 }
 
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
-export function DataTableUsers() {
+export const DataTableUsers = () => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingRole, setPendingRole] = useState<ConsoleRole | null>(null)

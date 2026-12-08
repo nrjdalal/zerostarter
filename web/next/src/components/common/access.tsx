@@ -12,7 +12,7 @@ const DialogAccess = dynamic(() => import("./dialog-access").then((m) => m.Dialo
   ssr: false,
 })
 
-export function Access({ labelClassName }: { labelClassName?: string }) {
+export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const pathname = usePathname()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)

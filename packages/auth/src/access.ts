@@ -10,26 +10,26 @@ const RANK = Object.fromEntries(
 ) as Record<ConsoleRole, number>
 
 // hasOwn, not `in`: a crafted "constructor" would otherwise resolve through the prototype chain. Anything unrecognized (null, a legacy value) reads as the lowest rung, so an unknown role can never grant access.
-export function consoleRole(role: string | null | undefined): ConsoleRole {
+export const consoleRole = (role: string | null | undefined): ConsoleRole => {
   return role && Object.hasOwn(RANK, role) ? (role as ConsoleRole) : "user"
 }
 
-export function roleAtLeast(role: string | null | undefined, minimum: ConsoleRole): boolean {
+export const roleAtLeast = (role: string | null | undefined, minimum: ConsoleRole): boolean => {
   return RANK[consoleRole(role)] >= RANK[minimum]
 }
 
 // The rung and the ban together. A ban written straight to the database leaves the rung intact, so anything asking the rung alone opens a door the gates refuse.
-export function reachesConsole(
+export const reachesConsole = (
   user: { banned?: boolean | null; role?: string | null },
   minimum: ConsoleRole = "member",
-): boolean {
+): boolean => {
   return roleAtLeast(user.role, minimum) && !user.banned
 }
 
 // The rung that may change who reaches the console, named once because six surfaces assert it.
 export const ACCESS_ROLE: ConsoleRole = "admin"
 
-function outranks(actor: ConsoleRole, target: ConsoleRole): boolean {
+const outranks = (actor: ConsoleRole, target: ConsoleRole): boolean => {
   return actor === "owner" || RANK[actor] > RANK[target]
 }
 
@@ -43,7 +43,7 @@ export type ActorTarget = {
 export type BanRefusal = "outranked" | "self"
 
 // The same rank rule as a role change, minus the parts that are about roles. Unbanning is guarded identically, so nobody can lift a ban they could not have applied.
-export function refuseBan(input: ActorTarget): BanRefusal | null {
+export const refuseBan = (input: ActorTarget): BanRefusal | null => {
   const actor = consoleRole(input.actorRole)
   if (input.isSelf) return "self"
   if (!roleAtLeast(actor, "admin")) return "outranked"
@@ -52,7 +52,7 @@ export function refuseBan(input: ActorTarget): BanRefusal | null {
 }
 
 // The rungs this actor could grant this target, from the same guard the API asks, so a menu cannot offer what the server would refuse. targetIsLastOwner is unknowable without the database, so a demotion it refuses can still be offered.
-export function grantableRoles(input: ActorTarget): ConsoleRole[] {
+export const grantableRoles = (input: ActorTarget): ConsoleRole[] => {
   return CONSOLE_ROLES.filter(
     (nextRole) =>
       refuseRoleChange({
@@ -69,9 +69,9 @@ export function grantableRoles(input: ActorTarget): ConsoleRole[] {
 export type RoleChangeRefusal = "last-owner" | "outranked" | "owner-only" | "self" | "unknown-role"
 
 // The rules that keep an install from locking itself out. Whether the target is the last owner is decided by the caller, which is the only part that needs the database, so this stays pure.
-export function refuseRoleChange(
+export const refuseRoleChange = (
   input: ActorTarget & { nextRole: string; targetIsLastOwner: boolean },
-): RoleChangeRefusal | null {
+): RoleChangeRefusal | null => {
   const actor = consoleRole(input.actorRole)
   const target = consoleRole(input.targetRole)
   if (!Object.hasOwn(RANK, input.nextRole)) return "unknown-role"
@@ -97,7 +97,7 @@ export type AllowlistKind = (typeof ALLOWLIST_KINDS)[number]
 export type AllowlistRule = { kind: AllowlistKind; value: string }
 
 // A leading @ is a domain rule, anything else must look like an address. Normalizing here means one shape reaches the database, so a duplicate cannot hide behind different casing.
-export function parseAllowlistRule(input: string): AllowlistRule | null {
+export const parseAllowlistRule = (input: string): AllowlistRule | null => {
   const value = input.trim().toLowerCase()
   if (!value || /\s/.test(value)) return null
   if (value.startsWith("@")) {
@@ -109,16 +109,16 @@ export function parseAllowlistRule(input: string): AllowlistRule | null {
   return isDomain(value.slice(at + 1)) ? { kind: "email", value } : null
 }
 
-function isDomain(domain: string): boolean {
+const isDomain = (domain: string): boolean => {
   return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain)
 }
 
 // Which rule grants an address, or undefined for none. An empty list grants nothing: a rule is a grant, so no rules means nobody is lifted, and adding the first one cannot accidentally hand the console to everyone. A domain rule matches its domain exactly, which means a subdomain needs its own rule rather than being covered silently.
 // An address rule and a domain rule can both cover the same person. The address rule is the specific one, so it is the one returned, which is what stops the caller naming whichever row the database happened to return first.
-export function findAllowlistRule(
+export const findAllowlistRule = (
   email: string,
   rules: AllowlistRule[],
-): AllowlistRule | undefined {
+): AllowlistRule | undefined => {
   const address = email.trim().toLowerCase()
   const at = address.lastIndexOf("@")
   if (at < 1) return undefined
@@ -130,6 +130,6 @@ export function findAllowlistRule(
   return rules.find(covers)
 }
 
-export function matchesAllowlist(email: string, rules: AllowlistRule[]): boolean {
+export const matchesAllowlist = (email: string, rules: AllowlistRule[]): boolean => {
   return findAllowlistRule(email, rules) !== undefined
 }

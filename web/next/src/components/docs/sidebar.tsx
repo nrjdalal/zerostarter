@@ -27,11 +27,11 @@ import { isActive as isActivePath } from "@/lib/utils"
 
 const isPage = (node: NavNode): node is NavItem => "url" in node
 
-function collectUrls(nodes: NavNode[]): string[] {
+const collectUrls = (nodes: NavNode[]): string[] => {
   return nodes.flatMap((node) => (isPage(node) ? [node.url] : collectUrls(node.items)))
 }
 
-export function SidebarDocsNav({ groups }: { groups: NavGroup[] }) {
+export const SidebarDocsNav = ({ groups }: { groups: NavGroup[] }) => {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
 
@@ -64,7 +64,7 @@ export function SidebarDocsNav({ groups }: { groups: NavGroup[] }) {
   )
 }
 
-function NavTreeNode({
+const NavTreeNode = ({
   node,
   sub,
   isActive,
@@ -74,7 +74,7 @@ function NavTreeNode({
   sub: boolean
   isActive: (url: string) => boolean
   close: () => void
-}) {
+}) => {
   if (!isPage(node)) {
     return <NavTreeGroup group={node} sub={sub} isActive={isActive} close={close} />
   }
@@ -105,7 +105,7 @@ function NavTreeNode({
   )
 }
 
-function NavTreeGroup({
+const NavTreeGroup = ({
   group,
   sub,
   isActive,
@@ -115,7 +115,7 @@ function NavTreeGroup({
   sub: boolean
   isActive: (url: string) => boolean
   close: () => void
-}) {
+}) => {
   const active = collectUrls(group.items).some((url) => isActive(url))
   const [open, setOpen] = useState(active)
 
@@ -155,7 +155,7 @@ function NavTreeGroup({
   )
 }
 
-export function SidebarDocsFooter() {
+export const SidebarDocsFooter = () => {
   if (env.NEXT_PUBLIC_USERJOT_URL) {
     return (
       <SidebarMenu>
@@ -182,11 +182,11 @@ export function SidebarDocsFooter() {
   )
 }
 
-function isMacPlatform(): boolean {
+const isMacPlatform = (): boolean => {
   return typeof window !== "undefined" && window.navigator.userAgent.includes("Mac")
 }
 
-function MetaOrControl() {
+const MetaOrControl = () => {
   const [key, setKey] = useState<string | null>(null)
   useEffect(() => {
     setKey(isMacPlatform() ? "⌘" : "Ctrl")
@@ -194,7 +194,7 @@ function MetaOrControl() {
   return key ?? "⌘"
 }
 
-export function SidebarDocsSearch() {
+export const SidebarDocsSearch = () => {
   const { isMobile, setOpenMobile } = useSidebar()
 
   const handleSearchTrigger = useCallback(() => {

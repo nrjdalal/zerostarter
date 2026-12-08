@@ -4,12 +4,12 @@ import { RiCodeLine } from "@remixicon/react"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools/production"
 import { useEffect, useState } from "react"
 
-export function Devtools() {
+export const Devtools = () => {
   const [expandDevtools, setExpandDevtools] = useState(false)
   const [dimensions, setDimensions] = useState({ height: 0, width: 0 })
 
   useEffect(() => {
-    function updateDimensions() {
+    const updateDimensions = () => {
       setDimensions({
         height: window.innerHeight,
         width: window.innerWidth,

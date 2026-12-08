@@ -49,13 +49,13 @@ const loadDialogAddRule = () =>
   import("@/app/(console)/console/(access)/allowlist/components/dialog-add-rule")
 const DialogAddRule = lazy(loadDialogAddRule)
 
-async function fetchRules({
+const fetchRules = async ({
   filters,
   page,
   perPage,
   search,
   sorting,
-}: DataTablePageInput): Promise<DataTablePage<AllowlistRuleRow>> {
+}: DataTablePageInput): Promise<DataTablePage<AllowlistRuleRow>> => {
   const kinds = acceptedFacet(filters.kind, ALLOWLIST_KINDS)
   const sort = sorting.length ? sorting[0] : DEFAULT_SORT
   const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
@@ -76,7 +76,7 @@ async function fetchRules({
 }
 
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
-export function DataTableAllowlist() {
+export const DataTableAllowlist = () => {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
   const [addOpen, setAddOpen] = useState<boolean>()
