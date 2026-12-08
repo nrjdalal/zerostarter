@@ -9,7 +9,8 @@ import {
   parseAsStringLiteral,
   useQueryStates,
 } from "nuqs"
-import { Suspense } from "react"
+import type { ReactNode } from "react"
+import { Suspense, useState } from "react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { Badge } from "@/components/ui/badge"
@@ -26,46 +27,83 @@ import {
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { copyToClipboard } from "@/lib/clipboard"
 
-import type { Breakdown, Scenario, TaxMode } from "./calculate"
-import { calculate, normalizeMix, taxModes } from "./calculate"
-import type { Evidence, Gateway } from "./rates"
-import { gateways, rules } from "./rates"
+import type { Breakdown, CommissionGstMode, Scenario, TaxMode, TdsCase } from "./calculate"
+import {
+  calculate,
+  commissionGstModes,
+  kindOf,
+  normalizeMix,
+  parseAmount,
+  taxModes,
+  tdsCases,
+} from "./calculate"
+import type { Evidence, Gateway, Kind, KindId, SourceId } from "./rates"
+import { gateways, kinds, rules, sources } from "./rates"
 
 const AMOUNT_MAX = 1_00_00_000
 const SLIDER_MAX = 50_000
 const CUT_MAX = 50
 const NIGHTS_MAX = 365
+const UNITS_MAX = 1000
 
-const modeLabels: Record<TaxMode, { amount: string; description: string; tab: string }> = {
+const modeLabels: Record<TaxMode, { description: string; suffix: string; tab: string }> = {
   exclusive: {
-    amount: "Price per night, before tax (₹)",
     description: "Taxes are added on top of the price.",
+    suffix: "before tax",
     tab: "Exclusive",
   },
   inclusive: {
-    amount: "Price per night, taxes inside (₹)",
-    description: "The guest pays the amount, with taxes inside it.",
+    description: "The guest pays the price, with taxes inside it.",
+    suffix: "taxes inside",
     tab: "Inclusive",
   },
 }
+
+const commissionGstLabels: Record<CommissionGstMode, { description: string; tab: string }> = {
+  inside: {
+    description: "The platform absorbs the 18% GST inside its cut, as Airbnb does.",
+    tab: "Inside the cut",
+  },
+  onTop: {
+    description: "The platform bills the host its cut plus 18% GST.",
+    tab: "On top, to the host",
+  },
+}
+
+const tdsLabels: Record<TdsCase, string> = {
+  nil: "Nil: individual or HUF with PAN, under ₹5 lakh this year",
+  noPan: "5%: the host gave no PAN",
+  pan: "0.1%: the host gave PAN",
+}
+
+const kindIds = kinds.map((kind) => kind.id)
 
 // WHY: nuqs caches parsed values per parser identity, so the parsers live outside the component.
 const parsers = {
   amount: parseAsFloat.withDefault(10_000),
   card: parseAsFloat.withDefault(0),
+  commissionGst: parseAsStringLiteral(commissionGstModes).withDefault("inside"),
   cut: parseAsFloat.withDefault(10),
+  extra: parseAsFloat.withDefault(0),
   guestFee: parseAsBoolean.withDefault(false),
-  hostGst: parseAsBoolean.withDefault(false),
+  hostLiable: parseAsBoolean.withDefault(false),
+  hostRegistered: parseAsBoolean.withDefault(false),
+  kind: parseAsStringLiteral(kindIds).withDefault("stay"),
   mode: parseAsStringLiteral(taxModes).withDefault("inclusive"),
   nights: parseAsInteger.withDefault(1),
   split: parseAsBoolean.withDefault(true),
+  tds: parseAsStringLiteral(tdsCases).withDefault("pan"),
+  units: parseAsInteger.withDefault(1),
   upi: parseAsFloat.withDefault(100),
 }
+
+type NumberKey = "amount" | "cut" | "extra" | "nights" | "units"
 
 const flow = [
   { color: "var(--chart-2)", key: "hostGets", label: "Host gets" },
@@ -83,6 +121,9 @@ const inr = (rupees: number) =>
 
 const percent = (value: number) => `${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}%`
 
+const bound = (value: number, min: number, max: number) =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min
+
 function EvidenceBadge({ evidence, source }: { evidence: Evidence; source: string }) {
   return (
     <Badge
@@ -95,52 +136,132 @@ function EvidenceBadge({ evidence, source }: { evidence: Evidence; source: strin
   )
 }
 
-function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+function SourceBadges({ evidence, refs }: { evidence: Evidence; refs: readonly SourceId[] }) {
   return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt className={cn(!strong && "text-muted-foreground", strong && "font-medium")}>{label}</dt>
-      <dd
-        className={cn(
-          "tabular-nums",
-          strong && "font-medium",
-          strong && value < 0 && "text-destructive",
-        )}
-      >
-        {inr(value)}
-      </dd>
-    </div>
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <Badge variant={evidence === "confirmed" ? "secondary" : "outline"}>{evidence}</Badge>
+      {refs.map((id) => (
+        <Badge
+          key={id}
+          render={
+            <a href={sources[id].url} rel="noreferrer" target="_blank" title={sources[id].title} />
+          }
+          variant="outline"
+        >
+          {id}
+          <RiExternalLinkLine />
+        </Badge>
+      ))}
+    </span>
+  )
+}
+
+function NumberField({
+  children,
+  id,
+  integer,
+  label,
+  max,
+  min,
+  onValue,
+  value,
+}: {
+  children?: ReactNode
+  id: string
+  integer?: boolean
+  label: string
+  max: number
+  min: number
+  onValue: (value: number | null) => void
+  value: number
+}) {
+  const [text, setText] = useState(String(value))
+  const [seen, setSeen] = useState(value)
+  // WHY: a slider or a shared link moves the value; the typed text follows it only when it no longer reads as that value.
+  if (value !== seen) {
+    setSeen(value)
+    if (parseAmount(text) !== value) setText(String(value))
+  }
+
+  return (
+    <>
+      <FieldLabel htmlFor={id} id={`${id}-label`}>
+        {label}
+      </FieldLabel>
+      <Input
+        autoComplete="off"
+        id={id}
+        inputMode={integer ? "numeric" : "decimal"}
+        onBlur={() => {
+          const parsed = parseAmount(text)
+          if (parsed === null) return
+          const next = bound(integer ? Math.floor(parsed) : parsed, min, max)
+          setText(String(next))
+          onValue(next)
+        }}
+        onChange={(event) => {
+          const next = event.target.value
+          if (!(integer ? /^[\d,]*$/ : /^[\d,]*\.?\d*$/).test(next)) return
+          setText(next)
+          onValue(parseAmount(next))
+        }}
+        type="text"
+        value={text}
+      />
+      {children}
+    </>
   )
 }
 
 function Calculator() {
   const [query, setQuery] = useQueryStates(parsers, { clearOnDefault: false, history: "replace" })
+  const [blank, setBlank] = useState<Partial<Record<NumberKey, boolean>>>({})
+  const kind = kindOf(query.kind)
   const mix = normalizeMix(query.upi, query.card)
-  const amount = Number.isFinite(query.amount) ? Math.min(AMOUNT_MAX, Math.max(0, query.amount)) : 0
-  const cut = Number.isFinite(query.cut) ? Math.min(CUT_MAX, Math.max(0, query.cut)) : 0
-  const nights = Number.isFinite(query.nights) ? Math.min(NIGHTS_MAX, Math.max(1, query.nights)) : 1
+  const amount = bound(query.amount, 0, AMOUNT_MAX)
+  const cut = bound(query.cut, 0, CUT_MAX)
+  const extra = kind.perDay && !blank.extra ? bound(query.extra, 0, AMOUNT_MAX) : 0
+  const nights = kind.perDay ? bound(query.nights, 1, NIGHTS_MAX) : 1
+  const units = bound(query.units, 1, UNITS_MAX)
   const scenario: Scenario = {
     amount,
+    commissionGst: query.commissionGst,
     cut,
+    extra,
     guestFee: query.guestFee,
-    hostGst: query.hostGst,
+    hostLiable: query.hostLiable,
+    hostRegistered: query.hostLiable || query.hostRegistered,
+    kind: query.kind,
     mix,
     mode: query.mode,
     nights,
     split: query.split,
+    tds: query.tds,
+    units,
   }
   const results = gateways.map((gateway) => ({ gateway, result: calculate(gateway, scenario) }))
   const best = results.reduce((a, b) => (b.result.platformKeeps > a.result.platformKeeps ? b : a))
   const chartData = results.map(({ gateway, result }) => ({ name: gateway.name, ...result }))
+  const missing = blank.amount || blank.cut || blank.units || (kind.perDay && blank.nights)
+  const unitWord = kind.perDay ? "room" : "person"
+  const count = units * nights
+  const countLabel = kind.perDay
+    ? `${count} room-night${count === 1 ? "" : "s"}`
+    : `${count} ${count === 1 ? "person" : "people"}`
+  const set = (key: NumberKey) => (value: number | null) => {
+    setBlank((current) => ({ ...current, [key]: value === null }))
+    if (value !== null) void setQuery({ [key]: value })
+  }
 
   return (
     <main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-8 px-4 py-24 md:px-6">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">Payment gateway fee calculator</h1>
         <p className="text-muted-foreground">
-          A stay on Cashfree and Razorpay: what the guest pays, and where every rupee goes. Rates
-          are from each gateway&apos;s own pricing page and the tax rules, read on 8 December 2026;
-          each badge links its source and marks the figure measured or estimated. Not tax or legal
-          advice.
+          A booking on Cashfree and Razorpay: what the guest pays, and where every rupee goes. Rates
+          are from each gateway&apos;s own pricing page and the GST and income-tax rules in force on
+          8 December 2026; each badge links its source and says if the rule is confirmed, open or
+          estimated. Not tax or legal advice.
         </p>
       </header>
 
@@ -154,6 +275,22 @@ function Calculator() {
           </CardHeader>
           <CardContent>
             <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="kind">Booking type</FieldLabel>
+                <NativeSelect
+                  className="w-full"
+                  id="kind"
+                  onChange={(event) => void setQuery({ kind: event.target.value as KindId })}
+                  value={query.kind}
+                >
+                  {kinds.map((option) => (
+                    <NativeSelectOption key={option.id} value={option.id}>
+                      {option.label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+
               <Field>
                 <Tabs
                   onValueChange={(mode) => void setQuery({ mode: mode as TaxMode })}
@@ -171,81 +308,123 @@ function Calculator() {
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="amount" id="amount-label">
-                  {modeLabels[query.mode].amount}
-                </FieldLabel>
-                <Input
+                <NumberField
                   id="amount"
-                  inputMode="decimal"
+                  label={`Price per ${unitWord}${kind.perDay ? " per night" : ""}, ${modeLabels[query.mode].suffix} (₹)`}
                   max={AMOUNT_MAX}
                   min={0}
-                  onChange={(event) =>
-                    void setQuery({ amount: Number.parseFloat(event.target.value) || 0 })
-                  }
-                  placeholder="10000"
-                  type="number"
-                  value={amount || ""}
-                />
-                <Slider
-                  aria-labelledby="amount-label"
-                  largeStep={5000}
-                  max={SLIDER_MAX}
-                  onValueChange={(value) => void setQuery({ amount: (value as number[])[0] })}
-                  step={500}
-                  value={[Math.min(amount, SLIDER_MAX)]}
-                />
-                <FieldDescription>
-                  Stay GST is {percent(rules.stayGst.below.percent)} when one night is{" "}
-                  {inr(rules.stayGst.nightly)} or less before tax,{" "}
-                  {percent(rules.stayGst.above.percent)} above, whatever the nights.
-                </FieldDescription>
+                  onValue={set("amount")}
+                  value={query.amount}
+                >
+                  <Slider
+                    aria-labelledby="amount-label"
+                    largeStep={5000}
+                    max={SLIDER_MAX}
+                    onValueChange={(value) => set("amount")((value as number[])[0])}
+                    step={500}
+                    value={[Math.min(amount, SLIDER_MAX)]}
+                  />
+                  <FieldDescription>
+                    The GST band reads one {unitWord}
+                    {kind.perDay ? " for one night" : ""}, before GST.
+                  </FieldDescription>
+                </NumberField>
               </Field>
 
-              <Field>
-                <FieldLabel htmlFor="nights">Nights</FieldLabel>
-                <Input
-                  id="nights"
-                  inputMode="numeric"
-                  max={NIGHTS_MAX}
-                  min={1}
-                  onChange={(event) =>
-                    void setQuery({ nights: Number.parseInt(event.target.value, 10) || 0 })
-                  }
-                  placeholder="1"
-                  step={1}
-                  type="number"
-                  value={query.nights || ""}
-                />
-                <FieldDescription>
-                  {inr(amount)} × {nights} {nights === 1 ? "night" : "nights"} ={" "}
-                  {inr(Math.round(amount * nights * 100) / 100)} for the stay
-                  {query.mode === "inclusive" ? ", taxes inside" : ", before tax"}.
-                </FieldDescription>
-              </Field>
+              <div className="grid grid-cols-2 gap-4">
+                <Field>
+                  <NumberField
+                    id="units"
+                    integer
+                    label={kind.perDay ? "Rooms" : "People"}
+                    max={UNITS_MAX}
+                    min={1}
+                    onValue={set("units")}
+                    value={query.units}
+                  />
+                </Field>
+                {kind.perDay && (
+                  <Field>
+                    <NumberField
+                      id="nights"
+                      integer
+                      label="Nights"
+                      max={NIGHTS_MAX}
+                      min={1}
+                      onValue={set("nights")}
+                      value={query.nights}
+                    />
+                  </Field>
+                )}
+              </div>
+              {!missing && (
+                <p className="-mt-4 text-sm text-muted-foreground">
+                  {inr(amount + extra)} × {countLabel} ={" "}
+                  {inr(Math.round((amount + extra) * count * 100) / 100)},{" "}
+                  {modeLabels[query.mode].suffix}.
+                </p>
+              )}
+
+              {kind.perDay && (
+                <Field>
+                  <NumberField
+                    id="extra"
+                    label="Extra guest or bed, per room per night (₹)"
+                    max={AMOUNT_MAX}
+                    min={0}
+                    onValue={(value) => {
+                      setBlank((current) => ({ ...current, extra: value === null }))
+                      void setQuery({ extra: value ?? 0 })
+                    }}
+                    value={query.extra}
+                  >
+                    <FieldDescription>
+                      Adds to the room&apos;s value for the band; leave it empty for none. Open: a
+                      question for a CA.
+                    </FieldDescription>
+                  </NumberField>
+                </Field>
+              )}
 
               <Field>
-                <FieldLabel htmlFor="cut" id="cut-label">
-                  Platform cut (%)
-                </FieldLabel>
-                <Input
+                <NumberField
                   id="cut"
-                  inputMode="decimal"
+                  label="Platform cut (%)"
                   max={CUT_MAX}
                   min={0}
-                  onChange={(event) =>
-                    void setQuery({ cut: Number.parseFloat(event.target.value) || 0 })
+                  onValue={set("cut")}
+                  value={query.cut}
+                >
+                  <Slider
+                    aria-labelledby="cut-label"
+                    largeStep={5}
+                    max={CUT_MAX}
+                    onValueChange={(value) => set("cut")((value as number[])[0])}
+                    step={0.5}
+                    value={[cut]}
+                  />
+                </NumberField>
+              </Field>
+
+              <Field>
+                <FieldLabel>GST on the platform cut</FieldLabel>
+                <Tabs
+                  onValueChange={(mode) =>
+                    void setQuery({ commissionGst: mode as CommissionGstMode })
                   }
-                  type="number"
-                  value={cut}
-                />
-                <Slider
-                  aria-labelledby="cut-label"
-                  largeStep={5}
-                  max={CUT_MAX}
-                  onValueChange={(value) => void setQuery({ cut: (value as number[])[0] })}
-                  step={0.5}
-                  value={[cut]}
-                />
+                  value={query.commissionGst}
+                >
+                  <TabsList className="w-full">
+                    {commissionGstModes.map((mode) => (
+                      <TabsTrigger key={mode} value={mode}>
+                        {commissionGstLabels[mode].tab}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+                <FieldDescription>
+                  {commissionGstLabels[query.commissionGst].description}
+                </FieldDescription>
               </Field>
 
               <Field>
@@ -280,11 +459,19 @@ function Calculator() {
                     "split",
                     "Gateway splits the payment",
                     "The gateway pays each host their share.",
+                    false,
                   ],
                   [
-                    "hostGst",
+                    "hostLiable",
+                    "Host is liable to register",
+                    "Turnover above ₹20 lakh, or ₹10 lakh in special category States. The host then pays a stay's GST, and the platform holds back TCS.",
+                    false,
+                  ],
+                  [
+                    "hostRegistered",
                     "Host is GST-registered",
-                    "The host pays over the stay GST, and the platform holds back TCS.",
+                    "GSTIN on file. The host owes GST on an experience, with TCS; a stay's GST stays with the platform unless the host is liable.",
+                    query.hostLiable,
                   ],
                   [
                     "guestFee",
@@ -292,13 +479,14 @@ function Calculator() {
                     query.mode === "exclusive"
                       ? `${percent(rules.guestFee.percent)} of the price, plus GST (estimated).`
                       : "Counts only when exclusive.",
+                    query.mode !== "exclusive",
                   ],
                 ] as const
-              ).map(([key, label, description]) => (
+              ).map(([key, label, description, disabled]) => (
                 <Field key={key} orientation="horizontal">
                   <Switch
-                    checked={query[key]}
-                    disabled={key === "guestFee" && query.mode !== "exclusive"}
+                    checked={key === "hostRegistered" ? scenario.hostRegistered : query[key]}
+                    disabled={disabled}
                     id={key}
                     onCheckedChange={(checked) => void setQuery({ [key]: checked })}
                   />
@@ -308,6 +496,22 @@ function Calculator() {
                   </div>
                 </Field>
               ))}
+
+              <Field>
+                <FieldLabel htmlFor="tds">TDS on the host</FieldLabel>
+                <NativeSelect
+                  className="w-full"
+                  id="tds"
+                  onChange={(event) => void setQuery({ tds: event.target.value as TdsCase })}
+                  value={query.tds}
+                >
+                  {tdsCases.map((option) => (
+                    <NativeSelectOption key={option} value={option}>
+                      {tdsLabels[option]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
 
               <Button
                 onClick={() => void copyToClipboard(window.location.href, "Link copied")}
@@ -320,7 +524,7 @@ function Calculator() {
           </CardContent>
         </Card>
 
-        {best.result.guestPays > 0 ? (
+        {!missing && best.result.guestPays > 0 ? (
           <div className="flex min-w-0 flex-col gap-6">
             <MoneyFlow name={best.gateway.name} result={best.result} />
 
@@ -329,6 +533,7 @@ function Calculator() {
                 <GatewayCard
                   best={gateway.id === best.gateway.id}
                   gateway={gateway}
+                  inside={query.commissionGst === "inside"}
                   key={gateway.id}
                   result={result}
                   split={scenario.split}
@@ -337,10 +542,13 @@ function Calculator() {
             </div>
 
             <HowTaxesWork
+              count={count}
               gateway={best.gateway}
               inclusive={scenario.mode === "inclusive"}
-              nights={nights}
+              inside={query.commissionGst === "inside"}
+              kind={kind}
               result={best.result}
+              tds={query.tds}
             />
 
             <p className="text-sm text-muted-foreground">
@@ -409,13 +617,15 @@ function Calculator() {
               </EmptyMedia>
               <EmptyTitle>Type a price to begin</EmptyTitle>
               <EmptyDescription>
-                Enter what one night costs and how many nights, and the split between host,
+                Enter the price, how many, and the platform cut, and the split between host,
                 platform, government and gateway shows here.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}
       </div>
+
+      <Sources />
     </main>
   )
 }
@@ -461,6 +671,11 @@ function MoneyFlow({ name, result }: { name: string; result: Breakdown }) {
             </div>
           ))}
         </dl>
+        <p className="text-sm text-muted-foreground">
+          Host gets is before TCS and TDS, which the platform holds back and pays over as tax, so
+          the host is paid {inr(result.hostPayout)}. The gateway fee is before its GST, which the
+          platform takes back as credit.
+        </p>
         {result.platformKeeps < 0 && (
           <p className="text-sm text-destructive">
             The gateway fee is more than the platform&apos;s cut, so the platform pays to take this
@@ -472,14 +687,33 @@ function MoneyFlow({ name, result }: { name: string; result: Breakdown }) {
   )
 }
 
+function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <dt className={cn(!strong && "text-muted-foreground", strong && "font-medium")}>{label}</dt>
+      <dd
+        className={cn(
+          "tabular-nums",
+          strong && "font-medium",
+          strong && value < 0 && "text-destructive",
+        )}
+      >
+        {inr(value)}
+      </dd>
+    </div>
+  )
+}
+
 function GatewayCard({
   best,
   gateway,
+  inside,
   result,
   split,
 }: {
   best: boolean
   gateway: Gateway
+  inside: boolean
   result: Breakdown
   split: boolean
 }) {
@@ -491,7 +725,8 @@ function GatewayCard({
           {best && <Badge>Leaves the platform more</Badge>}
         </CardTitle>
         <CardDescription>
-          Gateway fee {inr(result.gatewayFee)}, platform keeps {inr(result.platformKeeps)}
+          Gateway fee {inr(result.gatewayFee)} before GST, platform keeps{" "}
+          {inr(result.platformKeeps)}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
@@ -514,24 +749,28 @@ function GatewayCard({
           ))}
         </ul>
         <dl className="flex flex-col gap-1 border-t pt-4">
-          <Row label="Payment fee, with 18% GST" value={result.methodFee} />
-          {split && (
-            <Row label={`${gateway.split.product} fee, with 18% GST`} value={result.splitFee} />
-          )}
-          <Row label="Gateway fee" strong value={result.gatewayFee} />
+          <Row label="Payment fee" value={result.methodFee} />
+          {split && <Row label={`${gateway.split.product} fee`} value={result.splitFee} />}
+          <Row label="Gateway fee, before GST" strong value={result.gatewayFee} />
+          <Row label="18% GST on it, taken back as credit" value={result.gatewayGst} />
         </dl>
         <dl className="flex flex-col gap-1 border-t pt-4">
           <Row label="Platform cut" value={result.commission} />
           {result.guestFeeAmount > 0 && (
             <Row label="Guest service fee" value={result.guestFeeAmount} />
           )}
-          <Row label="18% GST on the platform cut" value={-result.commissionGst} />
-          <Row label="Gateway fee" value={-result.gatewayFee} />
+          {inside && <Row label="18% GST inside the cut" value={-result.commissionGst} />}
+          <Row label="Gateway fee, before GST" value={-result.gatewayFee} />
+          {result.unusedCredit > 0 && (
+            <Row label="Gateway GST it cannot use as credit" value={-result.unusedCredit} />
+          )}
           <Row label="Platform keeps" strong value={result.platformKeeps} />
         </dl>
         <dl className="flex flex-col gap-1 border-t pt-4">
           <Row label="Government gets" strong value={result.government} />
           <Row label="Host gets" strong value={result.hostGets} />
+          <Row label="less TCS and TDS" value={-(result.tcs + result.tds)} />
+          <Row label="Host is paid" value={result.hostPayout} />
         </dl>
         {result.splitBlocked && (
           <p className="text-destructive">
@@ -549,85 +788,130 @@ function GatewayCard({
   )
 }
 
+type Line = {
+  amount: number
+  evidence: Evidence
+  label: string
+  paidBy: string
+  refs: readonly SourceId[]
+  remittedBy: string
+}
+
+function supplyLine(kind: Kind, count: number, result: Breakdown): Line {
+  if (result.supplyGstPaidBy === "exempt")
+    return {
+      amount: 0,
+      evidence: kind.evidence,
+      label: `No GST: ${kind.label.toLowerCase()} is exempt at this price`,
+      paidBy: "nobody",
+      refs: kind.refs,
+      remittedBy: "nobody",
+    }
+  if (result.supplyGstPaidBy === "nobody")
+    return {
+      amount: 0,
+      evidence: "confirmed",
+      label: "No GST: the host is not registered",
+      paidBy:
+        "nobody: this is not a s.9(5) service, so the host would owe it, and a host under ₹20 lakh selling through a platform need not register",
+      refs: ["R25", "R34"],
+      remittedBy: "nobody",
+    }
+  const each =
+    count > 1
+      ? `, worked per ${kind.perDay ? "room per night" : "person"}, rounded, then times ${count}`
+      : ""
+  return {
+    amount: result.supplyGst,
+    evidence: kind.evidence,
+    label: `GST on the ${kind.label.toLowerCase()}, ${percent(result.supplyGstPercent)} of ${inr(result.supplyValue)} before tax${each}`,
+    paidBy: "the guest",
+    refs: kind.refs,
+    remittedBy:
+      result.supplyGstPaidBy === "platform" ? "the platform, under s.9(5), in cash" : "the host",
+  }
+}
+
 function HowTaxesWork({
+  count,
   gateway,
   inclusive,
-  nights,
+  inside,
+  kind,
   result,
+  tds,
 }: {
+  count: number
   gateway: Gateway
   inclusive: boolean
-  nights: number
+  inside: boolean
+  kind: Kind
   result: Breakdown
+  tds: TdsCase
 }) {
-  const remitter = result.stayGstPaidBy === "host" ? "the host" : "the platform, under section 9(5)"
-  const lines: {
-    amount: number
-    label: string
-    paidBy: string
-    remittedBy: string
-    source: { evidence: Evidence; source: string }
-  }[] = [
-    {
-      amount: result.stayGst,
-      label:
-        nights === 1
-          ? `Stay GST, ${percent(result.stayGstPercent)} of the ${inr(result.stayValue)} price before tax`
-          : `Stay GST, ${percent(result.stayGstPercent)} of each night's price before tax, rounded per night, over ${nights} nights (${inr(result.stayValue)} before tax)`,
-      paidBy: inclusive ? "the guest, inside the amount" : "the guest, on top of the price",
-      remittedBy: remitter,
-      source:
-        result.stayGstPercent === rules.stayGst.below.percent
-          ? rules.stayGst.below
-          : rules.stayGst.above,
-    },
+  const tdsNote =
+    tds === "noPan"
+      ? ", as the host gave no PAN"
+      : tds === "nil"
+        ? ": an individual or HUF host with PAN under ₹5 lakh this year"
+        : ""
+  const lines: Line[] = [
+    supplyLine(kind, count, result),
     ...(result.guestFeeGst > 0
       ? [
           {
             amount: result.guestFeeGst,
+            evidence: rules.feeGst.evidence,
             label: `GST on the ${inr(result.guestFeeAmount)} guest service fee, ${percent(rules.feeGst.percent)}`,
             paidBy: "the guest",
+            refs: rules.feeGst.refs,
             remittedBy: "the platform",
-            source: rules.feeGst,
           },
         ]
       : []),
     {
       amount: result.commissionGst,
-      label: `GST on the platform's commission, ${percent(rules.feeGst.percent)}`,
-      paidBy: "the platform, from its cut",
-      remittedBy: "the platform",
-      source: rules.feeGst,
+      evidence: rules.feeGst.evidence,
+      label: `GST on the platform's ${inr(result.commission)} cut, ${percent(rules.feeGst.percent)}, ${inside ? "inside it" : "on top"}`,
+      paidBy: inside ? "the platform, from its cut" : "the host, on top of the cut",
+      refs: rules.feeGst.refs,
+      remittedBy: "the platform, less its gateway GST credit",
     },
     {
-      amount: result.gatewayFee,
-      label: `${gateway.name} fee with its ${percent(rules.feeGst.percent)} GST`,
-      paidBy: "the platform, from its cut",
-      remittedBy: `${gateway.name}, for the GST part`,
-      source: rules.feeGst,
+      amount: result.gatewayGst,
+      evidence: "confirmed",
+      label: `GST on the ${gateway.name} fee, ${percent(rules.feeGst.percent)}${result.cardGstExempt ? ", none on the card part: a card payment of ₹2,000 or less is exempt" : ""}`,
+      paidBy: `the platform, and taken back as credit against its own ${inr(result.outputGst)} GST on its cut and fee (${inr(result.creditUsed)} used)`,
+      refs: result.cardGstExempt ? ["R41", "R42"] : ["R41"],
+      remittedBy: gateway.name,
     },
-    result.stayGstPaidBy === "host"
+    result.tcs > 0
       ? {
           amount: result.tcs,
-          label: `TCS, ${percent(rules.tcs.percent)} of the price before tax`,
+          evidence: rules.tcs.evidence,
+          label: `TCS, ${percent(rules.tcs.percent)} of the value before tax`,
           paidBy: "the host: held back from the payout and claimed back as tax credit",
+          refs: rules.tcs.refs,
           remittedBy: "the platform",
-          source: rules.tcs,
         }
       : {
           amount: 0,
+          evidence: rules.tcs.evidence,
           label: "No TCS",
           paidBy:
-            "nobody: the host is not GST-registered, and section 52 leaves out a stay taxed under section 9(5)",
+            result.supplyGstPaidBy === "platform"
+              ? "nobody: section 52 leaves out a service taxed on the platform under s.9(5)"
+              : "nobody: the host owes no GST on this booking",
+          refs: result.supplyGstPaidBy === "platform" ? ["R8", "R25"] : rules.tcs.refs,
           remittedBy: "nobody",
-          source: rules.tcs,
         },
     {
       amount: result.tds,
-      label: `TDS, ${percent(rules.tds.percent)} of the price before tax`,
-      paidBy: "the host: held back from the payout and claimed back as tax credit",
+      evidence: rules.tds.evidence,
+      label: `TDS, ${percent(rules.tds[tds])} of the gross${tdsNote}`,
+      paidBy: "the host: held back from the payout and claimed back against income tax",
+      refs: rules.tds.refs,
       remittedBy: "the platform",
-      source: rules.tds,
     },
   ]
 
@@ -648,7 +932,7 @@ function HowTaxesWork({
               <div className="flex items-baseline justify-between gap-2">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {line.label}
-                  <EvidenceBadge evidence={line.source.evidence} source={line.source.source} />
+                  <SourceBadges evidence={line.evidence} refs={line.refs} />
                 </span>
                 {line.amount > 0 && <span className="tabular-nums">{inr(line.amount)}</span>}
               </div>
@@ -658,15 +942,45 @@ function HowTaxesWork({
             </li>
           ))}
         </ol>
-        {inclusive && (
+        {result.unusedCredit > 0 && (
+          <p className="text-destructive">
+            The gateway&apos;s {inr(result.gatewayGst)} GST is more than the platform&apos;s own{" "}
+            {inr(result.outputGst)} GST on its cut and fee. The rest, {inr(result.unusedCredit)},
+            has nothing to set against on this booking, and credit never pays GST under s.9(5),
+            which goes in cash, so it counts as a cost here (R41).
+          </p>
+        )}
+        {inclusive && kind.bands.length > 1 && (
           <p className="text-muted-foreground">
-            Inclusive reads the band on the per-night price less 5% GST, so 5% holds up to{" "}
-            {inr(rules.stayGst.nightly * 1.05)}. From there to {inr(rules.stayGst.nightly * 1.18)},
-            neither rate leaves a price before tax in its own band; this takes 18%.
+            Inclusive solves the band: the lower rate holds while the price less that rate fits its
+            band; above that, the higher rate comes out of the price.
           </p>
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function Sources() {
+  return (
+    <footer className="flex flex-col gap-2 text-sm text-muted-foreground">
+      <h2 className="font-medium text-foreground">Sources</h2>
+      <ol className="flex flex-col gap-1">
+        {(Object.keys(sources) as SourceId[]).map((id) => (
+          <li key={id}>
+            <span className="font-medium text-foreground">{id}</span>{" "}
+            <a
+              className="underline underline-offset-4"
+              href={sources[id].url}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {sources[id].title}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </footer>
   )
 }
 

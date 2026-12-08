@@ -1,40 +1,60 @@
-import type { Gateway, Method } from "./rates"
-import { rules } from "./rates"
+import type { Gateway, Kind, KindId, Method } from "./rates"
+import { kinds, rules } from "./rates"
 
 export const taxModes = ["inclusive", "exclusive"] as const
+export const commissionGstModes = ["inside", "onTop"] as const
+export const tdsCases = ["pan", "nil", "noPan"] as const
 
 export type TaxMode = (typeof taxModes)[number]
+export type CommissionGstMode = (typeof commissionGstModes)[number]
+export type TdsCase = (typeof tdsCases)[number]
 
 export type Scenario = {
   amount: number
+  commissionGst: CommissionGstMode
   cut: number
+  extra: number
   guestFee: boolean
-  hostGst: boolean
+  hostLiable: boolean
+  hostRegistered: boolean
+  kind: KindId
   mix: Record<Method, number>
   mode: TaxMode
   nights: number
   split: boolean
+  tds: TdsCase
+  units: number
 }
 
+export type Payer = "exempt" | "host" | "nobody" | "platform"
+
 export type Breakdown = {
+  cardGstExempt: boolean
   commission: number
   commissionGst: number
+  creditUsed: number
   gatewayFee: number
+  gatewayGst: number
   government: number
   guestFeeAmount: number
   guestFeeGst: number
   guestPays: number
   hostGets: number
+  hostPayout: number
   methodFee: number
+  methodGst: number
+  outputGst: number
   platformKeeps: number
   splitBlocked: boolean
   splitFee: number
-  stayGst: number
-  stayGstPaidBy: "host" | "platform"
-  stayGstPercent: number
-  stayValue: number
+  splitGst: number
+  supplyGst: number
+  supplyGstPaidBy: Payer
+  supplyGstPercent: number
+  supplyValue: number
   tcs: number
   tds: number
+  unusedCredit: number
 }
 
 // WHY: the nudge rounds a half paisa up despite float error, as the source deck's r2 does, so totals match it to the paisa.
@@ -43,72 +63,127 @@ const toRupees = (paise: number) => paise / 100
 const clamp = (value: number, min: number, max: number) =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min
 
+export function kindOf(id: KindId): Kind {
+  return kinds.find((kind) => kind.id === id) ?? kinds[0]
+}
+
 export function normalizeMix(upi: number, card: number): Record<Method, number> {
   const u = Number.isFinite(upi) ? clamp(upi, 0, 100) : 100
   const c = clamp(card, 0, 100 - u)
   return { card: c, foreign: 100 - u - c, upi: u }
 }
 
-export function gstRate({ amount, mode }: Pick<Scenario, "amount" | "mode">): number {
-  const { above, below, nightly } = rules.stayGst
-  // WHY: the amount is one night; inclusive reads the band on it less the lower band's GST, as the source deck does.
-  const value = mode === "inclusive" ? amount / (1 + below.percent / 100) : amount
-  return value <= nightly ? below.percent : above.percent
+export function parseAmount(text: string): number | null {
+  const cleaned = text.replaceAll(",", "").trim()
+  if (!/^\d*\.?\d*$/.test(cleaned) || !/\d/.test(cleaned)) return null
+  return Number(cleaned)
+}
+
+export function gstRate({
+  amount,
+  kind,
+  mode,
+}: Pick<Scenario, "amount" | "kind" | "mode">): number {
+  // WHY: the band reads one unit's value before GST (R12); inclusive takes the first band its price, less that band's own rate, fits.
+  for (const band of kindOf(kind).bands) {
+    const value = mode === "inclusive" ? amount / (1 + band.percent / 100) : amount
+    if (band.below !== undefined ? value < band.below : value <= (band.upTo ?? Infinity))
+      return band.percent
+  }
+  return 0
+}
+
+function payerOf(kind: Kind, percent: number, scenario: Scenario): Payer {
+  if (percent === 0) return "exempt"
+  if (kind.payer === "platform") return "platform"
+  if (kind.payer === "stay") return scenario.hostLiable ? "host" : "platform"
+  return scenario.hostLiable || scenario.hostRegistered ? "host" : "nobody"
 }
 
 export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
-  const amount = clamp(scenario.amount, 0, 1e10) * 100
-  const nights = Math.floor(clamp(scenario.nights, 1, 365))
+  const kind = kindOf(scenario.kind)
+  const days = kind.perDay ? Math.floor(clamp(scenario.nights, 1, 365)) : 1
+  const units = Math.floor(clamp(scenario.units, 1, 1000))
+  const extra = kind.perDay ? clamp(scenario.extra, 0, 1e10) : 0
+  const perUnit = clamp(scenario.amount, 0, 1e10) + extra
   const cut = clamp(scenario.cut, 0, 100) / 100
-  const gst = rules.feeGst.percent / 100
+  const feeGst = rules.feeGst.percent / 100
   const inclusive = scenario.mode === "inclusive"
-  const stayGstPercent = gstRate({ amount: amount / 100, mode: scenario.mode })
-  const night = inclusive ? amount / (1 + stayGstPercent / 100) : amount
-  const value = night * nights
 
-  // WHY: the tax is rounded per night, then times the nights, which is how a ₹2,447.165 × 4 booking gets its ₹489.44.
-  const stayGst = round(night * (stayGstPercent / 100)) * nights
+  const slab = gstRate({ amount: perUnit, kind: scenario.kind, mode: scenario.mode })
+  const supplyGstPaidBy = payerOf(kind, slab, scenario)
+  const supplyGstPercent = supplyGstPaidBy === "nobody" ? 0 : slab
+  const count = units * days
+  const unitDay = inclusive ? (perUnit * 100) / (1 + supplyGstPercent / 100) : perUnit * 100
+  const value = unitDay * count
+
+  // WHY: GST is rounded per unit per day, then times the count, which is how a ₹2,447.165 × 4 booking gets its ₹489.44.
+  const supplyGst = round(unitDay * (supplyGstPercent / 100)) * count
   const guestFeeAmount =
     !inclusive && scenario.guestFee ? round(value * (rules.guestFee.percent / 100)) : 0
-  const guestFeeGst = round(guestFeeAmount * gst)
+  const guestFeeGst = round(guestFeeAmount * feeGst)
   const guestPays = inclusive
-    ? round(amount * nights)
-    : round(value + stayGst + guestFeeAmount + guestFeeGst)
-  const hostGets = round(value * (1 - cut))
-  const commissionGst = round(value * cut * gst)
-  const tcs = scenario.hostGst ? round(value * (rules.tcs.percent / 100)) : 0
-  const tds = round(value * (rules.tds.percent / 100))
+    ? round(perUnit * 100 * count)
+    : round(value + supplyGst + guestFeeAmount + guestFeeGst)
+  const supplyValue = guestPays - supplyGst - guestFeeAmount - guestFeeGst
 
-  const methodRate = (Object.keys(scenario.mix) as Method[]).reduce(
-    (sum, method) => sum + (scenario.mix[method] / 100) * (gateway.methods[method].percent / 100),
+  const onTop = scenario.commissionGst === "onTop"
+  const commission = round(supplyValue * cut)
+  const commissionGst = round(onTop ? commission * feeGst : (commission * feeGst) / (1 + feeGst))
+  const hostGets = supplyValue - commission - (onTop ? commissionGst : 0)
+  const tcs = supplyGstPaidBy === "host" ? round(supplyValue * (rules.tcs.percent / 100)) : 0
+  const tds = round(supplyValue * (rules.tds[scenario.tds] / 100))
+
+  const cardGstExempt = guestPays <= rules.cardExemptUpTo * 100
+  const methods = Object.keys(scenario.mix) as Method[]
+  const share = (method: Method) =>
+    guestPays * (scenario.mix[method] / 100) * (gateway.methods[method].percent / 100)
+  const methodFee = round(methods.reduce((sum, method) => sum + share(method), 0))
+  // WHY: only the card settlement of a payment up to ₹2,000 is exempt (R42); UPI and foreign cards keep their GST.
+  const taxedShare = methods.reduce(
+    (sum, method) => sum + (method === "card" && cardGstExempt ? 0 : share(method)),
     0,
   )
-  const methodFee = round(guestPays * methodRate * (1 + gst))
+  const methodGst = round(taxedShare * feeGst)
   const splitBase = gateway.split.base === "host" ? hostGets : guestPays
-  const splitFee = scenario.split ? round(splitBase * (gateway.split.percent / 100) * (1 + gst)) : 0
+  const splitFee = scenario.split ? round(splitBase * (gateway.split.percent / 100)) : 0
+  const splitGst = round(splitFee * feeGst)
   const gatewayFee = methodFee + splitFee
+  const gatewayGst = methodGst + splitGst
 
-  const government = stayGst + guestFeeGst + commissionGst
+  // WHY: gateway GST is credit against the platform's own 18% output only, never against s.9(5) GST, which is paid in cash (R41).
+  const outputGst = commissionGst + guestFeeGst
+  const creditUsed = Math.min(gatewayGst, outputGst)
+  const unusedCredit = gatewayGst - creditUsed
+  const government = supplyGst + outputGst + unusedCredit
   const platformKeeps = guestPays - hostGets - government - gatewayFee
 
   return {
-    commission: toRupees(platformKeeps + gatewayFee + commissionGst - guestFeeAmount),
+    cardGstExempt: cardGstExempt && scenario.mix.card > 0,
+    commission: toRupees(commission),
     commissionGst: toRupees(commissionGst),
+    creditUsed: toRupees(creditUsed),
     gatewayFee: toRupees(gatewayFee),
+    gatewayGst: toRupees(gatewayGst),
     government: toRupees(government),
     guestFeeAmount: toRupees(guestFeeAmount),
     guestFeeGst: toRupees(guestFeeGst),
     guestPays: toRupees(guestPays),
     hostGets: toRupees(hostGets),
+    hostPayout: toRupees(hostGets - tcs - tds),
     methodFee: toRupees(methodFee),
+    methodGst: toRupees(methodGst),
+    outputGst: toRupees(outputGst),
     platformKeeps: toRupees(platformKeeps),
     splitBlocked: scenario.split && gateway.split.inrOnly && scenario.mix.foreign > 0,
     splitFee: toRupees(splitFee),
-    stayGst: toRupees(stayGst),
-    stayGstPaidBy: scenario.hostGst ? "host" : "platform",
-    stayGstPercent,
-    stayValue: toRupees(guestPays - stayGst - guestFeeAmount - guestFeeGst),
+    splitGst: toRupees(splitGst),
+    supplyGst: toRupees(supplyGst),
+    supplyGstPaidBy,
+    supplyGstPercent,
+    supplyValue: toRupees(supplyValue),
     tcs: toRupees(tcs),
     tds: toRupees(tds),
+    unusedCredit: toRupees(unusedCredit),
   }
 }
