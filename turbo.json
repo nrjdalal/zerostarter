@@ -2,45 +2,12 @@
   "$schema": "https://turborepo.com/schema.json",
   // turbo 2.11.5 writes a managed block into AGENTS.md when it detects an agent; this repo generates that file and forks inherit it whole, so a second writer would fight both. Off here, as Next's writer is in web/next/next.config.ts
   "agentGuidance": false,
-  "tasks": {
-    // the root version is baked into this build (BUILD_VERSION), so a version-only commit must miss its cache; the apps rebuild behind it through their dependency hashes
-    "@packages/env#build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
-      "outputs": ["dist/**"]
-    },
-    "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", ".source/**", "bundle/**", "dist/**"]
-    },
-    "build:vercel": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", ".source/**", "dist/**", "vercel-bundle/**"]
-    },
-    "check-types": {
-      "dependsOn": ["^build"]
-    },
-    "dev": {
-      "dependsOn": ["^build"],
-      "persistent": true,
-      "cache": false
-    },
-    "start": {
-      "persistent": true,
-      "cache": false
-    }
-  },
   "globalDependencies": [
     ".env*",
     // build-time generators (font metrics, env derivation): a build cached before an edit here would ship their stale output
     "packages/scripts/src/**"
   ],
   "globalEnv": [
-    // CI variables
-    "SKIP_ENV_VALIDATION",
-    "SKIP_ENV_VALIDATION_SERVER",
-    // Server variables
-    "NODE_ENV",
     "BETTER_AUTH_SECRET",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
@@ -53,13 +20,15 @@
     "HONO_TRUSTED_ORIGINS",
     "HONO_WEB_URL",
     "INTERNAL_API_URL",
-    "POSTGRES_URL",
-    // Client variables
     "NEXT_PUBLIC_API_URL",
     "NEXT_PUBLIC_APP_URL",
     "NEXT_PUBLIC_POSTHOG_HOST",
     "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN",
-    "NEXT_PUBLIC_USERJOT_URL"
+    "NEXT_PUBLIC_USERJOT_URL",
+    "NODE_ENV",
+    "POSTGRES_URL",
+    "SKIP_ENV_VALIDATION",
+    "SKIP_ENV_VALIDATION_SERVER"
   ],
   "globalPassThroughEnv": [
     "PORTLESS",
@@ -67,5 +36,33 @@
     "PORTLESS_PORT",
     "PORTLESS_STATE_DIR",
     "PORTLESS_SYNC_HOSTS"
-  ]
+  ],
+  "tasks": {
+    // the root version is baked into this build (BUILD_VERSION), so a version-only commit must miss its cache; the apps rebuild behind it through their dependency hashes
+    "@packages/env#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
+      "outputs": ["dist/**"]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["!.next/cache/**", ".next/**", ".source/**", "bundle/**", "dist/**"]
+    },
+    "build:vercel": {
+      "dependsOn": ["^build"],
+      "outputs": ["!.next/cache/**", ".next/**", ".source/**", "dist/**", "vercel-bundle/**"]
+    },
+    "check-types": {
+      "dependsOn": ["^build"]
+    },
+    "dev": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "persistent": true
+    },
+    "start": {
+      "cache": false,
+      "persistent": true
+    }
+  }
 }
