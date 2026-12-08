@@ -6,11 +6,8 @@ import { join } from "node:path"
 import { stripVTControlCharacters } from "node:util"
 
 import { reportReconcile, sync } from "../../../../../packages/cli/bin/commands/sync"
-import {
-  emptyReconcile,
-  type GuideReconcile,
-  type SkillReconcile,
-} from "../../../../../packages/cli/src/skills"
+import { emptyReconcile } from "../../../../../packages/cli/src/skills"
+import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli/src/skills"
 
 let dir: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })

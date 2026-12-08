@@ -10,10 +10,15 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default and adds two:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds five:
 
+- `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
+- `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
 - `no-console` across `web/next/src`, so client code reports an error with a toast alone. It is off only for the three files that log on purpose, two server files and the error boundary.
-- `sort-keys`, which holds object keys A to Z (`oxlint --fix` sorts most of them). `web/next/src/components/ui/**` keeps its order, since `bun run sync:shadcn` rewrites it, and an object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
+- `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
+- `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
+
+`web/next/src/components/ui/**` and `web/next/src/hooks/use-mobile.ts` keep the form `bun run sync:shadcn` writes, so `import/consistent-type-specifier-style`, `import/no-namespace`, `sort-keys` and `typescript/consistent-type-imports` are off there:
 
 ```jsonc
 {
@@ -32,13 +37,22 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
       "rules": { "no-console": "off" },
     },
     {
-      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
-      "files": ["web/next/src/components/ui/**"],
-      "rules": { "sort-keys": "off" },
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
+      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
+      "rules": {
+        "import/consistent-type-specifier-style": "off",
+        "import/no-namespace": "off",
+        "sort-keys": "off",
+        "typescript/consistent-type-imports": "off",
+      },
     },
   ],
+  "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+    "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+    "typescript/consistent-type-imports": "error",
   },
 }
 ```
