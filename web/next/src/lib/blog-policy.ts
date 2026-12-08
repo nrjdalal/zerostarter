@@ -1,4 +1,4 @@
-export interface BlogPostMeta {
+export type BlogPostMeta = {
   slug: string
   createdAt: string
   updatedAt?: string

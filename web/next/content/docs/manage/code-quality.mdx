@@ -10,12 +10,13 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds five:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds six:
 
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
 - `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows.
 - `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
+- `typescript/consistent-type-definitions` holds the house style, an object type written as a `type`, not an `interface`.
 - `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
 `web/next/src/components/ui/**` and `web/next/src/hooks/use-mobile.ts` keep the form `bun run sync:shadcn` writes, so `import/consistent-type-specifier-style`, `import/no-namespace`, `sort-keys` and `typescript/consistent-type-imports` are off there:
@@ -50,10 +51,13 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
       },
     ],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
+    "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/consistent-type-imports": "error",
   },
 }
 ```
+
+TanStack's `ColumnMeta` augmentation in `lib/data-table-layout.ts` stays an `interface`, since only an interface can merge into a library's declaration, so one disable line above it keeps it.
 
 `bun fmt` reads `.oxfmtrc.jsonc`, oxfmt's own config file, so it formats like oxfmt and the same file still works with oxfmt itself. It turns off semicolons, sorts imports, sorts Tailwind classes in the theme's order (in `className` and inside `cn()` and `cva()`), keeps every package.json's scripts A to Z, and skips the AI skill directory:
 
@@ -153,7 +157,9 @@ pre-push:
 
 **On a pull request**, the `auto-check-build` workflow re-runs the full gate on GitHub: `bun audit`, `bun run format:check`, `bun run lint`, `bun run sync:skills --check`, `bun run sync:config --check`, `bun run sync:ignore --check`, `bun run check-types`, `bun run test`, and `bun run build`. A failing type error or test blocks the merge, so what the hooks leave out (the build, the type check and the tests) still has to pass before a change reaches `canary`. It runs once per commit on the pull-request events, with no review trigger: a review cannot change the result for a commit that is already built, and a second run on the same commit would cancel the first through the workflow's concurrency group, which shows on the pull request as a cancelled check. It also runs on each push to `canary`, which saves Next's build cache (`web/next/.next/cache`) for each pull request's first run to restore.
 
-**Comments** are held by a ratchet: `bun run lint` also runs `packages/scripts/src/check-comments.ts`, which counts the comment lines of each tracked source file and fails a file that holds more than the same file on `origin/canary`, where a file new to `canary` holds none. Without an `origin/canary`, or in a fork (which has no `.gitpickignore`), it prints one line and skips. Directives, the Apache licence block and `components/ui` are not counted, and neither is a local why marked on one line as `// WHY: <fact>`, or `{/* WHY: <fact> */}` in JSX. The marker is case-sensitive, so a lowercase `// why:` counts as a plain comment. A decision that spans files lives in an ADR under `.github/notes/adr/`, and the `delete-comment` skill repeats the sweep.
+**Comments** are held by a ratchet: `bun run lint` also runs `packages/scripts/src/check-comments.ts`, which counts the comment lines of each tracked source file and fails a file that holds more than the same file on `origin/canary`, where a file new to `canary` holds none. Without an `origin/canary`, or in a fork (which has no `.gitpickignore`), it prints one line and skips. Directives, the Apache licence block and `components/ui` are not counted, and neither is a marker on one line: a local why as `// WHY: <fact>`, or a kept order as `// KEEP ORDER: <reason>` (below), each also as `{/* ... */}` in JSX. A marker is case-sensitive and needs its text after the colon, so a lowercase `// why:` or a bare `// KEEP ORDER:` counts as a plain comment. A decision that spans files lives in an ADR under `.github/notes/adr/`, and the `delete-comment` skill repeats the sweep.
+
+**Lists** stay A to Z: `bun run lint` also runs `packages/scripts/src/sort-check.ts`, which reads every tracked JSON and JSONC file (but `package.json`, which oxfmt sorts) and every TS and TSX file, and names each JSON object whose keys, and each list of 2 or more strings, are out of order, with the order it wants. Tests under `.tests/`, drizzle-kit's `packages/db/drizzle/meta/` and a list passed straight to a call (a command line such as `run("git", [...])`) are skipped, while `z.enum([...])` is still read. `bun packages/scripts/src/sort-check.ts --fix` sorts each list it can and runs `bun fmt` on what it writes. A JSONC file with comments, or a list with a comment between its items, is named "(sort by hand)". A list, or a JSON object, whose order means something takes a `// KEEP ORDER: <reason>` line right above it, or above its key (`{/* KEEP ORDER: <reason> */}` in JSX). The marker covers that one level, so the lists and objects inside it are still checked, and a plain comment exempts nothing. The check fails on a marker with no reason, and on one in any other case or spacing: it reads `// KEEP ORDER: <reason>` alone, the shape the comment ratchet skips. A file that takes no comments, such as a generated JSON file, or vendored code kept as upstream writes it, lists the same exemption in `packages/scripts/src/sort-exceptions.json` instead, with its `path`, its `anchor` (a JSON pointer, or the list's name in code) and a `reason`. The check fails on an entry with no reason, on an entry whose list is in order or gone, and on entries out of A to Z order. In a fork, an entry for a file the fork does not take is skipped.
 
 **Code copied from an outside package** is listed in `packages/scripts/src/pins.json`, one entry per copy. `bun run sync:deps` updates the dependencies, then compares each entry with its package's newest npm version at least 1 day old and names each stale one and what to re-copy; it runs by hand, so an upstream ship or a registry outage never turns a pull request red, and an unreachable registry reads "could not check", a different result from "stale". The suite holds the list whole: a file whose comment says it was copied, ported, condensed, vendored or inlined from a package fails `bun run test` until it has an entry.
 
