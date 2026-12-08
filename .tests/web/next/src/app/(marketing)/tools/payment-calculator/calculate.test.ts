@@ -14,145 +14,108 @@ const base: Scenario = {
   amount: 10_000,
   cut: 10,
   guestFee: false,
-  hostGst: false,
+  hostGst: true,
   mix: { card: 0, foreign: 0, upi: 100 },
-  mode: "included",
-  nights: 2,
+  mode: "inclusive",
   split: true,
 }
 
 const paise = (rupees: number) => Math.round(rupees * 100)
 
-describe("calculate matches the source deck's checked results to the paisa", () => {
-  const rows: {
-    cashfree: number
-    government: number
-    guestPays: number
-    hostGets: number
-    name: string
-    razorpay: number
-    scenario: Scenario
-  }[] = [
-    {
-      cashfree: 746.3,
-      government: 0,
-      guestPays: 10_000,
-      hostGets: 9000,
-      name: "before taxes, ₹10,000, UPI, 10% cut",
-      razorpay: 737.45,
-      scenario: { ...base, mode: "before" },
-    },
-    {
-      cashfree: 527.25,
-      government: 647.62,
-      guestPays: 10_000,
-      hostGets: 8571.43,
-      name: "tax included, ₹10,000, 2 nights, UPI, 10% cut, host unregistered",
-      razorpay: 519.66,
-      scenario: base,
-    },
-    {
-      cashfree: 788.68,
-      government: 1754.23,
-      guestPays: 10_000,
-      hostGets: 7203.39,
-      name: "tax included, ₹10,000, 1 night, card, 15% cut, host registered",
-      razorpay: 785.13,
-      scenario: {
-        ...base,
-        cut: 15,
-        hostGst: true,
-        mix: { card: 100, foreign: 0, upi: 0 },
-        nights: 1,
-      },
-    },
-    {
-      cashfree: 1038.65,
-      government: 770,
-      guestPays: 11_090,
-      hostGets: 9000,
-      name: "tax on top, ₹10,000, 2 nights, UPI, 10% cut, 5% guest fee, host registered",
-      razorpay: 1031.73,
-      scenario: { ...base, guestFee: true, hostGst: true, mode: "on-top" },
-    },
-    {
-      cashfree: -560.36,
-      government: 3672,
-      guestPays: 23_600,
-      hostGets: 19_600,
-      name: "tax on top, ₹20,000, 1 night, foreign card, 2% cut",
-      razorpay: -565.26,
-      scenario: {
-        ...base,
-        amount: 20_000,
-        cut: 2,
-        mix: { card: 0, foreign: 100, upi: 0 },
-        mode: "on-top",
-        nights: 1,
-      },
-    },
-  ]
+const sums = (r: ReturnType<typeof calculate>) =>
+  paise(r.hostGets) + paise(r.platformKeeps) + paise(r.government) + paise(r.gatewayFee)
 
-  for (const row of rows) {
-    test(row.name, () => {
-      for (const [gateway, platformKeeps] of [
-        [cashfree, row.cashfree],
-        [razorpay, row.razorpay],
-      ] as const) {
-        const result = calculate(gateway, row.scenario)
-        expect(result.guestPays).toBe(row.guestPays)
-        expect(result.hostGets).toBe(row.hostGets)
-        expect(result.government).toBe(row.government)
-        expect(result.platformKeeps).toBe(platformKeeps)
-      }
-    })
-  }
-
-  test("the gateway totals behind those rows", () => {
-    expect(calculate(cashfree, rows[0].scenario).gatewayFee).toBe(253.7)
-    expect(calculate(razorpay, rows[0].scenario).gatewayFee).toBe(262.55)
-    expect(calculate(cashfree, rows[3].scenario).gatewayFee).toBe(281.35)
-    expect(calculate(cashfree, rows[4].scenario).gatewayFee).toBe(888.36)
-    expect(calculate(razorpay, rows[4].scenario).gatewayFee).toBe(893.26)
+describe("calculate matches the hand-checked ₹10,000 night on Cashfree", () => {
+  test("inclusive", () => {
+    const r = calculate(cashfree, base)
+    expect(r.stayGstPercent).toBe(18)
+    expect(r.stayValue).toBe(8474.58)
+    expect(r.stayGst).toBe(1525.42)
+    expect(r.hostGets).toBe(7627.12)
+    expect(r.commissionGst).toBe(152.54)
+    expect(r.government).toBe(1677.96)
+    expect(r.gatewayFee).toBe(253.7)
+    expect(r.platformKeeps).toBe(441.22)
+    expect(r.guestPays).toBe(10_000)
+    expect(sums(r)).toBe(paise(10_000))
   })
 
-  test("the registered host has TCS and TDS held back", () => {
-    const result = calculate(cashfree, rows[2].scenario)
-    expect(result.tcs).toBe(42.37)
-    expect(result.tds).toBe(8.47)
-    expect(result.stayGstPaidBy).toBe("host")
+  test("exclusive", () => {
+    const r = calculate(cashfree, { ...base, mode: "exclusive" })
+    expect(r.guestPays).toBe(11_800)
+    expect(r.stayGst).toBe(1800)
+    expect(r.hostGets).toBe(9000)
+    expect(r.commissionGst).toBe(180)
+    expect(r.government).toBe(1980)
+    expect(r.methodFee).toBe(271.52)
+    expect(r.splitFee).toBe(27.85)
+    expect(r.gatewayFee).toBe(299.37)
+    expect(r.platformKeeps).toBe(520.63)
+    expect(sums(r)).toBe(paise(11_800))
+  })
+})
+
+describe("calculate matches the source deck's one-night rows to the paisa", () => {
+  test("inclusive, ₹10,000, card, 15% cut, host registered", () => {
+    const scenario: Scenario = { ...base, cut: 15, mix: { card: 100, foreign: 0, upi: 0 } }
+    for (const [gateway, keeps] of [
+      [cashfree, 788.68],
+      [razorpay, 785.13],
+    ] as const) {
+      const r = calculate(gateway, scenario)
+      expect([r.hostGets, r.government, r.platformKeeps]).toEqual([7203.39, 1754.23, keeps])
+    }
+    const r = calculate(cashfree, scenario)
+    expect([r.tcs, r.tds, r.stayGstPaidBy]).toEqual([42.37, 8.47, "host"])
   })
 
-  test("before taxes holds no GST, TCS or TDS", () => {
-    const result = calculate(cashfree, { ...rows[0].scenario, guestFee: true, hostGst: true })
-    expect([result.government, result.tcs, result.tds, result.guestFeeAmount]).toEqual([0, 0, 0, 0])
+  test("exclusive, ₹20,000, foreign card, 2% cut, host unregistered", () => {
+    const scenario: Scenario = {
+      ...base,
+      amount: 20_000,
+      cut: 2,
+      hostGst: false,
+      mix: { card: 0, foreign: 100, upi: 0 },
+      mode: "exclusive",
+    }
+    for (const [gateway, fee, keeps] of [
+      [cashfree, 888.36, -560.36],
+      [razorpay, 893.26, -565.26],
+    ] as const) {
+      const r = calculate(gateway, scenario)
+      expect([r.guestPays, r.hostGets, r.government]).toEqual([23_600, 19_600, 3672])
+      expect([r.gatewayFee, r.platformKeeps]).toEqual([fee, keeps])
+    }
   })
 })
 
 describe("calculate", () => {
+  test("Route charges on the host's share, Easy Split on the full payment", () => {
+    expect(calculate(razorpay, base).splitFee).toBe(22.5)
+    expect(calculate(cashfree, base).splitFee).toBe(23.6)
+  })
+
   test("no TCS when the host is not GST-registered, and the platform pays the stay GST", () => {
-    const result = calculate(cashfree, base)
-    expect(result.tcs).toBe(0)
-    expect(result.tds).toBe(9.52)
-    expect(result.stayGstPaidBy).toBe("platform")
+    const r = calculate(cashfree, { ...base, hostGst: false })
+    expect(r.tcs).toBe(0)
+    expect(r.tds).toBe(8.47)
+    expect(r.stayGstPaidBy).toBe("platform")
   })
 
-  test("the stay GST band turns from 5% to 18% above ₹7,500 a night", () => {
-    const onTop = { ...base, mode: "on-top" as const, nights: 1 }
-    expect(calculate(cashfree, { ...onTop, amount: 7500 }).stayGstPercent).toBe(5)
-    expect(calculate(cashfree, { ...onTop, amount: 7500.01 }).stayGstPercent).toBe(18)
-    expect(calculate(cashfree, { ...onTop, amount: 15_000, nights: 2 }).stayGstPercent).toBe(5)
-    expect(calculate(cashfree, { ...onTop, amount: 9000, mode: "before" }).stayGstPercent).toBe(0)
-    const included = { ...base, nights: 1 }
-    expect(calculate(cashfree, { ...included, amount: 7875 }).stayGstPercent).toBe(5)
-    expect(calculate(cashfree, { ...included, amount: 7875.01 }).stayGstPercent).toBe(18)
+  test("the stay GST band turns from 5% to 18% above ₹7,500 before tax", () => {
+    const exclusive = { ...base, mode: "exclusive" as const }
+    expect(calculate(cashfree, { ...exclusive, amount: 7500 }).stayGstPercent).toBe(5)
+    expect(calculate(cashfree, { ...exclusive, amount: 7500.01 }).stayGstPercent).toBe(18)
+    expect(calculate(cashfree, { ...base, amount: 7875 }).stayGstPercent).toBe(5)
+    expect(calculate(cashfree, { ...base, amount: 7875.01 }).stayGstPercent).toBe(18)
+    const gapTop = calculate(cashfree, { ...base, amount: 8850 })
+    expect([gapTop.stayGstPercent, gapTop.stayValue]).toEqual([18, 7500])
   })
 
-  test("the guest service fee counts only with tax on top", () => {
+  test("the guest service fee counts only when exclusive", () => {
     expect(calculate(cashfree, { ...base, guestFee: true }).guestFeeAmount).toBe(0)
-    expect(calculate(cashfree, { ...base, guestFee: true, mode: "on-top" }).guestFeeAmount).toBe(
-      500,
-    )
+    const r = calculate(cashfree, { ...base, amount: 5000, guestFee: true, mode: "exclusive" })
+    expect([r.guestFeeAmount, r.guestFeeGst, r.guestPays]).toEqual([250, 45, 5545])
   })
 
   test("Route cannot split a foreign card payment", () => {
@@ -163,17 +126,14 @@ describe("calculate", () => {
   })
 
   test("with split off there is no split fee", () => {
-    const result = calculate(cashfree, { ...base, split: false })
-    expect(result.splitFee).toBe(0)
-    expect(result.gatewayFee).toBe(230.1)
+    const r = calculate(cashfree, { ...base, split: false })
+    expect(r.splitFee).toBe(0)
+    expect(r.gatewayFee).toBe(230.1)
   })
 
-  test("a negative or unreadable amount counts as ₹0, and nights as at least 1", () => {
+  test("a negative or unreadable amount counts as ₹0", () => {
     expect(calculate(cashfree, { ...base, amount: -5 }).guestPays).toBe(0)
     expect(calculate(cashfree, { ...base, amount: Number.NaN }).guestPays).toBe(0)
-    expect(calculate(cashfree, { ...base, nights: 0 })).toEqual(
-      calculate(cashfree, { ...base, nights: 1 }),
-    )
   })
 
   const amounts = [0, 0.01, 1, 99.99, 7500, 7500.01, 7875, 7875.01, 8850, 9999.99, 10_000, 1e7]
@@ -189,27 +149,20 @@ describe("calculate", () => {
         for (const amount of amounts)
           for (const mix of mixes)
             for (const cut of [0, 15, 100])
-              for (const nights of [1, 3])
-                for (const flags of [0, 1, 2, 3, 4, 5, 6, 7]) {
-                  const scenario: Scenario = {
-                    amount,
-                    cut,
-                    guestFee: (flags & 1) === 1,
-                    hostGst: (flags & 2) === 2,
-                    mix,
-                    mode,
-                    nights,
-                    split: (flags & 4) === 4,
-                  }
-                  const r = calculate(gateway, scenario)
-                  const sum =
-                    paise(r.hostGets) +
-                    paise(r.platformKeeps) +
-                    paise(r.government) +
-                    paise(r.gatewayFee)
-                  expect({ scenario, sum }).toEqual({ scenario, sum: paise(r.guestPays) })
-                  if (mode !== "on-top") expect(paise(r.guestPays)).toBe(paise(amount))
+              for (const flags of [0, 1, 2, 3, 4, 5, 6, 7]) {
+                const scenario: Scenario = {
+                  amount,
+                  cut,
+                  guestFee: (flags & 1) === 1,
+                  hostGst: (flags & 2) === 2,
+                  mix,
+                  mode,
+                  split: (flags & 4) === 4,
                 }
+                const r = calculate(gateway, scenario)
+                expect({ scenario, sum: sums(r) }).toEqual({ scenario, sum: paise(r.guestPays) })
+                if (mode === "inclusive") expect(paise(r.guestPays)).toBe(paise(amount))
+              }
     })
   }
 })
