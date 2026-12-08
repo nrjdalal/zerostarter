@@ -6,7 +6,7 @@ source: local
 
 # Delete Comment
 
-`bun run lint` runs `packages/scripts/src/check-comments.ts`, which counts each tracked source file's comment lines and fails a file that holds more than the same file on `origin/canary`. A file new to `canary` holds none. Directives (`oxlint-`, `eslint-`, `@ts-`, `/// <reference`, `biome-ignore`, `#region`), a local why marked on one line as `// WHY: <fact>` in uppercase or `{/* WHY: <fact> */}` in JSX, the Apache licence block and `web/next/src/components/ui` are not counted. With no `origin/canary`, or in a fork (no `.gitpickignore`, which gitpick never copies), the check prints one line and skips.
+`bun run lint` runs `packages/scripts/src/check-comments.ts`, which counts each tracked source file's comment lines and fails a file that holds more than the same file on `origin/canary`. A file new to `canary` holds none. Directives (`oxlint-`, `eslint-`, `@ts-`, `/// <reference`, `biome-ignore`, `#region`, `KEEP ORDER:`), a local why marked on one line as `// WHY: <fact>` in uppercase or `{/* WHY: <fact> */}` in JSX, the Apache licence block and `web/next/src/components/ui` are not counted. With no `origin/canary`, or in a fork (no `.gitpickignore`, which gitpick never copies), the check prints one line and skips.
 
 ## Sweep a path
 
