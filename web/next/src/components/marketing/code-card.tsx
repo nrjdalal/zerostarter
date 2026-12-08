@@ -1,6 +1,6 @@
 import { ShikiRegion } from "@/components/marketing/shiki-region"
 
-export function CodeCard({ html, label }: { html: string; label: string }) {
+export const CodeCard = ({ html, label }: { html: string; label: string }) => {
   return (
     <ShikiRegion
       html={html}

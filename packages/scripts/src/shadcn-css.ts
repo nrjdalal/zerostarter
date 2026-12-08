@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "pathe"
 export const PACKAGE_IMPORT = '@import "shadcn/tailwind.css";'
 export const LOCAL_IMPORT = '@import "./shadcn.css";'
 
-export async function vendorShadcnCss(web: string) {
+export const vendorShadcnCss = async (web: string) => {
   let source: string
   try {
     source = Bun.resolveSync("shadcn/tailwind.css", resolve(web))

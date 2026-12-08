@@ -63,7 +63,7 @@ A new protected page is just a file under `(protected)/` (it inherits the guard 
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 
-export default function Page() {
+const Page = () => {
   return (
     <PageShell>
       <PageHeader
@@ -74,6 +74,8 @@ export default function Page() {
     </PageShell>
   )
 }
+
+export default Page
 ```
 
 ## Next

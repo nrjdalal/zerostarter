@@ -195,7 +195,7 @@ const skills: { group: string; items: string }[] = [
 const sectionHeading = `${caveat.className} text-muted-foreground text-3xl font-bold tracking-wide`
 const linkClass = "border-border hover:border-ring border-b transition-colors"
 
-export default function Page() {
+const Page = () => {
   return (
     <main className="min-h-svh space-y-16 bg-background py-24 text-base text-foreground">
       {/* header */}
@@ -365,3 +365,5 @@ export default function Page() {
     </main>
   )
 }
+
+export default Page

@@ -7,7 +7,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { isDocsPath } from "@/lib/docs"
 
 // Shared floating sidebar trigger. In the docs area the sidebar is offcanvas, so on desktop this becomes an edge tab; elsewhere the in-sidebar header trigger covers desktop and this stays hidden. On mobile it's always a labeled button bottom-right. Label: "Docs" in docs, "Menu" elsewhere.
-export function SidebarFloatingTrigger() {
+export const SidebarFloatingTrigger = () => {
   const isDocs = isDocsPath(usePathname())
 
   return (

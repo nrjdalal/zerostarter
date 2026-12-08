@@ -14,7 +14,7 @@ const DevTools = dynamic(() => import("@/components/common/devtools").then((m) =
   ssr: false,
 })
 
-export function OuterProvider({ children }: { children: ReactNode }) {
+export const OuterProvider = ({ children }: { children: ReactNode }) => {
   const [queryClient] = useState(() => new QueryClient())
 
   return (
@@ -25,7 +25,7 @@ export function OuterProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function InnerProvider({ children }: { children: ReactNode }) {
+export const InnerProvider = ({ children }: { children: ReactNode }) => {
   return (
     <NextThemesProvider
       attribute="class"

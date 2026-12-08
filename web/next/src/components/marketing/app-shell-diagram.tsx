@@ -7,7 +7,7 @@ const rows = [
   { gated: true, label: "/console/docs", note: "member+" },
 ]
 
-export function AppShellDiagram() {
+export const AppShellDiagram = () => {
   return (
     <div
       aria-hidden
