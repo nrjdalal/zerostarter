@@ -48,6 +48,8 @@ The org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the use
 
 So a user returns to the same org context every session.
 
+The shell streams before that restore runs, so nothing in it reads the session in the browser: the root navbar returns before its `useSession()` in the dashboard and the console. A read there would reach the API first and cache a session with no active org for the session cookie cache's 5 minutes.
+
 ### User actions
 
 The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out (which returns to the home page).

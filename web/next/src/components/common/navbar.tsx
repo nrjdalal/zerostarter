@@ -71,8 +71,13 @@ function SocialLinks({ onClick }: { onClick?: () => void }) {
 }
 
 export function Navbar() {
-  const pathname = usePathname()
   const area = useSelectedLayoutSegment()
+  if (area === "(console)" || area === "(protected)") return null
+  return <SiteNavbar />
+}
+
+function SiteNavbar() {
+  const pathname = usePathname()
   const { data: session, isPending } = authClient.useSession()
 
   const [toDashboard, setToDashboard] = useState(false)
@@ -81,8 +86,6 @@ export function Navbar() {
   useEffect(() => {
     setToDashboard(false)
   }, [pathname])
-
-  if (area === "(console)" || area === "(protected)") return null
 
   // A link with a `feature` is shown only when that feature is enabled; /hire has none, so it always shows (and is stripped from forks by the CLI).
   const allNavLinks: {
