@@ -22,7 +22,7 @@ const app = new Hono()
 app.use(
   "*",
   cors({
-    allowHeaders: ["content-type", "authorization"],
+    allowHeaders: ["authorization", "content-type"],
     allowMethods: ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"],
     credentials: true,
     exposeHeaders: ["content-length"],
