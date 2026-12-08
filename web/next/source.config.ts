@@ -63,4 +63,8 @@ export const consoleDocs = defineDocs({
   },
 })
 
-export default defineConfig()
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: { langs: ["bash"], tokenizeTimeLimit: 0 },
+  },
+})
