@@ -9,8 +9,7 @@ const TABLE = join(
   "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-table.tsx",
 )
 
-// SORT_FIELDS is private to the table's module, so its keys come from the source.
-const sortFieldKeys = async () => {
+const sortFieldKeysFromSource = async () => {
   const source = await Bun.file(TABLE).text()
   const block = source.match(/const SORT_FIELDS = \{([^}]*)\}/)?.[1] ?? ""
   return [...block.matchAll(/^\s*(\w+):/gm)].map((match) => match[1])
@@ -18,7 +17,7 @@ const sortFieldKeys = async () => {
 
 describe("allowlist table sorting", () => {
   test("every sortable column's id has its own sort field, so no header falls back to createdAt", async () => {
-    const keys = await sortFieldKeys()
+    const keys = await sortFieldKeysFromSource()
     const sortable = allowlistColumns(() => {})
       .filter((column) => column.enableSorting !== false)
       .map((column) => column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""))
