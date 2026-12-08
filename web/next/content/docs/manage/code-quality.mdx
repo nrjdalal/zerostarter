@@ -13,7 +13,7 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds four:
 
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
-- `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema` and `fontkit`.
+- `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
 - `sort-keys` holds object keys A to Z (`oxlint --fix` sorts most of them). An object whose order means something takes a `// oxlint-disable-next-line sort-keys -- <reason>` line above it.
 - `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
@@ -37,7 +37,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
-    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
     "typescript/consistent-type-imports": "error",
   },

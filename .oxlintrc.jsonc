@@ -15,7 +15,7 @@
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
-    "import/no-namespace": ["error", { "ignore": ["@/schema", "fontkit"] }],
+    "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "sort-keys": ["error", "asc", { "caseSensitive": false, "natural": true }],
     "typescript/consistent-type-imports": "error",
   },
