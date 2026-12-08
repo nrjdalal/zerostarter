@@ -53,6 +53,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
     ],
     "perfectionist/sort-objects": [
       "error",
+      { "type": "unsorted", "useConfigurationIf": { "objectType": "destructured" } },
       {
         // WHY: an object reads from what it is: its id, the ids it points at, its title and name, then the rest A to Z, with its timestamps last; a group is one line here plus its name in groups.
         "customGroups": [
@@ -65,9 +66,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
         // KEEP ORDER: the order an object's keys sort in, group by group
         "groups": ["id", "foreign-id", "title", "name", "unknown", "timestamp"],
         "type": "natural",
-        "useConfigurationIf": { "objectType": "non-destructured" },
       },
-      { "type": "unsorted", "useConfigurationIf": { "objectType": "destructured" } },
     ],
     "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/consistent-type-imports": "error",
