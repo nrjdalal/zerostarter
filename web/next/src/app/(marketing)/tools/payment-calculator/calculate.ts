@@ -1,7 +1,7 @@
 import type { Gateway, Method } from "./rates"
 import { rules } from "./rates"
 
-export const taxModes = ["before", "included", "on-top"] as const
+export const taxModes = ["inclusive", "exclusive"] as const
 
 export type TaxMode = (typeof taxModes)[number]
 
@@ -12,7 +12,6 @@ export type Scenario = {
   hostGst: boolean
   mix: Record<Method, number>
   mode: TaxMode
-  nights: number
   split: boolean
 }
 
@@ -51,29 +50,27 @@ export function normalizeMix(upi: number, card: number): Record<Method, number> 
 
 export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
   const amount = clamp(scenario.amount, 0, 1e10) * 100
-  const nights = Math.round(clamp(scenario.nights, 1, 365))
   const cut = clamp(scenario.cut, 0, 100) / 100
   const gst = rules.feeGst.percent / 100
   const { above, below, nightly } = rules.stayGst
-  const { mode } = scenario
-  const taxed = mode !== "before"
+  const inclusive = scenario.mode === "inclusive"
 
-  // WHY: with tax included the band is read on the price per night less the lower band's GST, as the source deck does.
-  const nightlyValue =
-    mode === "included" ? amount / nights / (1 + below.percent / 100) : amount / nights
-  const stayGstPercent = !taxed ? 0 : nightlyValue <= nightly * 100 ? below.percent : above.percent
-  const value = mode === "included" ? amount / (1 + stayGstPercent / 100) : amount
+  // WHY: the amount is one night; inclusive reads the band on it less the lower band's GST, as the source deck does.
+  const nightlyValue = inclusive ? amount / (1 + below.percent / 100) : amount
+  const stayGstPercent = nightlyValue <= nightly * 100 ? below.percent : above.percent
+  const value = inclusive ? amount / (1 + stayGstPercent / 100) : amount
 
   const stayGst = round(value * (stayGstPercent / 100))
   const guestFeeAmount =
-    mode === "on-top" && scenario.guestFee ? round(value * (rules.guestFee.percent / 100)) : 0
+    !inclusive && scenario.guestFee ? round(value * (rules.guestFee.percent / 100)) : 0
   const guestFeeGst = round(guestFeeAmount * gst)
-  const guestPays =
-    mode === "on-top" ? round(value + stayGst + guestFeeAmount + guestFeeGst) : round(amount)
+  const guestPays = inclusive
+    ? round(amount)
+    : round(value + stayGst + guestFeeAmount + guestFeeGst)
   const hostGets = round(value * (1 - cut))
-  const commissionGst = taxed ? round(value * cut * gst) : 0
-  const tcs = taxed && scenario.hostGst ? round(value * (rules.tcs.percent / 100)) : 0
-  const tds = taxed ? round(value * (rules.tds.percent / 100)) : 0
+  const commissionGst = round(value * cut * gst)
+  const tcs = scenario.hostGst ? round(value * (rules.tcs.percent / 100)) : 0
+  const tds = round(value * (rules.tds.percent / 100))
 
   const methodRate = (Object.keys(scenario.mix) as Method[]).reduce(
     (sum, method) => sum + (scenario.mix[method] / 100) * (gateway.methods[method].percent / 100),

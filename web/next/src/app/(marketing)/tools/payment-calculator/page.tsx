@@ -1,6 +1,6 @@
 "use client"
 
-import { RiExternalLinkLine, RiLinkM } from "@remixicon/react"
+import { RiCalculatorLine, RiExternalLinkLine, RiLinkM } from "@remixicon/react"
 import { cn } from "cn"
 import { parseAsBoolean, parseAsFloat, parseAsStringLiteral, useQueryStates } from "nuqs"
 import { Suspense } from "react"
@@ -17,6 +17,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
@@ -26,18 +27,24 @@ import { copyToClipboard } from "@/lib/clipboard"
 
 import type { Breakdown, Scenario, TaxMode } from "./calculate"
 import { calculate, normalizeMix, taxModes } from "./calculate"
-import type { Evidence } from "./rates"
+import type { Evidence, Gateway } from "./rates"
 import { gateways, rules } from "./rates"
 
 const AMOUNT_MAX = 1_00_00_000
-const SLIDER_MAX = 1_00_000
+const SLIDER_MAX = 50_000
 const CUT_MAX = 50
-const NIGHTS_MAX = 30
 
-const modeLabels: Record<TaxMode, { amount: string; tab: string }> = {
-  before: { amount: "Booking amount (₹)", tab: "Before taxes" },
-  included: { amount: "Guest pays, tax included (₹)", tab: "Tax included" },
-  "on-top": { amount: "Stay price, before tax (₹)", tab: "Tax on top" },
+const modeLabels: Record<TaxMode, { amount: string; description: string; tab: string }> = {
+  exclusive: {
+    amount: "Price for one night, before tax (₹)",
+    description: "Taxes are added on top of the price.",
+    tab: "Exclusive",
+  },
+  inclusive: {
+    amount: "Guest pays for one night, taxes inside (₹)",
+    description: "The guest pays the amount, with taxes inside it.",
+    tab: "Inclusive",
+  },
 }
 
 // WHY: nuqs caches parsed values per parser identity, so the parsers live outside the component.
@@ -47,8 +54,7 @@ const parsers = {
   cut: parseAsFloat.withDefault(10),
   guestFee: parseAsBoolean.withDefault(false),
   hostGst: parseAsBoolean.withDefault(false),
-  mode: parseAsStringLiteral(taxModes).withDefault("included"),
-  nights: parseAsFloat.withDefault(2),
+  mode: parseAsStringLiteral(taxModes).withDefault("inclusive"),
   split: parseAsBoolean.withDefault(true),
   upi: parseAsFloat.withDefault(100),
 }
@@ -101,9 +107,8 @@ function Row({ label, value, strong }: { label: string; value: number; strong?: 
 function Calculator() {
   const [query, setQuery] = useQueryStates(parsers, { clearOnDefault: false, history: "replace" })
   const mix = normalizeMix(query.upi, query.card)
-  const amount = Math.min(AMOUNT_MAX, Math.max(0, query.amount))
-  const cut = Math.min(CUT_MAX, Math.max(0, query.cut))
-  const nights = Math.min(NIGHTS_MAX, Math.max(1, Math.round(query.nights)))
+  const amount = Number.isFinite(query.amount) ? Math.min(AMOUNT_MAX, Math.max(0, query.amount)) : 0
+  const cut = Number.isFinite(query.cut) ? Math.min(CUT_MAX, Math.max(0, query.cut)) : 0
   const scenario: Scenario = {
     amount,
     cut,
@@ -111,7 +116,6 @@ function Calculator() {
     hostGst: query.hostGst,
     mix,
     mode: query.mode,
-    nights,
     split: query.split,
   }
   const results = gateways.map((gateway) => ({ gateway, result: calculate(gateway, scenario) }))
@@ -123,7 +127,7 @@ function Calculator() {
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">Payment gateway fee calculator</h1>
         <p className="text-muted-foreground">
-          One stay booking on Cashfree and Razorpay: what the guest pays, and where every rupee
+          One night&apos;s stay on Cashfree and Razorpay: what the guest pays, and where every rupee
           goes. Rates are from each gateway&apos;s own pricing page and the tax rules, read on 8
           December 2026; each badge links its source and marks the figure measured or estimated. Not
           tax or legal advice.
@@ -140,18 +144,21 @@ function Calculator() {
           </CardHeader>
           <CardContent>
             <FieldGroup>
-              <Tabs
-                value={query.mode}
-                onValueChange={(mode) => void setQuery({ mode: mode as TaxMode })}
-              >
-                <TabsList className="w-full">
-                  {taxModes.map((mode) => (
-                    <TabsTrigger key={mode} value={mode}>
-                      {modeLabels[mode].tab}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
+              <Field>
+                <Tabs
+                  onValueChange={(mode) => void setQuery({ mode: mode as TaxMode })}
+                  value={query.mode}
+                >
+                  <TabsList className="w-full">
+                    {taxModes.map((mode) => (
+                      <TabsTrigger key={mode} value={mode}>
+                        {modeLabels[mode].tab}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+                <FieldDescription>{modeLabels[query.mode].description}</FieldDescription>
+              </Field>
 
               <Field>
                 <FieldLabel htmlFor="amount" id="amount-label">
@@ -165,8 +172,9 @@ function Calculator() {
                   onChange={(event) =>
                     void setQuery({ amount: Number.parseFloat(event.target.value) || 0 })
                   }
+                  placeholder="10000"
                   type="number"
-                  value={amount}
+                  value={amount || ""}
                 />
                 <Slider
                   aria-labelledby="amount-label"
@@ -175,24 +183,9 @@ function Calculator() {
                   step={500}
                   value={[Math.min(amount, SLIDER_MAX)]}
                 />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="nights">Nights</FieldLabel>
-                <Input
-                  id="nights"
-                  inputMode="numeric"
-                  max={NIGHTS_MAX}
-                  min={1}
-                  onChange={(event) =>
-                    void setQuery({ nights: Number.parseInt(event.target.value, 10) || 1 })
-                  }
-                  type="number"
-                  value={nights}
-                />
                 <FieldDescription>
                   Stay GST is {percent(rules.stayGst.below.percent)} at {inr(rules.stayGst.nightly)}{" "}
-                  a night or less, {percent(rules.stayGst.above.percent)} above.
+                  or less before tax, {percent(rules.stayGst.above.percent)} above.
                 </FieldDescription>
               </Field>
 
@@ -261,16 +254,16 @@ function Calculator() {
                   [
                     "guestFee",
                     "Guest service fee",
-                    query.mode === "on-top"
-                      ? `${percent(rules.guestFee.percent)} of the stay price, plus GST (estimated).`
-                      : "Counts only with tax on top.",
+                    query.mode === "exclusive"
+                      ? `${percent(rules.guestFee.percent)} of the price, plus GST (estimated).`
+                      : "Counts only when exclusive.",
                   ],
                 ] as const
               ).map(([key, label, description]) => (
                 <Field key={key} orientation="horizontal">
                   <Switch
                     checked={query[key]}
-                    disabled={key === "guestFee" && query.mode !== "on-top"}
+                    disabled={key === "guestFee" && query.mode !== "exclusive"}
                     id={key}
                     onCheckedChange={(checked) => void setQuery({ [key]: checked })}
                   />
@@ -292,72 +285,106 @@ function Calculator() {
           </CardContent>
         </Card>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <MoneyFlow name={best.gateway.name} result={best.result} />
+        {amount > 0 ? (
+          <div className="flex min-w-0 flex-col gap-6">
+            <MoneyFlow name={best.gateway.name} result={best.result} />
 
-          <div className="grid gap-6 md:grid-cols-2">
-            {results.map(({ gateway, result }) => (
-              <GatewayCard
-                best={gateway.id === best.gateway.id}
-                gateway={gateway}
-                key={gateway.id}
-                result={result}
-                split={scenario.split}
-                taxed={scenario.mode !== "before"}
-              />
-            ))}
-          </div>
+            <div className="grid gap-6 md:grid-cols-2">
+              {results.map(({ gateway, result }) => (
+                <GatewayCard
+                  best={gateway.id === best.gateway.id}
+                  gateway={gateway}
+                  key={gateway.id}
+                  result={result}
+                  split={scenario.split}
+                />
+              ))}
+            </div>
 
-          <p className="text-sm text-muted-foreground">
-            RBI lets a gateway pay hosts straight from its account only for a platform with more
-            than ₹40 lakh yearly turnover. Below that, the money settles to your own account and you
-            pay each host by payout, so turn the split off.{" "}
-            <a
-              className="underline underline-offset-4"
-              href="https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12896"
-              rel="noreferrer"
-              target="_blank"
-            >
-              RBI directions
-            </a>
-          </p>
+            <HowTaxesWork
+              gateway={best.gateway}
+              inclusive={scenario.mode === "inclusive"}
+              result={best.result}
+            />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Side by side</h2>
-              </CardTitle>
-              <CardDescription>Where the guest&apos;s money goes on each gateway.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer className="aspect-auto h-48 w-full" config={chartConfig}>
-                <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 8 }}>
-                  <CartesianGrid horizontal={false} />
-                  <XAxis tickFormatter={(value: number) => inr(value)} type="number" />
-                  <YAxis dataKey="name" type="category" width={80} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  {flow.map(({ key }) => (
-                    <Bar
-                      dataKey={key}
-                      fill={`var(--color-${key})`}
-                      isAnimationActive={false}
-                      key={key}
-                      stackId="money"
+            <p className="text-sm text-muted-foreground">
+              RBI lets a gateway pay hosts straight from its account only for a platform with more
+              than ₹40 lakh yearly turnover. Below that, the money settles to your own account and
+              you pay each host by payout, so turn the split off.{" "}
+              <a
+                className="underline underline-offset-4"
+                href="https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12896"
+                rel="noreferrer"
+                target="_blank"
+              >
+                RBI directions
+              </a>
+            </p>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2>Side by side</h2>
+                </CardTitle>
+                <CardDescription>
+                  Where the guest&apos;s money goes on each gateway.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ChartContainer className="aspect-auto h-48 w-full" config={chartConfig}>
+                  <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 8 }}>
+                    <CartesianGrid horizontal={false} />
+                    <XAxis tickFormatter={(value: number) => inr(value)} type="number" />
+                    <YAxis dataKey="name" type="category" width={80} />
+                    <ChartTooltip
+                      content={
+                        <ChartTooltipContent
+                          formatter={(value, name) => (
+                            <span className="flex w-full justify-between gap-4">
+                              <span className="text-muted-foreground">
+                                {chartConfig[name as keyof typeof chartConfig].label}
+                              </span>
+                              <span className="tabular-nums">{inr(Number(value))}</span>
+                            </span>
+                          )}
+                        />
+                      }
                     />
-                  ))}
-                </BarChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-        </div>
+                    <ChartLegend content={<ChartLegendContent />} />
+                    {flow.map(({ key }) => (
+                      <Bar
+                        dataKey={key}
+                        fill={`var(--color-${key})`}
+                        isAnimationActive={false}
+                        key={key}
+                        stackId="money"
+                      />
+                    ))}
+                  </BarChart>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <RiCalculatorLine />
+              </EmptyMedia>
+              <EmptyTitle>Type a price to begin</EmptyTitle>
+              <EmptyDescription>
+                Enter what one night costs, and the split between host, platform, government and
+                gateway shows here.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
       </div>
     </main>
   )
 }
 
 function MoneyFlow({ name, result }: { name: string; result: Breakdown }) {
-  const total = result.guestPays || 1
   return (
     <Card>
       <CardHeader>
@@ -375,7 +402,7 @@ function MoneyFlow({ name, result }: { name: string; result: Breakdown }) {
               key={key}
               style={{
                 backgroundColor: color,
-                width: `${(Math.max(0, result[key]) / total) * 100}%`,
+                width: `${(Math.max(0, result[key]) / result.guestPays) * 100}%`,
               }}
             />
           ))}
@@ -414,13 +441,11 @@ function GatewayCard({
   gateway,
   result,
   split,
-  taxed,
 }: {
   best: boolean
-  gateway: (typeof gateways)[number]
+  gateway: Gateway
   result: Breakdown
   split: boolean
-  taxed: boolean
 }) {
   return (
     <Card>
@@ -464,31 +489,13 @@ function GatewayCard({
           {result.guestFeeAmount > 0 && (
             <Row label="Guest service fee" value={result.guestFeeAmount} />
           )}
-          {taxed && <Row label="18% GST on the platform cut" value={-result.commissionGst} />}
+          <Row label="18% GST on the platform cut" value={-result.commissionGst} />
           <Row label="Gateway fee" value={-result.gatewayFee} />
           <Row label="Platform keeps" strong value={result.platformKeeps} />
         </dl>
-        {taxed && (
-          <dl className="flex flex-col gap-1 border-t pt-4">
-            <Row
-              label={`Stay GST at ${percent(result.stayGstPercent)}, paid over by the ${result.stayGstPaidBy}`}
-              value={result.stayGst}
-            />
-            <Row label="18% GST on the platform cut" value={result.commissionGst} />
-            {result.guestFeeGst > 0 && (
-              <Row label="18% GST on the guest service fee" value={result.guestFeeGst} />
-            )}
-            <Row label="Government gets" strong value={result.government} />
-          </dl>
-        )}
         <dl className="flex flex-col gap-1 border-t pt-4">
+          <Row label="Government gets" strong value={result.government} />
           <Row label="Host gets" strong value={result.hostGets} />
-          {taxed && (
-            <>
-              <Row label="of which TCS held back, claimed back by the host" value={result.tcs} />
-              <Row label="of which TDS held back, claimed back by the host" value={result.tds} />
-            </>
-          )}
         </dl>
         {result.splitBlocked && (
           <p className="text-destructive">
@@ -501,6 +508,122 @@ function GatewayCard({
             <li key={note}>{note}</li>
           ))}
         </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
+function HowTaxesWork({
+  gateway,
+  inclusive,
+  result,
+}: {
+  gateway: Gateway
+  inclusive: boolean
+  result: Breakdown
+}) {
+  const remitter = result.stayGstPaidBy === "host" ? "the host" : "the platform, under section 9(5)"
+  const lines: {
+    amount: number
+    label: string
+    paidBy: string
+    remittedBy: string
+    source: { evidence: Evidence; source: string }
+  }[] = [
+    {
+      amount: result.stayGst,
+      label: `Stay GST, ${percent(result.stayGstPercent)} of the ${inr(result.stayValue)} price before tax`,
+      paidBy: inclusive ? "the guest, inside the amount" : "the guest, on top of the price",
+      remittedBy: remitter,
+      source:
+        result.stayGstPercent === rules.stayGst.below.percent
+          ? rules.stayGst.below
+          : rules.stayGst.above,
+    },
+    ...(result.guestFeeGst > 0
+      ? [
+          {
+            amount: result.guestFeeGst,
+            label: `GST on the ${inr(result.guestFeeAmount)} guest service fee, ${percent(rules.feeGst.percent)}`,
+            paidBy: "the guest",
+            remittedBy: "the platform",
+            source: rules.feeGst,
+          },
+        ]
+      : []),
+    {
+      amount: result.commissionGst,
+      label: `GST on the platform's commission, ${percent(rules.feeGst.percent)}`,
+      paidBy: "the platform, from its cut",
+      remittedBy: "the platform",
+      source: rules.feeGst,
+    },
+    {
+      amount: result.gatewayFee,
+      label: `${gateway.name} fee with its ${percent(rules.feeGst.percent)} GST`,
+      paidBy: "the platform, from its cut",
+      remittedBy: `${gateway.name}, for the GST part`,
+      source: rules.feeGst,
+    },
+    result.tcs > 0
+      ? {
+          amount: result.tcs,
+          label: `TCS, ${percent(rules.tcs.percent)} of the price before tax`,
+          paidBy: "the host: held back from the payout and claimed back as tax credit",
+          remittedBy: "the platform",
+          source: rules.tcs,
+        }
+      : {
+          amount: 0,
+          label: "No TCS",
+          paidBy:
+            "nobody: the host is not GST-registered, and section 52 leaves out a stay taxed under section 9(5)",
+          remittedBy: "nobody",
+          source: rules.tcs,
+        },
+    {
+      amount: result.tds,
+      label: `TDS, ${percent(rules.tds.percent)} of the price before tax`,
+      paidBy: "the host: held back from the payout and claimed back as tax credit",
+      remittedBy: "the platform",
+      source: rules.tds,
+    },
+  ]
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>How taxes work</h2>
+        </CardTitle>
+        <CardDescription>
+          This booking, line by line, on {gateway.name}. TCS and TDS sit inside what the host gets.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 text-sm">
+        <ol className="flex flex-col gap-4">
+          {lines.map((line) => (
+            <li className="flex flex-col gap-1" key={line.label}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="flex flex-wrap items-center gap-2 font-medium">
+                  {line.label}
+                  <EvidenceBadge evidence={line.source.evidence} source={line.source.source} />
+                </span>
+                {line.amount > 0 && <span className="tabular-nums">{inr(line.amount)}</span>}
+              </div>
+              <span className="text-muted-foreground">
+                Paid by {line.paidBy}. Paid over to the government by {line.remittedBy}.
+              </span>
+            </li>
+          ))}
+        </ol>
+        {inclusive && (
+          <p className="text-muted-foreground">
+            Inclusive reads the band on the amount less 5% GST, so 5% holds up to{" "}
+            {inr(rules.stayGst.nightly * 1.05)}. From there to {inr(rules.stayGst.nightly * 1.18)},
+            neither rate leaves a price before tax in its own band; this takes 18%.
+          </p>
+        )}
       </CardContent>
     </Card>
   )
