@@ -3,12 +3,20 @@
   "jsPlugins": ["eslint-plugin-perfectionist"],
   "overrides": [
     {
-      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort.
-      "files": ["web/next/src/components/ui/**"],
-      "rules": { "perfectionist/sort-objects": "off" },
+      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort or an import's form.
+      "files": ["web/next/src/components/ui/**", "web/next/src/hooks/use-mobile.ts"],
+      "rules": {
+        "import/consistent-type-specifier-style": "off",
+        "import/no-namespace": "off",
+        "perfectionist/sort-objects": "off",
+        "typescript/consistent-type-imports": "off",
+      },
     },
   ],
+  "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+    "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "perfectionist/sort-objects": [
       "error",
       {
@@ -26,5 +34,6 @@
       },
       { "type": "unsorted", "useConfigurationIf": { "objectType": "destructured" } },
     ],
+    "typescript/consistent-type-imports": "error",
   },
 }

@@ -4,11 +4,11 @@ import { Glob } from "bun"
 
 import docsConfig from "../../../web/next/docs.config"
 import {
-  type BlogPostMeta,
   compareBlogPostPublishOrder,
   isBlogPostPublished,
   normalizeBlogTimestamp,
 } from "../../../web/next/src/lib/blog-policy"
+import type { BlogPostMeta } from "../../../web/next/src/lib/blog-policy"
 import type { DocsCollection, DocsItem, DocsMeta } from "../../../web/next/src/lib/docs"
 
 // Derives content/<collection>/meta.json from docs.config and owns the full per-page MDX frontmatter, so authors only write the body. Page keys are full URLs; the collection base is stripped to find the .mdx and build meta.json.

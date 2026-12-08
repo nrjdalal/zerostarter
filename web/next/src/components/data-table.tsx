@@ -2,7 +2,6 @@
 "use no memo"
 
 import {
-  type RemixiconComponentType,
   RiAddCircleLine,
   RiArrowDownLine,
   RiArrowUpLine,
@@ -11,24 +10,25 @@ import {
   RiEqualizerLine,
   RiExpandUpDownLine,
 } from "@remixicon/react"
+import type { RemixiconComponentType } from "@remixicon/react"
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
-import {
-  type Column,
-  type ColumnDef,
-  type ColumnFiltersState,
-  flexRender,
-  type OnChangeFn,
-  type ReactTable as TableInstance,
-  type RowData,
-  type RowSelectionState,
-  type SortingState,
-  type Updater,
-  useTable,
+import { flexRender, useTable } from "@tanstack/react-table"
+import type {
+  Column,
+  ColumnDef,
+  ColumnFiltersState,
+  OnChangeFn,
+  ReactTable as TableInstance,
+  RowData,
+  RowSelectionState,
+  SortingState,
+  Updater,
 } from "@tanstack/react-table"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import * as React from "react"
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import type { ReactNode } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -70,12 +70,15 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { type Features, features } from "@/lib/data-table-features"
-import { applyColumnManager, type ColumnConfig, growingColumnIds } from "@/lib/data-table-layout"
+import { features } from "@/lib/data-table-features"
+import type { Features } from "@/lib/data-table-features"
+import { applyColumnManager, growingColumnIds } from "@/lib/data-table-layout"
+import type { ColumnConfig } from "@/lib/data-table-layout"
 
 // The whole data-table family as one module (the sidebar.tsx pattern: one file, many exports). Everything reading a table or column instance lives behind the module-level "use no memo": TanStack Table mutates one stable instance during render, and compiler-memoized consumers would freeze one render behind.
 // The layout math it composes (the column config contract, the font-metric widths, the slack rule) is pure and lives in @/lib/data-table-layout, and the registered features every table type is generic over live in @/lib/data-table-features; both are re-exported here so a table still has one import site.
-export { applyColumnManager, features, type ColumnConfig, type Features }
+export { applyColumnManager, features }
+export type { ColumnConfig, Features }
 
 // URL state: q, sort, and one array param per filter id. No page state; tables scroll infinitely and a queryKey change resets the list.
 
@@ -124,7 +127,7 @@ export function useDataTableState(
   sortableIds?: Set<string>,
 ) {
   const filterKey = filterIds.join(",")
-  const filterParsers = React.useMemo(() => {
+  const filterParsers = useMemo(() => {
     const parsers: Record<string, typeof filterParser> = {}
     for (const id of filterKey ? filterKey.split(",") : []) parsers[id] = filterParser
     return parsers
@@ -134,13 +137,13 @@ export function useDataTableState(
   const [filters, setFilters] = useQueryStates(filterParsers)
 
   // A URL can name any column id, so drop the ones this table does not have before they become state: an unknown id would otherwise sort nothing, show no aria-sort, and still send its direction to the server. With nothing left the default applies as real table state, so the header chevron and aria-sort show it while the URL stays clean. Updaters resolve against this same value, so a functional updater is handed what the table actually rendered rather than an empty URL slice.
-  const urlSorting = React.useMemo(
+  const urlSorting = useMemo(
     () => (sortableIds ? base.sort.filter((entry) => sortableIds.has(entry.id)) : base.sort),
     [base.sort, sortableIds],
   )
   const sorting = urlSorting.length ? urlSorting : defaultSorting
   const globalFilter = base.q
-  const columnFilters: ColumnFiltersState = React.useMemo(
+  const columnFilters: ColumnFiltersState = useMemo(
     () =>
       Object.entries(filters)
         .filter(([, value]) => value.length > 0)
@@ -241,11 +244,11 @@ export function useDataTable<TRow extends RowData>({
   getRowId?: (row: TRow) => string
   queryKey: string
 }) {
-  const managedColumns = React.useMemo(
+  const managedColumns = useMemo(
     () => (columnConfig ? applyColumnManager(columns, columnConfig) : columns),
     [columnConfig, columns],
   )
-  const sortableIds = React.useMemo(
+  const sortableIds = useMemo(
     () =>
       new Set(
         managedColumns
@@ -270,11 +273,11 @@ export function useDataTable<TRow extends RowData>({
     onSortingChange,
     sorting,
   } = useDataTableState(filterIds, defaultSorting, sortableIds)
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
   // Defer the search term so fast typing batches requests instead of firing one per keystroke.
-  const search = React.useDeferredValue(globalFilter)
-  const filters = React.useMemo(() => {
+  const search = useDeferredValue(globalFilter)
+  const filters = useMemo(() => {
     const record: Record<string, string[]> = {}
     for (const filter of columnFilters) {
       if (Array.isArray(filter.value) && filter.value.length) {
@@ -304,18 +307,18 @@ export function useDataTable<TRow extends RowData>({
 
   // Stable identity so DataTable's load-more callback and effect do not re-arm on every render.
   const fetchNextPage = query.fetchNextPage
-  const onLoadMore = React.useCallback(() => {
+  const onLoadMore = useCallback(() => {
     fetchNextPage()
   }, [fetchNextPage])
 
-  const rows = React.useMemo(
+  const rows = useMemo(
     () => (query.data ? query.data.pages.flatMap((page) => page.rows) : []),
     [query.data],
   )
   const total = query.data ? query.data.pages[query.data.pages.length - 1].total : undefined
 
   // Selected ids reference rows of the current result set; a new search, sort, or filter would leave invisible selections behind, so reset.
-  React.useEffect(() => {
+  useEffect(() => {
     setRowSelection({})
   }, [filters, search, sorting])
 
@@ -378,7 +381,7 @@ export function DataTable<TData extends RowData>({
   total,
 }: {
   "aria-label": string
-  empty?: React.ReactNode
+  empty?: ReactNode
   errorMessage?: string
   hasMore?: boolean
   isError?: boolean
@@ -387,11 +390,11 @@ export function DataTable<TData extends RowData>({
   onLoadMore?: () => void
   onRetry?: () => void
   // What can be done to the selected rows. Rendered in a bar that floats in over the bottom of the table while anything is selected, next to the rows it acts on rather than up in the toolbar with the filters.
-  selectionActions?: React.ReactNode
+  selectionActions?: ReactNode
   table: TableInstance<Features, TData>
   total?: number
 }) {
-  const containerRef = React.useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   const rows = table.getRowModel().rows
   const selectable = Boolean(table.options.enableRowSelection)
@@ -409,7 +412,7 @@ export function DataTable<TData extends RowData>({
   })
 
   // Fetch the next batch once the user scrolls within 500px of the bottom; also checked after every batch so a not-yet-full region keeps loading. isError parks the loop after a failed batch, or the effect would re-fire the failing request forever; recovery goes through the visible Retry.
-  const loadMoreOnBottomReached = React.useCallback(
+  const loadMoreOnBottomReached = useCallback(
     (container: HTMLDivElement | null) => {
       if (!container || !onLoadMore || !hasMore || isError || isLoading || isLoadingMore) return
       const { clientHeight, scrollHeight, scrollTop } = container
@@ -417,14 +420,14 @@ export function DataTable<TData extends RowData>({
     },
     [hasMore, isError, isLoading, isLoadingMore, onLoadMore],
   )
-  React.useEffect(() => {
+  useEffect(() => {
     loadMoreOnBottomReached(containerRef.current)
   }, [loadMoreOnBottomReached, rows.length])
 
   // Back to the top whenever sorting, search, or filters reshape the list; these state slices keep stable identities between changes, so they work as deps directly. The virtualizer instance is stable and deliberately not a dep.
   const { columnFilters, globalFilter, sorting } = table.state
   const filtering = Boolean(globalFilter) || columnFilters.length > 0
-  React.useEffect(() => {
+  useEffect(() => {
     if (rowVirtualizer.getVirtualItems().length) rowVirtualizer.scrollToIndex(0)
   }, [columnFilters, globalFilter, sorting])
 
@@ -673,12 +676,12 @@ export function DataTableCellText<TData extends RowData, TValue>({
   className,
   column,
 }: {
-  children: React.ReactNode
+  children: ReactNode
   className?: string
   column?: Column<Features, TData, TValue>
 }) {
-  const ref = React.useRef<HTMLSpanElement>(null)
-  const [truncated, setTruncated] = React.useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+  const [truncated, setTruncated] = useState(false)
 
   const wrap = Boolean(column && column.columnDef.meta && column.columnDef.meta.wrap)
   if (wrap) {
@@ -715,8 +718,8 @@ export function DataTableToolbar<TData extends RowData>({
   table,
 }: {
   // Table-level actions (adding a row, exporting): they end the toolbar, past the view options, away from the filters that narrow what is already there.
-  actions?: React.ReactNode
-  children?: React.ReactNode
+  actions?: ReactNode
+  children?: ReactNode
   searchMaxLength?: number
   searchPlaceholder?: string
   table: TableInstance<Features, TData>

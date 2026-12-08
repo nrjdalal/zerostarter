@@ -1,12 +1,13 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { RootProvider } from "fumadocs-ui/provider/next"
+import type { ReactNode } from "react"
 
 import { contentSource } from "@/lib/content"
 import { baseOptions } from "@/lib/fumadocs"
 
 const blog = contentSource("blog")
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: ReactNode }) {
   return (
     <main>
       <RootProvider
