@@ -1,4 +1,4 @@
-export interface Pkg {
+export type Pkg = {
   name?: string
   version?: string
   scripts?: Record<string, unknown>
