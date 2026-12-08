@@ -11,18 +11,18 @@ import {
   withRollback,
 } from "@/git"
 import { exists, findPackageJsons, readJson, remove, writeJson } from "@/io"
-import { mergePkg, type Pkg } from "@/pkg"
+import { mergePkg } from "@/pkg"
+import type { Pkg } from "@/pkg"
 import {
   emptyReconcile,
-  type GuideReconcile,
   missingSkillTableMarkers,
   readGuide,
   reconcileForkGuideFromRoot,
   reconcileForkSkillsFromRoot,
   regenerateSkillTables,
-  type SkillReconcile,
   snapshotSkills,
 } from "@/skills"
+import type { GuideReconcile, SkillReconcile } from "@/skills"
 
 import { parseArgsOrExit } from "./_args"
 import { ensureBun } from "./_bun"

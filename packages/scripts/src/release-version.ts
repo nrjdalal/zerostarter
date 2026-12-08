@@ -1,12 +1,7 @@
 import { join } from "node:path"
 
-import {
-  determineSemverChange,
-  getGitDiff,
-  loadChangelogConfig,
-  parseCommits,
-  type SemverBumpType,
-} from "changelogen"
+import { determineSemverChange, getGitDiff, loadChangelogConfig, parseCommits } from "changelogen"
+import type { SemverBumpType } from "changelogen"
 
 // The number the next release will carry, decided before the release merge so the tree main builds from already holds it. Three rules: the number a window has earned is changelogen's bump applied to the last tag's version (a missing tag counts as v0.0.0), never to whatever package.json says, or a number set early would be bumped twice; the tree moves forward only, to max(tree, earned), so a hand-set ahead of both stays; a tree below the last tag is refused loudly. changelogen is used as a library, its own config and commit parsing with no changelog rendered, so the decision touches no file and no network. Prints the decision as JSON; --write moves package.json when the decision is ahead of it. Runs from the repo root (cwd), which is what the workflows and bun run release:version do.
 
