@@ -102,3 +102,16 @@ describe("init --dry-run plan", () => {
     expect(out).toContain("features: apiDocs, docs, internalDocs")
   })
 })
+
+describe("insideExistingProject", () => {
+  // WHY: a walk that never reaches its root spins in a sync loop no test timeout can stop, so it runs in a child with a kill timer.
+  test("a Windows drive root ends the walk up", () => {
+    const script = `import { insideExistingProject } from ${JSON.stringify(join(import.meta.dir, "../../../../../packages/cli/bin/commands/init.ts"))}\nconsole.log(insideExistingProject("C:\\\\"))`
+    const proc = Bun.spawnSync([process.execPath, "-e", script], {
+      stderr: "pipe",
+      stdout: "pipe",
+      timeout: 3_000,
+    })
+    expect(proc.stdout.toString().trim()).toBe("null")
+  })
+})
