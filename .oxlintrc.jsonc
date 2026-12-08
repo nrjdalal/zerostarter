@@ -45,6 +45,7 @@
       },
       { "type": "unsorted", "useConfigurationIf": { "objectType": "destructured" } },
     ],
+    "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/consistent-type-imports": "error",
   },
 }
