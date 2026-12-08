@@ -159,7 +159,7 @@ const groups: { ids: KindId[]; title: string }[] = [
   { ids: ["meal", "catering", "cab-5", "cab-18"], title: "Food and transport" },
 ]
 
-type NumberKey = "amount" | "cut" | "extra" | "nights" | "rooms"
+type NumberKey = "amount" | "cut" | "nights" | "rooms"
 
 const segments = [
   { color: "bg-chart-2", key: "hostPayout", label: "Host gets" },
@@ -190,6 +190,7 @@ const amountSize = (text: string) =>
   text.length <= 12 ? "text-xl" : text.length <= 16 ? "text-base" : "text-xs"
 
 function NumberField({
+  blankAs,
   children,
   id,
   integer,
@@ -199,6 +200,7 @@ function NumberField({
   onValue,
   value,
 }: {
+  blankAs?: number
   children?: ReactNode
   id: string
   integer?: boolean
@@ -213,7 +215,7 @@ function NumberField({
   // WHY: a shared link moves the value; the typed text follows it only when it no longer reads as that value.
   if (value !== seen) {
     setSeen(value)
-    if (parseAmount(text) !== value) setText(String(value))
+    if ((parseAmount(text) ?? blankAs) !== value) setText(String(value))
   }
 
   return (
@@ -315,7 +317,7 @@ function SelectField<T extends string>({
   )
 }
 
-function TypeGrid() {
+function TypeGrid({ onPick }: { onPick: () => void }) {
   const [, setQuery] = useQueryStates(parsers, queryOptions)
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-3 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24">
@@ -341,7 +343,10 @@ function TypeGrid() {
                   className="flex min-h-11 items-start gap-2 rounded-xl border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted"
                   key={id}
                   title={kind.label}
-                  onClick={() => void setQuery({ type: id }, { history: "push", scroll: true })}
+                  onClick={() => {
+                    onPick()
+                    void setQuery({ type: id }, { history: "push", scroll: true })
+                  }}
                   type="button"
                 >
                   <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -361,25 +366,30 @@ function TypeGrid() {
 
 function PaymentCalculator() {
   const search = useSearchParams()
-  return opensCalculator(new URLSearchParams(search.toString())) ? <Calculator /> : <TypeGrid />
+  const [fromGrid, setFromGrid] = useState(false)
+  return opensCalculator(new URLSearchParams(search.toString())) ? (
+    <Calculator fromGrid={fromGrid} />
+  ) : (
+    <TypeGrid onPick={() => setFromGrid(true)} />
+  )
 }
 
-function Calculator() {
+function Calculator({ fromGrid }: { fromGrid: boolean }) {
   const [query, setQuery] = useQueryStates(parsers, queryOptions)
   const [blank, setBlank] = useState<Partial<Record<NumberKey, boolean>>>({})
   const [moreOpen, setMoreOpen] = useState(false)
   const kindId = query.type ?? "stay"
   const kind = kindOf(kindId)
   const [perDay, setPerDay] = useState(kind.perDay)
-  // WHY: the nights and extra fields remount with the link's value when a stay type comes back, so their empty flags go with them.
+  // WHY: the nights field remounts with the link's value when a stay type comes back, so its empty flag goes with it.
   if (kind.perDay !== perDay) {
     setPerDay(kind.perDay)
-    setBlank(({ extra: _extra, nights: _nights, ...rest }) => rest)
+    setBlank(({ nights: _nights, ...rest }) => rest)
   }
   const mix = normalizeMix(query.upi, query.card)
   const amount = bound(query.amount, 0, AMOUNT_MAX)
   const cut = bound(query.cut, 0, CUT_MAX)
-  const extra = kind.perDay && !blank.extra ? bound(query.extra, 0, AMOUNT_MAX) : 0
+  const extra = kind.perDay ? bound(query.extra, 0, AMOUNT_MAX) : 0
   const nights = kind.perDay ? bound(query.nights, 1, NIGHTS_MAX) : 1
   const units = bound(query.rooms, 1, UNITS_MAX)
   const scenario: Scenario = {
@@ -408,11 +418,13 @@ function Calculator() {
     setBlank((current) => ({ ...current, [key]: value === null }))
     if (value !== null) void setQuery({ [key]: value })
   }
-  const back = () =>
+  // WHY: after a tile, Back steps the history back to the grid's own entry, so the phone's back gesture then leaves the page; a link opened straight on the calculator swaps itself for the grid instead.
+  const back = () => {
+    if (fromGrid) return window.history.back()
     void setQuery(Object.fromEntries(Object.keys(parsers).map((key) => [key, null])), {
-      history: "push",
       scroll: true,
     })
+  }
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-4 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24 lg:grid lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
@@ -500,7 +512,7 @@ function Calculator() {
               )}
             </div>
 
-            {/* WHY: keepMounted holds a field's typed text while the panel is closed, so it never drifts from its empty flag. */}
+            {/* WHY: keepMounted holds a field's typed text, such as a cleared or half-typed extra, while the panel is closed. */}
             <Accordion keepMounted onValueChange={(value) => setMoreOpen(value.includes("more"))}>
               <AccordionItem value="more">
                 <AccordionTrigger className={accordionTrigger}>More options</AccordionTrigger>
@@ -519,7 +531,8 @@ function Calculator() {
                         label="Extra guest or bed, per room per night (₹)"
                         max={AMOUNT_MAX}
                         min={0}
-                        onValue={set("extra")}
+                        blankAs={0}
+                        onValue={(value) => void setQuery({ extra: value })}
                         value={query.extra}
                       />
                     )}
@@ -878,7 +891,7 @@ function Breakdowns({
     {
       amount: result.tds,
       evidence: "confirmed",
-      label: `TDS, ${percent(rules.tds[tds])} of the value before tax${tdsNote}: GST shown apart stays out of the base`,
+      label: `TDS, ${percent(rules.tds[tds])} of the value before tax${tdsNote}, held at credit to the host: GST shown apart stays out of the base`,
       paidBy: "the host: held back from the payout and claimed back against income tax",
       refs: [...rules.tds.refs, "R51"] as const,
       remittedBy: "the platform",
