@@ -3,7 +3,7 @@
 import type { RemixiconComponentType } from "@remixicon/react"
 import {
   RiAncientPavilionLine,
-  RiArrowLeftLine,
+  RiArrowLeftSLine,
   RiBankLine,
   RiBookOpenLine,
   RiCake3Line,
@@ -380,6 +380,7 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const kindId = query.type ?? "stay"
   const kind = kindOf(kindId)
+  const KindIcon = icons[kindId]
   const [perDay, setPerDay] = useState(kind.perDay)
   // WHY: the nights field remounts with the link's value when a stay type comes back, so its empty flag goes with it.
   if (kind.perDay !== perDay) {
@@ -428,23 +429,35 @@ function Calculator({ fromGrid }: { fromGrid: boolean }) {
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-4 px-4 pt-20 pb-12 md:gap-6 md:px-6 md:py-24 lg:grid lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr_auto] lg:items-start lg:gap-8">
-      <header className="flex items-center gap-2 lg:col-span-2">
-        <Button className={cn(tall, "-ml-2.5")} onClick={back} variant="ghost">
-          <RiArrowLeftLine />
-          Back
-        </Button>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold md:text-3xl">
-          {tileNames[kindId]}
-        </h1>
+      <header className="flex items-center gap-3 lg:col-span-2">
         <Button
-          aria-label="Copy link"
+          aria-label="Back to booking types"
           className="size-11 md:size-8"
-          onClick={() => void copyToClipboard(window.location.href, "Link copied")}
+          onClick={back}
           size="icon"
-          title="Copy link"
-          variant="outline"
+          title="Back to booking types"
+          variant="ghost"
+        >
+          <RiArrowLeftSLine />
+        </Button>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <KindIcon className="size-5" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="truncate text-lg leading-tight font-bold md:text-2xl">
+            {tileNames[kindId]}
+          </h1>
+          <p className="truncate text-sm leading-tight text-muted-foreground">{gstLine(kind)}</p>
+        </div>
+        <Button
+          aria-label="Share"
+          className="size-11 sm:w-auto sm:px-2.5 md:h-8"
+          onClick={() => void copyToClipboard(window.location.href, "Link copied")}
+          title="Copy a link to this calculation"
+          variant="ghost"
         >
           <RiLinkM />
+          <span className="hidden sm:inline">Share</span>
         </Button>
       </header>
 
