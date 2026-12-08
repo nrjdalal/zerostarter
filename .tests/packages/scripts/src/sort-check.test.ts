@@ -5,6 +5,8 @@ import {
   checkJson,
   fixCode,
   fixJson,
+  miscased,
+  reasonless,
   scanned,
   unknownExceptions,
 } from "../../../../packages/scripts/src/sort-check"
@@ -107,6 +109,60 @@ describe("fixCode", () => {
       checkCode("c.ts", 'const a = [\n  "c", // about c\n  "b",\n  "a",\n]\n')[0]?.fixable,
     ).toBe(false)
     expect(checkCode("c.ts", 'const a = ["https://b", "http://a"]\n')[0]?.fixable).toBe(true)
+  })
+})
+
+describe("KEEP ORDER marker", () => {
+  test("excludes the list or object right below it, in TS and in JSONC", () => {
+    expect(checkCode("a.ts", '// KEEP ORDER: by rank\nconst a = ["b", "a"] as const\n')).toEqual([])
+    expect(
+      checkCode("a.ts", 'const p = {\n  // KEEP ORDER: tried in turn\n  paths: ["b", "a"],\n}\n'),
+    ).toEqual([])
+    expect(
+      checkCode(
+        "a.tsx",
+        'const A = () => (\n  <p>\n    {/* KEEP ORDER: as the copy names them */}\n    {["b", "a"].map(String)}\n  </p>\n)\n',
+      ),
+    ).toEqual([])
+    expect(
+      checkJson("a.jsonc", '{\n  // KEEP ORDER: by category\n  "list": ["b", "a"]\n}\n'),
+    ).toEqual([])
+  })
+
+  test("covers one level: an excluded object's nested object and array still fail", () => {
+    const text =
+      '{\n  // KEEP ORDER: as the tool writes it\n  "o": { "z": { "d": 1, "c": 2 }, "a": ["y", "x"] }\n}\n'
+    expect(checkJson("a.jsonc", text).map((f) => f.anchor)).toEqual(["/o/z", "/o/a"])
+  })
+
+  test("covers one level: an excluded array's objects still fail on their keys", () => {
+    const text =
+      '{\n  // KEEP ORDER: rows in display order\n  "rows": [{ "b": 1, "a": 2 }, { "c": 1 }]\n}\n'
+    expect(checkJson("a.jsonc", text).map((f) => f.anchor)).toEqual(["/rows/0"])
+  })
+
+  test("a plain comment excludes nothing", () => {
+    expect(
+      checkJson("a.jsonc", '{\n  // CI variables\n  "b": 1,\n  "a": 2\n}\n').map((f) => f.anchor),
+    ).toEqual(["/"])
+    expect(checkCode("a.ts", '// the roles\nconst a = ["b", "a"]\n').map((f) => f.anchor)).toEqual([
+      "a",
+    ])
+  })
+
+  test("reads the capital form alone, and names a marker in any other case by its line", () => {
+    const text =
+      '// keep order: by rank\nconst a = ["b", "a"]\n// Keep Order: by rank\n// KEEP ORDER: by rank\n'
+    expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["a"])
+    expect(miscased(text)).toEqual([1, 3])
+  })
+
+  test("names each marker with no reason by its line", () => {
+    expect(
+      reasonless(
+        '// KEEP ORDER:\nconst a = ["b", "a"]\n// KEEP ORDER: by rank\nconst b = ["d", "c"]\n{/* KEEP ORDER: */}\n',
+      ),
+    ).toEqual([1, 5])
   })
 })
 

@@ -3,7 +3,7 @@ import { Node, Project, SyntaxKind } from "ts-morph"
 
 import { isStarter } from "./check-comments"
 
-// WHY: holds AGENTS.md's A to Z rule for every JSON object's keys, every JSON string array and every string-literal array in TS/TSX; oxfmt already sorts imports and package.json, and an entry in sort-exceptions.json keeps a list whose order means something.
+// WHY: holds AGENTS.md's A to Z rule for every JSON object's keys, every JSON string array and every string-literal array in TS/TSX; oxfmt already sorts imports and package.json, a `// KEEP ORDER: <reason>` line keeps one list or object as written, and sort-exceptions.json does that for a file that takes no comments.
 
 export type Exception = { anchor: string; path: string; reason: string }
 export type Finding = {
@@ -27,30 +27,103 @@ const sorted = (items: string[]) => items.toSorted(compare)
 const isSorted = (items: string[]) =>
   items.every((item, i) => i === 0 || compare(items[i - 1]!, item) <= 0)
 
+const MARKER = /^\s*(?:\/\/|\{\/\*)\s*KEEP ORDER:(.*?)(?:\*\/\})?\s*$/
+
+const ANY_CASE = /^\s*(?:\/\/|\{\/\*)\s*keep order:/i
+
+export const reasonless = (text: string) =>
+  text.split("\n").flatMap((line, i) => (MARKER.exec(line)?.[1]?.trim() === "" ? [i + 1] : []))
+
+export const miscased = (text: string) =>
+  text.split("\n").flatMap((line, i) => (ANY_CASE.test(line) && !MARKER.test(line) ? [i + 1] : []))
+
+const WRAPPERS = new Set([
+  SyntaxKind.AsExpression,
+  SyntaxKind.CallExpression,
+  SyntaxKind.NewExpression,
+  SyntaxKind.NonNullExpression,
+  SyntaxKind.ParenthesizedExpression,
+  SyntaxKind.PropertyAccessExpression,
+  SyntaxKind.SatisfiesExpression,
+])
+
+// WHY: a marker covers one level, so the outermost list or object below it claims it, and a child starting on the same line is still checked.
+const claims = (lines: string[]) => {
+  const claimed = new Set<number>()
+  return (node: Node) => {
+    const starts = [node.getStartLineNumber()]
+    let owner = node.getParent()
+    while (owner && WRAPPERS.has(owner.getKind())) owner = owner.getParent()
+    if (Node.isPropertyAssignment(owner)) starts.push(owner.getStartLineNumber())
+    if (Node.isVariableDeclaration(owner))
+      starts.push(owner.getVariableStatement()?.getStartLineNumber() ?? 0)
+    const line = starts.find((start) => MARKER.test(lines[start - 2] ?? ""))
+    if (line === undefined || claimed.has(line)) return false
+    claimed.add(line)
+    return true
+  }
+}
+
 export const scanned = (path: string) =>
   (JSON_FILE.test(path) || (CODE_FILE.test(path) && !path.endsWith(".d.ts"))) &&
   !path.endsWith("package.json") &&
   !SKIPPED.some((dir) => path.startsWith(dir))
 
+const STRINGS = new Set([
+  SyntaxKind.StringLiteral,
+  SyntaxKind.NoSubstitutionTemplateLiteral,
+  SyntaxKind.TemplateExpression,
+])
+
+const textOf = (node: Node) =>
+  Node.isStringLiteral(node) || Node.isNoSubstitutionTemplateLiteral(node)
+    ? node.getLiteralText()
+    : node.getText().slice(1, -1)
+
+const project = new Project({ useInMemoryFileSystem: true })
+
 const pointer = (parts: string[]) =>
   `/${parts.map((part) => part.replaceAll("~", "~0").replaceAll("/", "~1")).join("/")}`
 
+const keyOf = (property: Node) => {
+  const name = property.asKindOrThrow(SyntaxKind.PropertyAssignment).getNameNode()
+  return Node.isStringLiteral(name) ? name.getLiteralText() : name.getText()
+}
+
 export const checkJson = (path: string, text: string): Finding[] => {
   const fixable = !/\/[*/]/.test(text.replace(/"(?:[^"\\]|\\.)*"/g, ""))
+  const marked = claims(text.split("\n"))
   const found: Finding[] = []
-  const walk = (value: unknown, parts: string[]) => {
-    if (Array.isArray(value)) {
-      if (value.length > 1 && value.every((item) => typeof item === "string") && !isSorted(value))
-        found.push({ anchor: pointer(parts), fixable, line: 0, path, want: sorted(value) })
-      value.forEach((item, i) => walk(item, [...parts, String(i)]))
-    } else if (value && typeof value === "object") {
-      const keys = Object.keys(value)
-      if (!isSorted(keys))
-        found.push({ anchor: pointer(parts), fixable, line: 0, path, want: sorted(keys) })
-      for (const key of keys) walk((value as Record<string, unknown>)[key], [...parts, key])
+  const push = (node: Node, parts: string[], items: string[]) => {
+    if (!marked(node) && !isSorted(items))
+      found.push({
+        anchor: pointer(parts),
+        fixable,
+        line: node.getStartLineNumber(),
+        path,
+        want: sorted(items),
+      })
+  }
+  const walk = (node: Node | undefined, parts: string[]) => {
+    if (Node.isArrayLiteralExpression(node)) {
+      const elements = node.getElements()
+      if (elements.length > 1 && elements.every(Node.isStringLiteral))
+        push(node, parts, elements.map(textOf))
+      else marked(node)
+      elements.forEach((element, i) => walk(element, [...parts, String(i)]))
+    } else if (Node.isObjectLiteralExpression(node)) {
+      const properties = node.getProperties()
+      push(node, parts, properties.map(keyOf))
+      for (const property of properties)
+        walk(property.asKindOrThrow(SyntaxKind.PropertyAssignment).getInitializer(), [
+          ...parts,
+          keyOf(property),
+        ])
     }
   }
-  walk(Bun.JSONC.parse(text), [])
+  const source = project.createSourceFile(`${path}.ts`, `(${text}\n)`, { overwrite: true })
+  const root = source.getStatements()[0]?.asKindOrThrow(SyntaxKind.ExpressionStatement)
+  walk(root?.getExpression().asKindOrThrow(SyntaxKind.ParenthesizedExpression).getExpression(), [])
   return found
 }
 
@@ -75,17 +148,6 @@ export const fixJson = (text: string, keep: (anchor: string) => boolean): string
   return `${JSON.stringify(order(Bun.JSONC.parse(text), []), null, 2)}\n`
 }
 
-const STRINGS = new Set([
-  SyntaxKind.StringLiteral,
-  SyntaxKind.NoSubstitutionTemplateLiteral,
-  SyntaxKind.TemplateExpression,
-])
-
-const textOf = (node: Node) =>
-  Node.isStringLiteral(node) || Node.isNoSubstitutionTemplateLiteral(node)
-    ? node.getLiteralText()
-    : node.getText().slice(1, -1)
-
 const anchorOf = (node: Node) => {
   const names: string[] = []
   for (const parent of node.getAncestors()) {
@@ -108,13 +170,15 @@ const isArgv = (node: Node) => {
   )
 }
 
-const project = new Project({ useInMemoryFileSystem: true })
-
-export const checkCode = (path: string, text: string): (Finding & { node: Node })[] =>
-  project
+export const checkCode = (path: string, text: string): (Finding & { node: Node })[] => {
+  const marked = claims(text.split("\n"))
+  return project
     .createSourceFile(path, text, { overwrite: true })
-    .getDescendantsOfKind(SyntaxKind.ArrayLiteralExpression)
+    .getDescendants()
+    .filter((node) => Node.isArrayLiteralExpression(node) || Node.isObjectLiteralExpression(node))
+    .filter((node) => !marked(node))
     .flatMap((array) => {
+      if (!Node.isArrayLiteralExpression(array)) return []
       const elements = array.getElements()
       if (elements.length < 2 || !elements.every((e) => STRINGS.has(e.getKind())) || isArgv(array))
         return []
@@ -134,6 +198,7 @@ export const checkCode = (path: string, text: string): (Finding & { node: Node }
         },
       ]
     })
+}
 
 export const fixCode = (path: string, text: string, keep: (anchor: string) => boolean) => {
   for (const finding of checkCode(path, text).reverse()) {
@@ -167,6 +232,7 @@ if (import.meta.main) {
     exceptions.some((e) => e.path === path && e.anchor === anchor)
   const files = (await Bun.$`git -C ${root} ls-files`.text()).split("\n").filter(scanned)
   const all: Finding[] = []
+  const unexplained: string[] = []
   const written: string[] = []
   for (const path of files) {
     const file = Bun.file(join(root, path))
@@ -174,6 +240,10 @@ if (import.meta.main) {
     const text = await file.text()
     const found = JSON_FILE.test(path) ? checkJson(path, text) : checkCode(path, text)
     all.push(...found)
+    for (const line of reasonless(text))
+      unexplained.push(`${path}:${line}: KEEP ORDER: needs a reason`)
+    for (const line of miscased(text))
+      unexplained.push(`${path}:${line}: write the marker as KEEP ORDER:`)
     if (fix && found.some((f) => f.fixable && !kept(path)(f.anchor))) {
       await Bun.write(
         file,
@@ -195,10 +265,11 @@ if (import.meta.main) {
   for (const e of stale)
     console.error(`${EXCEPTIONS}: ${e.path} ${e.anchor} is in order or gone; drop it`)
   for (const e of blank) console.error(`${EXCEPTIONS}: ${e.path} ${e.anchor} needs a reason`)
+  for (const problem of unexplained) console.error(problem)
   if (unordered) console.error(`${EXCEPTIONS}: keep the entries A to Z by path, then anchor`)
-  if (left.length || stale.length || blank.length || unordered) {
+  if (left.length || stale.length || blank.length || unexplained.length || unordered) {
     console.error(
-      `sort-check: ${left.length} lists out of A to Z order. Run bun packages/scripts/src/sort-check.ts --fix, or add an entry to ${EXCEPTIONS}`,
+      `sort-check: ${left.length} lists out of A to Z order. Run bun packages/scripts/src/sort-check.ts --fix, or put a "// KEEP ORDER: <reason>" line above a list whose order means something`,
     )
     process.exit(1)
   }

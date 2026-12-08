@@ -42,6 +42,13 @@ describe("commentLines", () => {
     expect(commentLines(text)).toBe(1)
   })
 
+  test("leaves sort-check's KEEP ORDER: marker out, in TS and in JSX, and counts a lowercase one", () => {
+    expect(commentLines("// KEEP ORDER: by rank\nconst a = 1\n{/* KEEP ORDER: as named */}")).toBe(
+      0,
+    )
+    expect(commentLines("// keep order: by rank")).toBe(1)
+  })
+
   test("keeps an uppercase WHY: marker and counts a lowercase why:", () => {
     expect(commentLines("// WHY: the API sends dates as strings")).toBe(0)
     expect(commentLines("// why: the API sends dates as strings")).toBe(1)

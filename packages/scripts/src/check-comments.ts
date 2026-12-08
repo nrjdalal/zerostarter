@@ -5,7 +5,7 @@ const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 const SKIPPED = ["web/next/src/components/ui/"]
 
 const DIRECTIVE =
-  /^\s*(?:oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)/
+  /^\s*(?:oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|KEEP ORDER:|#(?:end)?region|\/\s*<reference)/
 
 const LICENCE = /Apache License/
 
