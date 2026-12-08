@@ -6,14 +6,14 @@ import { join } from "pathe"
 
 // shadcn init and add -a rewrite these paths, and sync-shadcn-customize.ts resets some to HEAD. An uncommitted change here can be lost, so the script stops.
 const GUARDED = [
-  "web/next/src/components/ui",
-  "web/next/components.json",
-  "web/next/package.json",
   "bun.lock",
   "package.json",
-  "web/next/src/app/layout.tsx",
+  "web/next/components.json",
+  "web/next/package.json",
   "web/next/src/app/globals.css",
+  "web/next/src/app/layout.tsx",
   "web/next/src/app/shadcn.css",
+  "web/next/src/components/ui",
   "web/next/src/hooks",
   "web/next/src/lib",
 ]
