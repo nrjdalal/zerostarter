@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test"
 import { join } from "node:path"
 
+import { scan } from "../../../../glob"
+
 const root = join(import.meta.dir, "../../../../..")
 const src = "api/hono/src"
 
 const sources = async () => {
   const found: Record<string, string> = {}
-  for await (const path of new Bun.Glob(`${src}/**/*.ts`).scan({ cwd: root })) {
+  for await (const path of scan(`${src}/**/*.ts`, root)) {
     if (path !== `${src}/lib/error.ts`) found[path] = await Bun.file(join(root, path)).text()
   }
   return found
