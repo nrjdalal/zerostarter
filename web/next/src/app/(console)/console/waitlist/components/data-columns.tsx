@@ -28,9 +28,9 @@ export type WaitlistSignup = InferResponseType<
 
 export const waitlistColumnConfig: Record<string, ColumnConfig> = {
   actions: { align: "center", width: 12 },
-  createdAt: { align: "right", extra: 15 },
   email: { extra: 40, flex: true },
   select: { width: 12 },
+  createdAt: { align: "right", extra: 15 },
 }
 
 export const waitlistColumns = (
@@ -59,6 +59,7 @@ export const waitlistColumns = (
     meta: { label: "Joined" },
   },
   {
+    id: "actions",
     // Defence in depth, as on the allowlist table: the page is admin-gated, so this branch does not fire today.
     cell: ({ row }) => {
       const { canWrite } = useConsoleRole()
@@ -85,6 +86,5 @@ export const waitlistColumns = (
     },
     enableHiding: false,
     enableSorting: false,
-    id: "actions",
   },
 ]

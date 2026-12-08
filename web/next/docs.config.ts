@@ -9,267 +9,269 @@ const docsConfig = {
     "Getting Started": [
       {
         "/console/docs": {
-          description: "Internal documentation.",
           title: "Introduction",
+          description: "Internal documentation.",
         },
       },
     ],
   },
-  // oxlint-disable-next-line sort-keys -- the docs sidebar shows its groups in this order, Get Started first
   docs: {
     "Get Started": [
       {
         "/docs": {
-          description: site.description,
           title: "Introduction",
+          description: site.description,
         },
       },
       {
         "/docs/getting-started/setup": {
-          description: "Go from one command to a running, signed-in app, and where to go next.",
           title: "Quickstart",
+          description: "Go from one command to a running, signed-in app, and where to go next.",
         },
       },
       {
         "/docs/getting-started/architecture": {
+          title: "Architecture",
           description:
             "The stack, and why each piece is here: one typed monorepo from Postgres to the DOM.",
-          title: "Architecture",
         },
       },
       {
         "/docs/getting-started/project-structure": {
+          title: "Project Structure",
           description:
             "How the monorepo fits together: two apps, their packages, one import graph.",
-          title: "Project Structure",
         },
       },
       {
         "/docs/getting-started/cli": {
+          title: "CLI",
           description:
             "Scaffold, re-scaffold, and re-baseline a fork: the init, reinit, and sync commands.",
-          title: "CLI",
         },
       },
     ],
+    // oxlint-disable-next-line perfectionist/sort-objects -- the docs sidebar shows its groups in this order, Get Started first
     "Core Concepts": [
       {
         "/docs/getting-started/type-safe-api": {
+          title: "The Type-Safe API",
           description:
             "How one AppType flows from Hono routes to a fully-typed client, with no codegen.",
           label: "Type-Safe API",
-          title: "The Type-Safe API",
         },
       },
       {
         "/docs/getting-started/realtime": {
+          title: "Realtime",
           description:
             "WebSockets on Hono: one typed client, a Bun and Node adapter split for Vercel, and a REST-baseline fallback.",
-          title: "Realtime",
         },
       },
       {
         "/docs/manage/api-conventions": {
+          title: "API Conventions",
           description:
             "The { data } / { error } envelope, error codes, and middleware every route shares.",
-          title: "API Conventions",
         },
       },
       {
         "/docs/manage/rate-limiting": {
+          title: "Rate Limiting",
           description:
             "Layered rate limits keyed by user, API key, or IP, with a higher tier for authenticated requests.",
-          title: "Rate Limiting",
         },
       },
       {
         "/docs/manage/database": {
-          description: "PostgreSQL with Drizzle: the schema, and the generate-then-migrate loop.",
           title: "Database",
+          description: "PostgreSQL with Drizzle: the schema, and the generate-then-migrate loop.",
         },
       },
       {
         "/docs/manage/authentication": {
+          title: "Auth & Organizations",
           description:
             "Better Auth with OAuth, organizations, teams, and the role gate behind /console.",
-          title: "Auth & Organizations",
         },
       },
       {
         "/docs/manage/allowlist": {
+          title: "Allowlist",
           description:
             "Grant console access by domain or address, without promoting people one at a time.",
-          title: "Allowlist",
         },
       },
       {
         "/docs/manage/activity": {
+          title: "Activity",
           description:
             "A readable trail of every console write: who changed a role, banned an account, edited the allowlist, or removed a signup.",
-          title: "Activity",
         },
       },
       {
         "/docs/manage/organizations": {
+          title: "Organizations & Teams",
           description:
             "Multi-tenant from Better Auth: the org and team data model, roles, invitations, and active-org switching.",
           label: "Organizations",
-          title: "Organizations & Teams",
         },
       },
       {
         "/docs/manage/environment": {
+          title: "Environment Variables",
           description:
             "One validated .env, read per-consumer so client code can never touch server secrets.",
           label: "Environment",
-          title: "Environment Variables",
         },
       },
     ],
+    // oxlint-disable-next-line perfectionist/sort-objects -- the docs sidebar shows its groups in this order, Get Started first
     "Build with Agents": [
       {
         "/docs/getting-started/working-with-agents": {
+          title: "Working with Agents",
           description:
             "The loop an AI agent uses here: skills, a local login, agent-browser, and llms.txt.",
-          title: "Working with Agents",
         },
       },
       {
         "/docs/resources/ai-skills": {
+          title: "AI Skills",
           description:
             "The bundled SKILL.md recipes that teach an agent this repo's conventions and traps.",
-          title: "AI Skills",
         },
       },
       {
         "/docs/manage/llms-txt": {
+          title: "llms.txt",
           description:
             "Auto-generated, whole-codebase context for LLMs at /llms.txt and /llms-full.txt.",
-          title: "llms.txt",
         },
       },
     ],
     "Build Your App": [
       {
         "/docs/manage/dashboard": {
+          title: "Dashboard",
           description:
             "The protected app shell: sidebar, org switcher, and the layout wrappers to build on.",
-          title: "Dashboard",
         },
       },
       {
         "/docs/manage/data-tables": {
+          title: "Data Tables",
           description:
             "One data-table module: TanStack Table composed the shadcn way, URL-synced state, and virtualized infinite scroll fed by useInfiniteQuery.",
-          title: "Data Tables",
         },
       },
       {
         "/docs/manage/theming": {
+          title: "Theming",
           description:
             "Dark mode, OKLCH design tokens, and Tailwind v4: restyle without fighting the system.",
-          title: "Theming",
         },
       },
       {
         "/docs/manage/content": {
+          title: "Content",
           description:
             "Author docs and blog posts in MDX, with full-text search and draft/publish built in.",
           label: "Content (Blog & Docs)",
-          title: "Content",
         },
       },
       {
         "/docs/manage/waitlist": {
+          title: "Waitlist",
           description:
             "Collect addresses before launch on a public page, and read them back at Console > Waitlist > Signups.",
-          title: "Waitlist",
         },
       },
       {
         "/docs/manage/features": {
+          title: "Features",
           description:
             "Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, waitlist) from one config, chosen at init and flippable anytime.",
-          title: "Features",
         },
       },
       {
         "/docs/manage/seo": {
+          title: "SEO & Metadata",
           description:
             "Dynamic OG images, sitemap, and robots: indexable and shareable by default.",
-          title: "SEO & Metadata",
         },
       },
       {
         "/docs/manage/analytics": {
+          title: "Analytics & Feedback",
           description:
             "Optional PostHog analytics and a feedback link, plus Speed Insights on every Vercel deploy.",
-          title: "Analytics & Feedback",
         },
       },
     ],
     Deploy: [
       {
         "/docs/deployment/vercel": {
+          title: "Deploy to Vercel",
           description:
             "Ship web and api as two Vercel projects on one database; migrations run on deploy.",
           label: "Vercel",
-          title: "Deploy to Vercel",
         },
       },
       {
         "/docs/deployment/docker": {
+          title: "Deploy with Docker",
           description: "Run the whole stack anywhere with the multi-stage Dockerfiles and Compose.",
           label: "Docker",
-          title: "Deploy with Docker",
         },
       },
     ],
     "Ship & Maintain": [
       {
         "/docs/manage/code-quality": {
+          title: "Code Quality",
           description:
             "Oxlint, bun fmt, bun check, the git hooks that keep every commit formatted and linted, and the CI run that builds every pull request.",
-          title: "Code Quality",
         },
       },
       {
         "/docs/manage/release": {
+          title: "Releases",
           description:
             "The automated canary-to-main flow that versions the repo and drafts the changelog.",
-          title: "Releases",
         },
       },
       {
         "/docs/getting-started/scripts": {
-          description: "Every bun script, grouped by when you'd reach for it.",
           title: "Scripts",
+          description: "Every bun script, grouped by when you'd reach for it.",
         },
       },
       {
         "/docs/getting-started/roadmap": {
-          description: `What ${site.name} ships today, and where it's headed.`,
           title: "Roadmap",
+          description: `What ${site.name} ships today, and where it's headed.`,
         },
       },
     ],
+    // oxlint-disable-next-line perfectionist/sort-objects -- the docs sidebar shows its groups in this order, Get Started first
     Resources: [
       {
         "/docs/resources/ide-setup": {
-          description: "VS Code and Cursor settings for the Oxc toolchain.",
           title: "IDE Setup",
+          description: "VS Code and Cursor settings for the Oxc toolchain.",
         },
       },
       {
         "/docs/resources/infisical": {
-          description: "Optional secrets management: pull your .env from a shared vault.",
           title: "Infisical",
+          description: "Optional secrets management: pull your .env from a shared vault.",
         },
       },
       {
         "/docs/contributing": {
-          description: `How to propose a change to ${site.name}: branch off canary, keep docs in sync, open a PR.`,
           title: "Contributing",
+          description: `How to propose a change to ${site.name}: branch off canary, keep docs in sync, open a PR.`,
         },
       },
     ],

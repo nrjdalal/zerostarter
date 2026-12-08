@@ -25,10 +25,10 @@ const blogTimestampSchema = z
 // Blog posts own their own metadata in frontmatter; `publishedAt` drives publishing/order, and `draft` hides a post regardless of timestamps.
 const blogSchema = pageSchema.extend({
   author: z.string().optional(),
-  createdAt: blogTimestampSchema,
   draft: z.boolean().optional(),
-  publishedAt: blogTimestampSchema.optional(),
   tags: z.array(z.string()).optional(),
+  createdAt: blogTimestampSchema,
+  publishedAt: blogTimestampSchema.optional(),
   updatedAt: blogTimestampSchema.optional(),
 })
 

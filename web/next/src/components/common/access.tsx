@@ -28,9 +28,9 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   )
 
   const { elementRef } = useForesight<HTMLButtonElement>({
+    name: "login",
     callback: warm,
     enabled: !touch,
-    name: "login",
   })
 
   useEffect(() => {
