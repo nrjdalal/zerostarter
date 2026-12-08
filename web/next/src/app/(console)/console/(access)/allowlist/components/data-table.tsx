@@ -145,7 +145,6 @@ export function AllowlistDataTable() {
     },
   })
 
-  // WHY: pendingDelete goes null as the dialog starts to fade out, so the title reads the last removal, or it would flash "Remove 0 rules?" on the way out.
   const lastDelete = useRef(pendingDelete)
   if (pendingDelete) lastDelete.current = pendingDelete
   const shownDelete = pendingDelete ?? lastDelete.current
