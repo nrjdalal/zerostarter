@@ -1,10 +1,7 @@
 import type { Folder, Node, Root } from "fumadocs-core/page-tree"
 
-import {
-  type BlogPostMeta,
-  compareBlogPostPublishOrder,
-  isBlogPostPublished,
-} from "@/lib/blog-policy"
+import { compareBlogPostPublishOrder, isBlogPostPublished } from "@/lib/blog-policy"
+import type { BlogPostMeta } from "@/lib/blog-policy"
 import { blogSource } from "@/lib/source"
 
 type BlogPage = NonNullable<ReturnType<typeof blogSource.getPage>>
@@ -28,10 +25,10 @@ export function isPublicBlogPage(page: BlogPage, now = new Date()): boolean {
 
 function toBlogPostMeta(page: BlogPage): BlogPostMeta {
   return {
-    slug: page.slugs.join("/"),
     createdAt: page.data.createdAt,
     draft: page.data.draft,
     publishedAt: page.data.publishedAt,
+    slug: page.slugs.join("/"),
   }
 }
 

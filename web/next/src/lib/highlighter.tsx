@@ -1,5 +1,6 @@
-import * as React from "react"
-import { createHighlighterCore, type GrammarState, type HighlighterCore } from "shiki/core"
+import type { CSSProperties } from "react"
+import { createHighlighterCore } from "shiki/core"
+import type { GrammarState, HighlighterCore } from "shiki/core"
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
 
 // Add the languages you need. Each one loads the first time it is used.
@@ -35,9 +36,9 @@ let highlighter: Promise<HighlighterCore> | undefined
 
 function getHighlighter() {
   highlighter ??= createHighlighterCore({
-    themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
-    langs: [],
     engine: createJavaScriptRegexEngine({ forgiving: true }),
+    langs: [],
+    themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
   })
 
   return highlighter
@@ -75,10 +76,10 @@ export async function loadHighlighter(language: string) {
     highlight(code: string, state?: GrammarState) {
       const tokenize = (text: string) =>
         shiki.codeToTokens(text, {
-          lang,
-          themes: { light: "github-light", dark: "github-dark" },
           defaultColor: false,
           grammarState: state,
+          lang,
+          themes: { dark: "github-dark", light: "github-light" },
         }).tokens
 
       // ANSI has no grammar state, so each line is tokenized on its own and gets the same colors whether it arrives in one piece or streams.
@@ -90,7 +91,7 @@ export async function loadHighlighter(language: string) {
           line.map((token, index) => (
             <span
               key={index}
-              style={token.htmlStyle as React.CSSProperties}
+              style={token.htmlStyle as CSSProperties}
               className="text-(--shiki-light) dark:text-(--shiki-dark)"
             >
               {token.content}

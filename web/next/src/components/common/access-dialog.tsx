@@ -1,11 +1,14 @@
 "use client"
 
 import { site } from "@packages/config/site"
+import { env, isDevelopment } from "@packages/env/web-next-client"
 import { RiGithubFill, RiGoogleFill, RiLayoutGridFill } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
-import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query"
+import { queryOptions, useQuery } from "@tanstack/react-query"
+import type { QueryClient } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
-import { type RefObject, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
+import type { RefObject } from "react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -23,13 +26,13 @@ const formSchema = z.object({
 })
 
 export const providersQuery = queryOptions({
-  queryKey: ["auth-providers"],
-  staleTime: Infinity,
   queryFn: async () => {
     const { data, error } = await unwrap(apiClient.auth.providers.$get())
     if (error) throw new Error(error.message)
     return data
   },
+  queryKey: ["auth-providers"],
+  staleTime: Infinity,
 })
 
 export const warmAccess = (queryClient: QueryClient) => queryClient.prefetchQuery(providersQuery)
@@ -45,7 +48,7 @@ export function AccessDialog({
 }) {
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
-  const isDev = process.env.NODE_ENV === "development"
+  const isDev = isDevelopment(env.NEXT_PUBLIC_NODE_ENV)
 
   const { data, isError, isPending } = useQuery(providersQuery)
   const agentEnabled = isDev && (data?.providers.includes("agent") ?? false)
@@ -63,16 +66,11 @@ export function AccessDialog({
     defaultValues: {
       email: "",
     },
-    validators: {
-      onSubmit: formSchema,
-      onChange: formSchema,
-      onBlur: formSchema,
-    },
     onSubmit: async ({ value }) => {
       setLoader("email")
       const res = await authClient.signIn.magicLink({
-        email: value.email,
         callbackURL: `${config.app.url}/dashboard`,
+        email: value.email,
       })
       if (res.error) {
         toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
@@ -82,6 +80,11 @@ export function AccessDialog({
         setLoader(null)
       }
       form.reset()
+    },
+    validators: {
+      onBlur: formSchema,
+      onChange: formSchema,
+      onSubmit: formSchema,
     },
   })
 
@@ -157,7 +160,7 @@ export function AccessDialog({
           {hasAlternatives && (
             <div className="grid gap-4">
               {agentEnabled && (
-                <form action={`${config.api.url}/api/agents/sign-in-as`} method="POST">
+                <form action={apiClient.agents["sign-in-as"].$url().href} method="POST">
                   <Button type="submit" variant="outline" className="w-full">
                     Login (agents)
                   </Button>
@@ -171,8 +174,8 @@ export function AccessDialog({
                   onClick={async () => {
                     setLoader("github")
                     const res = await authClient.signIn.social({
-                      provider: "github",
                       callbackURL: `${config.app.url}/dashboard`,
+                      provider: "github",
                     })
                     if (res.error) {
                       toast.add({
@@ -196,8 +199,8 @@ export function AccessDialog({
                   onClick={async () => {
                     setLoader("google")
                     const res = await authClient.signIn.social({
-                      provider: "google",
                       callbackURL: `${config.app.url}/dashboard`,
+                      provider: "google",
                     })
                     if (res.error) {
                       toast.add({

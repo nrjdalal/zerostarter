@@ -1,4 +1,4 @@
-import { join } from "node:path"
+import { join } from "pathe"
 
 import { exists } from "@/io"
 import { ok, run, runTail } from "@/spawn"
@@ -9,8 +9,8 @@ const GITPICK = "gitpick@6.1.1"
 export const bunInstall = async (dir: string): Promise<void> => {
   await runTail("bun", ["install"], {
     cwd: dir,
-    label: "Installing dependencies",
     done: "Installed dependencies",
+    label: "Installing dependencies",
   })
 }
 

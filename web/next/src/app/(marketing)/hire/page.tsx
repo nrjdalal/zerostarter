@@ -15,28 +15,28 @@ import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
 
 const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
+  description: "AI-native product engineer",
   section: "Hire",
   title: "Neeraj Dalal",
-  description: "AI-native product engineer",
 }).toString()}`
 
 export const metadata: Metadata = {
-  title: "Neeraj Dalal",
   description:
     "AI-native product engineer building SaaS, developer tools, and agent infrastructure.",
   openGraph: {
-    type: "website",
-    siteName: site.name,
-    url: `${config.app.url}/hire`,
     images: [
       {
+        alt: "Neeraj Dalal - AI-native product engineer",
+        height: 630,
         url: ogImageUrl,
         width: 1200,
-        height: 630,
-        alt: "Neeraj Dalal - AI-native product engineer",
       },
     ],
+    siteName: site.name,
+    type: "website",
+    url: `${config.app.url}/hire`,
   },
+  title: "Neeraj Dalal",
   twitter: {
     card: "summary_large_image",
     images: [ogImageUrl],
@@ -44,11 +44,11 @@ export const metadata: Metadata = {
 }
 
 const proof: { value: string; label: string }[] = [
-  { value: "6+ years", label: "shipping production software" },
-  { value: "1,000+", label: "GitHub stars across open source" },
-  { value: "250+", label: "public repositories" },
-  { value: "10,000+", label: "installs across VS Code extensions" },
-  { value: "30,000+", label: "weekly npm downloads" },
+  { label: "shipping production software", value: "6+ years" },
+  { label: "GitHub stars across open source", value: "1,000+" },
+  { label: "public repositories", value: "250+" },
+  { label: "installs across VS Code extensions", value: "10,000+" },
+  { label: "weekly npm downloads", value: "30,000+" },
 ]
 
 const roles = [
@@ -71,85 +71,85 @@ const sections: {
   }[]
 }[] = [
   {
-    title: "building",
     projects: [
       {
-        href: config.app.url,
-        title: "ZeroStarter",
         description: "Production-ready SaaS infrastructure with world-class human and agent DX.",
         external: false,
+        href: config.app.url,
+        title: "ZeroStarter",
       },
       {
-        href: "https://github.com/nrjdalal/playground",
-        title: "Playground",
         description:
           "An agent factory on ZeroStarter where Claude Code sessions plan, build, review and ship software.",
+        href: "https://github.com/nrjdalal/playground",
+        title: "Playground",
       },
     ],
+    title: "building",
   },
   {
-    title: "working",
     projects: [
       {
+        description: "The future of property management.",
         href: "https://lightwork.co",
         title: "LightWork AI",
-        description: "The future of property management.",
       },
     ],
+    title: "working",
   },
   {
-    title: "npm",
     projects: [
       {
+        description: "Clone exactly what you need aka straightforward project scaffolding!",
         href: "https://github.com/nrjdalal/gitpick",
         title: "GitPick",
-        description: "Clone exactly what you need aka straightforward project scaffolding!",
       },
       {
-        href: "https://github.com/nrjdalal/smart-registry",
-        title: "Smart Registry",
         description:
           "A zero-configuration (no registry.json required), shadcn add / open in v0 compatible registry builder.",
+        href: "https://github.com/nrjdalal/smart-registry",
+        title: "Smart Registry",
       },
       {
+        description: "The easiest way to write Karabiner-Elements configuration files, ever!",
         href: "https://github.com/nrjdalal/karabiner-human-config",
         title: "Karabiner Human Config",
-        description: "The easiest way to write Karabiner-Elements configuration files, ever!",
       },
       {
-        href: "https://github.com/nrjdalal/inscope",
-        title: "inscope",
         description:
           "Per-workspace identity for Claude Code: each directory auto-resolves its own login, MCP servers, GitHub account, and skills.",
+        href: "https://github.com/nrjdalal/inscope",
+        title: "inscope",
       },
       {
-        href: "https://github.com/nrjdalal/pglaunch",
-        title: "pglaunch",
         description:
           "Generate multiple PostgreSQL connection strings/databases using CLI for development environments!",
+        href: "https://github.com/nrjdalal/pglaunch",
+        title: "pglaunch",
       },
     ],
+    title: "npm",
   },
   {
-    title: "github",
     projects: [
       {
+        description: "Spacewall is an open-source, Linktree-like website builder.",
         href: "https://github.com/nrjdalal/spacewall",
         title: "Spacewall",
-        description: "Spacewall is an open-source, Linktree-like website builder.",
       },
       {
-        href: "https://github.com/nrjdalal/awesome-templates",
-        title: "Awesome Templates",
         description:
           "Explore a curated collection of up-to-date templates for various projects and frameworks, refreshed every 8 hours.",
+        href: "https://github.com/nrjdalal/awesome-templates",
+        title: "Awesome Templates",
       },
       {
+        description: "Self hostable, feature rich, minimalistic and open source URL shortener.",
         href: "https://github.com/nrjdalal/rdt-li",
         title: "rdt.li",
-        description: "Self hostable, feature rich, minimalistic and open source URL shortener.",
       },
     ],
+    title: "github",
   },
 ]
 

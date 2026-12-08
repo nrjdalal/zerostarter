@@ -5,12 +5,8 @@ import { RiMoreLine } from "@remixicon/react"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
-import {
-  type ColumnConfig,
-  DataTableCellText,
-  DataTableColumnHeader,
-  selectColumn,
-} from "@/components/data-table"
+import { DataTableCellText, DataTableColumnHeader, selectColumn } from "@/components/data-table"
+import type { ColumnConfig } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -21,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { actionLabel, activityJson } from "@/lib/activity"
-import { apiClient } from "@/lib/api/client"
+import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Features } from "@/lib/data-table-features"
 import { relativeTime } from "@/lib/time"
@@ -31,61 +27,60 @@ export type ActivityEvent = InferResponseType<
 >["data"]["events"][number]
 
 export const activityColumnConfig: Record<string, ColumnConfig> = {
-  select: { width: 12 },
-  actor: { extra: 36 },
   action: { extra: 18 },
-  summary: { extra: 48, flex: true },
-  createdAt: { align: "right", extra: 15 },
   actions: { align: "center", width: 12 },
+  actor: { extra: 36 },
+  createdAt: { align: "right", extra: 15 },
+  select: { width: 12 },
+  summary: { extra: 48, flex: true },
 }
 
 export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
   selectColumn((row: ActivityEvent) => row.summary),
   {
     accessorKey: "actor",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="font-medium">
         {row.original.actor}
       </DataTableCellText>
     ),
     enableSorting: false,
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Actor" },
   },
   {
     accessorKey: "action",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column}>{actionLabel(row.original.action)}</DataTableCellText>
     ),
     enableSorting: false,
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Action" },
   },
   {
     accessorKey: "summary",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="text-muted-foreground">
         {row.original.summary}
       </DataTableCellText>
     ),
     enableSorting: false,
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Summary" },
   },
   // Time is the only sortable column, because it is the only sort the route offers: a log's one axis is when. Leaving the other headers sortable would have offered three controls that flip the time direction and nothing else.
   {
     accessorKey: "createdAt",
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
     // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="text-muted-foreground">
         {relativeTime(row.original.createdAt, new Date())}
       </DataTableCellText>
     ),
+    header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "When" },
   },
   {
-    id: "actions",
     cell: ({ row }) => (
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
@@ -109,5 +104,6 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
     ),
     enableHiding: false,
     enableSorting: false,
+    id: "actions",
   },
 ]

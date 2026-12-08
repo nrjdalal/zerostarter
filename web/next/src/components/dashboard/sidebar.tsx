@@ -3,7 +3,7 @@
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
-import { type User } from "better-auth/types"
+import type { User } from "better-auth/types"
 import Link from "next/link"
 import { useState } from "react"
 import { z } from "zod"
@@ -67,10 +67,6 @@ export function OrgSwitcher() {
     defaultValues: {
       name: "",
     },
-    validators: {
-      onSubmit: formSchema,
-      onChange: formSchema,
-    },
     onSubmit: async ({ value }) => {
       setIsOrgTransitioning(true)
       try {
@@ -101,6 +97,10 @@ export function OrgSwitcher() {
       } finally {
         setIsOrgTransitioning(false)
       }
+    },
+    validators: {
+      onChange: formSchema,
+      onSubmit: formSchema,
     },
   })
 

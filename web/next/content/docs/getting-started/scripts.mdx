@@ -48,15 +48,15 @@ See [Database](/docs/manage/database) for the loop these belong to.
 | `bun run sync:deps`      | Update every dependency to its latest, then name each copy of outside code that has a newer version         | no                |
 | `bun run sync:ignore`    | Write `.dockerignore` from `.gitignore` (`--check` only compares)                                           | yes, as `--check` |
 | `bun run sync:skills`    | Write the AGENTS.md skills tables from each skill's description (`--check` only compares)                   | yes, as `--check` |
-| `bun run test`           | Build the shared packages, then run the whole suite from the repo-root `tests/` mirror                      | yes               |
+| `bun run test`           | Build the shared packages, then run the whole suite from the repo-root `.tests/` mirror                     | yes               |
 | `bun run test:e2e`       | Run every `*.e2e.test.ts` against a stack that is already running                                           | no                |
 
 A failing test or type error blocks the merge. The details worth knowing:
 
-- **`check-types`** runs [`bun check`](/docs/manage/code-quality#bun-check-not-tsc) in passes: every workspace through Turbo, then `check-types:tests` (one `bun check` run per `tests/**/tsconfig.json`).
-- **`sync:config`** writes every package's `tsconfig.json`, its type-check devDependencies (`@packages/config`, `@types/bun`, `@types/node`, `typescript`) and its `check-types` script, plus the `tests/**` configs, from `packages/scripts/src/sync-config/template.json`. A package that must differ keeps the difference in its own patch beside the template, named by its path (`web-next.json`), so a hand edit to a generated file fails CI's `--check`.
+- **`check-types`** runs [`bun check`](/docs/manage/code-quality#bun-check-not-tsc) in passes: every workspace through Turbo, then `check-types:tests` (one `bun check` run per `.tests/**/tsconfig.json`).
+- **`sync:config`** writes every package's `tsconfig.json`, its type-check devDependencies (`@packages/config`, `@types/bun`, `@types/node`, `typescript`) and its `check-types` script, plus the `.tests/**` configs, from `packages/scripts/src/sync-config/template.json`. A package that must differ keeps the difference in its own patch beside the template, named by its path (`web-next.json`), so a hand edit to a generated file fails CI's `--check`.
 - **`sync:ignore`** writes `.dockerignore` from `.gitignore`: each folder pattern git matches at any depth gains a `**/` prefix, since Docker matches each pattern from the build context's root, and the git-only tail gives way to the docker-only one. The pre-commit hook runs it when `.gitignore` is staged, so a hand edit to `.dockerignore` fails CI's `--check`.
-- **`test`** builds `packages/*` and regenerates the data-table font metrics first. The build comes first because a test reaches a shared package the way the apps do, through its published `exports`, which point at `dist`; without it a fresh checkout fails to resolve the import rather than failing an assertion. Turbo caches the build, so a repeat run costs milliseconds.
+- **`test`** builds `packages/*` and regenerates the data-table font metrics first. The build comes first because a test reaches a shared package the way the apps do, through its published `exports`, which point at `dist`; without it a fresh checkout fails to resolve the import rather than failing an assertion. Turbo caches the build, so a repeat run costs milliseconds. `bun test` skips a dot folder when it scans, so the script names the suite as a path, `bun test ./.tests`; run one file the same way, `bun test ./.tests/<path>`, since without the leading `./` the path reads as a name filter and matches nothing. Each test gets 30 s (`--timeout 30000`), and a test passes its own timeout as the third argument only to run longer.
 
 ### The end-to-end suite
 

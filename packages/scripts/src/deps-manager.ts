@@ -1,3 +1,5 @@
+import { normalize } from "pathe"
+
 type DepSection = "dependencies" | "devDependencies" | "peerDependencies" | "optionalDependencies"
 
 const DEP_SECTIONS: DepSection[] = [
@@ -63,7 +65,7 @@ export const normalizeCatalogRanges = (pkg: PackageJson) => {
       const caret = toCaretRange(spec)
       if (caret) {
         catalog[name] = caret
-        rewritten.push({ name, from: spec, to: caret })
+        rewritten.push({ from: spec, name, to: caret })
       } else {
         manual.push({ name, spec })
       }
@@ -73,7 +75,7 @@ export const normalizeCatalogRanges = (pkg: PackageJson) => {
   rewritten.sort((a, b) => a.name.localeCompare(b.name))
   manual.sort((a, b) => a.name.localeCompare(b.name))
 
-  return { rewritten, manual }
+  return { manual, rewritten }
 }
 
 export const sortObjectDeep = <T extends JSONValue>(value: T): T => {
@@ -166,7 +168,7 @@ export const manifestPaths = async (rootPkg: PackageJson, cwd = ".") => {
   const paths = ["package.json"]
   for (const pattern of rootPkg.workspaces ?? []) {
     for await (const file of new Bun.Glob(`${pattern}/package.json`).scan({ cwd })) {
-      paths.push(file.replaceAll("\\", "/"))
+      paths.push(normalize(file))
     }
   }
   return paths.sort()

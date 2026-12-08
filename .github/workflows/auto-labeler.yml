@@ -1,9 +1,9 @@
 name: auto-labeler
 
 on:
-  # pull_request_target only: labeling needs a write token (fork pull_request runs get
-  # read-only), and this workflow runs no PR code, the script and bare checkout are base
-  pull_request_target:
+  # pull_request, since GitHub blocks pull_request_target on public repos by default: a
+  # same-repo PR's token can label, a fork PR's is read-only and each 403 is a warning
+  pull_request:
     types: [opened, synchronize, reopened]
     branches: ["canary"]
   # no branches filter is available on this event, so the base branch is checked in the job
@@ -37,12 +37,13 @@ jobs:
             echo "Base is ${{ github.event.pull_request.base.ref }}, not canary; nothing to label."
           fi
 
-      # bare checkout = base branch under pull_request_target; never set ref to the PR head
+      # the base branch, so the install and the tracked directories never come from the PR head
       - name: Checkout
         if: steps.gate.outputs.labelled == 'true'
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.base.ref }}
 
       - name: Setup Bun
         if: steps.gate.outputs.labelled == 'true'
@@ -224,7 +225,7 @@ jobs:
               issue_number: prNumber
             });
 
-            const labelPattern = /^@[\w/-]+$/;
+            const labelPattern = /^@[\w./-]+$/;
             const approvalPattern = /^\d+\/\d+$|^APPROVED$/;
             const toRemove = currentLabels
               .map(l => l.name)

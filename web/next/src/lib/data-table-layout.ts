@@ -3,7 +3,7 @@ import rawFontMetrics from "generated/data-table-metrics.json"
 
 import type { Features } from "@/lib/data-table-features"
 
-// The data table's layout math: pure arithmetic over the column config and the build-time font metrics, with no React and no DOM. It lives beside the module rather than inside it so it can be exercised directly (tests/web/next/src/lib); components/data-table.tsx re-exports the parts consumers use, so a table still imports everything from one place.
+// The data table's layout math: pure arithmetic over the column config and the build-time font metrics, with no React and no DOM. It lives beside the module rather than inside it so it can be exercised directly (.tests/web/next/src/lib); components/data-table.tsx re-exports the parts consumers use, so a table still imports everything from one place.
 
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
@@ -83,7 +83,6 @@ export function applyColumnManager<TData extends RowData>(
         : autoWidthUnits(label, config.extra !== undefined ? config.extra : AUTO_WIDTH_EXTRA_UNITS)
     return {
       ...column,
-      size: width,
       meta: {
         ...column.meta,
         align: config.align ? config.align : "left",
@@ -92,6 +91,7 @@ export function applyColumnManager<TData extends RowData>(
         flex: index <= lastFlex,
         wrap: config.wrap ? true : false,
       },
+      size: width,
     }
   })
 }

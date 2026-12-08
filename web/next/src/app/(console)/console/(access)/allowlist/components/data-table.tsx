@@ -1,28 +1,28 @@
 "use client"
 "use no memo"
 
-import { ALLOWLIST_KINDS, type AllowlistRule, parseAllowlistRule } from "@packages/auth/access"
+import { ALLOWLIST_KINDS, parseAllowlistRule } from "@packages/auth/access"
+import type { AllowlistRule } from "@packages/auth/access"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import * as React from "react"
+import { useMemo, useRef, useState } from "react"
 import { z } from "zod"
 
 import {
   allowlistColumnConfig,
   allowlistColumns,
-  type AllowlistRuleRow,
 } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
+import type { AllowlistRuleRow } from "@/app/(console)/console/(access)/allowlist/components/data-columns"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -94,7 +94,7 @@ async function fetchRules({
     }),
   )
   if (error) throw new Error(error.message)
-  return { rows: data.rules, hasNextPage: data.hasNextPage, page: data.page, total: data.total }
+  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.rules, total: data.total }
 }
 
 function describeRule(rule: AllowlistRule) {
@@ -107,12 +107,12 @@ function describeRule(rule: AllowlistRule) {
 export function AllowlistDataTable() {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
-  const [pendingDelete, setPendingDelete] = React.useState<{
+  const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
   } | null>(null)
 
-  const columns = React.useMemo(
+  const columns = useMemo(
     () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
     [],
   )
@@ -144,6 +144,10 @@ export function AllowlistDataTable() {
       refresh()
     },
   })
+
+  const lastDelete = useRef(pendingDelete)
+  if (pendingDelete) lastDelete.current = pendingDelete
+  const shownDelete = pendingDelete ?? lastDelete.current
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -192,9 +196,9 @@ export function AllowlistDataTable() {
         onOpenChange={(open) => !open && setPendingDelete(null)}
         onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
         title={
-          pendingDelete && pendingDelete.rules.length === 1
-            ? `Remove ${pendingDelete.rules[0].value}?`
-            : `Remove ${pendingDelete ? pendingDelete.rules.length : 0} rules?`
+          shownDelete && shownDelete.rules.length === 1
+            ? `Remove ${shownDelete.rules[0].value}?`
+            : `Remove ${shownDelete ? shownDelete.rules.length : 0} rules?`
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
@@ -204,7 +208,7 @@ export function AllowlistDataTable() {
 
 // One field, because a rule is one string. The preview says who it will admit before it is added.
 function AddRuleDialog({ onAdded }: { onAdded: () => void }) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = useState(false)
 
   const create = useMutation({
     mutationFn: async (input: string) => {

@@ -1,12 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { basename, dirname, join, parse, resolve } from "node:path"
+
+import { basename, dirname, join, normalize, parse, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
 import { dockerRunning, hasPostgresUrl, provisionDatabase, seedEnv } from "@/db"
 import { bunInstall, fetchZerostarter, gitBranch, gitCommitAll, gitInit } from "@/git"
 import { exists } from "@/io"
 import { regenerateSkillTables } from "@/skills"
-import { DEFAULT_FEATURES, type FeatureFlags } from "@/templates"
+import { DEFAULT_FEATURES } from "@/templates"
+import type { FeatureFlags } from "@/templates"
 
 import { parseArgsOrExit } from "./_args"
 import { ensureBun } from "./_bun"
@@ -26,28 +28,28 @@ import {
   withSpinner,
 } from "./_prompt"
 
-// The optional surfaces init can toggle, their CLI flags (--<flag> / --no-<flag>), the line each gets in --help, and prompt labels. Alphabetical, to match the config's features export. Kept in lockstep with @packages/config/site's `features` by tests/packages/cli/features-consistency.test.ts. The parser's options and the help text below are both built from this list, so a flag cannot exist here and be rejected there, which is how --allowlist shipped documented and unusable.
+// The optional surfaces init can toggle, their CLI flags (--<flag> / --no-<flag>), the line each gets in --help, and prompt labels. Alphabetical, to match the config's features export. Kept in lockstep with @packages/config/site's `features` by .tests/packages/cli/features-consistency.test.ts. The parser's options and the help text below are both built from this list, so a flag cannot exist here and be rejected there, which is how --allowlist shipped documented and unusable.
 export const FEATURE_DEFS = [
   {
-    value: "allowlist",
     flag: "allowlist",
     help: "Console access by email domain or address",
     label: "Allowlist (grant console access by domain)",
+    value: "allowlist",
   },
-  { value: "apiDocs", flag: "api-docs", help: "The /api/docs API reference", label: "API docs" },
-  { value: "blog", flag: "blog", help: "The /blog", label: "Blog" },
-  { value: "docs", flag: "docs", help: "The /docs", label: "Docs" },
+  { flag: "api-docs", help: "The /api/docs API reference", label: "API docs", value: "apiDocs" },
+  { flag: "blog", help: "The /blog", label: "Blog", value: "blog" },
+  { flag: "docs", help: "The /docs", label: "Docs", value: "docs" },
   {
-    value: "internalDocs",
     flag: "internal-docs",
     help: "The /console/docs internal docs",
     label: "Internal (console) docs",
+    value: "internalDocs",
   },
   {
-    value: "waitlist",
     flag: "waitlist",
     help: "The /waitlist (off leaves a plain landing home)",
     label: "Waitlist (else a plain landing home)",
+    value: "waitlist",
   },
 ] as const
 
@@ -89,8 +91,8 @@ const isEmptyDir = (dir: string): boolean =>
 const isZerostarter = (dir: string): boolean => exists(join(dir, "packages/config/src/site.ts"))
 
 // `dir` or the nearest ancestor that is a bun workspace root (a lockfile, or a package.json with `workspaces`), or null. Pass the directory bun install would run under; if any level up is a workspace root, bun climbs into it and fails to resolve the new project's own workspace deps.
-const insideExistingProject = (dir: string): string | null => {
-  let cur = dir
+export const insideExistingProject = (dir: string): string | null => {
+  let cur = normalize(dir)
   const { root } = parse(cur)
   while (true) {
     if (existsSync(join(cur, "bun.lock")) || existsSync(join(cur, "bun.lockb"))) return cur
@@ -214,9 +216,9 @@ export const init = async (argv: string[]) => {
       await promptMultiselect(
         "Which optional surfaces should this fork ship with?",
         FEATURE_DEFS.map((f) => ({
-          value: f.value,
-          label: f.label,
           checked: DEFAULT_FEATURES[f.value],
+          label: f.label,
+          value: f.value,
         })),
       ),
     )
@@ -305,7 +307,7 @@ export const init = async (argv: string[]) => {
   )
   logSuccess(`${name} is ready`)
   const steps: string[] = []
-  if (target !== process.cwd()) steps.push(orange(`cd ${dir}`))
+  if (target !== resolve()) steps.push(orange(`cd ${dir}`))
   if (!hasPostgresUrl(target)) steps.push("set POSTGRES_URL in .env")
   if (!dbReady) steps.push(orange("bun run db:migrate"))
   steps.push(orange("bun run dev"))

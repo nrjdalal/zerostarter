@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import * as React from "react"
+import type { ReactNode } from "react"
 
 // The title/description/actions row for a protected page: owns the heading typography and spacing so pages never hand-roll the header layout.
 function PageHeader({
@@ -8,9 +8,9 @@ function PageHeader({
   actions,
   className,
 }: {
-  title: React.ReactNode
-  description?: React.ReactNode
-  actions?: React.ReactNode
+  title: ReactNode
+  description?: ReactNode
+  actions?: ReactNode
   className?: string
 }) {
   return (

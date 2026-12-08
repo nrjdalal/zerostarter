@@ -19,7 +19,8 @@ import {
 } from "@remixicon/react"
 import { cn } from "cn"
 import Image from "next/image"
-import { Fragment, type ReactNode } from "react"
+import { Fragment } from "react"
+import type { ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
 import { ForesightLink } from "@/components/common/foresight-link"
@@ -34,123 +35,123 @@ type Tech = { name: string; icon: { light: string; dark: string } }
 
 export const techStack: Tech[] = [
   {
+    icon: { dark: "/marketing/base-ui-dark.svg", light: "/marketing/base-ui-light.svg" },
     name: "Base UI",
-    icon: { light: "/marketing/base-ui-light.svg", dark: "/marketing/base-ui-dark.svg" },
   },
   {
+    icon: { dark: "/marketing/better-auth-dark.svg", light: "/marketing/better-auth-light.svg" },
     name: "Better Auth",
-    icon: { light: "/marketing/better-auth-light.svg", dark: "/marketing/better-auth-dark.svg" },
   },
-  { name: "Bun", icon: { light: "/marketing/bun.svg", dark: "/marketing/bun.svg" } },
-  { name: "Docker", icon: { light: "/marketing/docker.svg", dark: "/marketing/docker.svg" } },
+  { icon: { dark: "/marketing/bun.svg", light: "/marketing/bun.svg" }, name: "Bun" },
+  { icon: { dark: "/marketing/docker.svg", light: "/marketing/docker.svg" }, name: "Docker" },
   {
+    icon: { dark: "/marketing/drizzle-orm-dark.svg", light: "/marketing/drizzle-orm-light.svg" },
     name: "Drizzle ORM",
-    icon: { light: "/marketing/drizzle-orm-light.svg", dark: "/marketing/drizzle-orm-dark.svg" },
   },
-  { name: "Fumadocs", icon: { light: "/marketing/fumadocs.png", dark: "/marketing/fumadocs.png" } },
-  { name: "Hono", icon: { light: "/marketing/hono.svg", dark: "/marketing/hono.svg" } },
-  { name: "Next.js", icon: { light: "/marketing/nextjs.svg", dark: "/marketing/nextjs.svg" } },
-  { name: "Oxc", icon: { light: "/marketing/oxc.svg", dark: "/marketing/oxc.svg" } },
+  { icon: { dark: "/marketing/fumadocs.png", light: "/marketing/fumadocs.png" }, name: "Fumadocs" },
+  { icon: { dark: "/marketing/hono.svg", light: "/marketing/hono.svg" }, name: "Hono" },
+  { icon: { dark: "/marketing/nextjs.svg", light: "/marketing/nextjs.svg" }, name: "Next.js" },
+  { icon: { dark: "/marketing/oxc.svg", light: "/marketing/oxc.svg" }, name: "Oxc" },
   {
+    icon: { dark: "/marketing/postgresql.svg", light: "/marketing/postgresql.svg" },
     name: "PostgreSQL",
-    icon: { light: "/marketing/postgresql.svg", dark: "/marketing/postgresql.svg" },
   },
-  { name: "PostHog", icon: { light: "/marketing/posthog.svg", dark: "/marketing/posthog.svg" } },
+  { icon: { dark: "/marketing/posthog.svg", light: "/marketing/posthog.svg" }, name: "PostHog" },
   {
+    icon: { dark: "/marketing/react-dark.svg", light: "/marketing/react-light.svg" },
     name: "React",
-    icon: { light: "/marketing/react-light.svg", dark: "/marketing/react-dark.svg" },
   },
   {
+    icon: { dark: "/marketing/shadcn-ui-dark.svg", light: "/marketing/shadcn-ui-light.svg" },
     name: "shadcn/ui",
-    icon: { light: "/marketing/shadcn-ui-light.svg", dark: "/marketing/shadcn-ui-dark.svg" },
   },
   {
+    icon: { dark: "/marketing/tailwindcss.svg", light: "/marketing/tailwindcss.svg" },
     name: "Tailwind CSS",
-    icon: { light: "/marketing/tailwindcss.svg", dark: "/marketing/tailwindcss.svg" },
   },
   {
+    icon: { dark: "/marketing/tanstack.svg", light: "/marketing/tanstack.svg" },
     name: "TanStack Query",
-    icon: { light: "/marketing/tanstack.svg", dark: "/marketing/tanstack.svg" },
   },
-  { name: "tsdown", icon: { light: "/marketing/tsdown.svg", dark: "/marketing/tsdown.svg" } },
+  { icon: { dark: "/marketing/tsdown.svg", light: "/marketing/tsdown.svg" }, name: "tsdown" },
   {
+    icon: { dark: "/marketing/turborepo-dark.svg", light: "/marketing/turborepo-light.svg" },
     name: "Turborepo",
-    icon: { light: "/marketing/turborepo-light.svg", dark: "/marketing/turborepo-dark.svg" },
   },
   {
+    icon: { dark: "/marketing/typescript.svg", light: "/marketing/typescript.svg" },
     name: "TypeScript",
-    icon: { light: "/marketing/typescript.svg", dark: "/marketing/typescript.svg" },
   },
   {
+    icon: { dark: "/marketing/vercel-dark.svg", light: "/marketing/vercel-light.svg" },
     name: "Vercel",
-    icon: { light: "/marketing/vercel-light.svg", dark: "/marketing/vercel-dark.svg" },
   },
-  { name: "Zod", icon: { light: "/marketing/zod.svg", dark: "/marketing/zod.svg" } },
+  { icon: { dark: "/marketing/zod.svg", light: "/marketing/zod.svg" }, name: "Zod" },
 ]
 
 const featureCards = [
   {
-    icon: RiLockLine,
-    title: "Auth & organizations",
     description:
       "GitHub and Google OAuth, secure sessions, organizations, teams, and admin roles wired through Better Auth.",
+    icon: RiLockLine,
+    title: "Auth & organizations",
   },
   {
-    icon: RiDatabase2Line,
-    title: "Database & migrations",
     description:
       "PostgreSQL and Drizzle on Bun's SQL driver, with migrations generated locally and applied automatically on Vercel deploys.",
+    icon: RiDatabase2Line,
+    title: "Database & migrations",
   },
   {
-    icon: RiShieldKeyholeLine,
-    title: "Role-gated console",
     description:
       "A protected /console area powered by the Better Auth admin plugin. Access control is handled; the product surface is yours.",
+    icon: RiShieldKeyholeLine,
+    title: "Role-gated console",
   },
   {
-    icon: RiSpeedLine,
-    title: "Rate-limited API",
     description:
       "Production-ready limits by IP, user, or API key, with Arcjet IP detection and environment-driven defaults.",
+    icon: RiSpeedLine,
+    title: "Rate-limited API",
   },
   {
-    icon: RiGroupLine,
-    title: "Multi-tenant, day one",
     description:
       "Organizations, teams, roles, invitations, and active-org switching are built into the dashboard from the first run.",
+    icon: RiGroupLine,
+    title: "Multi-tenant, day one",
   },
   {
-    icon: RiGitForkLine,
-    title: "Fork and rebrand",
     description:
       "Edit one site.ts and the CLI rebrands the whole fork: name, dev URLs, and metadata. Re-baseline on the latest starter anytime with a single sync.",
+    icon: RiGitForkLine,
+    title: "Fork and rebrand",
   },
 ]
 
 const whyPoints = [
   {
-    icon: RiStackLine,
-    title: "Minimal footprint, maximum leverage",
     description:
       "Two apps over a few shared packages, one import graph. No framework soup to fight, no speculative layer to delete: every package earns its place.",
+    icon: RiStackLine,
+    title: "Minimal footprint, maximum leverage",
   },
   {
-    icon: RiRocketLine,
-    title: "Automation from PR to release",
     description:
       "One canary-to-main flow runs the checks, writes the changelog, versions the repo, and cuts the release, so shipping never rides on remembering the steps.",
+    icon: RiRocketLine,
+    title: "Automation from PR to release",
   },
   {
-    icon: RiFocus3Line,
-    title: "Centralized where it matters",
     description:
       "Brand, env, auth, schema, and build config each live in one file. Edit site.ts and the CLI rebrands the entire fork; the rest stay just as single-sourced.",
+    icon: RiFocus3Line,
+    title: "Centralized where it matters",
   },
   {
-    icon: RiBookOpenLine,
-    title: "Docs as part of the product",
     description:
       "Structured docs, a generated API reference, and llms.txt ship with the code, and a strict build fails when a doc drifts, so onboarding stays true for humans and agents.",
+    icon: RiBookOpenLine,
+    title: "Docs as part of the product",
   },
 ]
 
@@ -216,11 +217,11 @@ docker compose up --build`
 
   const highlight = (code: string, lang: "typescript" | "bash") =>
     codeToHtml(code, {
-      lang,
-      themes: { light: "github-light", dark: "github-dark" },
-      defaultColor: false,
       // github-dark's comment token #6a737d fails AA on the code card; nudge it lighter (dark theme only).
       colorReplacements: { "github-dark": { "#6a737d": "#8b949e" } },
+      defaultColor: false,
+      lang,
+      themes: { dark: "github-dark", light: "github-light" },
     })
 
   const [initHtml, typescriptHtml, agentHtml, deployHtml] = await Promise.all([
@@ -405,22 +406,22 @@ docker compose up --build`
                     {(
                       [
                         {
-                          name: "Vercel",
                           icon: {
-                            light: "/marketing/vercel-light.svg",
                             dark: "/marketing/vercel-dark.svg",
+                            light: "/marketing/vercel-light.svg",
                           },
+                          name: "Vercel",
                         },
                         {
+                          icon: { dark: "/marketing/docker.svg", light: "/marketing/docker.svg" },
                           name: "Docker",
-                          icon: { light: "/marketing/docker.svg", dark: "/marketing/docker.svg" },
                         },
                         {
-                          name: "PostgreSQL",
                           icon: {
-                            light: "/marketing/postgresql.svg",
                             dark: "/marketing/postgresql.svg",
+                            light: "/marketing/postgresql.svg",
                           },
+                          name: "PostgreSQL",
                         },
                       ] satisfies Tech[]
                     ).map((tech) => (
@@ -517,9 +518,9 @@ docker compose up --build`
                 </div>
                 <div className="relative flex flex-col gap-2 font-mono text-sm">
                   {[
-                    { route: "/docs.md", note: "docs/<path>.md" },
-                    { route: "/blog.md", note: "blog/<path>.md" },
-                    { route: "/llms.txt", note: "llms-full.txt" },
+                    { note: "docs/<path>.md", route: "/docs.md" },
+                    { note: "blog/<path>.md", route: "/blog.md" },
+                    { note: "llms-full.txt", route: "/llms.txt" },
                   ].map((row) => (
                     <a
                       key={row.route}

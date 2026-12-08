@@ -13,7 +13,8 @@ import {
   RiSpeedLine,
   RiStackLine,
 } from "@remixicon/react"
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import type { ReactNode } from "react"
 
 const ICONS = [
   RiRobot2Line,
@@ -99,12 +100,12 @@ export function LandingBackground() {
           data-cy={y + CELL / 2}
           className="absolute flex items-center justify-center text-foreground"
           style={{
-            left: x,
-            top: y,
-            width: CELL,
             height: CELL,
+            left: x,
             opacity: BASE_OPACITY,
+            top: y,
             transition: "transform .75s ease-out, opacity .75s ease-out",
+            width: CELL,
           }}
         >
           <Icon className="size-5" />

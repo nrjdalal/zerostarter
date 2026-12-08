@@ -1,8 +1,7 @@
-import { dirname, join, relative } from "node:path"
-
 import { Glob } from "bun"
+import { dirname, join, normalize, relative } from "pathe"
 
-// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/config is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. Paths are normalized to forward slashes as they enter, since Windows hands scan results and relative() output back with backslash separators. Runs from the repo root (cwd).
+// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every .tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/config is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. Paths are normalized to forward slashes as they enter, since Windows hands scan results back with backslash separators. Runs from the repo root (cwd).
 
 type Json = { [key: string]: unknown }
 
@@ -12,8 +11,6 @@ const check = process.argv.includes("--check")
 
 const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value)
-
-const normalize = (path: string): string => path.replaceAll("\\", "/")
 
 const merge = (base: Json, patch: Json): Json => {
   const out: Json = { ...base }
@@ -81,13 +78,13 @@ for (const pattern of rootPackage.workspaces) {
   }
 }
 
-// Each test folder extends its subject's own config, so the source it imports resolves its @/ paths; tests/github/<x> mirrors .github/<x>.
-for await (const raw of new Glob("tests/**/tsconfig.json").scan({ cwd: root })) {
+// Each test folder extends its subject's own config, so the source it imports resolves its @/ paths; .tests/github/<x> mirrors .github/<x>.
+for await (const raw of new Glob(".tests/**/tsconfig.json").scan({ cwd: root })) {
   const file = normalize(raw)
   const dir = dirname(file)
-  const subject = dir.replace(/^tests\//, "").replace(/^github\//, ".github/")
+  const subject = dir.replace(/^\.tests\//, "").replace(/^github\//, ".github/")
   const patch = await patchFor(dir)
-  const extendsPath = normalize(`${relative(dir, subject)}/tsconfig.json`)
+  const extendsPath = `${relative(dir, subject)}/tsconfig.json`
   expected.set(file, tsconfig({ extends: extendsPath, ...template.tests }, patch.tsconfig))
 }
 
@@ -98,7 +95,8 @@ for (const file of [...expected.keys()].sort()) {
 }
 
 const unused: string[] = []
-for await (const name of new Glob("*.json").scan({ cwd: here })) {
+for await (const raw of new Glob("*.json").scan({ cwd: here })) {
+  const name = normalize(raw)
   if (!usedPatches.has(name)) unused.push(name)
 }
 if (unused.length) {

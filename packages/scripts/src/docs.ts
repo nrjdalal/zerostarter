@@ -1,14 +1,13 @@
-import path from "node:path"
-
 import { Glob } from "bun"
+import path, { normalize } from "pathe"
 
 import docsConfig from "../../../web/next/docs.config"
 import {
-  type BlogPostMeta,
   compareBlogPostPublishOrder,
   isBlogPostPublished,
   normalizeBlogTimestamp,
 } from "../../../web/next/src/lib/blog-policy"
+import type { BlogPostMeta } from "../../../web/next/src/lib/blog-policy"
 import type { DocsCollection, DocsItem, DocsMeta } from "../../../web/next/src/lib/docs"
 
 // Derives content/<collection>/meta.json from docs.config and owns the full per-page MDX frontmatter, so authors only write the body. Page keys are full URLs; the collection base is stripped to find the .mdx and build meta.json.
@@ -17,7 +16,7 @@ import type { DocsCollection, DocsItem, DocsMeta } from "../../../web/next/src/l
 const CONTENT = path.resolve(import.meta.dir, "../../../web/next/content")
 
 // URL base per docs.config collection; must match its loader baseUrl in source.ts. The blog is content-driven (not in docs.config); its meta.json is generated from post dates by generateBlogMeta().
-const BASE: Record<string, string> = { docs: "/docs", console: "/console/docs" }
+const BASE: Record<string, string> = { console: "/console/docs", docs: "/docs" }
 
 type Page = { slug: string; meta: DocsMeta }
 
@@ -31,7 +30,7 @@ function pagesOf(items: DocsItem[], onWarn: (msg: string) => void): Page[] {
     if (!entry) continue
     const [key, value] = entry
     if (Array.isArray(value)) out.push(...pagesOf(value, onWarn))
-    else out.push({ slug: key, meta: value })
+    else out.push({ meta: value, slug: key })
   }
   return out
 }
@@ -50,7 +49,7 @@ async function existingSlugs(dir: string): Promise<Set<string>> {
   const slugs = new Set<string>()
   const glob = new Glob("**/*.mdx")
   for await (const file of glob.scan({ cwd: path.join(CONTENT, dir) })) {
-    slugs.add(file.replaceAll("\\", "/").replace(/\.mdx$/, ""))
+    slugs.add(normalize(file).replace(/\.mdx$/, ""))
   }
   return slugs
 }
@@ -178,7 +177,7 @@ async function generateBlogMeta(warnings: string[], strict: boolean): Promise<vo
       )
       continue
     }
-    posts.push({ slug, createdAt, draft: data?.draft === true, publishedAt })
+    posts.push({ createdAt, draft: data?.draft === true, publishedAt, slug })
   }
   posts.sort(compareBlogPostPublishOrder)
   // meta.json (the page tree) intentionally lists only posts published at build time, so a scheduled post joins prev/next nav only after the next deploy; /blog and the runtime publish policy are the canonical public surfaces.
@@ -199,7 +198,7 @@ async function run() {
     const onWarn = (msg: string) => warnings.push(`[${name}] ${msg}`)
     const seen = new Set<string>()
     const declared = collectionPages(collection as DocsCollection, onWarn)
-      .map(({ slug, meta }) => ({ slug, file: toFile(base, slug), meta }))
+      .map(({ slug, meta }) => ({ file: toFile(base, slug), meta, slug }))
       .filter((page) => {
         if (seen.has(page.slug)) {
           onWarn(`duplicate slug in docs.config: "${page.slug}" (skipped)`)

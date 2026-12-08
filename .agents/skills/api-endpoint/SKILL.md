@@ -28,19 +28,19 @@ const bodySchema = z.object({
 export const exampleRouter = new Hono().post(
   "/",
   describeRoute({
-    tags: ["Example"],
     description: "...",
     responses: {
       200: {
-        description: "OK",
         content: {
           "application/json": {
             schema: resolver(z.object({ data: z.object({ message: z.string() }) })),
           },
         },
+        description: "OK",
       },
       ...validationErrorResponses,
     },
+    tags: ["Example"],
   }),
   // Validation failures throw ApiError so onError shapes the 400 VALIDATION_ERROR envelope in one place.
   sValidator("json", bodySchema, (result) => {
@@ -97,7 +97,8 @@ Spread `pagingFields` into the response schema and `paging({ page, perPage, tota
 When a route acts on rows the caller picked rather than on one resource, use `api/hono/src/lib/batch.ts` rather than inventing a shape:
 
 ```ts
-import { batchInput, batchResponseSchema, refused, uniqueIds, type BatchOutcome } from "@/lib/batch"
+import { batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
+import type { BatchOutcome } from "@/lib/batch"
 
 const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-empty ids array
 ```
@@ -116,7 +117,7 @@ Two rules the routes depend on and a reader will not guess:
 - **Write in sorted id order.** The ids are client-supplied, so two admins acting on overlapping selections in opposite orders would deadlock. Answer in the order asked (`answerFor`), write in sorted order.
 - **Take a guard's lock whenever the set writes a row it covers**, not only when the guard is about to refuse. The owner lock is the live example: an unban writes owner rows too, and a transaction that writes them without holding the lock can cross orders with one that takes it.
 
-Both helpers are unit-tested from `tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
+Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
 
 On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
 

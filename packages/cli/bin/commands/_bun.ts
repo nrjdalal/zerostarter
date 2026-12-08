@@ -1,5 +1,6 @@
 import { homedir } from "node:os"
-import { delimiter, join } from "node:path"
+
+import { delimiter, join } from "pathe"
 
 import { bunAvailable } from "@/git"
 import { bunInstallCommand, detectRunner, zerostarterCommand } from "@/runner"

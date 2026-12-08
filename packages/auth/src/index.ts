@@ -15,7 +15,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
-import { cookieConfig, localhostHost, type ParsedHost } from "@/lib/utils"
+import { cookieConfig, localhostHost } from "@/lib/utils"
+import type { ParsedHost } from "@/lib/utils"
 import { adapterConfig, schemaOptions } from "@/schema"
 
 // The app host's tldts breakdown, inlined at build by @packages/scripts/src/generate-env.ts (see tsdown.config.ts define), so no Public Suffix List ships at runtime. A runtime .localhost host (portless dev, injected after the build) overrides it so web and api share the cookie.
@@ -65,7 +66,6 @@ export const enabledSocialProviders: SocialProvider[] = [
 
 export const auth = betterAuth({
   baseURL: webOrigin ?? env.HONO_APP_URL,
-  trustedOrigins: env.HONO_TRUSTED_ORIGINS,
   database: drizzleAdapter(db, {
     ...adapterConfig,
     schema: {
@@ -80,6 +80,9 @@ export const auth = betterAuth({
       verification,
     },
   }),
+  databaseHooks: {
+    session: { create: { before: grantConsoleAccessOnSignIn } },
+  },
   onAPIError: {
     throw: true,
   },
@@ -89,18 +92,8 @@ export const auth = betterAuth({
       maxAge: 300,
     },
   },
-  databaseHooks: {
-    session: { create: { before: grantConsoleAccessOnSignIn } },
-  },
+  trustedOrigins: env.HONO_TRUSTED_ORIGINS,
   ...schemaOptions,
-  socialProviders: {
-    ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
-      ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } }
-      : {}),
-    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
-      : {}),
-  },
   advanced: {
     // The environment name-prefix isolates cookie names across envs; it applies independent of the cookie-mode switch below (a private-suffix env would still want it).
     ...(cookiePrefix && { cookiePrefix }),
@@ -108,10 +101,18 @@ export const auth = betterAuth({
     ...(!isPrivate && cookieDomain
       ? {
           crossSubDomainCookies: {
-            enabled: true,
             domain: cookieDomain,
+            enabled: true,
           },
         }
+      : {}),
+  },
+  socialProviders: {
+    ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+      ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } }
+      : {}),
+    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
       : {}),
   },
 })

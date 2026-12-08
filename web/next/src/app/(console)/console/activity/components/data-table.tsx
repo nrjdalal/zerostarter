@@ -6,16 +6,15 @@ import { ACTIVITY_ACTIONS } from "@packages/config/console"
 import {
   activityColumnConfig,
   activityColumns,
-  type ActivityEvent,
 } from "@/app/(console)/console/activity/components/data-columns"
+import type { ActivityEvent } from "@/app/(console)/console/activity/components/data-columns"
 import {
   DataTable,
   DataTableFacetedFilter,
-  type DataTablePage,
-  type DataTablePageInput,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { actionOptions, activityJson } from "@/lib/activity"
@@ -49,7 +48,7 @@ async function fetchActivity({
     }),
   )
   if (error) throw new Error(error.message)
-  return { rows: data.events, hasNextPage: data.hasNextPage, page: data.page, total: data.total }
+  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.events, total: data.total }
 }
 
 // Server-driven activity list: search and the action filter resolve on the API, batches stream in on scroll.

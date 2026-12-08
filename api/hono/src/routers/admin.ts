@@ -12,7 +12,6 @@ import {
 import { ACTIVITY_ACTIONS } from "@packages/config/console"
 import {
   activity,
-  type ActivityEvent,
   allowlist,
   allowlistAddSummary,
   allowlistRemoveSummary,
@@ -26,20 +25,14 @@ import {
   waitlist,
   waitlistRemoveSummary,
 } from "@packages/db"
+import type { ActivityEvent } from "@packages/db"
 import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import {
-  answerFor,
-  batchInput,
-  type BatchOutcome,
-  batchResponseSchema,
-  raced,
-  refused,
-  uniqueIds,
-} from "@/lib/batch"
+import { answerFor, batchInput, batchResponseSchema, raced, refused, uniqueIds } from "@/lib/batch"
+import type { BatchOutcome } from "@/lib/batch"
 import {
   ApiError,
   authErrorResponses,
@@ -93,7 +86,7 @@ const BAN_MESSAGES: Record<BanRefusal, string> = {
 const allowlistSchema = z.object({
   actor: z.string().nullable().meta({ example: "ada@example.com" }),
   actorId: z.string().nullable().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
-  createdAt: z.string().meta({ format: "date-time", example: "2026-01-21T13:06:25.712Z" }),
+  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
   id: z.string().meta({ example: "3f7a1c92-0b64-4e5d-9a13-5c2f8e6d4b70" }),
   kind: z.enum(ALLOWLIST_KINDS).meta({ example: "domain" }),
   value: z.string().meta({ example: "@example.com" }),
@@ -132,14 +125,14 @@ const activitySchema = z.object({
   action: z.string().meta({ example: "role.change" }),
   actor: z.string().meta({ example: "ada@example.com" }),
   actorId: z.string().nullable().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
-  createdAt: z.string().meta({ format: "date-time", example: "2026-01-21T13:06:25.712Z" }),
+  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
   id: z.string().meta({ example: "9f1c2a44-7b3e-4d21-9d64-2a1b0c8e7f55" }),
   summary: z.string().meta({ example: "Changed ada@example.com from member to admin" }),
 })
 
 const waitlistSchema = z.object({
-  createdAt: z.string().meta({ format: "date-time", example: "2026-01-21T13:06:25.712Z" }),
-  email: z.string().meta({ format: "email", example: "ada@example.com" }),
+  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
+  email: z.string().meta({ example: "ada@example.com", format: "email" }),
   id: z.string().meta({ example: "b81d5e3a-92c4-4f17-8ad6-1e70c3f92a4b" }),
 })
 
@@ -201,7 +194,7 @@ const asUserResponse = (row: {
 
 const userSchema = z.object({
   banned: z.boolean().meta({ example: false }),
-  createdAt: z.string().meta({ format: "date-time", example: "2025-12-17T14:33:40.317Z" }),
+  createdAt: z.string().meta({ example: "2025-12-17T14:33:40.317Z", format: "date-time" }),
   email: z.string().meta({ example: "user@example.com" }),
   emailVerified: z.boolean().meta({ example: true }),
   id: z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
@@ -211,7 +204,7 @@ const userSchema = z.object({
     .string()
     .nullable()
     .optional()
-    .meta({ format: "date-time", example: "2026-01-21T13:06:25.712Z" }),
+    .meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
   name: z.string().meta({ example: "John Doe" }),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
 })
@@ -237,14 +230,14 @@ export const adminRouter = new Hono<{
   .get(
     "/users",
     describeRoute({
-      tags: ["Admin"],
       description:
         "List users with server-driven pagination, sorting, search (name or email), and role filtering (admin only)",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -255,7 +248,6 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(
@@ -268,6 +260,7 @@ const { data, error } = await unwrap(
               ),
             },
           },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -334,14 +327,14 @@ const { data, error } = await unwrap(
   .patch(
     "/users/role",
     describeRoute({
-      tags: ["Admin"],
       description:
         "Set the role on a set of accounts. Guards run per account, so some can change while others are refused; every id comes back with its own outcome.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -352,8 +345,8 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: { "application/json": { schema: resolver(batchResponseSchema) } },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -438,14 +431,14 @@ const { data, error } = await unwrap(
   .patch(
     "/users/status",
     describeRoute({
-      tags: ["Admin"],
       description:
         "Ban or unban a set of accounts. Guards run per account, so some can change while others are refused; every id comes back with its own outcome. A ban ends that person's sessions.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -456,8 +449,8 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: { "application/json": { schema: resolver(batchResponseSchema) } },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -565,14 +558,14 @@ const { data, error } = await unwrap(
   .get(
     "/activity",
     describeRoute({
-      tags: ["Admin"],
       description:
         "What the console did and who did it, newest first. Append only, so the list never shows an edited row.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -583,7 +576,6 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(
@@ -593,6 +585,7 @@ const { data, error } = await unwrap(
               ),
             },
           },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -663,14 +656,14 @@ const { data, error } = await unwrap(
   .get(
     "/allowlist",
     describeRoute({
-      tags: ["Admin"],
       description:
         "List the rules granting console access. Admin and above; an empty list grants nothing.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -681,7 +674,6 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(
@@ -694,6 +686,7 @@ const { data, error } = await unwrap(
               ),
             },
           },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -758,14 +751,14 @@ const { data, error } = await unwrap(
   .post(
     "/allowlist",
     describeRoute({
-      tags: ["Admin"],
       description:
         "Add a rule granting console access. A leading @ makes it a domain rule, anything else must parse as an address; both are normalized lowercase.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -776,12 +769,12 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(z.object({ data: z.object({ rule: allowlistSchema }) })),
             },
           },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -840,7 +833,7 @@ const { data, error } = await unwrap(
       }
       return c.json({
         data: {
-          // Built key by key: the inserted row arrives in the table's column order, and a spread would carry that order into the reply, since re-assigning a key afterwards changes its value and not its position. Every other mapper here spreads safely only because its own select lists columns A to Z.
+          // Built key by key, so the reply's key order never hangs on the order the inserted row's columns arrive in: re-assigning a key after a spread changes its value and not its position.
           rule: {
             actor: actor.email,
             actorId: created.actorId,
@@ -857,14 +850,14 @@ const { data, error } = await unwrap(
   .delete(
     "/allowlist",
     describeRoute({
-      tags: ["Admin"],
       description:
         "Remove a set of rules in one transaction. A rule that is already gone comes back as its own not-found outcome rather than failing the request.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -875,8 +868,8 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: { "application/json": { schema: resolver(batchResponseSchema) } },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -921,13 +914,13 @@ const { data, error } = await unwrap(
   .get(
     "/waitlist",
     describeRoute({
-      tags: ["Admin"],
       description: "Who has asked to be told when this launches, newest first.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(
@@ -938,7 +931,6 @@ const { data, error } = await unwrap(
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: {
             "application/json": {
               schema: resolver(
@@ -951,6 +943,7 @@ const { data, error } = await unwrap(
               ),
             },
           },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,
@@ -997,14 +990,14 @@ const { data, error } = await unwrap(
   .delete(
     "/waitlist",
     describeRoute({
-      tags: ["Admin"],
       description:
         "Remove a set of signups in one transaction. A signup that is already gone comes back as its own not-found outcome rather than failing the request.",
+      tags: ["Admin"],
       ...({
         "x-codeSamples": [
           {
-            lang: "typescript",
             label: "hono/client",
+            lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } }))`,
@@ -1013,8 +1006,8 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
       } as object),
       responses: {
         200: {
-          description: "OK",
           content: { "application/json": { schema: resolver(batchResponseSchema) } },
+          description: "OK",
         },
         ...validationErrorResponses,
         ...authErrorResponses,

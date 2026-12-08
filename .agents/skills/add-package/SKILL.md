@@ -101,9 +101,9 @@ import { getSafeEnv } from "@packages/env"
 import { env } from "@packages/env/<name>"
 
 export default definePackageConfig({
-  name: "@packages/<name>",
   env,
   getSafeEnv,
+  name: "@packages/<name>",
 })
 ```
 
@@ -120,7 +120,7 @@ Write any generated-but-disposable artifact to the repo-root `.generated/` dir (
 1. `bun run sync:config` from the repo root writes the package's `tsconfig.json` and type-check set; add its patch first when it must differ. Done when `bun run sync:config --check` exits 0.
 2. `bun install` from the repo root to link the new workspace (a fresh worktree also needs this before its first commit, since the git hooks run from `node_modules`).
 3. In each consumer, add `"@packages/<name>": "workspace:*"` (a runtime `dependency` for a library, a `devDependency` for a build-only package) and import via `@packages/<name>` (or a subpath export).
-4. Runtime code follows the `runtime-apis` skill: Bun-native APIs where they exist, else `node:`-prefixed built-ins.
+4. Runtime code follows the `runtime-apis` skill: Bun-native APIs where they exist, else `node:`-prefixed built-ins, and paths through `pathe`.
 5. Verify: `bunx turbo run check-types build` and `bun run test` are green and the new package appears in the run.
 
 ## Keep docs in sync

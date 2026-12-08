@@ -1,13 +1,14 @@
 import { reachesConsole } from "@packages/auth/access"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
+import type { ReactNode } from "react"
 
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
+import { apiUrl } from "@/lib/api/client"
 import { auth } from "@/lib/auth"
-import { config } from "@/lib/config"
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
   // Past the cookie cache, like the console's own gate. The Console cross-link is drawn from this, and the browser holds a session snapshot for the cache window, so a cached read leaves someone you just promoted unable to see the console they now have: the link is how they would find it, and /console already lets them in. Costs a session lookup on the API side of a round trip that happens anyway.
   const session = await auth.api.getSession({ disableCookieCache: true })
 
@@ -17,13 +18,13 @@ export default async function Layout({ children }: { children: React.ReactNode }
     const cookieStore = await cookies()
     const lastOrgId = cookieStore.get(`last-active-org_${session.user.id}`)?.value
     if (lastOrgId) {
-      const url = `${config.api.internalUrl || config.api.url}/api/auth/organization/set-active`
+      const url = `${apiUrl}/api/auth/organization/set-active`
       const reqHeaders = Object.fromEntries((await headers()).entries())
       try {
         const response = await fetch(url, {
-          method: "POST",
-          headers: { ...reqHeaders, "content-type": "application/json" },
           body: JSON.stringify({ organizationId: lastOrgId }),
+          headers: { ...reqHeaders, "content-type": "application/json" },
+          method: "POST",
         })
         if (!response.ok) {
           console.error(

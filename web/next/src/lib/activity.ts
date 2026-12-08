@@ -1,4 +1,5 @@
-import { ACTIVITY_ACTIONS, type ActivityAction } from "@packages/config/console"
+import { ACTIVITY_ACTIONS } from "@packages/config/console"
+import type { ActivityAction } from "@packages/config/console"
 
 // What each action reads as. Keyed by the action union, so adding one to ACTIVITY_ACTIONS is a compile error here rather than a blank cell.
 export const ACTION_LABELS: Record<ActivityAction, string> = {
@@ -40,6 +41,7 @@ export function activityJson<
 >(events: T[]) {
   const ordered = [...events]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    // oxlint-disable-next-line sort-keys -- the export reads as a sentence, who did what and when, with the ids last
     .map((event) => ({
       actor: event.actor,
       action: event.action,
