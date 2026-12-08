@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import type { Scenario } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/calculate"
 import {
   calculate,
+  gstRate,
   normalizeMix,
   taxModes,
 } from "../../../../../../../../web/next/src/app/(marketing)/tools/payment-calculator/calculate"
@@ -165,6 +166,15 @@ describe("calculate", () => {
               }
     })
   }
+})
+
+describe("gstRate", () => {
+  test("reads the stay GST band from one night's amount", () => {
+    expect(gstRate({ amount: 7500, mode: "exclusive" })).toBe(5)
+    expect(gstRate({ amount: 7500.01, mode: "exclusive" })).toBe(18)
+    expect(gstRate({ amount: 7875, mode: "inclusive" })).toBe(5)
+    expect(gstRate({ amount: 7875.01, mode: "inclusive" })).toBe(18)
+  })
 })
 
 describe("normalizeMix", () => {

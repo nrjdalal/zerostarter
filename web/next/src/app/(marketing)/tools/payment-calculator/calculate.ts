@@ -48,16 +48,19 @@ export function normalizeMix(upi: number, card: number): Record<Method, number> 
   return { card: c, foreign: 100 - u - c, upi: u }
 }
 
+export function gstRate({ amount, mode }: Pick<Scenario, "amount" | "mode">): number {
+  const { above, below, nightly } = rules.stayGst
+  // WHY: the amount is one night; inclusive reads the band on it less the lower band's GST, as the source deck does.
+  const value = mode === "inclusive" ? amount / (1 + below.percent / 100) : amount
+  return value <= nightly ? below.percent : above.percent
+}
+
 export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
   const amount = clamp(scenario.amount, 0, 1e10) * 100
   const cut = clamp(scenario.cut, 0, 100) / 100
   const gst = rules.feeGst.percent / 100
-  const { above, below, nightly } = rules.stayGst
   const inclusive = scenario.mode === "inclusive"
-
-  // WHY: the amount is one night; inclusive reads the band on it less the lower band's GST, as the source deck does.
-  const nightlyValue = inclusive ? amount / (1 + below.percent / 100) : amount
-  const stayGstPercent = nightlyValue <= nightly * 100 ? below.percent : above.percent
+  const stayGstPercent = gstRate({ amount: amount / 100, mode: scenario.mode })
   const value = inclusive ? amount / (1 + stayGstPercent / 100) : amount
 
   const stayGst = round(value * (stayGstPercent / 100))
