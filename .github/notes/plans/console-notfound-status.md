@@ -5,7 +5,7 @@
 
 ## The status: a real 404 with no session cookie, a 200 with noindex with a session cookie
 
-With no session cookie, every console path answers HTTP 404 from a rewrite in `web/next/next.config.ts` (PR #1049, below), before any render. With a session cookie, a `notFound()` from the layout's gate or from a page answers 200 with `noindex` since PR #1051 turned on Cache Components: the console's shell starts the response before the gate runs. Measured on 2 Dec 2026 with curl on PR #1014's production build (next 16.4.6), with `/console/users` as the control:
+With no session cookie, every console path answers HTTP 404 from a rewrite in `web/next/next.config.ts` (PR #1049, below), before any render. With a session cookie, a `notFound()` from the layout's gate or from a page answers 200 with `noindex` since PR #1051 turned on Cache Components: the app's prerendered shell starts the response before the gate runs. Measured on 2 Dec 2026 with curl on PR #1014's production build (next 16.4.6), with `/console/users` as the control:
 
 | Path                                       | Signed out | Below the rung | Owner        |
 | ------------------------------------------ | ---------- | -------------- | ------------ |
