@@ -10,4 +10,5 @@ export {
   isStaging,
   isProduction,
 } from "@/lib/constants"
-export { NODE_ENV, type NodeEnv } from "@/lib/node-env"
+export { NODE_ENV } from "@/lib/node-env"
+export type { NodeEnv } from "@/lib/node-env"

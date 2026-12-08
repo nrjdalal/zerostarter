@@ -1,12 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { basename, dirname, join, parse, resolve } from "node:path"
+
+import { basename, dirname, join, normalize, parse, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
 import { dockerRunning, hasPostgresUrl, provisionDatabase, seedEnv } from "@/db"
 import { bunInstall, fetchZerostarter, gitBranch, gitCommitAll, gitInit } from "@/git"
 import { exists } from "@/io"
 import { regenerateSkillTables } from "@/skills"
-import { DEFAULT_FEATURES, type FeatureFlags } from "@/templates"
+import { DEFAULT_FEATURES } from "@/templates"
+import type { FeatureFlags } from "@/templates"
 
 import { parseArgsOrExit } from "./_args"
 import { ensureBun } from "./_bun"
@@ -89,8 +91,8 @@ const isEmptyDir = (dir: string): boolean =>
 const isZerostarter = (dir: string): boolean => exists(join(dir, "packages/config/src/site.ts"))
 
 // `dir` or the nearest ancestor that is a bun workspace root (a lockfile, or a package.json with `workspaces`), or null. Pass the directory bun install would run under; if any level up is a workspace root, bun climbs into it and fails to resolve the new project's own workspace deps.
-const insideExistingProject = (dir: string): string | null => {
-  let cur = dir
+export const insideExistingProject = (dir: string): string | null => {
+  let cur = normalize(dir)
   const { root } = parse(cur)
   while (true) {
     if (existsSync(join(cur, "bun.lock")) || existsSync(join(cur, "bun.lockb"))) return cur
@@ -305,7 +307,7 @@ export const init = async (argv: string[]) => {
   )
   logSuccess(`${name} is ready`)
   const steps: string[] = []
-  if (target !== process.cwd()) steps.push(orange(`cd ${dir}`))
+  if (target !== resolve()) steps.push(orange(`cd ${dir}`))
   if (!hasPostgresUrl(target)) steps.push("set POSTGRES_URL in .env")
   if (!dbReady) steps.push(orange("bun run db:migrate"))
   steps.push(orange("bun run dev"))

@@ -1,5 +1,6 @@
 import { rm } from "node:fs/promises"
-import { dirname, join, resolve } from "node:path"
+
+import { dirname, join, resolve } from "pathe"
 
 // shadcn init adds `@import "shadcn/tailwind.css"` and the shadcn dependency. The app keeps its own copy of that file instead, so it needs no shadcn dependency: this rewrites the copy from the shadcn package init installed, points globals.css at it, and removes that package.
 export const PACKAGE_IMPORT = '@import "shadcn/tailwind.css";'

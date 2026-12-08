@@ -1,4 +1,4 @@
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { isAbsolute, join, relative, resolve, sep } from "pathe"
 
 import { parseForkLayout } from "@/fork-layout"
 import { exists, read, readJson, remove, removeMatch, write, writeJson } from "@/io"
@@ -6,17 +6,16 @@ import { AUTHOR_FIELDS } from "@/pkg"
 import { reconcileForkGuide, reconcileForkSkills, slugify } from "@/skills"
 import {
   blogIndexTemplate,
-  type Brand,
   consoleIndexTemplate,
   DEFAULT_FEATURES,
   docsConfigTemplate,
   docsIndexTemplate,
-  type FeatureFlags,
   homeTemplate,
   readmeTemplate,
   sampleBlogPostTemplate,
   siteTemplate,
 } from "@/templates"
+import type { Brand, FeatureFlags } from "@/templates"
 
 const p = (root: string, ...parts: string[]): string => join(root, ...parts)
 

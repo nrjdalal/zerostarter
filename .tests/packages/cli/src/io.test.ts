@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+
+import { join, normalize } from "pathe"
 
 import {
   emptyDir,
@@ -24,9 +25,8 @@ afterEach(() => {
   rmSync(dir, { force: true, recursive: true })
 })
 
-// Normalize to forward slashes so the assertion holds on Windows (findPackageJsons returns native paths).
-const rel = (paths: string[]) =>
-  paths.map((p) => p.slice(dir.length + 1).replaceAll("\\", "/")).sort()
+// Normalize to forward slashes so the assertion holds on Windows.
+const rel = (paths: string[]) => paths.map((p) => normalize(p).slice(dir.length + 1)).sort()
 
 describe("file helpers", () => {
   test("write creates parent dirs; read/exists round-trip", () => {

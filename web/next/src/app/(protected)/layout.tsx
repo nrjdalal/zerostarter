@@ -1,11 +1,12 @@
 import { reachesConsole } from "@packages/auth/access"
 import { Suspense } from "react"
+import type { ReactNode } from "react"
 
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<SidebarShell footer={null}>{null}</SidebarShell>}>
       <Gate>{children}</Gate>
@@ -13,7 +14,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   )
 }
 
-async function Gate({ children }: { children: React.ReactNode }) {
+async function Gate({ children }: { children: ReactNode }) {
   const session = await assertDashboardAccess()
 
   return (

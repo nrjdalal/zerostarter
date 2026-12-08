@@ -1,16 +1,17 @@
 import { expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+
+import { dirname, join } from "pathe"
 
 import {
   manifestPaths,
   normalizeCatalogRanges,
-  type PackageJson,
   pickSafeMoves,
   sortObjectDeep,
   toCaretRange,
 } from "../../../../packages/scripts/src/deps-manager"
+import type { PackageJson } from "../../../../packages/scripts/src/deps-manager"
 
 test("an exact and a tilde spec both become caret ranges", () => {
   expect(toCaretRange("1.2.3")).toBe("^1.2.3")

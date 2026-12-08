@@ -43,6 +43,7 @@
   "dependencies": {
     "@t3-oss/env-core": "catalog:",
     "dotenv": "catalog:",
+    "pathe": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
