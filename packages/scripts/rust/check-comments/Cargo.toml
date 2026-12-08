@@ -1,0 +1,9 @@
+[package]
+name = "check-comments"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+regex = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }

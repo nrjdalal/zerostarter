@@ -1,0 +1,10 @@
+[package]
+name = "deps-manager"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+glob = { workspace = true }
+icu_collator = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
