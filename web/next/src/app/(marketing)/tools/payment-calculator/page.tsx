@@ -2,7 +2,13 @@
 
 import { RiCalculatorLine, RiExternalLinkLine, RiLinkM } from "@remixicon/react"
 import { cn } from "cn"
-import { parseAsBoolean, parseAsFloat, parseAsStringLiteral, useQueryStates } from "nuqs"
+import {
+  parseAsBoolean,
+  parseAsFloat,
+  parseAsInteger,
+  parseAsStringLiteral,
+  useQueryStates,
+} from "nuqs"
 import { Suspense } from "react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
@@ -33,15 +39,16 @@ import { gateways, rules } from "./rates"
 const AMOUNT_MAX = 1_00_00_000
 const SLIDER_MAX = 50_000
 const CUT_MAX = 50
+const NIGHTS_MAX = 365
 
 const modeLabels: Record<TaxMode, { amount: string; description: string; tab: string }> = {
   exclusive: {
-    amount: "Price for one night, before tax (₹)",
+    amount: "Price per night, before tax (₹)",
     description: "Taxes are added on top of the price.",
     tab: "Exclusive",
   },
   inclusive: {
-    amount: "Guest pays for one night, taxes inside (₹)",
+    amount: "Price per night, taxes inside (₹)",
     description: "The guest pays the amount, with taxes inside it.",
     tab: "Inclusive",
   },
@@ -55,15 +62,16 @@ const parsers = {
   guestFee: parseAsBoolean.withDefault(false),
   hostGst: parseAsBoolean.withDefault(false),
   mode: parseAsStringLiteral(taxModes).withDefault("inclusive"),
+  nights: parseAsInteger.withDefault(1),
   split: parseAsBoolean.withDefault(true),
   upi: parseAsFloat.withDefault(100),
 }
 
 const flow = [
-  { color: "var(--chart-1)", key: "hostGets", label: "Host gets" },
-  { color: "var(--chart-2)", key: "platformKeeps", label: "Platform keeps" },
-  { color: "var(--chart-3)", key: "government", label: "Government gets" },
-  { color: "var(--chart-5)", key: "gatewayFee", label: "Gateway fee" },
+  { color: "var(--chart-2)", key: "hostGets", label: "Host gets" },
+  { color: "oklch(0.696 0.17 162.48)", key: "platformKeeps", label: "Platform keeps" },
+  { color: "oklch(0.769 0.188 70.08)", key: "government", label: "Government gets" },
+  { color: "oklch(0.645 0.246 16.439)", key: "gatewayFee", label: "Gateway fee" },
 ] as const
 
 const chartConfig = Object.fromEntries(
@@ -109,6 +117,7 @@ function Calculator() {
   const mix = normalizeMix(query.upi, query.card)
   const amount = Number.isFinite(query.amount) ? Math.min(AMOUNT_MAX, Math.max(0, query.amount)) : 0
   const cut = Number.isFinite(query.cut) ? Math.min(CUT_MAX, Math.max(0, query.cut)) : 0
+  const nights = Number.isFinite(query.nights) ? Math.min(NIGHTS_MAX, Math.max(1, query.nights)) : 1
   const scenario: Scenario = {
     amount,
     cut,
@@ -116,6 +125,7 @@ function Calculator() {
     hostGst: query.hostGst,
     mix,
     mode: query.mode,
+    nights,
     split: query.split,
   }
   const results = gateways.map((gateway) => ({ gateway, result: calculate(gateway, scenario) }))
@@ -127,10 +137,10 @@ function Calculator() {
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">Payment gateway fee calculator</h1>
         <p className="text-muted-foreground">
-          One night&apos;s stay on Cashfree and Razorpay: what the guest pays, and where every rupee
-          goes. Rates are from each gateway&apos;s own pricing page and the tax rules, read on 8
-          December 2026; each badge links its source and marks the figure measured or estimated. Not
-          tax or legal advice.
+          A stay on Cashfree and Razorpay: what the guest pays, and where every rupee goes. Rates
+          are from each gateway&apos;s own pricing page and the tax rules, read on 8 December 2026;
+          each badge links its source and marks the figure measured or estimated. Not tax or legal
+          advice.
         </p>
       </header>
 
@@ -178,14 +188,38 @@ function Calculator() {
                 />
                 <Slider
                   aria-labelledby="amount-label"
+                  largeStep={5000}
                   max={SLIDER_MAX}
                   onValueChange={(value) => void setQuery({ amount: (value as number[])[0] })}
                   step={500}
                   value={[Math.min(amount, SLIDER_MAX)]}
                 />
                 <FieldDescription>
-                  Stay GST is {percent(rules.stayGst.below.percent)} at {inr(rules.stayGst.nightly)}{" "}
-                  or less before tax, {percent(rules.stayGst.above.percent)} above.
+                  Stay GST is {percent(rules.stayGst.below.percent)} when one night is{" "}
+                  {inr(rules.stayGst.nightly)} or less before tax,{" "}
+                  {percent(rules.stayGst.above.percent)} above, whatever the nights.
+                </FieldDescription>
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="nights">Nights</FieldLabel>
+                <Input
+                  id="nights"
+                  inputMode="numeric"
+                  max={NIGHTS_MAX}
+                  min={1}
+                  onChange={(event) =>
+                    void setQuery({ nights: Number.parseInt(event.target.value, 10) || 0 })
+                  }
+                  placeholder="1"
+                  step={1}
+                  type="number"
+                  value={query.nights || ""}
+                />
+                <FieldDescription>
+                  {inr(amount)} × {nights} {nights === 1 ? "night" : "nights"} ={" "}
+                  {inr(Math.round(amount * nights * 100) / 100)} for the stay
+                  {query.mode === "inclusive" ? ", taxes inside" : ", before tax"}.
                 </FieldDescription>
               </Field>
 
@@ -206,6 +240,7 @@ function Calculator() {
                 />
                 <Slider
                   aria-labelledby="cut-label"
+                  largeStep={5}
                   max={CUT_MAX}
                   onValueChange={(value) => void setQuery({ cut: (value as number[])[0] })}
                   step={0.5}
@@ -304,6 +339,7 @@ function Calculator() {
             <HowTaxesWork
               gateway={best.gateway}
               inclusive={scenario.mode === "inclusive"}
+              nights={nights}
               result={best.result}
             />
 
@@ -350,7 +386,7 @@ function Calculator() {
                         />
                       }
                     />
-                    <ChartLegend content={<ChartLegendContent />} />
+                    <ChartLegend content={<ChartLegendContent />} itemSorter={null} />
                     {flow.map(({ key }) => (
                       <Bar
                         dataKey={key}
@@ -373,8 +409,8 @@ function Calculator() {
               </EmptyMedia>
               <EmptyTitle>Type a price to begin</EmptyTitle>
               <EmptyDescription>
-                Enter what one night costs, and the split between host, platform, government and
-                gateway shows here.
+                Enter what one night costs and how many nights, and the split between host,
+                platform, government and gateway shows here.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -516,10 +552,12 @@ function GatewayCard({
 function HowTaxesWork({
   gateway,
   inclusive,
+  nights,
   result,
 }: {
   gateway: Gateway
   inclusive: boolean
+  nights: number
   result: Breakdown
 }) {
   const remitter = result.stayGstPaidBy === "host" ? "the host" : "the platform, under section 9(5)"
@@ -532,7 +570,10 @@ function HowTaxesWork({
   }[] = [
     {
       amount: result.stayGst,
-      label: `Stay GST, ${percent(result.stayGstPercent)} of the ${inr(result.stayValue)} price before tax`,
+      label:
+        nights === 1
+          ? `Stay GST, ${percent(result.stayGstPercent)} of the ${inr(result.stayValue)} price before tax`
+          : `Stay GST, ${percent(result.stayGstPercent)} of each night's price before tax, rounded per night, over ${nights} nights (${inr(result.stayValue)} before tax)`,
       paidBy: inclusive ? "the guest, inside the amount" : "the guest, on top of the price",
       remittedBy: remitter,
       source:
@@ -619,7 +660,7 @@ function HowTaxesWork({
         </ol>
         {inclusive && (
           <p className="text-muted-foreground">
-            Inclusive reads the band on the amount less 5% GST, so 5% holds up to{" "}
+            Inclusive reads the band on the per-night price less 5% GST, so 5% holds up to{" "}
             {inr(rules.stayGst.nightly * 1.05)}. From there to {inr(rules.stayGst.nightly * 1.18)},
             neither rate leaves a price before tax in its own band; this takes 18%.
           </p>

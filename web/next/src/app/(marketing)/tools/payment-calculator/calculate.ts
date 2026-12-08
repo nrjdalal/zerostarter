@@ -12,6 +12,7 @@ export type Scenario = {
   hostGst: boolean
   mix: Record<Method, number>
   mode: TaxMode
+  nights: number
   split: boolean
 }
 
@@ -57,18 +58,21 @@ export function gstRate({ amount, mode }: Pick<Scenario, "amount" | "mode">): nu
 
 export function calculate(gateway: Gateway, scenario: Scenario): Breakdown {
   const amount = clamp(scenario.amount, 0, 1e10) * 100
+  const nights = Math.floor(clamp(scenario.nights, 1, 365))
   const cut = clamp(scenario.cut, 0, 100) / 100
   const gst = rules.feeGst.percent / 100
   const inclusive = scenario.mode === "inclusive"
   const stayGstPercent = gstRate({ amount: amount / 100, mode: scenario.mode })
-  const value = inclusive ? amount / (1 + stayGstPercent / 100) : amount
+  const night = inclusive ? amount / (1 + stayGstPercent / 100) : amount
+  const value = night * nights
 
-  const stayGst = round(value * (stayGstPercent / 100))
+  // WHY: the tax is rounded per night, then times the nights, which is how a ₹2,447.165 × 4 booking gets its ₹489.44.
+  const stayGst = round(night * (stayGstPercent / 100)) * nights
   const guestFeeAmount =
     !inclusive && scenario.guestFee ? round(value * (rules.guestFee.percent / 100)) : 0
   const guestFeeGst = round(guestFeeAmount * gst)
   const guestPays = inclusive
-    ? round(amount)
+    ? round(amount * nights)
     : round(value + stayGst + guestFeeAmount + guestFeeGst)
   const hostGets = round(value * (1 - cut))
   const commissionGst = round(value * cut * gst)
