@@ -1,4 +1,4 @@
-import { join } from "node:path"
+import { join } from "pathe"
 
 import { exists } from "@/io"
 import { ok, run, runTail } from "@/spawn"

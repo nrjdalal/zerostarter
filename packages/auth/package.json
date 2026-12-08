@@ -32,6 +32,7 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "auth": "catalog:",
+    "pathe": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
   }

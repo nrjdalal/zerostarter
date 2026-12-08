@@ -3,7 +3,8 @@
 import { spawn } from "node:child_process"
 import type { SpawnOptions } from "node:child_process"
 import { access } from "node:fs/promises"
-import { delimiter, resolve } from "node:path"
+
+import { delimiter, resolve } from "pathe"
 
 export class SubprocessError extends Error {
   override name = "SubprocessError"
