@@ -366,6 +366,7 @@ docker compose up --build`
                     agent-browser drive the running app for real, no mocks and no fixtures.
                   </p>
                   <div className="mt-3.5 flex flex-wrap gap-2">
+                    {/* KEEP ORDER: the home page's agent-file chips, in the order the copy beside them names them */}
                     {["SKILL.md", "llms.txt", "AGENTS.md"].map((chip) => (
                       <span
                         key={chip}

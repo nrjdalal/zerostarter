@@ -5,8 +5,8 @@ type DepSection = "dependencies" | "devDependencies" | "peerDependencies" | "opt
 const DEP_SECTIONS: DepSection[] = [
   "dependencies",
   "devDependencies",
-  "peerDependencies",
   "optionalDependencies",
+  "peerDependencies",
 ]
 
 type JSONPrimitive = null | boolean | number | string

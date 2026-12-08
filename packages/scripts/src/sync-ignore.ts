@@ -4,6 +4,7 @@ import { join } from "pathe"
 
 const GIT_TAIL = "# git overrides"
 // .git stays out of the context: the images build from turbo prune's output, which holds none.
+// KEEP ORDER: lines of .dockerignore's tail: its heading first, and !.env.example after the rules it overrides
 const DOCKER_TAIL = ["# docker overrides", ".git", "!.env.example"]
 // A folder .gitignore writes with no trailing slash, as Vercel's CLI adds it.
 const SLASHLESS_FOLDERS = new Set([".vercel"])

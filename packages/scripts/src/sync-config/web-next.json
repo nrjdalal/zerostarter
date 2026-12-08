@@ -19,10 +19,10 @@
       "types": ["node"]
     },
     "include": [
+      ".next/dev/types/**/*.ts",
+      ".next/types/**/*.ts",
       "**/*.ts",
       "**/*.tsx",
-      ".next/types/**/*.ts",
-      ".next/dev/types/**/*.ts",
       "next-env.d.ts"
     ]
   }
