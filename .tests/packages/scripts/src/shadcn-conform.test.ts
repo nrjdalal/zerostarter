@@ -94,6 +94,12 @@ describe("unnamespace", () => {
     expect(unnamespace(PATH, 'import { useState } from "react"\nuseState(1)\n')).toBeNull()
   })
 
+  test("refuses a namespace imported beside a default name", () => {
+    expect(() =>
+      unnamespace(PATH, 'import React, * as R from "react"\nR.useState(React)\n'),
+    ).toThrow("imports a name beside a namespace")
+  })
+
   test("refuses a namespace used whole", () => {
     expect(() =>
       unnamespace(PATH, 'import * as React from "react"\nexport const R = React\n'),
@@ -191,6 +197,19 @@ describe("uncomment", () => {
       ].join("\n"),
     )
   })
+
+  test("drops a JSX container once when it holds two comments, and keeps the code after it", () => {
+    const sf = "const A = () => (\n  <div>\n    {/* a */ /* b */}\n    <span />\n  </div>\n)\n"
+    expect(uncomment(PATH, sf)).toEqual([
+      "const A = () => (\n  <div>\n    <span />\n  </div>\n)\n",
+      2,
+    ])
+  })
+
+  test("changes nothing on its own output", () => {
+    const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
+    expect(uncomment(PATH, once)).toEqual([once, 0])
+  })
 })
 
 describe("shadcnPaths", () => {
@@ -216,6 +235,16 @@ describe("shadcnPaths", () => {
       ui: join(web, "src/components/ui"),
       utils: join(web, "src/lib/utils"),
     })
+  })
+
+  test("takes the longest matching paths key, as TypeScript does", async () => {
+    await Bun.write(
+      join(web, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { paths: { "@/*": ["./src/*"], "@/components/*": ["./kit/*"] } },
+      }),
+    )
+    expect((await shadcnPaths(web)).ui).toBe(join(web, "kit/ui"))
   })
 })
 
