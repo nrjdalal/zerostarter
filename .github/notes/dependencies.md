@@ -40,6 +40,16 @@ A package `bun patch` edits in place: its patch file sits under `.github/patches
 - **`@standard-community/standard-json@0.4.1`** (`.github/patches/@standard-community%2Fstandard-json@0.4.1.patch`): its zod converter loads the optional `zod-to-json-schema` through a helper whose `try` sits outside each `import()`, so `bun build` cannot resolve it and the API bundle fails. The patch puts each `import()` in its own `try`, which `bun build` treats as optional. It also takes only `toJSONSchema` from `zod/v4/core`: returning the whole module keeps every export, every zod locale included, which grew the API bundle by 330 KB.
   - **Risk:** the key names 0.4.1 alone, so a refresh that moves standard-json leaves the new version unpatched, and the API bundle build fails again until the patch is dropped or redone.
   - **Exit criteria:** standard-json ships [standard-json#42](https://github.com/standard-community/standard-json/pull/42), which makes the same `try` change, and a fix that imports `toJSONSchema` alone; then delete the patch file and its `patchedDependencies` entry.
+- **`hono-openapi@1.6.0`** (`.github/patches/hono-openapi@1.6.0.patch`): its ESM build imports `checkOptionalParameter` from `hono/utils/url`, which hono 5 no longer exports, so the API fails as soon as it loads hono-openapi. The patch inlines hono 4's helper in its place. Its `hono` peer range (`^4.11.2`) does not admit 5 either: `bun install` prints no warning for it and links the one hono 5, but `bun.lock` records a hono 4 entry under it that nothing installs.
+  - **Risk:** the key names 1.6.0 alone, so a refresh that moves hono-openapi leaves the new version unpatched, and the API fails at load again until the patch is dropped or redone.
+  - **Exit criteria:** hono-openapi ships a hono 5 fix, such as [hono-openapi#335](https://github.com/rhinobase/hono-openapi/pull/335); then delete the patch file and its `patchedDependencies` entry.
+
+## Peer ranges
+
+A dependency whose peer range does not admit a version the catalog holds. `bun install` prints no warning for it and links the catalog's version, so nothing fails; the entry says why that version still works, and the upstream change that ends it.
+
+- **`hono-rate-limiter@0.5.4`** declares `hono: ^4.10.8`, which does not admit hono 5. It imports only types from hono, each still in hono 5, so it runs unchanged.
+  - **Exit criteria:** hono-rate-limiter ships a range that admits hono 5, such as [hono-rate-limiter#71](https://github.com/rhinobase/hono-rate-limiter/pull/71).
 
 ## Active overrides
 
