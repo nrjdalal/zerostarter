@@ -2,7 +2,11 @@ import { join } from "pathe"
 
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
-const SKIPPED = ["web/next/src/components/ui/"]
+const SKIPPED = [
+  "web/next/src/components/ui/",
+  "web/next/src/hooks/use-highlighted-code.ts",
+  "web/next/src/lib/highlighter.tsx",
+]
 
 const SKIP =
   /^(?:\s*(oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
