@@ -6,7 +6,7 @@ import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-// Allowed to block: the gate streams under its Suspense fallback and gets no instant shell of its own yet.
+// WHY: allowed to block, since the gate streams under its Suspense fallback and gets no instant shell of its own yet.
 export const instant = false
 
 const Layout = ({ children }: { children: ReactNode }) => {
