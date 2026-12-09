@@ -15,6 +15,7 @@
     "@viz-js/viz": "catalog:",
     "changelogen": "catalog:",
     "fontkit": "catalog:",
+    "oxc-parser": "catalog:",
     "pathe": "catalog:",
     "sharp": "catalog:",
     "svgo": "catalog:",
