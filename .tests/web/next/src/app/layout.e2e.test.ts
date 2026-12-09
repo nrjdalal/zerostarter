@@ -22,4 +22,27 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
       )
     }
   })
+
+  test("each page type carries its title, og:title, twitter:title and an og:image that renders", async () => {
+    const visitor = new Client(WEB)
+    const post = (await (await visitor.fetch("/blog")).text()).match(/href="(\/blog\/[^"/]+)"/)?.[1]
+    for (const path of [
+      "/",
+      "/docs/getting-started/scripts",
+      "/blog",
+      post ?? "/blog/missing",
+      "/hire",
+    ]) {
+      const html = await (await visitor.fetch(path)).text()
+      const meta = (key: string) =>
+        html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1]
+      expect(html.match(/<title>([^<]+)<\/title>/)?.[1], path).toBeTruthy()
+      expect(meta("og:title"), path).toBeTruthy()
+      expect(meta("twitter:title"), path).toBe(meta("og:title"))
+      const image = new URL((meta("og:image") ?? "").replaceAll("&amp;", "&"), WEB)
+      const png = await visitor.fetch(image.pathname + image.search)
+      expect(png.status, path).toBe(200)
+      expect(png.headers.get("content-type"), path).toContain("image/png")
+    }
+  })
 })
