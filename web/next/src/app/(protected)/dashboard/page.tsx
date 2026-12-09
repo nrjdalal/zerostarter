@@ -1,11 +1,10 @@
-import { redirect } from "next/navigation"
-
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
-import { auth } from "@/lib/auth"
+import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
-export default async function Page() {
-  if (!(await auth.api.getSession({ disableCookieCache: true }))?.user) redirect("/")
+const Page = async () => {
+  await assertDashboardAccess()
+
   return (
     <PageShell>
       <PageHeader
@@ -15,3 +14,5 @@ export default async function Page() {
     </PageShell>
   )
 }
+
+export default Page

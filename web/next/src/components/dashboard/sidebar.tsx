@@ -43,7 +43,7 @@ type Organization = {
 const LAST_ORG_COOKIE = "last-active-org"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 400
 
-function setLastOrgId(userId: string, orgId: string) {
+const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
@@ -51,9 +51,9 @@ const formSchema = z.object({
   name: z.string().min(2).max(32),
 })
 
-export function OrgSwitcher() {
+export const OrgSwitcher = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
-  const [isOrgTransitioning, setIsOrgTransitioning] = useState(false)
+  const [orgTransitioning, setOrgTransitioning] = useState(false)
 
   const { data: session } = authClient.useSession()
   const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
@@ -68,7 +68,7 @@ export function OrgSwitcher() {
       name: "",
     },
     onSubmit: async ({ value }) => {
-      setIsOrgTransitioning(true)
+      setOrgTransitioning(true)
       try {
         const name = value.name.trim()
         const slug = slugify(name, 4)
@@ -95,7 +95,7 @@ export function OrgSwitcher() {
           toast.add({ title: "Organization created!", type: "success" })
         }
       } finally {
-        setIsOrgTransitioning(false)
+        setOrgTransitioning(false)
       }
     },
     validators: {
@@ -106,20 +106,19 @@ export function OrgSwitcher() {
 
   const handleSetActive = async (organizationId: string) => {
     try {
-      setIsOrgTransitioning(true)
+      setOrgTransitioning(true)
       await authClient.organization.setActive({ organizationId })
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
-    } catch (error) {
-      console.error("Failed to set active organization", error)
+    } catch {
       toast.add({ title: "Failed to switch organization", type: "error" })
     } finally {
-      setIsOrgTransitioning(false)
+      setOrgTransitioning(false)
     }
   }
 
   const organizations: Organization[] = orgs ?? []
-  const isOrgLoading = isPendingActiveOrg || isOrgTransitioning
+  const isOrgLoading = isPendingActiveOrg || orgTransitioning
 
   return (
     <>
@@ -152,14 +151,14 @@ export function OrgSwitcher() {
           .map((org) => (
             <DropdownMenuItem
               key={org.id}
-              disabled={isOrgTransitioning}
+              disabled={orgTransitioning}
               onClick={() => handleSetActive(org.id)}
             >
               <RiBuildingLine />
               {org.name}
             </DropdownMenuItem>
           ))}
-        <DropdownMenuItem disabled={isOrgTransitioning} onClick={() => setCreateDialogOpen(true)}>
+        <DropdownMenuItem disabled={orgTransitioning} onClick={() => setCreateDialogOpen(true)}>
           <RiAddLine />
           Create organization
         </DropdownMenuItem>
@@ -227,13 +226,13 @@ export function OrgSwitcher() {
   )
 }
 
-export function DashboardFooter({
+export const DashboardFooter = ({
   user,
   canAccessConsole,
 }: {
   user: User
   canAccessConsole: boolean
-}) {
+}) => {
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
     if (isMobile) setOpenMobile(false)

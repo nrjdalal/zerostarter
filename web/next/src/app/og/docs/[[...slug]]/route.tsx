@@ -7,17 +7,17 @@ export const dynamic = "force-static"
 
 const docs = contentSource("docs")
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
+export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await params
   const page = docs.getPageOr404(slug)
 
   return renderOgImage({
+    title: page.data.title || `${site.name} - Documentation`,
     description: page.data.description || `Documentation for ${site.name}`,
     sectionName: "Documentation",
-    title: page.data.title || `${site.name} - Documentation`,
   })
 }
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return docs.params()
 }

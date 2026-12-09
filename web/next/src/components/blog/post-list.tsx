@@ -4,7 +4,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { getPublishedBlogPosts } from "@/lib/blog"
 import { formatBlogDate } from "@/lib/blog-policy"
 
-export function BlogPostList() {
+export const BlogPostList = () => {
   const posts = getPublishedBlogPosts()
 
   if (posts.length === 0) {

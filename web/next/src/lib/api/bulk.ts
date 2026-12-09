@@ -12,7 +12,7 @@ export type BulkOutcome = {
 
 // Folds what a set route answered into the counts a toast reads, keeping a guard refusal apart from a failure: a guard saying no is the system working, a 429 or a dropped connection is not, and reporting both as refused tells someone their permissions are wrong when the network was.
 // The request-level error is the other half of the same job. One request now carries the whole selection, so a 429 or a dead connection means none of it happened, and every id is a failure rather than one line of a partial result.
-export function foldBatch(attempted: number, result: BatchAnswer): BulkOutcome {
+export const foldBatch = (attempted: number, result: BatchAnswer): BulkOutcome => {
   if (!result.data) {
     return {
       done: 0,
@@ -38,13 +38,13 @@ export function foldBatch(attempted: number, result: BatchAnswer): BulkOutcome {
 // Runs a selection through a set route, splitting it at the cap the route enforces.
 // The tables load more as you scroll and select-all takes every loaded row, so a selection can outgrow one request. Splitting here keeps that working: without it the whole action is rejected as invalid input, which reads as nothing happening for the exact selections the set routes exist to serve.
 // Sequential, not concurrent: the point of a set route is that one intent costs one request at a time, and a chunked selection should not spend the rate limit or the lock window any faster than one.
-export async function runBatched(
+export const runBatched = async (
   ids: string[],
   call: (slice: string[]) => Promise<{
     data: { results: BatchOutcome[] } | null
     error: { code: string; message: string } | null
   }>,
-): Promise<BulkOutcome> {
+): Promise<BulkOutcome> => {
   const total: BulkOutcome = { done: 0, failed: 0, firstMessage: null, refused: 0 }
   for (let at = 0; at < ids.length; at += MAX_BATCH) {
     const slice = ids.slice(at, at + MAX_BATCH)
@@ -64,7 +64,7 @@ export async function runBatched(
 }
 
 // The one sentence a toast needs: what happened, in the caller's own verb, with refused and failed named separately.
-export function describeBulk(outcome: BulkOutcome, verb: string): string {
+export const describeBulk = (outcome: BulkOutcome, verb: string): string => {
   const parts = [`${outcome.done} ${verb}`]
   if (outcome.refused) parts.push(`${outcome.refused} refused`)
   if (outcome.failed) parts.push(`${outcome.failed} failed`)
@@ -72,7 +72,7 @@ export function describeBulk(outcome: BulkOutcome, verb: string): string {
 }
 
 // The toast every bulk caller was writing by hand: the reason on its own when nothing got through, a warning when part of it failed, a success otherwise.
-export function toastBulk(outcome: BulkOutcome, verb: string, singular?: string) {
+export const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string) => {
   if (!outcome.done && outcome.firstMessage)
     return toast.add({ title: outcome.firstMessage, type: "error" })
   if (singular && outcome.done === 1 && !outcome.failed && !outcome.refused) {

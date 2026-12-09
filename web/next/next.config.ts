@@ -23,7 +23,7 @@ const isPrivate = (() => {
   return false
 })()
 
-function detectLibc() {
+const detectLibc = () => {
   if (process.platform !== "linux") return undefined
   try {
     const report = process.report?.getReport() as { header?: { glibcVersionRuntime?: string } }

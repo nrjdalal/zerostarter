@@ -28,16 +28,16 @@ type SuccessData<B> = B extends { data: infer D } ? D : never
 
 export type ApiResult<B> = { data: SuccessData<B>; error: null } | { data: null; error: ApiError }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null
 }
 
 type RpcResponse = { ok: boolean; json: () => Promise<unknown> }
 
 // Turn a Hono RPC call into a { data, error } result (exactly one is non-null); never throws.
-export async function unwrap<R extends RpcResponse>(
+export const unwrap = async <R extends RpcResponse>(
   call: Promise<R>,
-): Promise<ApiResult<Awaited<ReturnType<R["json"]>>>> {
+): Promise<ApiResult<Awaited<ReturnType<R["json"]>>>> => {
   try {
     const res = await call
     const body: unknown = await res.json()

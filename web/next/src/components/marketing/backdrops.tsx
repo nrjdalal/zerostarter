@@ -13,7 +13,7 @@ const LandingBackground = dynamic(
   { ssr: false },
 )
 
-export function MarketingBackdrops() {
+export const MarketingBackdrops = () => {
   return (
     <>
       <BackgroundGradient />

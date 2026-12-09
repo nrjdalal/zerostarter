@@ -6,8 +6,8 @@ import { describeBulk, foldBatch, runBatched } from "../../../../../../web/next/
 
 const ok = (id: string): BatchOutcome => ({ id, ok: true })
 const no = (id: string, code: BatchRefusalCode, message: string): BatchOutcome => ({
-  code,
   id,
+  code,
   message,
   ok: false,
 })
@@ -122,7 +122,7 @@ describe("runBatched", () => {
             data: {
               results: slice.map((id, index) =>
                 index === 0
-                  ? { code: "FORBIDDEN", id, message: "first", ok: false as const }
+                  ? { id, code: "FORBIDDEN", message: "first", ok: false as const }
                   : { id, ok: true as const },
               ),
             },

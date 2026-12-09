@@ -22,7 +22,7 @@ import { copyToClipboard } from "@/lib/clipboard"
 import { resolveSort } from "@/lib/data-table-layout"
 import { waitlistEmails } from "@/lib/waitlist"
 
-const DEFAULT_SORT = { desc: true, id: "createdAt" }
+const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 
 // Column ids mapped to the endpoint's sort whitelist; satisfies makes a server-side rename a compile error here.
@@ -30,18 +30,18 @@ type WaitlistSort = NonNullable<
   InferRequestType<typeof apiClient.v1.admin.waitlist.$get>["query"]["sort"]
 >
 const SORT_FIELDS = {
-  createdAt: "createdAt",
   email: "email",
+  createdAt: "createdAt",
 } as const satisfies Record<string, WaitlistSort>
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = 254
 
-async function fetchSignups({
+const fetchSignups = async ({
   page,
   perPage,
   search,
   sorting,
-}: DataTablePageInput): Promise<DataTablePage<WaitlistSignup>> {
+}: DataTablePageInput): Promise<DataTablePage<WaitlistSignup>> => {
   const sort = sorting.length ? sorting[0] : DEFAULT_SORT
   const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
   const { data, error } = await unwrap(
@@ -60,7 +60,7 @@ async function fetchSignups({
 }
 
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
-export function WaitlistDataTable() {
+export const WaitlistDataTable = () => {
   const { canWrite } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingDelete, setPendingDelete] = useState<{

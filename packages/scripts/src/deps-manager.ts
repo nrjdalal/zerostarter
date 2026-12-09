@@ -65,7 +65,7 @@ export const normalizeCatalogRanges = (pkg: PackageJson) => {
       const caret = toCaretRange(spec)
       if (caret) {
         catalog[name] = caret
-        rewritten.push({ from: spec, name, to: caret })
+        rewritten.push({ name, from: spec, to: caret })
       } else {
         manual.push({ name, spec })
       }
@@ -174,7 +174,7 @@ export const manifestPaths = async (rootPkg: PackageJson, cwd = ".") => {
   return paths.sort()
 }
 
-async function main() {
+const main = async () => {
   const rootPkgPath = "package.json"
 
   const rootRaw = await Bun.file(rootPkgPath).text()

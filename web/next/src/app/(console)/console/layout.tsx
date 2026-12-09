@@ -14,11 +14,11 @@ import { resolveDocsNav } from "@/lib/docs"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  robots: { follow: false, index: false },
   title: "Console",
+  robots: { follow: false, index: false },
 }
 
-export default async function Layout({ children }: { children: ReactNode }) {
+const Layout = async ({ children }: { children: ReactNode }) => {
   // Gates the console shell. A layout renders beside its page, not before it, so every page and nested layout below asserts access itself too.
   const session = await assertConsoleAccess()
 
@@ -41,3 +41,5 @@ export default async function Layout({ children }: { children: ReactNode }) {
     </ConsoleRoleProvider>
   )
 }
+
+export default Layout
