@@ -18,6 +18,7 @@ import {
   RiStackLine,
 } from "@remixicon/react"
 import { cn } from "cn"
+import { cacheLife } from "next/cache"
 import Image from "next/image"
 import { Fragment } from "react"
 import type { ReactNode } from "react"
@@ -196,6 +197,8 @@ const NoBreakCompounds = ({ text }: { text: string }) => {
 }
 
 const Page = async () => {
+  "use cache"
+  cacheLife("max")
   const initCode = `bunx zerostarter init
 bun run dev`
 

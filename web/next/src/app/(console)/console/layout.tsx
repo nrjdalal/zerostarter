@@ -10,8 +10,8 @@ import { SidebarMenu } from "@/components/ui/sidebar"
 import { assertConsoleAccess } from "@/lib/auth/console"
 import { resolveDocsNav } from "@/lib/docs"
 
-// Force per-request rendering so the access check runs on every request and the console is never statically prerendered/cached for anonymous users.
-export const dynamic = "force-dynamic"
+// Allowed to block: the access check reads the session on every request and gets no shell of its own yet.
+export const instant = false
 
 export const metadata: Metadata = {
   title: "Console",
