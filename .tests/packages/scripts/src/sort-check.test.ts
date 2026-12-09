@@ -107,6 +107,12 @@ describe("fixCode", () => {
     )
   })
 
+  test("keeps the fix of a list nested in a template when the outer list moves", () => {
+    expect(fixCode("d.ts", 'const x = [`z${["b", "a"].join()}`, "c"]\n', none)).toBe(
+      'const x = ["c", `z${["a", "b"].join()}`]\n',
+    )
+  })
+
   test("leaves a list with comments for a hand sort", () => {
     const text = 'const a = [\n  // last\n  "b",\n  "a",\n]\n'
     expect(checkCode("c.ts", text)[0]?.fixable).toBe(false)
@@ -133,6 +139,15 @@ describe("KEEP ORDER marker", () => {
     ).toEqual([])
     expect(
       checkJson("a.jsonc", '{\n  // KEEP ORDER: by category\n  "list": ["b", "a"]\n}\n'),
+    ).toEqual([])
+  })
+
+  test("finds the marker by newlines alone, past a line separator inside a string", () => {
+    const text =
+      'const s = "a\u2028b"\n// KEEP ORDER: by rank\nconst x = ["b", "a"]\nconst y = ["d", "c"]\n'
+    expect(checkCode("a.ts", text).map((f) => [f.anchor, f.line])).toEqual([["y", 4]])
+    expect(
+      checkJson("a.jsonc", '{ "a": "x\u2028y",\n  // KEEP ORDER: by rank\n  "k": ["b", "a"] }\n'),
     ).toEqual([])
   })
 
