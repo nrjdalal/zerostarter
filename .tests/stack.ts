@@ -136,7 +136,7 @@ export const normalize = (value: unknown, key = ""): unknown => {
 }
 
 // Seeding writes straight into the database, so it runs only against a disposable one: on this machine, and holding no account but the agent and the seed. A populated database is someone's data, whatever host it answers on.
-const openDisposable = async (): Promise<Bun.SQL> => {
+export const openDisposable = async (): Promise<Bun.SQL> => {
   const host = new URL(POSTGRES_URL).hostname
   if (!LOCAL_HOSTS.has(host)) {
     throw new Error(

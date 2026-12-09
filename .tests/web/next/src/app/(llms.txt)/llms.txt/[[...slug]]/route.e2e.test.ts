@@ -9,4 +9,14 @@ describe.skipIf(!enabled)("web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/rout
     expect(response.headers.get("content-type")).toContain("text/markdown")
     expect(await response.text()).toContain("/docs/")
   })
+
+  test("an unknown path is not found", async () => {
+    for (const path of [
+      "/llms.txt/nothing-here",
+      "/llms.txt/docs/nothing-here",
+      "/docs/nothing-here.md",
+    ]) {
+      expect((await new Client(WEB).fetch(path)).status, path).toBe(404)
+    }
+  })
 })

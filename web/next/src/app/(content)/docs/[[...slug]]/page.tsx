@@ -5,6 +5,8 @@ import { generatePageMetadata, renderPageContent } from "@/lib/fumadocs"
 
 const docs = contentSource("docs")
 
+export const ensureStatic = "navigation"
+
 const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
   const { slug } = await props.params
   return renderPageContent(docs, docs.getPageOr404(slug))
