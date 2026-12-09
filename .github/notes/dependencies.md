@@ -32,6 +32,8 @@ A version the catalog range admits but the lock keeps back, because the newer on
 
 - **`fontkit` held at 2.0.4** (latest 3.0.0; the refresh's `--latest` crosses the `^2.0.4` range, so put it back after): `packages/scripts/src/data-table-metrics.ts` measures the header font for the data table's column widths, and its output must match the browser's canvas. fontkit 2's advances for DM Sans at wght 500 match Chrome's `measureText` exactly. fontkit 3's advances differ by 0.01 px on 75 glyphs (`2` measures 8.06 against the browser's 8.07), so the generated `.generated/data-table-metrics.json` differs.
   - **Exit criteria:** a fontkit whose generated metrics file is byte-identical to 2.0.4's, or a script that no longer depends on fontkit's advances.
+- **`hono` held at 4.x** (latest 5.0.0; the refresh's `--latest` writes `^5.0.0` into the catalog, so set it back to the newest 4.x after): `hono-openapi` 1.6.0 declares `hono: ^4.11.2` and `hono-rate-limiter` 0.5.4 declares `hono: ^4.10.8` as peers, so neither supports hono 5 yet. `@hono/node-server` 2.1.11 (`^4 || ^5.0.0-0`) and `@hono/standard-validator` 0.4.1 (`>=4.11.2`) already accept it.
+  - **Exit criteria:** `hono-openapi` and `hono-rate-limiter` publish versions whose peer ranges admit hono 5; then move the group with the [migration guide](https://github.com/honojs/hono/blob/main/docs/MIGRATION.md).
 
 ## Patched dependencies
 
