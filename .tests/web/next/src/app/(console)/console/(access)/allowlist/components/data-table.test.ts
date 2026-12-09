@@ -1,13 +1,33 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
-const shell = await Bun.file(
-  new URL(
-    "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-table.tsx",
-    import.meta.url,
-  ),
-).text()
+import { join } from "pathe"
 
-test("the allowlist table imports none of the add-rule dialog's form code", () => {
+import { allowlistColumns } from "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-columns"
+
+const TABLE = join(
+  import.meta.dir,
+  "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-table.tsx",
+)
+
+const sortFieldKeysFromSource = async () => {
+  const source = await Bun.file(TABLE).text()
+  const block = source.match(/const SORT_FIELDS = \{([^}]*)\}/)?.[1] ?? ""
+  return [...block.matchAll(/^\s*(\w+):/gm)].map((match) => match[1])
+}
+
+describe("allowlist table sorting", () => {
+  test("every sortable column's id has its own sort field, so no header falls back to createdAt", async () => {
+    const keys = await sortFieldKeysFromSource()
+    const sortable = allowlistColumns(() => {})
+      .filter((column) => column.enableSorting !== false)
+      .map((column) => column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""))
+    expect(sortable).toContain("rule")
+    expect(sortable.filter((id) => !keys.includes(id))).toEqual([])
+  })
+})
+
+test("the allowlist table imports none of the add-rule dialog's form code", async () => {
+  const shell = await Bun.file(TABLE).text()
   for (const mod of ["@/lib/zod", "@tanstack/react-form"])
     expect(shell.includes(`from "${mod}"`)).toBe(false)
 })
