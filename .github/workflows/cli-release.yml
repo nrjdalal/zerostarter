@@ -21,7 +21,8 @@ on:
   issue_comment:
     types: [created]
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+# each event takes a group of its own, and a comment one per comment: comment and workflow_run runs take the default branch as their ref, as a manual run on canary does, so in one shared group a newer run cancels another event's pending run; two pushes still share one
+concurrency: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'issue_comment' && github.event.comment.id || github.ref }}
 
 jobs:
   test:
@@ -59,7 +60,7 @@ jobs:
 
   release:
     if: |
-      always() && !failure() && !cancelled() && (
+      always() && !cancelled() && (needs.test.result == 'success' || github.event_name == 'issue_comment') && (
         github.event_name == 'push' ||
         github.event_name == 'release' ||
         (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') ||
