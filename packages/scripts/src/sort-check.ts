@@ -15,7 +15,7 @@ export type Finding = {
 }
 
 type Node = { [key: string]: unknown; end: number; start: number; type: string }
-type Element = { end: number; key: string; start: number }
+type Element = { end: number; key: string; node: Node; start: number }
 
 const SKIPPED = [".tests/", "packages/db/drizzle/meta/"]
 const JSON_FILE = /\.jsonc?$/
@@ -260,13 +260,22 @@ const nameOf = (node: Node, text: string) => {
   return text.slice(node.start, end).replace(/\s*\??\s*:?\s*$/, "")
 }
 
+const closingBracket = (text: string, from: number) => {
+  for (let i = from; i < text.length; i++) {
+    if (text.startsWith("/*", i)) i = text.indexOf("*/", i + 2) + 1
+    else if (text.startsWith("//", i)) i = text.indexOf("\n", i)
+    else if (text[i] === "]") return i
+  }
+  return -1
+}
+
 const anchorOf = (tree: Tree, node: Node, text: string) => {
   const names: string[] = []
   for (let parent = tree.parentOf(node); parent; parent = tree.parentOf(parent)) {
     if (tree.isProperty(parent)) {
       const key = parent.key as Node
       const name = parent.computed
-        ? text.slice(parent.start, text.indexOf("]", key.end) + 1)
+        ? text.slice(parent.start, closingBracket(text, key.end) + 1)
         : key.type === "Identifier"
           ? (key.name as string)
           : text.slice(key.start, key.end)
@@ -313,6 +322,7 @@ export const checkCode = (path: string, text: string): (Finding & { elements: El
       const elements = (nodes as Node[]).map((e) => ({
         end: e.end,
         key: textOf(e, text),
+        node: e,
         start: e.start,
       }))
       const items = elements.map((e) => e.key)
@@ -341,7 +351,7 @@ export const fixCode = (path: string, text: string, keep: (anchor: string) => bo
   for (const finding of checkCode(path, text).reverse()) {
     if (keep(finding.anchor) || !finding.fixable) continue
     const texts = finding.elements
-      .map((e) => ({ key: e.key, text: out.slice(e.start, e.end) }))
+      .map((e) => ({ key: textOf(e.node, out), text: out.slice(e.start, e.end) }))
       .toSorted((a, b) => compare(a.key, b.key))
     for (let i = finding.elements.length - 1; i >= 0; i--) {
       const { end, start } = finding.elements[i]!
