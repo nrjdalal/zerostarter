@@ -22,13 +22,13 @@ The schema lives in `packages/db/src/schema/`, all re-exported from `index.ts`. 
 
 ### `auth.ts` is generated
 
-`bun run auth:schema` writes exactly what the Better Auth CLI emits for the plugins and columns declared in `packages/auth/src/schema.ts`, with its keys in the repo's key groups by oxlint's `perfectionist/sort-objects` fix. What follows from that:
+`bun run sync:auth` writes exactly what the Better Auth CLI emits for the plugins and columns declared in `packages/auth/src/schema.ts`, with its keys in the repo's key groups by oxlint's `perfectionist/sort-objects` fix. What follows from that:
 
 - **Never edit it by hand.** A test fails when the committed file differs from a fresh generation (line endings aside, so a Windows checkout passes).
 - **A column of your own** on `user` or `session` is an `additionalFields` entry in `packages/auth/src/schema.ts` (the console's `roleSetAt` is one), regenerated and then migrated like any other change.
 - **The generator runs under Node on purpose.** Bun prints `() => new Date` for a function's text, which is the check the CLI makes before it emits a database default, so a Bun run silently drops every `defaultNow()`. The CLI loads `packages/auth/auth-schema.config.ts`, which wraps the declaration in an instance with no database.
 
-A fork keeps its own `drizzle/` and schema across `sync`, so when the starter's auth tables move (a Better Auth upgrade adds a column, as 1.7 did for teams), take it the same way: bump the package, run `bun run auth:schema`, then `bun run db:generate` reproduces the migration from your own snapshot.
+A fork keeps its own `drizzle/` and schema across `sync`, so when the starter's auth tables move (a Better Auth upgrade adds a column, as 1.7 did for teams), take it the same way: bump the package, run `bun run sync:auth`, then `bun run db:generate` reproduces the migration from your own snapshot.
 
 ### Conventions
 
