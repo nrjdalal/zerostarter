@@ -15,12 +15,13 @@ import {
 import type { Edit, Tree } from "@/shadcn-conform"
 import { vendorShadcnCss } from "@/shadcn-css"
 
-// Re-applies every local override after `sync-shadcn.ts` wipes ui/ and re-scaffolds the app.
-// Three strategies:
-//   restore, files we own outright; shadcn's version carries nothing we want, so reset to HEAD.
-//   patch  , registry components we extend; ts-morph locates the TSX nodes by shape (not text) so attribute/param reordering can't break them.
+// Re-applies every local override after `sync-shadcn.ts` wipes ui/ and re-scaffolds the app, then holds what the CLI wrote to the repo's lint rules.
+// Four strategies:
+//   restore, files the CLI wrote outside the ui, hooks and lib aliases (bar components.json and the Tailwind CSS file), and the utils alias file; reset to HEAD.
+//   patch  , registry components we extend; oxc-parser locates the TSX nodes by shape (not text) and each edit splices its span so attribute/param reordering can't break them.
 //   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (shadcn-css.ts).
-// Each patch is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
+//   conform, every TS file the CLI wrote: named imports for a namespace, a const arrow for a function, no comment check-comments counts, then oxlint --fix to a fixed point and sort-check --fix.
+// Each step is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
 
 const log = (msg: string) => console.log(`[shadcn-customize] ${msg}`)
 
@@ -50,7 +51,6 @@ const changed = git("status", "--porcelain", "-uall", "-z")
   .split("\0")
   .filter(Boolean)
   .map((entry) => ({ path: entry.slice(3), tracked: !entry.startsWith("??") }))
-// init/add re-scaffold these with shadcn defaults we keep none of: a next/font/google layout, a stripped utils.ts, catalog->pinned dep drift in web/next/package.json and bun.lock, and registry-declared deps nothing imports added to the root catalog (calendar's date-fns). Reset to HEAD; a dep a component really needs fails check-types and is bumped by hand.
 const RESTORE = changed
   .filter(
     ({ path, tracked }) => tracked && !isOwned(path) && path !== COMPONENTS && path !== GLOBALS,
@@ -137,15 +137,9 @@ const settle = async () => {
   throw new Error("shadcn-customize: oxlint --fix did not settle in 5 passes")
 }
 
-// WHY: button.tsx: Base UI render wiring (registry ships a plain native button).
-// WHY: keep our explicit attrs before `{...props}`, exactly as the committed file has them
 await edit(BUTTON, patchButton)
-// checkbox.tsx: indeterminate. Base UI renders the indicator for checked OR indeterminate but sets data-indeterminate (never data-checked), so the registry's check-only indicator paints a partial selection as a check on an unfilled box; fill the box and swap the glyph to a minus. Both keyed off the data attribute rather than the prop, since Base UI also derives the state itself for a parent checkbox in a CheckboxGroup, where the prop is undefined.
-// the swapped-in markup still contains <RiCheckLine />, so check for the patch before the target
 await edit(CHECKBOX, patchCheckbox)
-// spinner.tsx: type props off the Remixicon component (registry retypes to "svg").
 await edit(SPINNER, patchSpinner)
-// sidebar.tsx: SidebarTrigger gains an optional children label.
 await edit(SIDEBAR, patchSidebar)
 await patchGlobals()
 await vendorShadcnCss(WEB)

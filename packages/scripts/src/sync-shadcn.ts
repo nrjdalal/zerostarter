@@ -6,7 +6,7 @@ import { shadcnPaths } from "@/shadcn-conform"
 
 // Rescaffolds web/next's shadcn components, then reapplies shadcn-customize.ts and formats. Runs from the repo root (cwd).
 
-// shadcn init and add -a rewrite these paths, and shadcn-customize.ts resets some to HEAD. An uncommitted change here can be lost, so the script stops.
+// shadcn-customize.ts reads every change after the CLI runs as the CLI's own, restoring some and rewriting the rest, so the sync starts from a clean tree.
 const dirty = Bun.spawnSync(["git", "status", "--porcelain"])
 if (dirty.exitCode !== 0) process.exit(dirty.exitCode ?? 1)
 if (dirty.stdout.length) {

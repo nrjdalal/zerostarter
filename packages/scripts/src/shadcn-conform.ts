@@ -283,6 +283,7 @@ const addImport = (tree: Tree, path: string, from: string, name: string, typed =
   return [[last.end, last.end, `, ${typed ? "type " : ""}${name}`]]
 }
 
+// WHY: button.tsx: Base UI render wiring (registry ships a plain native button).
 export const patchButton = (tree: Tree, path: string) => {
   const el = elements(tree, "ButtonPrimitive")[0]?.openingElement
   if (!el) throw shapeChanged("<ButtonPrimitive>", path)
@@ -299,6 +300,7 @@ export const patchButton = (tree: Tree, path: string) => {
   ]
 }
 
+// WHY: checkbox.tsx: indeterminate. Base UI renders the indicator for checked OR indeterminate but sets data-indeterminate (never data-checked), so the registry's check-only indicator paints a partial selection as a check on an unfilled box; fill the box and swap the glyph to a minus. Both keyed off the data attribute rather than the prop, since Base UI also derives the state itself for a parent checkbox in a CheckboxGroup, where the prop is undefined.
 const INDETERMINATE_CLASSES =
   "data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:data-indeterminate:bg-primary"
 const INDETERMINATE_ICON =
@@ -318,6 +320,7 @@ export const patchCheckbox = (tree: Tree, path: string) => {
       classes.end,
       JSON.stringify(`${classes.value} ${INDETERMINATE_CLASSES}`),
     ])
+  // WHY: the swapped-in markup still contains <RiCheckLine />, so check for the patch before the target
   if (!tree.text.includes("in-data-indeterminate:")) {
     const icon = elements(tree, "RiCheckLine")[0]
     if (!icon) throw shapeChanged("<RiCheckLine />", path)
@@ -326,6 +329,7 @@ export const patchCheckbox = (tree: Tree, path: string) => {
   return edits
 }
 
+// WHY: spinner.tsx: type props off the Remixicon component (registry retypes to "svg").
 export const patchSpinner = (tree: Tree, path: string) => {
   const args = tree.nodes
     .filter(
@@ -341,6 +345,7 @@ export const patchSpinner = (tree: Tree, path: string) => {
   ]
 }
 
+// WHY: sidebar.tsx: SidebarTrigger gains an optional children label.
 export const patchSidebar = (tree: Tree, path: string) => {
   const icon = elements(tree, "RiSideBarLine")[0]
   if (!icon) throw shapeChanged("<RiSideBarLine />", path)
