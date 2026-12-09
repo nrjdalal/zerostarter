@@ -15,3 +15,17 @@ describe("navbar links", () => {
     expect(source.match(/link\.predict \? ForesightLink : Link/g)?.length).toBe(2)
   })
 })
+
+describe("navbar session read", () => {
+  test("Navbar returns in the dashboard and the console before any session read", () => {
+    const navbar = source.slice(
+      source.indexOf("export const Navbar = () =>"),
+      source.indexOf("const SiteNavbar = () =>"),
+    )
+    expect(navbar).toContain('area === "(console)" || area === "(protected)"')
+    expect(navbar).not.toContain("useSession")
+    expect(source.slice(source.indexOf("const SiteNavbar = () =>"))).toContain(
+      "authClient.useSession()",
+    )
+  })
+})
