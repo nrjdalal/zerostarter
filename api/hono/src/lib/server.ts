@@ -1,7 +1,7 @@
+import { upgradeWebSocket as bunUpgradeWebSocket, websocket } from "@hono/bun"
 import { createAdaptorServer, upgradeWebSocket as nodeUpgradeWebSocket } from "@hono/node-server"
 import { env } from "@packages/env/api-hono"
 import type { Hono } from "hono"
-import { upgradeWebSocket as bunUpgradeWebSocket, websocket } from "hono/bun"
 import { WebSocketServer } from "ws"
 
 // On Vercel we serve WebSockets through the Node adapter (@hono/node-server + ws), the setup Vercel documents for Hono; everywhere else (local, Docker/self-host) Bun.serve() owns the socket via hono/bun.
