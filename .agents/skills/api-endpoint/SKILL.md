@@ -13,9 +13,8 @@ Every response is an envelope: `{ data }` on success, `{ error: { code, message 
 `api/hono/src/routers/<name>.ts`:
 
 ```ts
-import { sValidator } from "@hono/standard-validator"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
+import { describeRoute, resolver, validator } from "hono-openapi"
 import { z } from "zod"
 
 import { ApiError, validationErrorResponses } from "@/lib/error"
@@ -43,7 +42,7 @@ export const exampleRouter = new Hono().post(
     tags: ["Example"],
   }),
   // Validation failures throw ApiError so onError shapes the 400 VALIDATION_ERROR envelope in one place.
-  sValidator("json", bodySchema, (result) => {
+  validator("json", bodySchema, (result) => {
     if (!result.success) {
       throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
     }
@@ -55,6 +54,7 @@ export const exampleRouter = new Hono().post(
 )
 ```
 
+- Validate with `hono-openapi`'s `validator`, which also writes the route's query params and body into the OpenAPI spec; `.tests/api/hono/src/index.test.ts` checks every validated route shows them.
 - Spread the matching error-response set into `responses` so its shape shows in the Scalar docs: `...validationErrorResponses` (400) for a validated route, `...authErrorResponses` (401) for an auth route, `...forbiddenErrorResponses` (403) for an admin route, `...notFoundErrorResponses` (404) for one addressing a row by id, and `...conflictErrorResponses` (409) for one that can lose a race to a unique constraint or to a concurrent edit. 429 and 500 are added globally in `index.ts`, so never per route.
 - Mirror `waitlist.ts`'s `x-codeSamples` block so Scalar shows the `hono/client` usage (the template above omits it).
 - Auth-protected routes go in `v1.ts`, behind `authMiddleware` from `@/middlewares` with `Variables: Session` so `c.get("session")`/`c.get("user")` are typed. A public route gets its own router.
