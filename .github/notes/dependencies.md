@@ -32,8 +32,6 @@ A version the catalog range admits but the lock keeps back, because the newer on
 
 - **`fontkit` held at 2.0.4** (latest 3.0.0; the refresh's `--latest` crosses the `^2.0.4` range, so put it back after): `packages/scripts/src/data-table-metrics.ts` measures the header font for the data table's column widths, and its output must match the browser's canvas. fontkit 2's advances for DM Sans at wght 500 match Chrome's `measureText` exactly. fontkit 3's advances differ by 0.01 px on 75 glyphs (`2` measures 8.06 against the browser's 8.07), so the generated `.generated/data-table-metrics.json` differs.
   - **Exit criteria:** a fontkit whose generated metrics file is byte-identical to 2.0.4's, or a script that no longer depends on fontkit's advances.
-- **`hono` held at 4.x** (latest 5.0.0; the refresh's `--latest` writes `^5.0.0` into the catalog, so set it back to the newest 4.x after): `hono-openapi` 1.6.0 declares `hono: ^4.11.2` and `hono-rate-limiter` 0.5.4 declares `hono: ^4.10.8` as peers, so neither supports hono 5 yet. `@hono/node-server` 2.1.11 (`^4 || ^5.0.0-0`) and `@hono/standard-validator` 0.4.1 (`>=4.11.2`) already accept it.
-  - **Exit criteria:** `hono-openapi` and `hono-rate-limiter` publish versions whose peer ranges admit hono 5; then move the group with the [migration guide](https://github.com/honojs/hono/blob/main/docs/MIGRATION.md).
 - **`fumadocs-mdx` held at 15.x** (latest 16.0.0; the refresh's `--latest` writes `^16.0.0` into the catalog, so set it back to the newest 15.x after): 16 defines collections only through the Macro API (`fumadocs-mdx/macro`), and removes `defineDocs` from `fumadocs-mdx/config`, the generated `collections/server` entry and the `fumadocs-mdx` command. `web/next/source.config.ts`, `web/next/src/lib/source.ts` and the `build` and `check-types` scripts of `web/next/package.json` use all three, and collections turn async, so `web/next/src/lib/fumadocs.tsx` would read `body` and `toc` from `await page.data.load()`. That is a port of the docs layer, not a version bump. `fumadocs-core` and `fumadocs-ui` move on, since 15.x accepts them (`fumadocs-core: ^16.18.3`).
   - **Exit criteria:** a PR that ports the docs layer to the Macro API, following the [fumadocs-mdx 16 release notes](https://github.com/fuma-nama/fumadocs/releases/tag/fumadocs-mdx%4016.0.0).
 
@@ -44,6 +42,16 @@ A package `bun patch` edits in place: its patch file sits under `.github/patches
 - **`@standard-community/standard-json@0.4.1`** (`.github/patches/@standard-community%2Fstandard-json@0.4.1.patch`): its zod converter loads the optional `zod-to-json-schema` through a helper whose `try` sits outside each `import()`, so `bun build` cannot resolve it and the API bundle fails. The patch puts each `import()` in its own `try`, which `bun build` treats as optional. It also takes only `toJSONSchema` from `zod/v4/core`: returning the whole module keeps every export, every zod locale included, which grew the API bundle by 330 KB.
   - **Risk:** the key names 0.4.1 alone, so a refresh that moves standard-json leaves the new version unpatched, and the API bundle build fails again until the patch is dropped or redone.
   - **Exit criteria:** standard-json ships [standard-json#42](https://github.com/standard-community/standard-json/pull/42), which makes the same `try` change, and a fix that imports `toJSONSchema` alone; then delete the patch file and its `patchedDependencies` entry.
+- **`hono-openapi@1.6.0`** (`.github/patches/hono-openapi@1.6.0.patch`): its ESM build imports `checkOptionalParameter` from `hono/utils/url`, which hono 5 no longer exports, so the API fails as soon as it loads hono-openapi. The patch inlines hono 4's helper in its place. Its `hono` peer range (`^4.11.2`) does not admit 5 either: `bun install` prints no warning for it and links the one hono 5, but `bun.lock` records a hono 4 entry under it that nothing installs.
+  - **Risk:** the key names 1.6.0 alone, so a refresh that moves hono-openapi leaves the new version unpatched, and the API fails at load again until the patch is dropped or redone.
+  - **Exit criteria:** hono-openapi ships a hono 5 fix, such as [hono-openapi#335](https://github.com/rhinobase/hono-openapi/pull/335); then delete the patch file and its `patchedDependencies` entry.
+
+## Peer ranges
+
+A dependency whose peer range does not admit a version the catalog holds. `bun install` prints no warning for it and links the catalog's version, so nothing fails; the entry says why that version still works, and the upstream change that ends it.
+
+- **`hono-rate-limiter@0.5.4`** declares `hono: ^4.10.8`, which does not admit hono 5. It imports only types from hono, each still in hono 5, so it runs unchanged. `bun.lock` records a hono 4 entry under it too, which nothing installs.
+  - **Exit criteria:** hono-rate-limiter ships a range that admits hono 5, such as [hono-rate-limiter#71](https://github.com/rhinobase/hono-rate-limiter/pull/71).
 
 ## Active overrides
 

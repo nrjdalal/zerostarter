@@ -1,0 +1,36 @@
+diff --git a/dist/index.js b/dist/index.js
+index a9288a88e1579ae24ddb454af5d48e553d56e4a2..470dfefef42a142fccb5c5f801bd588faa0fe349 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,5 +1,4 @@
+ import { findTargetHandler } from 'hono/utils/handler';
+-import { checkOptionalParameter } from 'hono/utils/url';
+ import { sValidator } from '@hono/standard-validator';
+ import { loadVendor as loadVendor$1, toJsonSchema } from '@standard-community/standard-json';
+ import { loadVendor as loadVendor$2, toOpenAPISchema } from '@standard-community/standard-openapi';
+@@ -266,6 +265,25 @@ const generateOperationId = (route) => {
+ const generatedOperationIds = /* @__PURE__ */ new WeakMap();
+ const derivedOperationIds = /* @__PURE__ */ new WeakMap();
+ const pathParameterNames = (path) => path.split("/").filter((segment) => segment.startsWith(":")).map((segment) => toOpenAPIPathSegment(segment).slice(1, -1));
++const checkOptionalParameter = (path) => {
++  if (path.charCodeAt(path.length - 1) !== 63 || !path.includes(":")) return null;
++  const segments = path.split("/");
++  const results = [];
++  let basePath = "";
++  segments.forEach((segment) => {
++    if (segment !== "" && !/\:/.test(segment)) basePath += "/" + segment;
++    else if (/\:/.test(segment)) {
++      if (segment.charCodeAt(segment.length - 1) === 63) {
++        if (results.length === 0 && basePath === "") results.push("/");
++        else results.push(basePath);
++        const optionalSegment = segment.slice(0, -1);
++        basePath += "/" + optionalSegment;
++        results.push(basePath);
++      } else basePath += "/" + segment;
++    }
++  });
++  return results.filter((v, i, a) => a.indexOf(v) === i);
++};
+ const expandOptionalParameters = (route) => {
+   const paths = checkOptionalParameter(route.path);
+   if (!paths) {
