@@ -9,9 +9,9 @@ export const securityHeaders = secureHeaders({
   xFrameOptions: "DENY",
 })
 
-const probe = await new Hono()
+const sample = await new Hono()
   .use(securityHeaders)
   .get("/", (c) => c.body(null))
   .request("/")
 
-export const securityHeaderMap: Record<string, string> = Object.fromEntries(probe.headers)
+export const securityHeaderMap: Record<string, string> = Object.fromEntries(sample.headers)
