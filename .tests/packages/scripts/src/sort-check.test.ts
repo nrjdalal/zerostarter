@@ -85,6 +85,12 @@ describe("checkCode", () => {
     expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["env"])
   })
 
+  test("names a list by a quoted or computed key, and leaves an argv passed to an optional call", () => {
+    const text =
+      'const o = { "x-y": ["d", "c"], [k]: ["f", "e"] }\nrun?.("git", ["status", "--porcelain"])\n'
+    expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["o.x-y", "o.[k]"])
+  })
+
   test("names an unnamed list by its function, and skips a list holding anything but strings", () => {
     expect(
       checkCode("a.tsx", 'function Home() { return ["b", "a"].map(String) }').map((f) => f.anchor),
@@ -98,6 +104,12 @@ describe("fixCode", () => {
     const text = 'const a = ["b", `a${x}`]\nconst kept = ["d", "c"]\n'
     expect(fixCode("b.ts", text, (anchor) => anchor === "kept")).toBe(
       'const a = [`a${x}`, "b"]\nconst kept = ["d", "c"]\n',
+    )
+  })
+
+  test("keeps the fix of a list nested in a template when the outer list moves", () => {
+    expect(fixCode("d.ts", 'const x = [`z${["b", "a"].join()}`, "c"]\n', none)).toBe(
+      'const x = ["c", `z${["a", "b"].join()}`]\n',
     )
   })
 
@@ -115,6 +127,7 @@ describe("fixCode", () => {
 describe("KEEP ORDER marker", () => {
   test("excludes the list or object right below it, in TS and in JSONC", () => {
     expect(checkCode("a.ts", '// KEEP ORDER: by rank\nconst a = ["b", "a"] as const\n')).toEqual([])
+    expect(checkCode("a.ts", '// KEEP ORDER: by rank\nexport const a = ["b", "a"]\n')).toEqual([])
     expect(
       checkCode("a.ts", 'const p = {\n  // KEEP ORDER: tried in turn\n  paths: ["b", "a"],\n}\n'),
     ).toEqual([])
@@ -126,6 +139,15 @@ describe("KEEP ORDER marker", () => {
     ).toEqual([])
     expect(
       checkJson("a.jsonc", '{\n  // KEEP ORDER: by category\n  "list": ["b", "a"]\n}\n'),
+    ).toEqual([])
+  })
+
+  test("finds the marker by newlines alone, past a line separator inside a string", () => {
+    const text =
+      'const s = "a\u2028b"\n// KEEP ORDER: by rank\nconst x = ["b", "a"]\nconst y = ["d", "c"]\n'
+    expect(checkCode("a.ts", text).map((f) => [f.anchor, f.line])).toEqual([["y", 4]])
+    expect(
+      checkJson("a.jsonc", '{ "a": "x\u2028y",\n  // KEEP ORDER: by rank\n  "k": ["b", "a"] }\n'),
     ).toEqual([])
   })
 
