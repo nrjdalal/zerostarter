@@ -91,6 +91,11 @@ describe("checkCode", () => {
     expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["o.x-y", "o.[k]"])
   })
 
+  test("names a computed key by its whole brackets, past a bracket inside a comment", () => {
+    const text = 'const o = { [k /* ] */]: ["b", "a"] }\n'
+    expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["o.[k /* ] */]"])
+  })
+
   test("names an unnamed list by its function, and skips a list holding anything but strings", () => {
     expect(
       checkCode("a.tsx", 'function Home() { return ["b", "a"].map(String) }').map((f) => f.anchor),
@@ -111,6 +116,13 @@ describe("fixCode", () => {
     expect(fixCode("d.ts", 'const x = [`z${["b", "a"].join()}`, "c"]\n', none)).toBe(
       'const x = ["c", `z${["a", "b"].join()}`]\n',
     )
+  })
+
+  test("sorts a list of templates by their text after the lists inside them are fixed", () => {
+    const text = 'const x = [`a${["c", "b"]}`, `a${["b", "d"]}`]\n'
+    const fixed = fixCode("d.ts", text, none)
+    expect(fixed).toBe('const x = [`a${["b", "c"]}`, `a${["b", "d"]}`]\n')
+    expect(checkCode("d.ts", fixed)).toEqual([])
   })
 
   test("leaves a list with comments for a hand sort", () => {
