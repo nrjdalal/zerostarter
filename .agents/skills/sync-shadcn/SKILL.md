@@ -27,7 +27,7 @@ Three strategies. Each guard is idempotent and throws when its target is absent,
 - `web/next/src/app/layout.tsx`: `init` injects `next/font/google`; we self-host instead (see the `fonts` skill).
 - `web/next/src/lib/utils.ts`: `init` drops the repo helpers `slugify` and `isActive` (and internal `generateId`).
 
-**Patch in place**, registry components we extend, located by AST shape with ts-morph (so attribute or param reordering can't break them) plus one guarded string swap for CSS:
+**Patch in place**, registry components we extend, located by AST shape with oxc-parser (so attribute or param reordering can't break them) and edited through `splice`, which applies span edits from the last to the first, plus one guarded string swap for CSS. Each patch is a pure function in `shadcn-conform.ts` with its test:
 
 - `button.tsx`, Base UI render wiring (`render`, `nativeButton={!render}`, `render={render}`)
 - `checkbox.tsx`, the indeterminate state: Base UI sets `data-indeterminate` (never `data-checked`), so the registry's check-only indicator paints a partial selection identically to a checked one. Fills the box on `data-indeterminate` and swaps the glyph to a minus. The guard tests for the patch before the target, since the swapped-in ternary still contains the `<RiCheckLine />` it replaced.
@@ -41,5 +41,5 @@ Three strategies. Each guard is idempotent and throws when its target is absent,
 
 ## Notes
 
-- **Add overrides only through `shadcn-customize.ts`**, never by hand, because `add -a` overwrites `ui/` every run. Extend the `RESTORE` list, or add a fail-loud ts-morph patch (or guarded CSS string swap).
+- **Add overrides only through `shadcn-customize.ts`**, never by hand, because `add -a` overwrites `ui/` every run. Extend the `RESTORE` list, or add a fail-loud oxc-parser patch to `shadcn-conform.ts` (or guarded CSS string swap).
 - `add -a` re-adds ALL components, so unused ones (`calendar.tsx`, `chart.tsx`, …) reappear every run. That is expected; do not delete them to chase a dead-code report.
