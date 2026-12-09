@@ -6,7 +6,7 @@ const authPackage = join(root, "packages/auth")
 const config = join(authPackage, "auth-schema.config.ts")
 const target = join(root, "packages/db/src/schema/auth.ts")
 const check = process.argv.includes("--check")
-const scratch = join(root, ".generated/auth-schema.ts")
+const scratch = join(root, ".generated/sync-auth.ts")
 
 const capture = async (cmd: string[], cwd: string, stdin?: string): Promise<string> => {
   const proc = Bun.spawn(cmd, {
@@ -50,7 +50,7 @@ const current = (await Bun.file(target).exists()) ? await Bun.file(target).text(
 if (check) {
   if (lf(generated) !== lf(current)) {
     console.error(
-      "packages/db/src/schema/auth.ts is not what the generator emits; run: bun run auth:schema",
+      "packages/db/src/schema/auth.ts is not what the generator emits; run: bun run sync:auth",
     )
     process.exit(1)
   }
