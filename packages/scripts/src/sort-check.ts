@@ -95,11 +95,7 @@ const parse = (path: string, text: string): Tree => {
   }
   visit(program as unknown as Node)
   const starts = [0]
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]
-    if (c === "\r" && text[i + 1] === "\n") continue
-    if (c === "\n" || c === "\r" || c === "\u2028" || c === "\u2029") starts.push(i + 1)
-  }
+  for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1)
   const lineOf = (offset: number) => {
     let low = 0
     let high = starts.length - 1
@@ -345,7 +341,7 @@ export const fixCode = (path: string, text: string, keep: (anchor: string) => bo
   for (const finding of checkCode(path, text).reverse()) {
     if (keep(finding.anchor) || !finding.fixable) continue
     const texts = finding.elements
-      .map((e) => ({ key: e.key, text: text.slice(e.start, e.end) }))
+      .map((e) => ({ key: e.key, text: out.slice(e.start, e.end) }))
       .toSorted((a, b) => compare(a.key, b.key))
     for (let i = finding.elements.length - 1; i >= 0; i--) {
       const { end, start } = finding.elements[i]!
