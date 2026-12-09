@@ -85,6 +85,12 @@ describe("checkCode", () => {
     expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["env"])
   })
 
+  test("names a list by a quoted or computed key, and leaves an argv passed to an optional call", () => {
+    const text =
+      'const o = { "x-y": ["d", "c"], [k]: ["f", "e"] }\nrun?.("git", ["status", "--porcelain"])\n'
+    expect(checkCode("a.ts", text).map((f) => f.anchor)).toEqual(["o.x-y", "o.[k]"])
+  })
+
   test("names an unnamed list by its function, and skips a list holding anything but strings", () => {
     expect(
       checkCode("a.tsx", 'function Home() { return ["b", "a"].map(String) }').map((f) => f.anchor),
@@ -115,6 +121,7 @@ describe("fixCode", () => {
 describe("KEEP ORDER marker", () => {
   test("excludes the list or object right below it, in TS and in JSONC", () => {
     expect(checkCode("a.ts", '// KEEP ORDER: by rank\nconst a = ["b", "a"] as const\n')).toEqual([])
+    expect(checkCode("a.ts", '// KEEP ORDER: by rank\nexport const a = ["b", "a"]\n')).toEqual([])
     expect(
       checkCode("a.ts", 'const p = {\n  // KEEP ORDER: tried in turn\n  paths: ["b", "a"],\n}\n'),
     ).toEqual([])

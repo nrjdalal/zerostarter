@@ -43,6 +43,7 @@ export const reasonless = (text: string) =>
 export const miscased = (text: string) =>
   text.split("\n").flatMap((line, i) => (ANY_CASE.test(line) && !MARKER.test(line) ? [i + 1] : []))
 
+// WHY: the AST below is ESTree, so each check names the TypeScript node it stood for before: a destructuring assignment's pattern was an array or object literal there, a binding pattern was not, and a ChainExpression had no node at all.
 type Tree = {
   isLiteral: (node: Node) => boolean
   isProperty: (node: Node) => boolean
