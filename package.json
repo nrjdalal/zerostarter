@@ -64,7 +64,6 @@
     "@base-ui/react": "^1.9.0",
     "@foresightjs/react": "^1.0.0",
     "@hono/node-server": "^2.1.11",
-    "@hono/standard-validator": "^0.4.1",
     "@remixicon/react": "^4.9.0",
     "@shadcn/react": "^0.3.1",
     "@t3-oss/env-core": "^0.13.11",
