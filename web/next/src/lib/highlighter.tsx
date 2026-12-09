@@ -1,5 +1,6 @@
-import * as React from "react"
-import { createHighlighterCore, type GrammarState, type HighlighterCore } from "shiki/core"
+import type { CSSProperties } from "react"
+import { createHighlighterCore } from "shiki/core"
+import type { GrammarState, HighlighterCore } from "shiki/core"
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
 
 // Add the languages you need. Each one loads the first time it is used.
@@ -33,17 +34,17 @@ const aliases: Record<string, keyof typeof languages> = {
 
 let highlighter: Promise<HighlighterCore> | undefined
 
-function getHighlighter() {
+const getHighlighter = () => {
   highlighter ??= createHighlighterCore({
-    themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
-    langs: [],
     engine: createJavaScriptRegexEngine({ forgiving: true }),
+    langs: [],
+    themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
   })
 
   return highlighter
 }
 
-function getLanguage(language: string) {
+const getLanguage = (language: string) => {
   const name = language.toLowerCase()
 
   if (name === "ansi") {
@@ -59,7 +60,7 @@ function getLanguage(language: string) {
 
 // Loads a language and returns a highlighter for it, or null for a language
 // that is not listed.
-export async function loadHighlighter(language: string) {
+export const loadHighlighter = async (language: string) => {
   const lang = getLanguage(language)
 
   if (!lang) {
@@ -78,10 +79,10 @@ export async function loadHighlighter(language: string) {
     highlight(code: string, state?: GrammarState) {
       const tokenize = (text: string) =>
         shiki.codeToTokens(text, {
-          lang,
-          themes: { light: "github-light", dark: "github-dark" },
           defaultColor: false,
           grammarState: state,
+          lang,
+          themes: { dark: "github-dark", light: "github-light" },
         }).tokens
 
       // ANSI has no grammar state, so each line is tokenized on its own and
@@ -94,7 +95,7 @@ export async function loadHighlighter(language: string) {
           line.map((token, index) => (
             <span
               key={index}
-              style={token.htmlStyle as React.CSSProperties}
+              style={token.htmlStyle as CSSProperties}
               className="text-(--shiki-light) dark:text-(--shiki-dark)"
             >
               {token.content}
@@ -108,7 +109,7 @@ export async function loadHighlighter(language: string) {
 }
 
 // Returns one React node per line, or null for a language that is not listed.
-export async function highlightCode(code: string, language: string) {
+export const highlightCode = async (code: string, language: string) => {
   const highlighter = await loadHighlighter(language)
 
   return highlighter ? highlighter.highlight(code).lines : null

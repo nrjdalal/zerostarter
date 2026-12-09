@@ -2,7 +2,8 @@
 
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 import { cn } from "cn"
-import * as React from "react"
+import { createContext, useContext, useMemo } from "react"
+import type { ComponentProps } from "react"
 
 type DrawerContextProps = {
   hasSnapPoints: boolean
@@ -11,10 +12,10 @@ type DrawerContextProps = {
   swipeDirection: NonNullable<DrawerPrimitive.Root.Props["swipeDirection"]>
 }
 
-const DrawerContext = React.createContext<DrawerContextProps | null>(null)
+const DrawerContext = createContext<DrawerContextProps | null>(null)
 
-function useDrawer() {
-  const context = React.useContext(DrawerContext)
+const useDrawer = () => {
+  const context = useContext(DrawerContext)
 
   if (!context) {
     throw new Error("useDrawer must be used within a Drawer.")
@@ -23,7 +24,7 @@ function useDrawer() {
   return context
 }
 
-function Drawer({
+const Drawer = ({
   modal = true,
   showSwipeHandle = false,
   snapPoints,
@@ -31,9 +32,9 @@ function Drawer({
   ...props
 }: DrawerPrimitive.Root.Props & {
   showSwipeHandle?: boolean
-}) {
+}) => {
   const hasSnapPoints = snapPoints != null && snapPoints.length > 0
-  const contextValue = React.useMemo(
+  const contextValue = useMemo(
     () => ({ hasSnapPoints, modal, showSwipeHandle, swipeDirection }),
     [hasSnapPoints, modal, showSwipeHandle, swipeDirection],
   )
@@ -51,19 +52,19 @@ function Drawer({
   )
 }
 
-function DrawerTrigger({ ...props }: DrawerPrimitive.Trigger.Props) {
+const DrawerTrigger = ({ ...props }: DrawerPrimitive.Trigger.Props) => {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />
 }
 
-function DrawerPortal({ ...props }: DrawerPrimitive.Portal.Props) {
+const DrawerPortal = ({ ...props }: DrawerPrimitive.Portal.Props) => {
   return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />
 }
 
-function DrawerClose({ ...props }: DrawerPrimitive.Close.Props) {
+const DrawerClose = ({ ...props }: DrawerPrimitive.Close.Props) => {
   return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />
 }
 
-function DrawerOverlay({ className, ...props }: DrawerPrimitive.Backdrop.Props) {
+const DrawerOverlay = ({ className, ...props }: DrawerPrimitive.Backdrop.Props) => {
   return (
     <DrawerPrimitive.Backdrop
       data-slot="drawer-overlay"
@@ -76,7 +77,7 @@ function DrawerOverlay({ className, ...props }: DrawerPrimitive.Backdrop.Props) 
   )
 }
 
-function DrawerSwipeHandle({ className, ...props }: React.ComponentProps<"div">) {
+const DrawerSwipeHandle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="drawer-swipe-handle"
@@ -90,7 +91,7 @@ function DrawerSwipeHandle({ className, ...props }: React.ComponentProps<"div">)
   )
 }
 
-function DrawerContent({ className, children, ...props }: DrawerPrimitive.Popup.Props) {
+const DrawerContent = ({ className, children, ...props }: DrawerPrimitive.Popup.Props) => {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
   const swipeAxis = swipeDirection === "down" || swipeDirection === "up" ? "y" : "x"
 
@@ -150,7 +151,7 @@ function DrawerContent({ className, children, ...props }: DrawerPrimitive.Popup.
   )
 }
 
-function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
+const DrawerHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="drawer-header"
@@ -163,7 +164,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
+const DrawerFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="drawer-footer"
@@ -173,7 +174,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
+const DrawerTitle = ({ className, ...props }: DrawerPrimitive.Title.Props) => {
   return (
     <DrawerPrimitive.Title
       data-slot="drawer-title"
@@ -183,7 +184,7 @@ function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
   )
 }
 
-function DrawerDescription({ className, ...props }: DrawerPrimitive.Description.Props) {
+const DrawerDescription = ({ className, ...props }: DrawerPrimitive.Description.Props) => {
   return (
     <DrawerPrimitive.Description
       data-slot="drawer-description"

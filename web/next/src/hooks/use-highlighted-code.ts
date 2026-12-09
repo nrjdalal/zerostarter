@@ -1,23 +1,24 @@
-import * as React from "react"
+import { useEffect, useMemo, useState } from "react"
+import type { ReactNode } from "react"
 
 import { loadHighlighter } from "@/lib/highlighter"
 
-export function useHighlightedCode(value: string, language: string) {
+export const useHighlightedCode = (value: string, language: string) => {
   // A trailing newline would render as an extra empty line.
   const code = value.endsWith("\n") ? value.slice(0, -1) : value
-  const [loaded, setLoaded] = React.useState<{
+  const [loaded, setLoaded] = useState<{
     language: string
     highlighter: Awaited<ReturnType<typeof loadHighlighter>>
   } | null>(null)
   const highlighter = loaded?.language === language ? loaded.highlighter : null
 
-  React.useEffect(() => {
+  useEffect(() => {
     let cancelled = false
 
     loadHighlighter(language)
       .then((next) => {
         if (!cancelled) {
-          setLoaded({ language, highlighter: next })
+          setLoaded({ highlighter: next, language })
         }
       })
       .catch(() => {})
@@ -29,17 +30,17 @@ export function useHighlightedCode(value: string, language: string) {
 
   // The complete lines, highlighted. While the code streams, only the new
   // lines are tokenized, starting from the grammar state of the last one.
-  const [done, setDone] = React.useState<{
+  const [done, setDone] = useState<{
     highlighter: typeof highlighter
     text: string
-    lines: React.ReactNode[]
+    lines: ReactNode[]
     state?: Parameters<NonNullable<typeof highlighter>["highlight"]>[1]
-  }>({ highlighter: null, text: "", lines: [] })
+  }>({ highlighter: null, lines: [], text: "" })
 
   let next = done
 
   if (next.highlighter !== highlighter || !code.startsWith(next.text)) {
-    next = { highlighter, text: "", lines: [] }
+    next = { highlighter, lines: [], text: "" }
   }
 
   const end = code.lastIndexOf("\n") + 1
@@ -49,9 +50,9 @@ export function useHighlightedCode(value: string, language: string) {
 
     next = {
       highlighter,
-      text: code.slice(0, end),
       lines: [...next.lines, ...result.lines],
       state: result.state,
+      text: code.slice(0, end),
     }
   }
 
@@ -62,7 +63,7 @@ export function useHighlightedCode(value: string, language: string) {
   // The last line is still being written, so it is tokenized on every render.
   const tail = code.slice(end)
 
-  return React.useMemo(() => {
+  return useMemo(() => {
     if (!highlighter) {
       return code.split("\n")
     }
