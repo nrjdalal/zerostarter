@@ -52,7 +52,7 @@ const listQueryShape = {
   q: z.string().trim().max(MAX_EMAIL_LENGTH).optional(),
 }
 
-// A comma-separated facet, deduped and held to the values the endpoint accepts, so a hand-written query degrades to unfiltered rather than 400ing the table.
+// A comma-separated facet, deduped and held to the values the endpoint accepts: an empty facet reads as unfiltered, and any other value returns 400.
 const facetSchema = <T extends readonly [string, ...string[]]>(values: T) =>
   z
     .string()
