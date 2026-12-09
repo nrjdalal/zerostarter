@@ -48,7 +48,7 @@ A package `bun patch` edits in place: its patch file sits under `.github/patches
 
 A dependency whose peer range does not admit a version the catalog holds. `bun install` prints no warning for it and links the catalog's version, so nothing fails; the entry says why that version still works, and the upstream change that ends it.
 
-- **`hono-rate-limiter@0.5.4`** declares `hono: ^4.10.8`, which does not admit hono 5. It imports only types from hono, each still in hono 5, so it runs unchanged.
+- **`hono-rate-limiter@0.5.4`** declares `hono: ^4.10.8`, which does not admit hono 5. It imports only types from hono, each still in hono 5, so it runs unchanged. `bun.lock` records a hono 4 entry under it too, which nothing installs.
   - **Exit criteria:** hono-rate-limiter ships a range that admits hono 5, such as [hono-rate-limiter#71](https://github.com/rhinobase/hono-rate-limiter/pull/71).
 
 ## Active overrides

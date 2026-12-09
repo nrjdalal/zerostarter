@@ -4,7 +4,6 @@ import { join } from "pathe"
 
 const API = join(import.meta.dir, "../../../../../api/hono")
 
-// Each wildcard route the routers register, mounted where index.ts mounts it, is matched against its prefix itself, a one-segment path and a deep path by Hono's own router; a probe handler records every wildcard route a request reaches.
 const PROBE = `
 import { Hono } from "hono"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "./src/routers"
