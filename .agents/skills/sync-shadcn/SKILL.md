@@ -8,7 +8,7 @@ source: local
 
 `bun run sync:shadcn` tears the whole `ui/` layer down to the registry and re-applies every local override programmatically. It is **self-reconciling**: a clean tree goes in, a clean tree comes back. The only diff you should ever see is **the residual**, a genuine registry change: a component update, or a new item with its files.
 
-Under the hood the command is `bun packages/scripts/src/sync-shadcn.ts && bun i`. The script, in `web/next`, removes `components.json` and the `ui` alias folder -> `shadcn init` -> `shadcn add -a --overwrite`; then, at repo root, `packages/scripts/src/shadcn-customize.ts` -> `bun run format` (bun fmt). Every path comes from `components.json`'s aliases through `web/next/tsconfig.json`'s `paths` (`shadcnPaths` in `packages/scripts/src/shadcn-conform.ts`), so a new registry file needs no new line anywhere. It stops at the first step that fails. The trailing `bun i` belongs to the wrapper, not the script: it reconciles the lockfile after `customize.ts` restores it from HEAD.
+Under the hood the command is `bun packages/scripts/src/sync-shadcn.ts && bun i`. The script, in `web/next`, removes `components.json` and the `ui` alias folder -> `shadcn init` -> `shadcn add -a --overwrite`; then, at repo root, `packages/scripts/src/shadcn-customize.ts` -> `bun run format` (bun fmt). Every path comes from `components.json`'s aliases through `web/next/tsconfig.json`'s `paths` (`shadcnPaths` in `packages/scripts/src/shadcn-conform.ts`), so a new registry file needs no new line anywhere. It stops at the first step that fails. The trailing `bun i` belongs to the wrapper, not the script: it reconciles the lockfile after `shadcn-customize.ts` restores it from HEAD.
 
 ## Procedure
 
@@ -35,12 +35,12 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 - `sidebar.tsx`, optional `children` label on `SidebarTrigger`
 - `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)` (PR #566)
 
-**Vendor**, `web/next/src/app/shadcn.css` (`packages/scripts/src/shadcn-css.ts`): the app's own copy of `shadcn/tailwind.css`, so the app has no `shadcn` dependency. Each run rewrites it from the shadcn package `init` installed, with that version, licence and copyright in its header. It points the `@import "shadcn/tailwind.css"` that `init` re-adds at `./shadcn.css`, or drops it when that import is already there, so one copy stays. Then it removes the package from `node_modules`. It throws when the package no longer exports `tailwind.css` or is no longer MIT. Its usual diff is the header's version line.
+**Vendor**, `shadcn.css` beside the Tailwind CSS file `components.json` names, `web/next/src/app/shadcn.css` today (`packages/scripts/src/shadcn-css.ts`): the app's own copy of `shadcn/tailwind.css`, so the app has no `shadcn` dependency. Each run rewrites it from the shadcn package `init` installed, with that version, licence and copyright in its header. It points the `@import "shadcn/tailwind.css"` that `init` re-adds at `./shadcn.css`, or drops it when that import is already there, so one copy stays. Then it removes the package from `node_modules`. It throws when the package no longer exports `tailwind.css` or is no longer MIT. Its usual diff is the header's version line.
 
 **Conform**, every `.ts`/`.tsx` file the CLI wrote in the alias folders (`shadcn-conform.ts`), so the lint rules hold for shadcn's files as for the rest of the repo, with no override:
 
-- a namespace import (`import * as React`) becomes named imports, `import type { ... }` for a name used only as a type; it throws when the namespace is used whole or a member's name clashes with a local
-- a function declaration becomes a `const` arrow; it throws on a generator, an overload, `this` or `arguments`, or a call its own scope makes before the declaration (a `const` would not be ready yet)
+- a namespace import (`import * as React`) becomes named imports, `import type { ... }` for a name used only as a type; it throws when the namespace is used whole, another name is imported beside it, or a member's name clashes with a local
+- a function declaration becomes a `const` arrow; it throws on a generator, an overload, `this` or `arguments`, or a call its own scope makes before the declaration (a `const` would not be ready yet); a call from a nested function that runs at load is outside that check
 - every comment `check-comments.ts` counts is dropped, `{/* */}` in JSX included; directives and `WHY:` / `KEEP ORDER:` markers stay
 - then `oxlint --fix` runs to a fixed point (it throws after 5 passes, or when a rule it cannot fix still fails), then `sort-check.ts --fix`, which also sorts `components.json`
 
