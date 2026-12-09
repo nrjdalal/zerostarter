@@ -1,11 +1,18 @@
-import { Node, Project, SyntaxKind } from "ts-morph"
-
+import {
+  parse,
+  patchButton,
+  patchCheckbox,
+  patchSidebar,
+  patchSpinner,
+  splice,
+} from "@/shadcn-conform"
+import type { Edit, Tree } from "@/shadcn-conform"
 import { vendorShadcnCss } from "@/sync-shadcn-css"
 
 // Re-applies every local override after `sync-shadcn.ts` wipes ui/ and re-scaffolds the app.
 // Three strategies:
 //   restore, files we own outright; shadcn's version carries nothing we want, so reset to HEAD.
-//   patch  , registry components we extend; ts-morph locates the TSX nodes by shape (not text) so attribute/param reordering can't break them.
+//   patch  , registry components we extend; oxc-parser locates the TSX nodes by shape (not text) and each edit splices its span so attribute/param reordering can't break them.
 //   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (sync-shadcn-css.ts).
 // Each patch is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
 
@@ -35,153 +42,10 @@ if (restore.exitCode !== 0)
   throw new Error(`sync-shadcn-customize: git checkout exited ${restore.exitCode}`)
 log(`restored from HEAD: ${RESTORE.join(", ")}`)
 
-const project = new Project({
-  skipAddingFilesFromTsConfig: true,
-  skipFileDependencyResolution: true,
-})
-
-// WHY: button.tsx: Base UI render wiring (registry ships a plain native button).
-const patchButton = () => {
-  const sf = project.addSourceFileAtPath(BUTTON)
-  const binding = sf.getFunctionOrThrow("Button").getParameters()[0]?.getNameNode()
-  if (!binding || !Node.isObjectBindingPattern(binding))
-    throw new Error(
-      "sync-shadcn-customize: Button params are not an object pattern; shadcn shape changed",
-    )
-  if (!binding.getElements().some((e) => e.getName() === "render")) {
-    if (!binding.getElements().some((e) => e.getDotDotDotToken()))
-      throw new Error("sync-shadcn-customize: no `...props` rest in Button params; shape changed")
-    binding.replaceWithText(binding.getText().replace("...props", "render, ...props"))
-  }
-
-  const el =
-    sf.getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement).find(isButtonPrimitive) ??
-    sf.getDescendantsOfKind(SyntaxKind.JsxOpeningElement).find(isButtonPrimitive)
-  if (!el)
-    throw new Error(
-      "sync-shadcn-customize: <ButtonPrimitive> not found in button.tsx; shape changed",
-    )
-  const add = []
-  if (!el.getAttribute("nativeButton")) add.push({ name: "nativeButton", initializer: "{!render}" })
-  if (!el.getAttribute("render")) add.push({ name: "render", initializer: "{render}" })
-  if (add.length) {
-    // WHY: keep our explicit attrs before `{...props}`, exactly as the committed file has them
-    const spread = el.getAttributes().findIndex((a) => Node.isJsxSpreadAttribute(a))
-    el.insertAttributes(spread === -1 ? el.getAttributes().length : spread, add)
-  }
-  sf.saveSync()
-  log(`patched: ${BUTTON}`)
-}
-
-const isButtonPrimitive = (el: { getTagNameNode(): { getText(): string } }) => {
-  return el.getTagNameNode().getText() === "ButtonPrimitive"
-}
-
-// checkbox.tsx: indeterminate. Base UI renders the indicator for checked OR indeterminate but sets data-indeterminate (never data-checked), so the registry's check-only indicator paints a partial selection as a check on an unfilled box; fill the box and swap the glyph to a minus. Both keyed off the data attribute rather than the prop, since Base UI also derives the state itself for a parent checkbox in a CheckboxGroup, where the prop is undefined.
-const INDETERMINATE_CLASSES =
-  "data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:data-indeterminate:bg-primary"
-const INDETERMINATE_ICON =
-  '<>\n<RiCheckLine className="in-data-indeterminate:hidden" />\n<RiSubtractLine className="hidden in-data-indeterminate:block" />\n</>'
-
-const patchCheckbox = () => {
-  const sf = project.addSourceFileAtPath(CHECKBOX)
-  const imp = sf.getImportDeclaration((d) => d.getModuleSpecifierValue() === "@remixicon/react")
-  if (!imp)
-    throw new Error(
-      "sync-shadcn-customize: @remixicon/react import not found in checkbox.tsx; shape changed",
-    )
-  if (!imp.getNamedImports().some((n) => n.getName() === "RiSubtractLine"))
-    imp.addNamedImport({ name: "RiSubtractLine" })
-
-  const root = sf
-    .getDescendantsOfKind(SyntaxKind.JsxOpeningElement)
-    .find((el) => el.getTagNameNode().getText() === "CheckboxPrimitive.Root")
-  if (!root)
-    throw new Error(
-      "sync-shadcn-customize: <CheckboxPrimitive.Root> not found in checkbox.tsx; shape changed",
-    )
-  const classes = root
-    .getAttribute("className")
-    ?.getFirstDescendantByKind(SyntaxKind.CallExpression)
-    ?.getArguments()[0]
-  if (!classes || !Node.isStringLiteral(classes))
-    throw new Error(
-      'sync-shadcn-customize: CheckboxPrimitive.Root className is not cn("..."); shape changed',
-    )
-  if (!classes.getLiteralValue().includes("data-indeterminate:bg-primary"))
-    classes.setLiteralValue(`${classes.getLiteralValue()} ${INDETERMINATE_CLASSES}`)
-
-  // the swapped-in markup still contains <RiCheckLine />, so check for the patch before the target
-  if (!sf.getFullText().includes("in-data-indeterminate:")) {
-    const icon = sf
-      .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
-      .find((el) => el.getTagNameNode().getText() === "RiCheckLine")
-    if (!icon)
-      throw new Error(
-        "sync-shadcn-customize: <RiCheckLine /> not found in checkbox.tsx; shape changed",
-      )
-    icon.replaceWithText(INDETERMINATE_ICON)
-  }
-  sf.saveSync()
-  log(`patched: ${CHECKBOX}`)
-}
-
-// spinner.tsx: type props off the Remixicon component (registry retypes to "svg").
-const patchSpinner = () => {
-  const sf = project.addSourceFileAtPath(SPINNER)
-  const imp = sf.getImportDeclaration((d) => d.getModuleSpecifierValue() === "@remixicon/react")
-  if (!imp)
-    throw new Error(
-      "sync-shadcn-customize: @remixicon/react import not found in spinner.tsx; shape changed",
-    )
-  if (!imp.getNamedImports().some((n) => n.getName() === "RemixiconComponentType"))
-    imp.addNamedImport({ name: "RemixiconComponentType", isTypeOnly: true })
-
-  const refs = sf
-    .getDescendantsOfKind(SyntaxKind.TypeReference)
-    .filter((t) => t.getTypeName().getText() === "React.ComponentProps")
-  const svg = refs.flatMap((t) => t.getTypeArguments()).find((a) => a.getText() === '"svg"')
-  if (svg) svg.replaceWithText("RemixiconComponentType")
-  else if (
-    !refs.some((t) => t.getTypeArguments().some((a) => a.getText() === "RemixiconComponentType"))
-  )
-    throw new Error(
-      'sync-shadcn-customize: React.ComponentProps<"svg"> not found in spinner.tsx; shape changed',
-    )
-  sf.saveSync()
-  log(`patched: ${SPINNER}`)
-}
-
-// sidebar.tsx: SidebarTrigger gains an optional children label.
-const patchSidebar = () => {
-  const sf = project.addSourceFileAtPath(SIDEBAR)
-  const binding = sf.getFunctionOrThrow("SidebarTrigger").getParameters()[0]?.getNameNode()
-  if (!binding || !Node.isObjectBindingPattern(binding))
-    throw new Error(
-      "sync-shadcn-customize: SidebarTrigger params are not an object pattern; shape changed",
-    )
-  if (!binding.getElements().some((e) => e.getName() === "children")) {
-    if (!binding.getElements().some((e) => e.getDotDotDotToken()))
-      throw new Error(
-        "sync-shadcn-customize: no `...props` rest in SidebarTrigger params; shape changed",
-      )
-    binding.replaceWithText(binding.getText().replace("...props", "children, ...props"))
-  }
-
-  const icon = sf
-    .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
-    .find((el) => el.getTagNameNode().getText() === "RiSideBarLine")
-  if (!icon)
-    throw new Error(
-      "sync-shadcn-customize: <RiSideBarLine /> not found in sidebar.tsx; shape changed",
-    )
-  const already = icon
-    .getParentIfKind(SyntaxKind.JsxElement)
-    ?.getJsxChildren()
-    .some((c) => Node.isJsxExpression(c) && c.getExpression()?.getText() === "children")
-  if (!already) sf.insertText(icon.getEnd(), "\n{children}")
-  sf.saveSync()
-  log(`patched: ${SIDEBAR}`)
+const edit = async (path: string, change: (tree: Tree, path: string) => Edit[]) => {
+  const text = await Bun.file(path).text()
+  await Bun.write(path, splice(text, change(parse(path, text), path)))
+  log(`patched: ${path}`)
 }
 
 // globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566).
@@ -209,10 +73,10 @@ const patchGlobals = async () => {
   log(`patched: ${GLOBALS}`)
 }
 
-patchButton()
-patchCheckbox()
-patchSpinner()
-patchSidebar()
+await edit(BUTTON, patchButton)
+await edit(CHECKBOX, patchCheckbox)
+await edit(SPINNER, patchSpinner)
+await edit(SIDEBAR, patchSidebar)
 await patchGlobals()
 await vendorShadcnCss("web/next")
 log("vendored: web/next/src/app/shadcn.css")
