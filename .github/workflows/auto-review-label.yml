@@ -28,7 +28,7 @@ jobs:
             const { number, head } = context.payload.pull_request;
             const sha = head.sha.toLowerCase();
 
-            // the reviewer's verdict line, its first line; only the repo owner's counts, since every verdict posts from that account
+            // WHY: only the repo owner's first line counts, since every reviewer verdict posts from that account as its first line
             const VERDICT = /^##\s*ReviewBot\s*·\s*round\s+\d+:\s*\d\/5\s+at\s+([0-9a-f]{7,40})/i;
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: number, per_page: 100 });
             const fresh = comments.some((c) => {
