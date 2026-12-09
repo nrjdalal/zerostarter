@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "pathe"
 export const PACKAGE_IMPORT = '@import "shadcn/tailwind.css";'
 export const LOCAL_IMPORT = '@import "./shadcn.css";'
 
-export const vendorShadcnCss = async (web: string) => {
+export const vendorShadcnCss = async (web: string, globals: string) => {
   let source: string
   try {
     source = Bun.resolveSync("shadcn/tailwind.css", resolve(web))
@@ -27,7 +27,6 @@ export const vendorShadcnCss = async (web: string) => {
   const body = await Bun.file(source).text()
   const header = `/* Vendored from shadcn@${version}, https://github.com/shadcn-ui/ui/blob/shadcn@${version}/packages/shadcn/src/tailwind.css. ${name}, ${copyright}. bun run sync:shadcn rewrites this file; listed in packages/scripts/src/pins.json. */\n`
 
-  const globals = join(web, "src/app/globals.css")
   const lines = (await Bun.file(globals).text()).split("\n")
   const hasLocal = lines.some((l) => l.trim() === LOCAL_IMPORT)
   const kept = lines.filter((l) => l.trim() !== PACKAGE_IMPORT)
@@ -38,8 +37,10 @@ export const vendorShadcnCss = async (web: string) => {
     kept.splice(at, 0, LOCAL_IMPORT)
   }
 
-  await Bun.write(join(web, "src/app/shadcn.css"), header + body)
+  const vendored = join(dirname(globals), "shadcn.css")
+  await Bun.write(vendored, header + body)
   await Bun.write(globals, kept.join("\n"))
   // The sync's closing bun install leaves the package init linked in node_modules; remove it, so nothing resolves shadcn the lockfile no longer holds.
   await rm(join(web, "node_modules/shadcn"), { force: true, recursive: true })
+  return vendored
 }

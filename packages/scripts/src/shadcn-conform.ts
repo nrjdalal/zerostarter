@@ -1,5 +1,5 @@
 import { parseSync } from "oxc-parser"
-import { join } from "pathe"
+import { basename, join } from "pathe"
 
 import { commentSpans } from "@/check-comments"
 
@@ -15,7 +15,9 @@ export const shadcnPaths = async (web: string) => {
     await Bun.file(join(web, "tsconfig.json")).json()
   ).compilerOptions
   const resolve = (alias: string | undefined) => {
-    for (const [key, [target]] of Object.entries(paths)) {
+    for (const [key, [target]] of Object.entries(paths).toSorted(
+      ([a], [b]) => b.length - a.length,
+    )) {
       const prefix = key.slice(0, -1)
       if (alias?.startsWith(prefix) && key.endsWith("/*") && target?.endsWith("/*"))
         return join(web, target.slice(0, -1), alias.slice(prefix.length))
@@ -101,8 +103,12 @@ export const unnamespace = (path: string, text: string) => {
       n.specifiers.some((s: Node) => s.type === "ImportNamespaceSpecifier"),
   )
   if (!decl) return null
+  if (decl.specifiers.length > 1)
+    throw new Error(
+      `shadcn-conform: ${basename(path)} imports a name beside a namespace; shape changed`,
+    )
   const ns: Node = decl.specifiers.find((s: Node) => s.type === "ImportNamespaceSpecifier").local
-  const where = `${ns.name} in ${path.split("/").at(-1)}`
+  const where = `${ns.name} in ${basename(path)}`
   const values = new Set<string>()
   const types = new Set<string>()
   const edits: Edit[] = []
@@ -190,7 +196,7 @@ export const toArrow = (path: string, text: string) => {
   )
   if (!fn) return null
   const name: string = fn.id.name
-  const where = `${name} in ${path.split("/").at(-1)}`
+  const where = `${name} in ${basename(path)}`
   const inside = (n: Node) => n.start >= fn.start && n.end <= fn.end
   if (
     fn.generator ||
@@ -237,9 +243,10 @@ export const uncomment = (path: string, text: string): [string, number] => {
       (n) => n.type === "JSXExpressionContainer" && n.expression.type === "JSXEmptyExpression",
     )
     .map((n) => [n.start, n.end] as const)
-  const spans = commentSpans(text).map(
-    ([from, to]) => blocks.find(([start, end]) => start < from && to < end) ?? [from, to],
-  )
+  const comments = commentSpans(text)
+  const spans = comments
+    .map(([from, to]) => blocks.find(([start, end]) => start < from && to < end) ?? [from, to])
+    .filter((span, i, all) => span !== all[i - 1])
   let out = text
   for (const [from, to] of spans.toReversed()) {
     const start = out.lastIndexOf("\n", from - 1) + 1
@@ -250,7 +257,7 @@ export const uncomment = (path: string, text: string): [string, number] => {
         ? out.slice(0, from).replace(/[ \t]+$/, "") + out.slice(to)
         : out.slice(0, start) + out.slice(end)
   }
-  return [out, spans.length]
+  return [out, comments.length]
 }
 
 const tagName = (name: Node): string =>
@@ -260,7 +267,7 @@ const elements = (tree: Tree, name: string) =>
   tree.nodes.filter((n) => n.type === "JSXElement" && tagName(n.openingElement.name) === name)
 
 const shapeChanged = (what: string, path: string) =>
-  new Error(`shadcn-customize: ${what} not found in ${path.split("/").at(-1)}; shape changed`)
+  new Error(`shadcn-customize: ${what} not found in ${basename(path)}; shape changed`)
 
 const addParam = (tree: Tree, path: string, fn: string, name: string): Edit[] => {
   const pattern = tree.nodes.find((n) => n.type === "FunctionDeclaration" && n.id?.name === fn)
