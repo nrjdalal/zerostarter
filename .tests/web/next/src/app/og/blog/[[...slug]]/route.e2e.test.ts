@@ -14,4 +14,8 @@ describe.skipIf(!enabled)("web/next/src/app/og/blog/[[...slug]]/route.tsx", () =
       expect(response.headers.get("content-type"), path).toContain("image/png")
     }
   })
+
+  test("an unknown post has no image", async () => {
+    expect((await new Client(WEB).fetch("/og/blog/nothing-here")).status).toBe(404)
+  })
 })
