@@ -53,6 +53,9 @@ let tick = 0
 Date.now = () => now() + (tick += 1000)
 const slow = await render("ts", ts)
 Date.now = now
-const nested = await render("markdown", "```bash\nbun run build\n```")
+const nested = await render(
+  "markdown",
+  '```bash\nbun run build\n```\n\n```json\n{ "name": "web" }\n```',
+)
 
 console.log(JSON.stringify({ fast, nested, slow }))

@@ -20,8 +20,9 @@ describe("web/next/source.config.ts", () => {
     expect(slow).toEqual(fast)
   })
 
-  test("a markdown sample colours its nested bash on a page with no bash block", async () => {
+  test("a markdown sample colours its nested fences on a page with no block in their languages", async () => {
     const { nested } = await rendered
     expect(nested).toContain("--shiki-light:#6F42C1;--shiki-dark:#B392F0 bun")
+    expect(nested).toContain('--shiki-light:#005CC5;--shiki-dark:#79B8FF "name"')
   })
 })
