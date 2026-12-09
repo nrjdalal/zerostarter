@@ -52,7 +52,7 @@ type AllowlistSort = NonNullable<
 const SORT_FIELDS = {
   actor: "actor",
   kind: "kind",
-  value: "value",
+  rule: "value",
   createdAt: "createdAt",
 } as const satisfies Record<string, AllowlistSort>
 // Derived from the shared list rather than restated, the same argument the users table makes for its role facet.
