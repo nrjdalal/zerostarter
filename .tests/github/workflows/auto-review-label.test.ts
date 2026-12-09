@@ -15,7 +15,6 @@ type Comment = { body: string; user: { login: string } }
 
 const read = async () => Bun.YAML.parse(await Bun.file(FILE).text()) as Workflow
 
-// Runs the workflow's own script against a PR holding these labels and comments, and returns the labels it removed.
 const run = async (labels: string[], comments: Comment[], status?: number) => {
   const { jobs } = await read()
   const script = Object.values(jobs).flatMap((job) => job.steps)[0]?.with?.script ?? ""
