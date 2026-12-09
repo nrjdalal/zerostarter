@@ -5,7 +5,7 @@
 
 ## The concern
 
-`auto-labeler.yml` (`pull_request` with `issues: write` and `pull-requests: write`) and `cli-release.yml` (the npm publish, whose `id-token: write` is the publish credential) reference `actions/checkout@v7`, `actions/github-script@v9`, `actions/setup-node@v7` and `oven-sh/setup-bun@v2` by mutable major tag. A repointed tag would run in those privileged contexts.
+`auto-labeler.yml` (`pull_request` with `issues: write` and `pull-requests: write`), `auto-review-label.yml` (`pull_request` with `pull-requests: write`, `actions/github-script@v9` alone) and `cli-release.yml` (the npm publish, whose `id-token: write` is the publish credential) reference `actions/checkout@v7`, `actions/github-script@v9`, `actions/setup-node@v7` and `oven-sh/setup-bun@v2` by mutable major tag. A repointed tag would run in those privileged contexts.
 
 ## Context
 
