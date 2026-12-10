@@ -1,5 +1,6 @@
 "use client"
 
+import type { Session } from "@packages/auth"
 import { features, site } from "@packages/config/site"
 import type { Feature } from "@packages/config/site"
 import {
@@ -81,7 +82,7 @@ const SiteNavbar = () => {
   const pathname = usePathname()
   const { data: session, isPending } = useQuery({
     queryFn: async () =>
-      (await authClient.getSession({ query: { disableCookieCache: true } })).data,
+      (await authClient.getSession({ query: { disableCookieCache: true } })).data as Session | null,
     queryKey: ["navbar-session"],
   })
 
@@ -161,7 +162,7 @@ const SiteNavbar = () => {
               aria-hidden
               tabIndex={-1}
             />
-          ) : session?.user ? (
+          ) : session?.user && !session.user.banned ? (
             <Button
               role="link"
               className="w-24"
