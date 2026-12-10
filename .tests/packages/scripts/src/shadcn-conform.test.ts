@@ -221,6 +221,16 @@ describe("uncomment", () => {
       ["block comment between operators", "const x = a + /* c */+b\n", "const x = a + +b\n"],
       ["block comment between spaces", "const x = a /* c */ - b\n", "const x = a - b\n"],
       [
+        "block comment on one line before code",
+        "const f = () => {\n  return /* c */ 1\n}\n",
+        "const f = () => {\n  return 1\n}\n",
+      ],
+      [
+        "block comment across lines before code",
+        "const f = () => {\n  return /* c\n  */ 1\n}\n",
+        "const f = () => {\n  return\n1\n}\n",
+      ],
+      [
         "block comment at the end",
         "const a = 1 /* c */  \nconst b = 2\n",
         "const a = 1\nconst b = 2\n",
@@ -230,6 +240,7 @@ describe("uncomment", () => {
       ["JSX container at the start, no space", jsx("{/* c */}<i>y</i>"), jsx("<i>y</i>")],
       ["JSX container between text", jsx("ab{/* c */}cd"), jsx("abcd")],
       ["JSX container between spaces", jsx("ab {/* c */} cd"), jsx("ab  cd")],
+      ["JSX container before a blank text", jsx("ab{/* c */}   {x}"), jsx("ab   {x}")],
       [
         "JSX container between elements",
         jsx("<b>x</b> {/* c */}<i>y</i>"),
