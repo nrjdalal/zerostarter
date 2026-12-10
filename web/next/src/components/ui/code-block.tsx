@@ -1,15 +1,20 @@
 "use client"
 
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react"
-import { cva, type VariantProps } from "class-variance-authority"
+import { cva } from "class-variance-authority"
+import type { VariantProps } from "class-variance-authority"
 import { cn } from "cn"
-import * as React from "react"
+import { useEffect, useState } from "react"
+import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
 const codeBlockVariants = cva(
   "group/code-block relative flex w-full min-w-0 flex-col overflow-hidden rounded-lg text-sm has-[>[data-slot=code-block-content]:focus-visible]:ring-3 has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/50 data-[size=sm]:text-xs",
   {
+    defaultVariants: {
+      variant: "default",
+    },
     variants: {
       variant: {
         default:
@@ -17,19 +22,16 @@ const codeBlockVariants = cva(
         destructive: "border border-destructive/30 text-destructive dark:border-destructive/40",
       },
     },
-    defaultVariants: {
-      variant: "default",
-    },
   },
 )
 
-function CodeBlock({
+const CodeBlock = ({
   className,
   variant = "default",
   size = "default",
   ...props
-}: React.ComponentProps<"div"> &
-  VariantProps<typeof codeBlockVariants> & { size?: "default" | "sm" }) {
+}: ComponentProps<"div"> &
+  VariantProps<typeof codeBlockVariants> & { size?: "default" | "sm" }) => {
   return (
     <div
       data-slot="code-block"
@@ -41,7 +43,7 @@ function CodeBlock({
   )
 }
 
-function CodeBlockHeader({ className, ...props }: React.ComponentProps<"div">) {
+const CodeBlockHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-header"
@@ -54,7 +56,7 @@ function CodeBlockHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CodeBlockTitle({ className, ...props }: React.ComponentProps<"div">) {
+const CodeBlockTitle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-title"
@@ -67,7 +69,7 @@ function CodeBlockTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CodeBlockActions({ className, ...props }: React.ComponentProps<"div">) {
+const CodeBlockActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-actions"
@@ -80,17 +82,17 @@ function CodeBlockActions({ className, ...props }: React.ComponentProps<"div">) 
   )
 }
 
-function CodeBlockCopyButton({
+const CodeBlockCopyButton = ({
   value,
   variant = "ghost",
   size = "icon-xs",
   className,
   onClick,
   ...props
-}: React.ComponentProps<typeof Button> & { value: string }) {
-  const [copied, setCopied] = React.useState(false)
+}: ComponentProps<typeof Button> & { value: string }) => {
+  const [copied, setCopied] = useState(false)
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!copied) {
       return
     }
@@ -126,7 +128,7 @@ function CodeBlockCopyButton({
   )
 }
 
-function CodeBlockContent({
+const CodeBlockContent = ({
   className,
   children,
   style,
@@ -134,11 +136,11 @@ function CodeBlockContent({
   lineNumbers = false,
   startLine = 1,
   ...props
-}: React.ComponentProps<"pre"> & {
+}: ComponentProps<"pre"> & {
   wrap?: boolean
   lineNumbers?: boolean
   startLine?: number
-}) {
+}) => {
   return (
     <pre
       data-slot="code-block-content"
@@ -171,27 +173,26 @@ function CodeBlockContent({
 const codeBlockLineVariants = cva(
   "relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-6 before:text-end before:text-muted-foreground after:absolute after:start-1 after:top-0 after:text-muted-foreground after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:gap-x-3 in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
   {
-    variants: {
-      variant: {
-        default: "",
-        added: "bg-muted after:content-['+']",
-        removed: "bg-destructive/10 after:text-destructive after:content-['−']",
-        highlighted: "bg-muted",
-      },
-    },
     defaultVariants: {
       variant: "default",
+    },
+    variants: {
+      variant: {
+        added: "bg-muted after:content-['+']",
+        default: "",
+        highlighted: "bg-muted",
+        removed: "bg-destructive/10 after:text-destructive after:content-['−']",
+      },
     },
   },
 )
 
-function CodeBlockLine({
+const CodeBlockLine = ({
   className,
   variant = "default",
   children,
   ...props
-}: React.ComponentProps<"span"> & VariantProps<typeof codeBlockLineVariants>) {
-  // An empty line holds a newline so copying a selection keeps blank lines.
+}: ComponentProps<"span"> & VariantProps<typeof codeBlockLineVariants>) => {
   const empty =
     children === undefined ||
     children === null ||
@@ -212,7 +213,7 @@ function CodeBlockLine({
   )
 }
 
-function CodeBlockFooter({ className, ...props }: React.ComponentProps<"div">) {
+const CodeBlockFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-footer"

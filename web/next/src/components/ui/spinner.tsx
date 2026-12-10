@@ -1,7 +1,8 @@
-import { RiLoaderLine, type RemixiconComponentType } from "@remixicon/react"
+import { RiLoaderLine } from "@remixicon/react"
+import type { RemixiconComponentType } from "@remixicon/react"
 import { cn } from "cn"
 
-function Spinner({ className, ...props }: React.ComponentProps<RemixiconComponentType>) {
+const Spinner = ({ className, ...props }: React.ComponentProps<RemixiconComponentType>) => {
   return (
     <RiLoaderLine
       data-slot="spinner"

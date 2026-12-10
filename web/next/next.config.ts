@@ -10,18 +10,20 @@ import { resolve } from "pathe"
 
 getSafeEnv(env, "@web/next")
 
-// @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself); inline it as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false.
-const isPrivate = (() => {
+// @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself): the session cookie prefix for the signed-out rules below, and isPrivate, inlined as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false and the `better-auth` prefix.
+const webEnv = ((): { cookiePrefix?: string | null; isPrivate?: boolean } => {
   // KEEP ORDER: paths tried in this order: next build's own folder, then the repo root
   for (const candidate of [".generated/web-env.json", "../../.generated/web-env.json"]) {
     try {
-      return JSON.parse(readFileSync(resolve(process.cwd(), candidate), "utf8")).isPrivate === true
+      return JSON.parse(readFileSync(resolve(process.cwd(), candidate), "utf8"))
     } catch {
       continue
     }
   }
-  return false
+  return {}
 })()
+
+const isPrivate = webEnv.isPrivate === true
 
 const detectLibc = () => {
   if (process.platform !== "linux") return undefined
@@ -98,8 +100,10 @@ const contentSecurityPolicy = Object.entries({
   )
   .join("; ")
 
+const sessionCookie = `(?:__Secure-)?${webEnv.cookiePrefix ?? "better-auth"}\\.session_token`
+
 const signedOut = [
-  { key: "cookie", type: "header" as const, value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
+  { key: "cookie", type: "header" as const, value: `(?:.*;\\s*)?${sessionCookie}=.*` },
 ]
 
 const nextConfig: NextConfig = {
