@@ -14,6 +14,16 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     expect(html).not.toContain("__next_error__")
   })
 
+  test("another site's session cookie gets the not-found page with the navbar", async () => {
+    const visitor = new Client(WEB)
+    visitor.cookies.set("__Secure-canary.session_token", "made-up")
+    const response = await visitor.fetch("/console")
+    expect(response.status).toBe(404)
+    const html = await response.text()
+    expect(html).toContain("Page not found")
+    expect(html).toContain('aria-label="Main navigation"')
+  })
+
   test("the owner gets the console home", async () => {
     await withAgent(async (agent) => {
       const response = await agent.fetch(`${WEB}/console`)
