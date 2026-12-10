@@ -11,6 +11,7 @@ export const auth = {
       if (opts?.disableCookieCache) url.searchParams.set("disableCookieCache", "true")
       const response = await fetch(url, {
         headers: Object.fromEntries((await headers()).entries()),
+        signal: AbortSignal.timeout(5000),
       })
       if (response.status === 401) return null
       if (!response.ok) throw new Error(`session read failed: ${response.status}`)
