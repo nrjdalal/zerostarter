@@ -73,4 +73,8 @@ describe("a failed sign-in", () => {
     expect(shell).toContain(`rest.delete("error_description")`)
     expect(shell).toContain("router.replace(")
   })
+
+  test("keeps the dialog mounted after it clears the error, so it fades out", () => {
+    expect(shell).toContain("if (next || !failed) return\n            setLoaded(true)")
+  })
 })

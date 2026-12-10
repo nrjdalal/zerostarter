@@ -86,6 +86,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
           onOpenChange={(next) => {
             setOpen(next)
             if (next || !failed) return
+            setLoaded(true)
             const rest = new URLSearchParams(searchParams)
             rest.delete("error")
             rest.delete("error_description")
