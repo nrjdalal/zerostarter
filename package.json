@@ -36,7 +36,7 @@
     "prepare": "bunx lefthook install",
     "release:version": "bun packages/scripts/src/release-version.ts",
     "start": "turbo run start",
-    "sync:auth": "bun packages/scripts/src/sync-auth.ts",
+    "sync:auth-schema": "bun packages/scripts/src/sync-auth-schema.ts",
     "sync:config": "bun packages/scripts/src/sync-config.ts",
     "sync:deps": "bun packages/scripts/src/sync-deps.ts",
     "sync:ignore": "bun packages/scripts/src/sync-ignore.ts",
