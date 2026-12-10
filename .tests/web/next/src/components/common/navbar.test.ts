@@ -23,9 +23,12 @@ describe("navbar session read", () => {
       source.indexOf("const SiteNavbar = () =>"),
     )
     expect(navbar).toContain('area === "(console)" || area === "(protected)"')
-    expect(navbar).not.toContain("useSession")
-    expect(source.slice(source.indexOf("const SiteNavbar = () =>"))).toContain(
-      "authClient.useSession()",
-    )
+    expect(navbar).not.toContain("getSession")
+  })
+
+  test("SiteNavbar reads the session past the cookie cache, so a session ended elsewhere shows Login", () => {
+    const site = source.slice(source.indexOf("const SiteNavbar = () =>"))
+    expect(site).toContain("authClient.getSession({ query: { disableCookieCache: true } })")
+    expect(site).not.toContain("useSession")
   })
 })
