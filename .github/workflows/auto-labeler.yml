@@ -37,7 +37,7 @@ jobs:
             echo "Base is ${{ github.event.pull_request.base.ref }}, not canary; nothing to label."
           fi
 
-      # a push makes the PR's review score speak for code no review has read yet, so every score label comes off
+      # a push makes a passing review score speak for code no review has read yet, so a 5/5 label comes off, while a lower score stays as a note of what is left to fix
       - name: Clear review score
         if: github.event.action == 'synchronize'
         uses: actions/github-script@v9
@@ -48,7 +48,7 @@ jobs:
             const { number } = context.payload.pull_request;
 
             const { data: labels } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: number, per_page: 100 });
-            for (const { name } of labels.filter((l) => /^Review • \d\/5$/.test(l.name))) {
+            for (const { name } of labels.filter((l) => l.name === 'Review • 5/5')) {
               try {
                 await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name });
                 console.log(`Removed ${name}: a push changed the code it scored.`);
