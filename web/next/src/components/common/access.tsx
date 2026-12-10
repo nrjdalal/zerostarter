@@ -92,7 +92,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
       {failed && (
         <Alert
           variant="destructive"
-          className="absolute top-full right-0 mt-3 w-max has-data-[slot=alert-action]:pr-9"
+          className="absolute top-full right-0 mt-3 w-max has-data-[slot=alert-action]:absolute has-data-[slot=alert-action]:pr-9"
         >
           <AlertTitle>Sign-in failed. Please try again.</AlertTitle>
           <AlertAction className="top-1.5 right-1.5">

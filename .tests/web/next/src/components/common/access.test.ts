@@ -63,7 +63,8 @@ describe("a failed sign-in", () => {
   test("reads ?error in render and shows an inline alert by the Login button, with no effect", () => {
     expect(shell).toContain(`const failed = searchParams.has("error")`)
     expect(shell).toContain("{failed && (")
-    expect(shell).toContain(`<Alert variant="destructive"`)
+    expect(shell).toContain(`variant="destructive"`)
+    expect(shell).toContain("has-data-[slot=alert-action]:absolute")
     expect(shell).toContain("Sign-in failed. Please try again.")
     expect(shell.match(/useEffect\(/g)?.length).toBe(2)
     for (const gone of ["window.history.replaceState", "toast"]) expect(shell).not.toContain(gone)
