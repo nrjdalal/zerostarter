@@ -258,15 +258,17 @@ export const uncomment = (path: string, text: string): [string, number] => {
     const start = out.lastIndexOf("\n", from - 1) + 1
     const newline = out.indexOf("\n", to)
     const end = newline === -1 ? out.length : newline + 1
-    const head = out.slice(0, from)
-    const tail = out.slice(to)
-    if (out.slice(to, end).trim())
-      out =
-        blocks.includes(span) || /\s$/.test(head) || /^\s/.test(tail)
-          ? head + tail
-          : `${head} ${tail}`
-    else if (out.slice(start, from).trim()) out = head.replace(/[ \t]+$/, "") + tail
-    else out = out.slice(0, start) + out.slice(end)
+    const before = out.slice(start, from).trim()
+    const after = out.slice(to, end).trim()
+    const lead = out.slice(0, from).replace(/[ \t]+$/, "")
+    const rest = out.slice(to).replace(/^[ \t]+/, "")
+    const space = blocks.includes(span) ? '{" "}' : ""
+    if (!before && !after) out = out.slice(0, start) + out.slice(end)
+    else if (!after)
+      out = lead + (lead.length < from ? space : "") + out.slice(newline === -1 ? end : newline)
+    else if (!before) out = out.slice(0, from) + (rest.length < out.length - to ? space : "") + rest
+    else if (space) out = out.slice(0, from) + out.slice(to)
+    else out = `${lead} ${rest}`
   }
   return [out, comments.length]
 }
