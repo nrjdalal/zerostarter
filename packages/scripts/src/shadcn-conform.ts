@@ -15,6 +15,8 @@ export const shadcnPaths = async (web: string) => {
     await Bun.file(join(web, "tsconfig.json")).json()
   ).compilerOptions
   const resolve = (alias: string | undefined) => {
+    const [exact] = paths[alias ?? ""] ?? []
+    if (exact) return join(web, exact)
     for (const [key, [target]] of Object.entries(paths).toSorted(
       ([a], [b]) => b.length - a.length,
     )) {
@@ -237,6 +239,9 @@ export const toArrow = (path: string, text: string) => {
   ])
 }
 
+const joinWords = (head: string, tail: string) =>
+  /[\w$]$/.test(head) && /^[\w$]/.test(tail) ? `${head} ${tail}` : head + tail
+
 export const uncomment = (path: string, text: string): [string, number] => {
   const blocks = parse(path, text)
     .nodes.filter(
@@ -254,7 +259,7 @@ export const uncomment = (path: string, text: string): [string, number] => {
     const end = newline === -1 ? out.length : newline + 1
     out =
       out.slice(start, from).trim() || out.slice(to, end).trim()
-        ? out.slice(0, from).replace(/[ \t]+$/, "") + out.slice(to)
+        ? joinWords(out.slice(0, from).replace(/[ \t]+$/, ""), out.slice(to))
         : out.slice(0, start) + out.slice(end)
   }
   return [out, comments.length]
