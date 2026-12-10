@@ -8,20 +8,20 @@ import {
   useMessageScrollerVisibility,
 } from "@shadcn/react/message-scroller"
 import { cn } from "cn"
-import * as React from "react"
+import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-function MessageScrollerProvider(
-  props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>,
-) {
+const MessageScrollerProvider = (
+  props: ComponentProps<typeof MessageScrollerPrimitive.Provider>,
+) => {
   return <MessageScrollerPrimitive.Provider {...props} />
 }
 
-function MessageScroller({
+const MessageScroller = ({
   className,
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Root>) {
+}: ComponentProps<typeof MessageScrollerPrimitive.Root>) => {
   return (
     <MessageScrollerPrimitive.Root
       data-slot="message-scroller"
@@ -34,10 +34,10 @@ function MessageScroller({
   )
 }
 
-function MessageScrollerViewport({
+const MessageScrollerViewport = ({
   className,
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Viewport>) {
+}: ComponentProps<typeof MessageScrollerPrimitive.Viewport>) => {
   return (
     <MessageScrollerPrimitive.Viewport
       data-slot="message-scroller-viewport"
@@ -50,10 +50,10 @@ function MessageScrollerViewport({
   )
 }
 
-function MessageScrollerContent({
+const MessageScrollerContent = ({
   className,
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Content>) {
+}: ComponentProps<typeof MessageScrollerPrimitive.Content>) => {
   return (
     <MessageScrollerPrimitive.Content
       data-slot="message-scroller-content"
@@ -63,11 +63,11 @@ function MessageScrollerContent({
   )
 }
 
-function MessageScrollerItem({
+const MessageScrollerItem = ({
   className,
   scrollAnchor = false,
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Item>) {
+}: ComponentProps<typeof MessageScrollerPrimitive.Item>) => {
   return (
     <MessageScrollerPrimitive.Item
       data-slot="message-scroller-item"
@@ -81,7 +81,7 @@ function MessageScrollerItem({
   )
 }
 
-function MessageScrollerButton({
+const MessageScrollerButton = ({
   direction = "end",
   className,
   children,
@@ -89,8 +89,8 @@ function MessageScrollerButton({
   variant = "secondary",
   size = "icon-sm",
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Button> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+}: ComponentProps<typeof MessageScrollerPrimitive.Button> &
+  Pick<ComponentProps<typeof Button>, "variant" | "size">) => {
   return (
     <MessageScrollerPrimitive.Button
       data-slot="message-scroller-button"

@@ -1,10 +1,10 @@
 import { RiArrowLeftSLine, RiArrowRightSLine, RiMoreLine } from "@remixicon/react"
 import { cn } from "cn"
-import * as React from "react"
+import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+const Pagination = ({ className, ...props }: ComponentProps<"nav">) => {
   return (
     <nav
       role="navigation"
@@ -16,7 +16,7 @@ function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   )
 }
 
-function PaginationContent({ className, ...props }: React.ComponentProps<"ul">) {
+const PaginationContent = ({ className, ...props }: ComponentProps<"ul">) => {
   return (
     <ul
       data-slot="pagination-content"
@@ -26,16 +26,16 @@ function PaginationContent({ className, ...props }: React.ComponentProps<"ul">) 
   )
 }
 
-function PaginationItem({ ...props }: React.ComponentProps<"li">) {
+const PaginationItem = ({ ...props }: ComponentProps<"li">) => {
   return <li data-slot="pagination-item" {...props} />
 }
 
 type PaginationLinkProps = {
   isActive?: boolean
-} & Pick<React.ComponentProps<typeof Button>, "size"> &
-  React.ComponentProps<"a">
+} & Pick<ComponentProps<typeof Button>, "size"> &
+  ComponentProps<"a">
 
-function PaginationLink({ className, isActive, size = "icon", ...props }: PaginationLinkProps) {
+const PaginationLink = ({ className, isActive, size = "icon", ...props }: PaginationLinkProps) => {
   return (
     <Button
       variant={isActive ? "outline" : "ghost"}
@@ -54,11 +54,11 @@ function PaginationLink({ className, isActive, size = "icon", ...props }: Pagina
   )
 }
 
-function PaginationPrevious({
+const PaginationPrevious = ({
   className,
   text = "Previous",
   ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+}: ComponentProps<typeof PaginationLink> & { text?: string }) => {
   return (
     <PaginationLink
       aria-label="Go to previous page"
@@ -72,11 +72,11 @@ function PaginationPrevious({
   )
 }
 
-function PaginationNext({
+const PaginationNext = ({
   className,
   text = "Next",
   ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+}: ComponentProps<typeof PaginationLink> & { text?: string }) => {
   return (
     <PaginationLink
       aria-label="Go to next page"
@@ -90,7 +90,7 @@ function PaginationNext({
   )
 }
 
-function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span">) {
+const PaginationEllipsis = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       aria-hidden
