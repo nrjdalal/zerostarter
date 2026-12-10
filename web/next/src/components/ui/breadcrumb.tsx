@@ -2,13 +2,13 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { RiArrowRightSLine, RiMoreLine } from "@remixicon/react"
 import { cn } from "cn"
-import * as React from "react"
+import type { ComponentProps } from "react"
 
-function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+const Breadcrumb = ({ className, ...props }: ComponentProps<"nav">) => {
   return <nav aria-label="breadcrumb" data-slot="breadcrumb" className={cn(className)} {...props} />
 }
 
-function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
+const BreadcrumbList = ({ className, ...props }: ComponentProps<"ol">) => {
   return (
     <ol
       data-slot="breadcrumb-list"
@@ -21,7 +21,7 @@ function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
   )
 }
 
-function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
+const BreadcrumbItem = ({ className, ...props }: ComponentProps<"li">) => {
   return (
     <li
       data-slot="breadcrumb-item"
@@ -31,7 +31,7 @@ function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
   )
 }
 
-function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">) {
+const BreadcrumbLink = ({ className, render, ...props }: useRender.ComponentProps<"a">) => {
   return useRender({
     defaultTagName: "a",
     props: mergeProps<"a">(
@@ -47,7 +47,7 @@ function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProp
   })
 }
 
-function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
+const BreadcrumbPage = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="breadcrumb-page"
@@ -60,7 +60,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-function BreadcrumbSeparator({ children, className, ...props }: React.ComponentProps<"li">) {
+const BreadcrumbSeparator = ({ children, className, ...props }: ComponentProps<"li">) => {
   return (
     <li
       data-slot="breadcrumb-separator"
@@ -74,7 +74,7 @@ function BreadcrumbSeparator({ children, className, ...props }: React.ComponentP
   )
 }
 
-function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span">) {
+const BreadcrumbEllipsis = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="breadcrumb-ellipsis"

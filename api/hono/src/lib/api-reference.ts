@@ -2,8 +2,8 @@ import { site } from "@packages/config/site"
 import type { Context } from "hono"
 import { html, raw } from "hono/html"
 
-// Inlined from @scalar/api-reference 1.87.0, listed in packages/scripts/src/pins.json, which `bun run sync:deps` reads to name a newer Scalar: move both together (https://www.jsdelivr.com/package/npm/@scalar/api-reference).
-const SCALAR_ESM_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.0/esm.js"
+// Inlined from @scalar/api-reference 1.87.1, listed in packages/scripts/src/pins.json, which `bun run sync:deps` reads to name a newer Scalar: move both together (https://www.jsdelivr.com/package/npm/@scalar/api-reference).
+const SCALAR_ESM_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.1/esm.js"
 
 const config = {
   _integration: "hono",
