@@ -40,4 +40,9 @@ describe("navbar session read", () => {
     expect(read).toContain("const { data: session, isPending } = useQuery({")
     expect(read).not.toContain("useEffect")
   })
+
+  test("SiteNavbar shows Login to a banned account, whose session a ban written by hand keeps", () => {
+    const site = source.slice(source.indexOf("const SiteNavbar = () =>"))
+    expect(site).toContain("session?.user && !session.user.banned ?")
+  })
 })
