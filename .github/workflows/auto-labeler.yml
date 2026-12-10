@@ -37,7 +37,7 @@ jobs:
             echo "Base is ${{ github.event.pull_request.base.ref }}, not canary; nothing to label."
           fi
 
-      # a push makes the PR's review score speak for code no verdict has read, so it comes off unless a verdict already names the new head
+      # a push makes the PR's review score speak for code no review has read yet, so every score label comes off
       - name: Clear review score
         if: github.event.action == 'synchronize'
         uses: actions/github-script@v9
@@ -45,27 +45,13 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const { owner, repo } = context.repo;
-            const { number, head } = context.payload.pull_request;
-            const sha = head.sha.toLowerCase();
-
-            // WHY: only the repo owner's first line counts, since every reviewer verdict posts from that account as its first line
-            const VERDICT = /^##\s*ReviewBot\s*·\s*round\s+\d+:\s*\d\/5\s+at\s+([0-9a-f]{7,40})/i;
-            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: number, per_page: 100 });
-            const fresh = comments.some((c) => {
-              if (c.user?.login?.toLowerCase() !== owner.toLowerCase()) return false;
-              const at = VERDICT.exec((c.body ?? '').trimStart().split('\n')[0].trim())?.[1];
-              return at !== undefined && sha.startsWith(at.toLowerCase());
-            });
-            if (fresh) {
-              console.log(`A verdict already names ${sha.slice(0, 7)}; its score label stays.`);
-              return;
-            }
+            const { number } = context.payload.pull_request;
 
             const { data: labels } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: number, per_page: 100 });
             for (const { name } of labels.filter((l) => /^Review • \d\/5$/.test(l.name))) {
               try {
                 await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name });
-                console.log(`Removed ${name}: ${sha.slice(0, 7)} has no verdict yet.`);
+                console.log(`Removed ${name}: a push changed the code it scored.`);
               } catch (error) {
                 if (error.status === 403) console.warn(`Cannot remove ${name}: this PR's token is read-only.`);
                 else if (error.status !== 404) throw error;
