@@ -45,7 +45,7 @@ The same plugin also provides everything the starter does not yet call: `organiz
 
 ## The active organization
 
-When a user switches orgs, the sidebar calls `setActive` and writes a per-user cookie, `last-active-org_<userId>`, so their choice survives a reload. On the next protected render, `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts` reads that cookie and, if the session has no active org yet, POSTs to the org plugin's `set-active` endpoint to rehydrate it server-side. The result is that the active tenant is restored on login without a flash of the wrong org.
+When a user switches orgs, the sidebar calls `setActive` and writes a per-user cookie, `last-active-org_<userId>`, so their choice survives a reload. On the next protected render, `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts` reads that cookie and, if the session has no active org yet, POSTs to the org plugin's `set-active` endpoint to rehydrate it server-side. The result is that the active tenant is restored on login without a flash of the wrong org. When the saved org is no longer one of the user's (they left it, or it was deleted), the sidebar clears the cookie once their org list loads, so the dashboard stops asking to restore an org the API refuses.
 
 <Callout type="info" title="The active-org cookie is client-set">
 
