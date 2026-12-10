@@ -37,6 +37,27 @@ jobs:
             echo "Base is ${{ github.event.pull_request.base.ref }}, not canary; nothing to label."
           fi
 
+      # a push makes a passing review score speak for code no review has read yet, so a 5/5 label comes off, while a lower score stays as a note of what is left to fix
+      - name: Clear review score
+        if: github.event.action == 'synchronize'
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const { number } = context.payload.pull_request;
+
+            const { data: labels } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: number, per_page: 100 });
+            for (const { name } of labels.filter((l) => l.name === 'Review • 5/5')) {
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name });
+                console.log(`Removed ${name}: a push changed the code it scored.`);
+              } catch (error) {
+                if (error.status === 403) console.warn(`Cannot remove ${name}: this PR's token is read-only.`);
+                else if (error.status !== 404) throw error;
+              }
+            }
+
       # the base branch, so the install and the tracked directories never come from the PR head
       - name: Checkout
         if: steps.gate.outputs.labelled == 'true'
