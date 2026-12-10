@@ -206,6 +206,13 @@ describe("uncomment", () => {
     ])
   })
 
+  test("keeps a space where a dropped comment sat between two words", () => {
+    expect(uncomment(PATH, "const a = () => {\n  return/* why */a\n}\n")).toEqual([
+      "const a = () => {\n  return a\n}\n",
+      1,
+    ])
+  })
+
   test("changes nothing on its own output", () => {
     const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
     expect(uncomment(PATH, once)).toEqual([once, 0])
@@ -242,6 +249,16 @@ describe("shadcnPaths", () => {
       join(web, "tsconfig.json"),
       JSON.stringify({
         compilerOptions: { paths: { "@/*": ["./src/*"], "@/components/*": ["./kit/*"] } },
+      }),
+    )
+    expect((await shadcnPaths(web)).ui).toBe(join(web, "kit/ui"))
+  })
+
+  test("takes an exact paths key before a wildcard one, as TypeScript does", async () => {
+    await Bun.write(
+      join(web, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { paths: { "@/*": ["./src/*"], "@/components/ui": ["./kit/ui"] } },
       }),
     )
     expect((await shadcnPaths(web)).ui).toBe(join(web, "kit/ui"))
