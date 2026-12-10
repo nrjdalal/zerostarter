@@ -246,6 +246,24 @@ describe("uncomment", () => {
     for (const [row, sf, out] of rows) expect([row, ...uncomment(PATH, sf!)]).toEqual([row, out, 1])
   })
 
+  test("reads comments from the parser, so a // in JSX text stays as text", () => {
+    const sf = "const A = () => <p>see a // b</p>\n"
+    expect(uncomment(PATH, sf)).toEqual([sf, 0])
+  })
+
+  test("refuses a removal that would change the JSX text a line renders", () => {
+    const rows = [
+      ["a lone container between two text lines", "one\n    {/* c */}\n    two"],
+      ["a container ending a text line before another", "one{/* c */}\n    two"],
+      ["a container starting a text line after another", "one\n    {/* c */}two"],
+    ]
+    for (const [row, line] of rows)
+      expect(
+        () => uncomment(PATH, `const A = () => (\n  <p>\n    ${line}\n  </p>\n)\n`),
+        row,
+      ).toThrow("shape changed")
+  })
+
   test("changes nothing on its own output", () => {
     const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
     expect(uncomment(PATH, once)).toEqual([once, 0])
