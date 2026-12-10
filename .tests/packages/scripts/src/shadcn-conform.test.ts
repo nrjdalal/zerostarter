@@ -206,43 +206,44 @@ describe("uncomment", () => {
     ])
   })
 
-  test("keeps a space where a dropped comment sat between two words", () => {
-    expect(uncomment(PATH, "const a = () => {\n  return/* why */a\n}\n")).toEqual([
-      "const a = () => {\n  return a\n}\n",
-      1,
-    ])
-  })
-
-  test("keeps the space a dropped comment held between two operators or two JSX children", () => {
-    const cases = [
-      ["const x = a + /* c */+b\n", "const x = a + +b\n"],
-      ["const x = a - /* c */-b\n", "const x = a - -b\n"],
+  test("drops every comment form at each place it can sit, keeping each token apart and each rendered space", () => {
+    const jsx = (line: string) => `const A = () => (\n  <p>\n    ${line}\n  </p>\n)\n`
+    const rows = [
+      ["line comment at the end", "const a = 1 // c\nconst b = 2\n", "const a = 1\nconst b = 2\n"],
+      ["line comment ending the file", "const a = 1 // c", "const a = 1"],
+      ["line comment alone", "const a = 1\n  // c\nconst b = 2\n", "const a = 1\nconst b = 2\n"],
       [
-        "const A = () => (\n  <p><b>x</b> {/* c */}<i>y</i></p>\n)\n",
-        "const A = () => (\n  <p><b>x</b> <i>y</i></p>\n)\n",
+        "block comment at the start",
+        "const a = 1\n  /* c */ const b = 2\n",
+        "const a = 1\n  const b = 2\n",
       ],
+      ["block comment between words", "const x = typeof/* c */a\n", "const x = typeof a\n"],
+      ["block comment between operators", "const x = a + /* c */+b\n", "const x = a + +b\n"],
+      ["block comment between spaces", "const x = a /* c */ - b\n", "const x = a - b\n"],
       [
-        "const A = () => (\n  <p>hi {/* c */}<i>y</i></p>\n)\n",
-        "const A = () => (\n  <p>hi <i>y</i></p>\n)\n",
+        "block comment at the end",
+        "const a = 1 /* c */  \nconst b = 2\n",
+        "const a = 1\nconst b = 2\n",
+      ],
+      ["block comment alone", "/* c */\nconst a = 1\n", "const a = 1\n"],
+      ["JSX container at the start, a space after", jsx("{/* c */} hi"), jsx('{" "}hi')],
+      ["JSX container at the start, no space", jsx("{/* c */}<i>y</i>"), jsx("<i>y</i>")],
+      ["JSX container between text", jsx("ab{/* c */}cd"), jsx("abcd")],
+      ["JSX container between spaces", jsx("ab {/* c */} cd"), jsx("ab  cd")],
+      [
+        "JSX container between elements",
+        jsx("<b>x</b> {/* c */}<i>y</i>"),
+        jsx("<b>x</b> <i>y</i>"),
+      ],
+      ["JSX container at the end, a space before", jsx("hi {/* c */}"), jsx('hi{" "}')],
+      ["JSX container at the end, no space", jsx("<b>x</b>{/* c */}"), jsx("<b>x</b>")],
+      [
+        "JSX container alone",
+        "const A = () => (\n  <p>\n    {/* c */}\n    hi\n  </p>\n)\n",
+        jsx("hi"),
       ],
     ]
-    for (const [sf, out] of cases) expect(uncomment(PATH, sf!)).toEqual([out, 1])
-  })
-
-  test("puts a space where a plain comment sat between two words, and nothing where a JSX container sat", () => {
-    const code = (mid: string) => `const x = typeof${mid}a\n`
-    const jsx = (mid: string) => `const A = () => <p>ab${mid}cd</p>\n`
-    const cases = [
-      [code(" /* c */"), code(" ")],
-      [code("/* c */ "), code(" ")],
-      [code(" /* c */ "), code("  ")],
-      [code("/* c */"), code(" ")],
-      [jsx(" {/* c */}"), jsx(" ")],
-      [jsx("{/* c */} "), jsx(" ")],
-      [jsx(" {/* c */} "), jsx("  ")],
-      [jsx("{/* c */}"), jsx("")],
-    ]
-    for (const [sf, out] of cases) expect(uncomment(PATH, sf!)).toEqual([out, 1])
+    for (const [row, sf, out] of rows) expect([row, ...uncomment(PATH, sf!)]).toEqual([row, out, 1])
   })
 
   test("changes nothing on its own output", () => {
