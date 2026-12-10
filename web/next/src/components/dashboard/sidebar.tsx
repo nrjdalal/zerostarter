@@ -5,7 +5,7 @@ import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
 import type { User } from "better-auth/types"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { z } from "zod"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
@@ -62,6 +62,18 @@ export const OrgSwitcher = () => {
     isPending: isPendingActiveOrg,
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
+
+  useEffect(() => {
+    const userId = session?.user.id
+    if (!userId || !orgs) return
+    const name = `${LAST_ORG_COOKIE}_${userId}`
+    const pair = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`))
+    if (!pair) return
+    const saved = decodeURIComponent(pair.slice(name.length + 1))
+    if (!orgs.some((org) => org.id === saved)) {
+      document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`
+    }
+  }, [orgs, session?.user.id])
 
   const form = useForm({
     defaultValues: {
