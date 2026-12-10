@@ -1,3 +1,43 @@
+## v0.1.54
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.53...v0.1.54)
+
+### 🚀 Enhancements
+
+- Object keys read id, its foreign ids, title, name, the rest, then timestamps ([#1066](https://github.com/nrjdalal/zerostarter/pull/1066))
+- **api:** Validate requests through hono-openapi's validator ([#1093](https://github.com/nrjdalal/zerostarter/pull/1093))
+- **api:** Move to hono 5 ([#1096](https://github.com/nrjdalal/zerostarter/pull/1096))
+
+### 🔥 Performance
+
+- **web:** Stream the dashboard shell while the session check runs ([#1050](https://github.com/nrjdalal/zerostarter/pull/1050))
+- **web:** Turn on Cache Components ([#1051](https://github.com/nrjdalal/zerostarter/pull/1051))
+
+### 🩹 Fixes
+
+- **web:** Sort the allowlist table by rule when the Rule header is clicked ([#1088](https://github.com/nrjdalal/zerostarter/pull/1088))
+- **web:** No dashboard shell before the session check, and another site's cookie is signed out ([#1105](https://github.com/nrjdalal/zerostarter/pull/1105))
+
+### 💅 Refactors
+
+- **web:** One way for date cells, clipboard copy, error reports and boolean names ([#1067](https://github.com/nrjdalal/zerostarter/pull/1067))
+- **scripts:** Replace ts-morph with oxc-parser in sort-check and shadcn-customize ([#1095](https://github.com/nrjdalal/zerostarter/pull/1095))
+- **scripts:** Rename auth:schema to sync:auth-schema ([#1099](https://github.com/nrjdalal/zerostarter/pull/1099))
+- **web:** Hold shadcn's files to the repo's lint rules ([#1097](https://github.com/nrjdalal/zerostarter/pull/1097))
+
+### 📦 Build
+
+- **deps:** Refresh dependencies and sync shadcn ([#1094](https://github.com/nrjdalal/zerostarter/pull/1094))
+- **deps:** Refresh dependencies with sync:deps ([#1104](https://github.com/nrjdalal/zerostarter/pull/1104))
+
+### ✅ Tests
+
+- **api:** Match the OpenAPI snapshot's required arrays to the order the schemas emit ([#1092](https://github.com/nrjdalal/zerostarter/pull/1092))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.53
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.52...v0.1.53)
