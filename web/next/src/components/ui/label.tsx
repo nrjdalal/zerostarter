@@ -1,9 +1,9 @@
 "use client"
 
 import { cn } from "cn"
-import * as React from "react"
+import type { ComponentProps } from "react"
 
-function Label({ className, ...props }: React.ComponentProps<"label">) {
+const Label = ({ className, ...props }: ComponentProps<"label">) => {
   return (
     <label
       data-slot="label"

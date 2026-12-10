@@ -58,7 +58,17 @@ beforeEach(() => {
   stub("bunx")
   git("init", "-q")
   file("package.json", "{}\n")
-  file("web/next/components.json", "{}\n")
+  file(
+    "web/next/components.json",
+    JSON.stringify({
+      aliases: { hooks: "@/hooks", lib: "@/lib", ui: "@/components/ui", utils: "@/lib/utils" },
+      tailwind: { css: "src/app/globals.css" },
+    }),
+  )
+  file(
+    "web/next/tsconfig.json",
+    JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }),
+  )
   file("web/next/src/components/ui/button.tsx", "export {}\n")
   git("add", ".")
   git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
@@ -69,7 +79,7 @@ afterEach(() => {
   rmSync(bin, { force: true, recursive: true })
 })
 
-test("stops before touching anything when a path the sync rewrites has uncommitted changes", async () => {
+test("stops before touching anything when a file has uncommitted changes", async () => {
   file("web/next/components.json", '{ "edited": true }\n')
   const { calls, code, stderr } = await run()
   expect(code).toBe(1)
@@ -79,14 +89,11 @@ test("stops before touching anything when a path the sync rewrites has uncommitt
   expect(existsSync(join(dir, "web/next/src/components/ui/button.tsx"))).toBe(true)
 })
 
-test("stops before touching anything when the vendored shadcn.css has uncommitted changes", async () => {
-  file("web/next/src/app/shadcn.css", "/* edited */\n")
-  git("add", "web/next/src/app/shadcn.css")
-  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "vendor")
-  file("web/next/src/app/shadcn.css", "/* edited again */\n")
+test("stops before touching anything when an untracked file sits outside what shadcn writes", async () => {
+  file("notes.md", "draft\n")
   const { calls, code, stderr } = await run()
   expect(code).toBe(1)
-  expect(stderr).toContain("web/next/src/app/shadcn.css")
+  expect(stderr).toContain("notes.md")
   expect(calls).toEqual([])
 })
 

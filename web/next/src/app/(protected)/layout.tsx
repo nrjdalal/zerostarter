@@ -11,7 +11,7 @@ export const instant = false
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (
-    <Suspense fallback={<SidebarShell footer={null}>{null}</SidebarShell>}>
+    <Suspense fallback={null}>
       <Gate>{children}</Gate>
     </Suspense>
   )
