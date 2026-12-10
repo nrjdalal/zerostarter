@@ -127,7 +127,7 @@ const clear = async (labels: string[], status?: number) => {
   }
   const context = {
     payload: {
-      pull_request: { head: { sha: "69a6a4c0123456789abcdef0123456789abcdef0" }, number: 7 },
+      pull_request: { number: 7 },
     },
     repo: { owner: "acme", repo: "app" },
   }
@@ -139,9 +139,17 @@ const clear = async (labels: string[], status?: number) => {
 }
 
 describe("auto-labeler Clear review score", () => {
-  test("a push removes every Review score label, at any score, and no other label, reading no comment", async () => {
-    const labels = ["@workflows", "Review • 5/5", "Review • 4/5", "Review • 2/5", "APPROVED"]
-    expect(await clear(labels)).toEqual(["Review • 5/5", "Review • 4/5", "Review • 2/5"])
+  test("a push removes the Review • 5/5 label alone, keeping a lower score and every other label, reading no comment", async () => {
+    const labels = [
+      "@workflows",
+      "Review • 5/5",
+      "Review • 4/5",
+      "Review • 3/5",
+      "Review • 2/5",
+      "Review • 1/5",
+      "APPROVED",
+    ]
+    expect(await clear(labels)).toEqual(["Review • 5/5"])
   })
 
   test("a fork PR's read-only token leaves its labels and the run green, and any other refusal fails it", async () => {
