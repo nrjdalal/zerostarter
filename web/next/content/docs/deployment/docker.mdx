@@ -79,7 +79,7 @@ docker run -p 3000:3000 --env-file .env zerostarter-web
 The stack can also serve on named `.localhost` URLs off the [portless](https://portless.sh) proxy that `bun run dev` uses, with a cookie domain of its own so signing in on the images never touches your dev session. Point the four URL variables in `.env` at the names before you build (web `http://zerostarter-docker.localhost:1355`, api `http://api.zerostarter-docker.localhost:1355`), then route each name to its compose port:
 
 ```bash
-docker compose up -d
+docker compose build --no-cache && docker compose up -d
 export PORTLESS_HTTPS=0 PORTLESS_PORT=1355 PORTLESS_SYNC_HOSTS=0
 bunx portless proxy start
 bunx portless alias zerostarter-docker 3000
