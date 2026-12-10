@@ -253,9 +253,12 @@ export const toArrow = (path: string, text: string) => {
   ])
 }
 
-const rendered = (raw: string) => {
+const renderedText = (raw: string) => {
   const lines = raw.replaceAll("\t", " ").split(/\r\n|\n|\r/)
-  const last = lines.findLastIndex((line) => /[^ ]/.test(line))
+  const last = Math.max(
+    0,
+    lines.findLastIndex((line) => /[^ ]/.test(line)),
+  )
   let out = ""
   for (const [i, line] of lines.entries()) {
     let kept = i ? line.replace(/^ +/, "") : line
@@ -265,13 +268,13 @@ const rendered = (raw: string) => {
   return out
 }
 
-const renders = (path: string, text: string) =>
-  parse(path, text)
-    .nodes.filter((n) => n.type === "JSXElement" || n.type === "JSXFragment")
+const renders = (nodes: Node[], text: string) =>
+  nodes
+    .filter((n) => n.type === "JSXElement" || n.type === "JSXFragment")
     .map((n) =>
       n.children
         .map((child: Node) => {
-          if (child.type === "JSXText") return rendered(text.slice(child.start, child.end))
+          if (child.type === "JSXText") return renderedText(text.slice(child.start, child.end))
           if (child.expression?.type === "JSXEmptyExpression") return ""
           if (typeof child.expression?.value === "string") return child.expression.value
           return `\0${child.type}`
@@ -310,9 +313,9 @@ export const uncomment = (path: string, text: string): [string, number] => {
       out = lead + (lead.length < from ? space : "") + out.slice(newline === -1 ? end : newline)
     else if (!before) out = out.slice(0, from) + (rest.length < out.length - to ? space : "") + rest
     else if (space) out = out.slice(0, from) + out.slice(to)
-    else out = `${lead} ${rest}`
+    else out = lead + (/[\n\r\u2028\u2029]/.test(out.slice(from, to)) ? "\n" : " ") + rest
   }
-  if (comments.length && renders(path, out) !== renders(path, text))
+  if (comments.length && renders(parse(path, out).nodes, out) !== renders(tree.nodes, text))
     throw new Error(
       `shadcn-conform: dropping a comment changes what ${basename(path)} renders; shape changed`,
     )
