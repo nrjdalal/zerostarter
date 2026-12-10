@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
 
 const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
   ssr: false,
@@ -57,6 +58,15 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   useEffect(() => {
     setOpen(false)
   }, [pathname])
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has("error")) return
+    url.searchParams.delete("error")
+    url.searchParams.delete("error_description")
+    window.history.replaceState(null, "", url)
+    toast.add({ title: "Sign-in failed. Please try again.", type: "error" })
+  }, [])
 
   return (
     <>
