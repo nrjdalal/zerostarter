@@ -48,7 +48,7 @@ The org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the use
 
 So a user returns to the same org context every session.
 
-What streams before that restore, the themed document under an empty Suspense fallback, reads nothing in the browser, and the org switcher renders only after it: the root navbar returns before its `useSession()` in the dashboard and the console. A read in the fallback would reach the API first and cache a session with no active org for the session cookie cache's 5 minutes.
+What streams before that restore, the themed document under an empty Suspense fallback, reads nothing in the browser, and the org switcher renders only after it: the root navbar returns before its session read in the dashboard and the console. A read in the fallback would reach the API first and cache a session with no active org for the session cookie cache's 5 minutes.
 
 ### User actions
 
