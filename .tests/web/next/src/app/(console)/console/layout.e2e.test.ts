@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 import { Client, enabled, WEB, withAgent } from "../../../../../../stack"
 
-// The console layout in web/next/src/app/(console)/console/layout.tsx on a running stack, which applies the gate: below the rung the console does not exist (a 404, never a redirect, so it is never advertised), and the agent, an owner, gets the console home.
+// The console layout in web/next/src/app/(console)/console/layout.tsx on a running stack, which applies the gate: an anonymous visitor gets a 404 (never a redirect, so the console is never advertised), and the agent, an owner, gets the console home. A signed-in visitor below the rung gets the not-found page under a 200 with noindex, pinned in the users page's test.
 
 describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () => {
   test("the console does not exist for an anonymous visitor", async () => {
@@ -12,6 +12,16 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     const html = await response.text()
     expect(html).toContain("Page not found")
     expect(html).not.toContain("__next_error__")
+  })
+
+  test("another site's session cookie gets the not-found page with the navbar", async () => {
+    const visitor = new Client(WEB)
+    visitor.cookies.set("__Secure-canary.session_token", "made-up")
+    const response = await visitor.fetch("/console")
+    expect(response.status).toBe(404)
+    const html = await response.text()
+    expect(html).toContain("Page not found")
+    expect(html).toContain('aria-label="Main navigation"')
   })
 
   test("the owner gets the console home", async () => {

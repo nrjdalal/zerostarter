@@ -93,8 +93,8 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
 
   test("a team counts its seats as a member comes and goes", async () => {
     const created = await agent.send<{ id: string }>("POST", "/api/auth/organization/create-team", {
-      name: "Golden Team",
       organizationId,
+      name: "Golden Team",
     })
     expect(created.status).toBe(200)
     teamId = created.body.id

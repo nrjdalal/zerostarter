@@ -3,7 +3,6 @@ import { createHighlighterCore } from "shiki/core"
 import type { GrammarState, HighlighterCore } from "shiki/core"
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
 
-// Add the languages you need. Each one loads the first time it is used.
 const languages = {
   bash: () => import("shiki/langs/shellscript.mjs"),
   css: () => import("shiki/langs/css.mjs"),
@@ -72,7 +71,6 @@ export const loadHighlighter = async (language: string) => {
   }
 
   return {
-    // Returns one React node per line, and the grammar state after the last line. Pass that state back to continue where the code left off.
     highlight(code: string, state?: GrammarState) {
       const tokenize = (text: string) =>
         shiki.codeToTokens(text, {
@@ -82,7 +80,6 @@ export const loadHighlighter = async (language: string) => {
           themes: { dark: "github-dark", light: "github-light" },
         }).tokens
 
-      // ANSI has no grammar state, so each line is tokenized on its own and gets the same colors whether it arrives in one piece or streams.
       const tokens =
         lang === "ansi" ? code.split("\n").flatMap((line) => tokenize(line)) : tokenize(code)
 

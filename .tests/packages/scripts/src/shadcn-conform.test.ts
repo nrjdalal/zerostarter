@@ -1,0 +1,374 @@
+import { afterAll, describe, expect, test } from "bun:test"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+
+import { join } from "pathe"
+
+import {
+  parse,
+  patchButton,
+  patchCheckbox,
+  patchSidebar,
+  patchSpinner,
+  shadcnPaths,
+  splice,
+  toArrow,
+  uncomment,
+  unnamespace,
+} from "../../../../packages/scripts/src/shadcn-conform"
+import type { Edit, Tree } from "../../../../packages/scripts/src/shadcn-conform"
+
+const PATH = "file.tsx"
+
+const all = (text: string, step: (path: string, text: string) => string | null) => {
+  let count = 0
+  for (let next = step(PATH, text); next !== null; next = step(PATH, text)) {
+    text = next
+    count++
+  }
+  return { count, text }
+}
+
+describe("splice", () => {
+  test("applies edits from the last to the first, so each span reads the original text", () => {
+    expect(
+      splice("const a = b", [
+        [0, 5, "let"],
+        [10, 11, "c"],
+        [9, 9, " "],
+      ]),
+    ).toBe("let a =  c")
+  })
+
+  test("refuses edits whose spans overlap", () => {
+    expect(() =>
+      splice("abcdef", [
+        [0, 3, "x"],
+        [2, 4, "y"],
+      ]),
+    ).toThrow("overlaps")
+  })
+})
+
+describe("unnamespace", () => {
+  test("turns a namespace into named imports, and a name used only as a type into import type", () => {
+    const sf = [
+      'import * as React from "react"',
+      "export const Box = (props: React.ComponentProps<'div'>) => {",
+      "  const [open] = React.useState(false)",
+      "  return <React.Fragment>{open}</React.Fragment>",
+      "}",
+    ].join("\n")
+    const done = all(sf, unnamespace)
+    expect(done.count).toBe(1)
+    expect(done.text).toBe(
+      [
+        'import { Fragment, useState } from "react"',
+        'import type { ComponentProps } from "react"',
+        "export const Box = (props: ComponentProps<'div'>) => {",
+        "  const [open] = useState(false)",
+        "  return <Fragment>{open}</Fragment>",
+        "}",
+      ].join("\n"),
+    )
+  })
+
+  test("adds each name to an import the file already has from that module", () => {
+    const sf = [
+      'import type { Props } from "recharts"',
+      'import * as Recharts from "recharts"',
+      "export const C = (p: Props & Recharts.LegendProps) => <Recharts.Legend {...p} />",
+    ].join("\n")
+    const done = all(sf, unnamespace)
+    expect(done.count).toBe(1)
+    expect(done.text).toBe(
+      [
+        'import type { Props, LegendProps } from "recharts"',
+        'import { Legend } from "recharts"',
+        "export const C = (p: Props & LegendProps) => <Legend {...p} />",
+      ].join("\n"),
+    )
+  })
+
+  test("finds nothing to do in a file with named imports", () => {
+    expect(unnamespace(PATH, 'import { useState } from "react"\nuseState(1)\n')).toBeNull()
+  })
+
+  test("refuses a namespace imported beside a default name", () => {
+    expect(() =>
+      unnamespace(PATH, 'import React, * as R from "react"\nR.useState(React)\n'),
+    ).toThrow("imports a name beside a namespace")
+  })
+
+  test("refuses a namespace used whole", () => {
+    expect(() =>
+      unnamespace(PATH, 'import * as React from "react"\nexport const R = React\n'),
+    ).toThrow("is used whole")
+  })
+
+  test("refuses a member whose name a local already takes", () => {
+    expect(() =>
+      unnamespace(PATH, 'import * as React from "react"\nconst useId = 1\nReact.useId()\nuseId\n'),
+    ).toThrow("clashes with a local useId")
+  })
+})
+
+describe("toArrow", () => {
+  test("turns each function declaration into a const arrow, keeping export, async, generics and types", () => {
+    const sf = [
+      "export async function load<T>(id: string): Promise<T> {",
+      "  function inner() {",
+      "    return id",
+      "  }",
+      "  return inner() as T",
+      "}",
+    ].join("\n")
+    const done = all(sf, toArrow)
+    expect(done.count).toBe(2)
+    expect(done.text).toBe(
+      [
+        "export const load = async <T,>(id: string): Promise<T> => {",
+        "  const inner = () => {",
+        "    return id",
+        "  }",
+        "  return inner() as T",
+        "}",
+      ].join("\n"),
+    )
+  })
+
+  test("leaves a default-exported declaration, which func-style allows", () => {
+    expect(toArrow(PATH, ["export default", "function Page() {}"].join(" "))).toBeNull()
+  })
+
+  test("refuses a declaration its own scope runs before it, since a const would not be ready", () => {
+    expect(() => toArrow(PATH, "const value = make()\nfunction make() {\n  return 1\n}\n")).toThrow(
+      "runs before its declaration",
+    )
+  })
+
+  test("takes a declaration named earlier only in a type or inside another function", () => {
+    const sf = [
+      "type Props = Parameters<typeof make>",
+      "const later = () => make()",
+      "function make() {",
+      "  return 1",
+      "}",
+    ].join("\n")
+    expect(toArrow(PATH, sf)).not.toBeNull()
+  })
+
+  test("refuses a declaration that reads this", () => {
+    expect(() => toArrow(PATH, "function bound() {\n  return this\n}\n")).toThrow(
+      "reads this or arguments",
+    )
+  })
+})
+
+describe("uncomment", () => {
+  test("drops every comment check-comments counts, in code and in JSX, and keeps directives and markers", () => {
+    const sf = [
+      "// a plain line",
+      "const a = 1 // a trailing one",
+      "/**",
+      " * a block",
+      " */",
+      "// oxlint-disable-next-line no-console",
+      "// WHY: a kept reason",
+      "export const B = () => (",
+      "  <div>",
+      "    {/* a JSX one */}",
+      "    {a}",
+      "  </div>",
+      ")",
+    ].join("\n")
+    const [out, count] = uncomment(PATH, sf)
+    expect(count).toBe(4)
+    expect(out).toBe(
+      [
+        "const a = 1",
+        "// oxlint-disable-next-line no-console",
+        "// WHY: a kept reason",
+        "export const B = () => (",
+        "  <div>",
+        "    {a}",
+        "  </div>",
+        ")",
+      ].join("\n"),
+    )
+  })
+
+  test("drops a JSX container once when it holds two comments, and keeps the code after it", () => {
+    const sf = "const A = () => (\n  <div>\n    {/* a */ /* b */}\n    <span />\n  </div>\n)\n"
+    expect(uncomment(PATH, sf)).toEqual([
+      "const A = () => (\n  <div>\n    <span />\n  </div>\n)\n",
+      2,
+    ])
+  })
+
+  test("drops every comment form at each place it can sit, keeping each token apart and each rendered space", () => {
+    const jsx = (line: string) => `const A = () => (\n  <p>\n    ${line}\n  </p>\n)\n`
+    const rows = [
+      ["line comment at the end", "const a = 1 // c\nconst b = 2\n", "const a = 1\nconst b = 2\n"],
+      ["line comment ending the file", "const a = 1 // c", "const a = 1"],
+      ["line comment alone", "const a = 1\n  // c\nconst b = 2\n", "const a = 1\nconst b = 2\n"],
+      [
+        "block comment at the start",
+        "const a = 1\n  /* c */ const b = 2\n",
+        "const a = 1\n  const b = 2\n",
+      ],
+      ["block comment between words", "const x = typeof/* c */a\n", "const x = typeof a\n"],
+      ["block comment between operators", "const x = a + /* c */+b\n", "const x = a + +b\n"],
+      ["block comment between spaces", "const x = a /* c */ - b\n", "const x = a - b\n"],
+      [
+        "block comment at the end",
+        "const a = 1 /* c */  \nconst b = 2\n",
+        "const a = 1\nconst b = 2\n",
+      ],
+      ["block comment alone", "/* c */\nconst a = 1\n", "const a = 1\n"],
+      ["JSX container at the start, a space after", jsx("{/* c */} hi"), jsx('{" "}hi')],
+      ["JSX container at the start, no space", jsx("{/* c */}<i>y</i>"), jsx("<i>y</i>")],
+      ["JSX container between text", jsx("ab{/* c */}cd"), jsx("abcd")],
+      ["JSX container between spaces", jsx("ab {/* c */} cd"), jsx("ab  cd")],
+      [
+        "JSX container between elements",
+        jsx("<b>x</b> {/* c */}<i>y</i>"),
+        jsx("<b>x</b> <i>y</i>"),
+      ],
+      ["JSX container at the end, a space before", jsx("hi {/* c */}"), jsx('hi{" "}')],
+      ["JSX container at the end, no space", jsx("<b>x</b>{/* c */}"), jsx("<b>x</b>")],
+      [
+        "JSX container alone",
+        "const A = () => (\n  <p>\n    {/* c */}\n    hi\n  </p>\n)\n",
+        jsx("hi"),
+      ],
+    ]
+    for (const [row, sf, out] of rows) expect([row, ...uncomment(PATH, sf!)]).toEqual([row, out, 1])
+  })
+
+  test("changes nothing on its own output", () => {
+    const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
+    expect(uncomment(PATH, once)).toEqual([once, 0])
+  })
+})
+
+describe("shadcnPaths", () => {
+  const web = mkdtempSync(join(tmpdir(), "shadcn-paths-"))
+  afterAll(() => rmSync(web, { force: true, recursive: true }))
+
+  test("reads each folder from components.json's aliases through tsconfig's paths", async () => {
+    await Bun.write(
+      join(web, "components.json"),
+      JSON.stringify({
+        aliases: { hooks: "@/hooks", lib: "@/lib", ui: "@/components/ui", utils: "@/lib/utils" },
+        tailwind: { css: "src/app/globals.css" },
+      }),
+    )
+    await Bun.write(
+      join(web, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }),
+    )
+    expect(await shadcnPaths(web)).toEqual({
+      components: join(web, "components.json"),
+      css: join(web, "src/app/globals.css"),
+      owned: [join(web, "src/hooks"), join(web, "src/lib"), join(web, "src/components/ui")],
+      ui: join(web, "src/components/ui"),
+      utils: join(web, "src/lib/utils"),
+    })
+  })
+
+  test("takes the longest matching paths key, as TypeScript does", async () => {
+    await Bun.write(
+      join(web, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { paths: { "@/*": ["./src/*"], "@/components/*": ["./kit/*"] } },
+      }),
+    )
+    expect((await shadcnPaths(web)).ui).toBe(join(web, "kit/ui"))
+  })
+
+  test("takes an exact paths key before a wildcard one, as TypeScript does", async () => {
+    await Bun.write(
+      join(web, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { paths: { "@/*": ["./src/*"], "@/components/ui": ["./kit/ui"] } },
+      }),
+    )
+    expect((await shadcnPaths(web)).ui).toBe(join(web, "kit/ui"))
+  })
+})
+
+const patch = (step: (tree: Tree, path: string) => Edit[], text: string) =>
+  splice(text, step(parse(PATH, text), PATH))
+
+describe("patches", () => {
+  test("patchButton wires Base UI's render prop once", () => {
+    const raw = [
+      "function Button({ className, ...props }: Props) {",
+      '  return <ButtonPrimitive data-slot="button" {...props} />',
+      "}",
+    ].join("\n")
+    const once = patch(patchButton, raw)
+    expect(once).toBe(
+      [
+        "function Button({ className, render, ...props }: Props) {",
+        '  return <ButtonPrimitive data-slot="button" nativeButton={!render} render={render} {...props} />',
+        "}",
+      ].join("\n"),
+    )
+    expect(patch(patchButton, once)).toBe(once)
+    expect(() => patch(patchButton, "function Button() {}")).toThrow("shape changed")
+  })
+
+  test("patchCheckbox fills the box and swaps the glyph for the indeterminate state once", () => {
+    const raw = [
+      'import { RiCheckLine } from "@remixicon/react"',
+      'const C = () => <CheckboxPrimitive.Root className={cn("peer")}><RiCheckLine /></CheckboxPrimitive.Root>',
+    ].join("\n")
+    const once = patch(patchCheckbox, raw)
+    expect(once).toContain('import { RiCheckLine, RiSubtractLine } from "@remixicon/react"')
+    expect(once).toContain('className={cn("peer data-indeterminate:border-primary')
+    expect(once).toContain('<RiSubtractLine className="hidden in-data-indeterminate:block" />')
+    expect(patch(patchCheckbox, once)).toBe(once)
+    expect(() => patch(patchCheckbox, raw.replaceAll("CheckboxPrimitive.Root", "Box"))).toThrow(
+      "shape changed",
+    )
+  })
+
+  test("patchSpinner types the props off the Remixicon component once", () => {
+    const raw = [
+      'import { RiLoaderLine } from "@remixicon/react"',
+      'const Spinner = (props: React.ComponentProps<"svg">) => <RiLoaderLine {...props} />',
+    ].join("\n")
+    const once = patch(patchSpinner, raw)
+    expect(once).toBe(
+      [
+        'import { RiLoaderLine, type RemixiconComponentType } from "@remixicon/react"',
+        "const Spinner = (props: React.ComponentProps<RemixiconComponentType>) => <RiLoaderLine {...props} />",
+      ].join("\n"),
+    )
+    expect(patch(patchSpinner, once)).toBe(once)
+    expect(() => patch(patchSpinner, raw.replace('"svg"', '"div"'))).toThrow("shape changed")
+  })
+
+  test("patchSidebar gives SidebarTrigger a children label once", () => {
+    const raw = [
+      "function SidebarTrigger({ onClick, ...props }: Props) {",
+      "  return <Button {...props}><RiSideBarLine /></Button>",
+      "}",
+    ].join("\n")
+    const once = patch(patchSidebar, raw)
+    expect(once).toBe(
+      [
+        "function SidebarTrigger({ onClick, children, ...props }: Props) {",
+        "  return <Button {...props}><RiSideBarLine />",
+        "{children}</Button>",
+        "}",
+      ].join("\n"),
+    )
+    expect(patch(patchSidebar, once)).toBe(once)
+    expect(() => patch(patchSidebar, raw.replace("RiSideBarLine", "RiMenuLine"))).toThrow(
+      "shape changed",
+    )
+  })
+})

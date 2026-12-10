@@ -17,7 +17,7 @@ In development, `curl "$(bunx portless get zerostarter)/llms-full.txt"` hands an
 
 ## How they're generated
 
-Two `force-static` route handlers (both `revalidate = 60`) build the files from Fumadocs sources:
+Two route handlers build the files from Fumadocs sources, each caching its text with `"use cache"` under the `blog` cache profile (a 60 second revalidate):
 
 - `web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/route.ts`: the `/llms.txt` index, the `/docs` and `/blog` section indexes, and every per-page alias. It sorts docs by `meta.json` order and lists only published blog posts. Console docs are excluded on purpose (privacy boundary).
 - `web/next/src/app/(llms.txt)/llms-full.txt/route.ts`: the single-file dump, preamble first.

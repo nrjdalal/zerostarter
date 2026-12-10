@@ -1,8 +1,9 @@
 // Brand identity for this app: the single source a fork edits to rebrand. web reads it via lib/config.ts.
 export const site = {
+  name: "ZeroStarter",
   agent: {
-    email: "agent@local.host",
     name: "LocalAgent",
+    email: "agent@local.host",
   },
   // Injectable long-form text blocks. These are starter defaults; a fork overrides them to inject its own.
   apiReferenceDescription: `API Reference for your instance.
@@ -41,7 +42,7 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 Major versions are listed where they matter; see the root \`package.json\` catalog for exact pins.
 - **Runtime & tooling:** Bun (runtime + package manager), Turborepo, tsdown (bundler for backend packages), Oxlint + bun fmt (lint/format), TypeScript with bun check (type checking), Lefthook (git hooks, with a Conventional Commits check), portless (named .localhost dev URLs, branch-prefixed in a worktree).
 - **Frontend (\`web/next\`):** Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS v4, shadcn/ui on Base UI primitives, TanStack Query (data) with TanStack Form (forms), TanStack Table + Virtual (data tables) with nuqs (their state in the URL), Remixicon, Fumadocs (docs), takumi-js (dynamic OG images), PostHog (analytics), Vercel Speed Insights (Core Web Vitals, rendered only when \`VERCEL\` is set).
-- **Backend (\`api/hono\`):** Hono with end-to-end type-safe RPC, Zod + @hono/standard-validator, hono-rate-limiter with Arcjet IP detection, OpenAPI + Scalar reference, WebSockets through the same typed client (Bun.serve() locally and in Docker, the Node adapter on Vercel).
+- **Backend (\`api/hono\`):** Hono with end-to-end type-safe RPC, Zod through hono-openapi's validator (which documents each request's query and body), hono-rate-limiter with Arcjet IP detection, OpenAPI + Scalar reference, WebSockets through the same typed client (Bun.serve() locally and in Docker, the Node adapter on Vercel).
 - **Data & auth:** PostgreSQL + Drizzle ORM (Bun SQL driver). Better Auth with the Organizations (organizations + teams) and Admin (the console role ladder \`owner > admin > member > user\`; member and above reach \`/console\`) plugins.
 
 ## Conventions & Rules
@@ -55,12 +56,11 @@ Major versions are listed where they matter; see the root \`package.json\` catal
 - The frontend calls the API only through the type-safe RPC client (\`import { apiClient } from "@/lib/api/client"\`); do not use raw \`fetch\` or \`axios\`.
 
 **Database:**
-- Schema lives in \`packages/db/src/schema/\`. Apply every change through Drizzle migrations: \`bun run db:generate\` then \`bun run db:migrate\` (never hand-edit the database). \`auth.ts\` there is generated from \`packages/auth/src/schema.ts\` by \`bun run auth:schema\`: declare a plugin or a column there, regenerate, then migrate.
+- Schema lives in \`packages/db/src/schema/\`. Apply every change through Drizzle migrations: \`bun run db:generate\` then \`bun run db:migrate\` (never hand-edit the database). \`auth.ts\` there is generated from \`packages/auth/src/schema.ts\` by \`bun run sync:auth-schema\`: declare a plugin or a column there, regenerate, then migrate.
 
 **Code style:**
 - Use workspace imports (\`@api/hono\`, \`@packages/*\`) and the \`@/\` path alias; avoid deep relative paths.
 - No semicolons (enforced by bun fmt). Keep documentation in sync with code changes.`,
-  name: "ZeroStarter",
   social: {
     discord: "https://discord.gg/38FeAUmHSZ",
     github: "https://github.com/nrjdalal/zerostarter",

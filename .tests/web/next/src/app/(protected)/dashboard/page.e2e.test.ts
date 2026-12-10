@@ -28,4 +28,27 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       expect(html).toContain(TEXT)
     })
   })
+
+  test("a made-up session cookie of this site's own name gets none of the page and no shell", async () => {
+    for (const name of ["__Secure-better-auth.session_token", "better-auth.session_token"]) {
+      const visitor = new Client(WEB)
+      visitor.cookies.set(name, "made-up")
+      const response = await visitor.fetch("/dashboard")
+      expect(response.status).toBe(200)
+      const html = await response.text()
+      expect(html).toContain("NEXT_REDIRECT;replace;/;307;")
+      expect(html).not.toContain(TEXT)
+      expect(html).not.toContain('data-slot="sidebar')
+    }
+  })
+
+  test("another site's session cookie is sent home by the routing table", async () => {
+    for (const name of ["__Secure-canary.session_token", "canary.session_token"]) {
+      const visitor = new Client(WEB)
+      visitor.cookies.set(name, "made-up")
+      const response = await visitor.fetch("/dashboard")
+      expect(response.status).toBe(307)
+      expect(response.headers.get("location")).toBe("/")
+    }
+  })
 })

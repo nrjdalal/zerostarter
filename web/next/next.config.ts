@@ -10,18 +10,20 @@ import { resolve } from "pathe"
 
 getSafeEnv(env, "@web/next")
 
-// @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself); inline it as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false.
-const isPrivate = (() => {
+// @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself): the session cookie prefix for the signed-out rules below, and isPrivate, inlined as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false and the `better-auth` prefix.
+const webEnv = ((): { cookiePrefix?: string | null; isPrivate?: boolean } => {
   // KEEP ORDER: paths tried in this order: next build's own folder, then the repo root
   for (const candidate of [".generated/web-env.json", "../../.generated/web-env.json"]) {
     try {
-      return JSON.parse(readFileSync(resolve(process.cwd(), candidate), "utf8")).isPrivate === true
+      return JSON.parse(readFileSync(resolve(process.cwd(), candidate), "utf8"))
     } catch {
       continue
     }
   }
-  return false
+  return {}
 })()
+
+const isPrivate = webEnv.isPrivate === true
 
 const detectLibc = () => {
   if (process.platform !== "linux") return undefined
@@ -58,13 +60,17 @@ const appDevHost = (() => {
   }
 })()
 
+const sessionCookie = `(?:__Secure-)?${webEnv.cookiePrefix ?? "better-auth"}\\.session_token`
+
 const signedOut = [
-  { key: "cookie", type: "header" as const, value: "(?:.*;\\s*)?[^;=\\s]*session_token=.*" },
+  { key: "cookie", type: "header" as const, value: `(?:.*;\\s*)?${sessionCookie}=.*` },
 ]
 
 const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
+  cacheComponents: true,
+  cacheLife: { blog: { expire: 31536000, revalidate: 60 } },
   env: { NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },
   // WHY: since 16.5, next dev writes a second managed block into AGENTS.md on every start, off for the same reason as agentRules; this also turns off Next's upgrade and security reminders in next dev and next build.
   experimental: { agentUpgrade: false, turbopackRustReactCompiler: true },
@@ -79,6 +85,7 @@ const nextConfig: NextConfig = {
       "/og": [`node_modules/@takumi-rs/core-linux-*-${{ glibc: "gnu", musl: "musl" }[libc]}/**`],
     },
   }),
+  partialPrefetching: true,
   reactCompiler: true,
   redirects: async () => [
     { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },

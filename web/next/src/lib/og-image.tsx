@@ -1,5 +1,5 @@
 import { site } from "@packages/config/site"
-import type { ReactElement } from "react"
+import { cacheLife } from "next/cache"
 import { render } from "takumi-js"
 
 type RenderOgImageOptions = {
@@ -8,10 +8,9 @@ type RenderOgImageOptions = {
   description: string
 }
 
-export const renderOgElement = async (element: ReactElement): Promise<Response> => {
+export const renderOgImage = async (options: RenderOgImageOptions): Promise<Response> => {
   try {
-    const png = await render(element, { format: "png", height: 630, width: 1200 })
-    return new Response(new Uint8Array(png), {
+    return new Response(await renderPng(options), {
       headers: {
         "Cache-Control": "public, immutable, no-transform, max-age=31536000",
         "Content-Type": "image/png",
@@ -21,12 +20,15 @@ export const renderOgElement = async (element: ReactElement): Promise<Response> 
     if (process.env.NEXT_PHASE === "phase-production-build") throw e
     const cause =
       e instanceof Error && e.cause instanceof Error ? ` | cause: ${e.cause.message}` : ""
+    // oxlint-disable-next-line no-console
     console.error(`og render failed: ${e instanceof Error ? e.message : String(e)}${cause}`)
     return new Response("og render failed", { status: 500 })
   }
 }
 
-export const renderOgImage = async (options: RenderOgImageOptions): Promise<Response> => {
+const renderPng = async (options: RenderOgImageOptions): Promise<Uint8Array<ArrayBuffer>> => {
+  "use cache"
+  cacheLife("max")
   const { sectionName, title, description } = options
   const label = sectionName ? `${site.name} - ${sectionName}` : site.name
   const titleFontSize = title.length > 50 ? 52 : title.length > 30 ? 64 : 72
@@ -87,5 +89,5 @@ export const renderOgImage = async (options: RenderOgImageOptions): Promise<Resp
     </div>
   )
 
-  return renderOgElement(element)
+  return new Uint8Array(await render(element, { format: "png", height: 630, width: 1200 }))
 }

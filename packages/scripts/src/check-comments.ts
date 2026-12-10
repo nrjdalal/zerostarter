@@ -2,8 +2,6 @@ import { join } from "pathe"
 
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
-const SKIPPED = ["web/next/src/components/ui/"]
-
 const SKIP =
   /^(?:\s*(oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
 
@@ -37,8 +35,8 @@ const skipTemplate = (text: string, from: number): number => {
 
 const lineAt = (text: string, to: number): number => text.slice(0, to).split("\n").length - 1
 
-export const commentLines = (text: string): number => {
-  const lines = new Set<number>()
+export const commentSpans = (text: string): [number, number][] => {
+  const spans: [number, number][] = []
   let at = 0
   while (at < text.length) {
     const char = text[at]
@@ -46,22 +44,28 @@ export const commentLines = (text: string): number => {
     if (char === "/" && next === "/") {
       const end = text.indexOf("\n", at)
       const stop = end === -1 ? text.length : end
-      const body = text.slice(at + 2, stop)
-      if (!SKIP.test(body)) lines.add(lineAt(text, at))
+      if (!SKIP.test(text.slice(at + 2, stop))) spans.push([at, stop])
       at = stop
     } else if (char === "/" && next === "*") {
       const close = text.indexOf("*/", at + 2)
       const stop = close === -1 ? text.length : close + 2
       const body = text.slice(at, stop)
       const skip = SKIP.exec(body.slice(2, close === -1 ? undefined : -2))
-      if (!LICENCE.test(body) && !(skip && (skip[1] || !body.includes("\n")))) {
-        const first = lineAt(text, at)
-        for (let line = first; line < first + body.split("\n").length; line++) lines.add(line)
-      }
+      if (!LICENCE.test(body) && !(skip && (skip[1] || !body.includes("\n"))))
+        spans.push([at, stop])
       at = stop
     } else if (char === '"' || char === "'") at = skipString(text, at)
     else if (char === "`") at = skipTemplate(text, at)
     else at += char === "\\" ? 2 : 1
+  }
+  return spans
+}
+
+export const commentLines = (text: string): number => {
+  const lines = new Set<number>()
+  for (const [from, to] of commentSpans(text)) {
+    const first = lineAt(text, from)
+    for (let line = first; line <= lineAt(text, to); line++) lines.add(line)
   }
   return lines.size
 }
@@ -69,7 +73,7 @@ export const commentLines = (text: string): number => {
 export const scanFiles = async (root: string, files: string[]): Promise<Record<string, number>> => {
   const found: Record<string, number> = {}
   for (const file of files.toSorted()) {
-    if (!SCANNED.test(file) || SKIPPED.some((path) => file.startsWith(path))) continue
+    if (!SCANNED.test(file)) continue
     if (!(await Bun.file(join(root, file)).exists())) continue
     const count = commentLines(await Bun.file(join(root, file)).text())
     if (count > 0) found[file] = count

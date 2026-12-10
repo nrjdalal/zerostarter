@@ -24,14 +24,14 @@ Every script lives in the root `package.json`; run any of them with `bun run <na
 
 ## Database
 
-`bun run auth:schema` runs the Better Auth CLI; each `db:*` script builds `@packages/env` first, then runs Drizzle Kit against `packages/db`.
+`bun run sync:auth-schema` runs the Better Auth CLI; each `db:*` script builds `@packages/env` first, then runs Drizzle Kit against `packages/db`.
 
-| Script                | What it does                                                                                                                       |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run auth:schema` | Regenerate the Better Auth tables in `packages/db/src/schema/auth.ts` from `packages/auth/src/schema.ts` (`--check` only compares) |
-| `bun run db:generate` | Generate a migration from schema changes                                                                                           |
-| `bun run db:migrate`  | Apply pending migrations                                                                                                           |
-| `bun run db:studio`   | Open Drizzle Studio to browse and edit data                                                                                        |
+| Script                     | What it does                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run sync:auth-schema` | Regenerate the Better Auth tables in `packages/db/src/schema/auth.ts` from `packages/auth/src/schema.ts` (`--check` only compares) |
+| `bun run db:generate`      | Generate a migration from schema changes                                                                                           |
+| `bun run db:migrate`       | Apply pending migrations                                                                                                           |
+| `bun run db:studio`        | Open Drizzle Studio to browse and edit data                                                                                        |
 
 See [Database](/docs/manage/database) for the loop these belong to.
 
@@ -89,7 +89,7 @@ The changelog, version bump, tag, and GitHub release are automated: you don't ru
 
 <Callout type="warn">
 
-`bun run sync:shadcn` deletes `web/next/src/components/ui/` and writes it again from shadcn. It also writes shadcn's own files into `web/next/src/hooks/` and `web/next/src/lib/`, and refreshes `web/next/src/app/shadcn.css`, the app's copy of shadcn's Tailwind CSS. Your edits to those files are lost. To keep an edit, put it in `packages/scripts/src/shadcn-customize.ts`, which applies it again after each sync. The `sync-shadcn` skill has the steps.
+`bun run sync:shadcn` needs a clean tree. It deletes `web/next/src/components/ui/` and writes it again from shadcn. It also writes shadcn's own files into `web/next/src/hooks/` and `web/next/src/lib/`, and refreshes `web/next/src/app/shadcn.css`, the app's copy of shadcn's Tailwind CSS. It then holds what it wrote to the repo's lint rules, so the files read like the rest of the app. Your edits to those files are lost. To keep an edit, put it in `packages/scripts/src/shadcn-customize.ts`, which applies it again after each sync. The `sync-shadcn` skill has the steps.
 
 </Callout>
 

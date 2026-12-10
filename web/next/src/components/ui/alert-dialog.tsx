@@ -2,23 +2,23 @@
 
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "cn"
-import * as React from "react"
+import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
+const AlertDialog = ({ ...props }: AlertDialogPrimitive.Root.Props) => {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
-function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
+const AlertDialogTrigger = ({ ...props }: AlertDialogPrimitive.Trigger.Props) => {
   return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
 }
 
-function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
+const AlertDialogPortal = ({ ...props }: AlertDialogPrimitive.Portal.Props) => {
   return <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
 }
 
-function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) {
+const AlertDialogOverlay = ({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) => {
   return (
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
@@ -31,13 +31,13 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
   )
 }
 
-function AlertDialogContent({
+const AlertDialogContent = ({
   className,
   size = "default",
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
-}) {
+}) => {
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -54,7 +54,7 @@ function AlertDialogContent({
   )
 }
 
-function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+const AlertDialogHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-dialog-header"
@@ -67,7 +67,7 @@ function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">)
   )
 }
 
-function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+const AlertDialogFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-dialog-footer"
@@ -80,7 +80,7 @@ function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">)
   )
 }
 
-function AlertDialogMedia({ className, ...props }: React.ComponentProps<"div">) {
+const AlertDialogMedia = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-dialog-media"
@@ -93,10 +93,10 @@ function AlertDialogMedia({ className, ...props }: React.ComponentProps<"div">) 
   )
 }
 
-function AlertDialogTitle({
+const AlertDialogTitle = ({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+}: ComponentProps<typeof AlertDialogPrimitive.Title>) => {
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
@@ -109,10 +109,10 @@ function AlertDialogTitle({
   )
 }
 
-function AlertDialogDescription({
+const AlertDialogDescription = ({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+}: ComponentProps<typeof AlertDialogPrimitive.Description>) => {
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
@@ -125,17 +125,16 @@ function AlertDialogDescription({
   )
 }
 
-function AlertDialogAction({ className, ...props }: React.ComponentProps<typeof Button>) {
+const AlertDialogAction = ({ className, ...props }: ComponentProps<typeof Button>) => {
   return <Button data-slot="alert-dialog-action" className={cn(className)} {...props} />
 }
 
-function AlertDialogCancel({
+const AlertDialogCancel = ({
   className,
   variant = "outline",
   size = "default",
   ...props
-}: AlertDialogPrimitive.Close.Props &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+}: AlertDialogPrimitive.Close.Props & Pick<ComponentProps<typeof Button>, "variant" | "size">) => {
   return (
     <AlertDialogPrimitive.Close
       data-slot="alert-dialog-cancel"

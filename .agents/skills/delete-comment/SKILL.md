@@ -6,7 +6,7 @@ source: local
 
 # Delete Comment
 
-`bun run lint` runs `packages/scripts/src/check-comments.ts`, which counts each tracked source file's comment lines and fails a file that holds more than the same file on `origin/canary`. A file new to `canary` holds none. Directives (`oxlint-`, `eslint-`, `@ts-`, `/// <reference`, `biome-ignore`, `#region`), a marker on one line in uppercase with its text after the colon (a local why as `// WHY: <fact>`, a kept order as `// KEEP ORDER: <reason>`, or either in `{/* */}` in JSX), the Apache licence block and `web/next/src/components/ui` are not counted. With no `origin/canary`, or in a fork (no `.gitpickignore`, which gitpick never copies), the check prints one line and skips.
+`bun run lint` runs `packages/scripts/src/check-comments.ts`, which counts each tracked source file's comment lines and fails a file that holds more than the same file on `origin/canary`. A file new to `canary` holds none. Directives (`oxlint-`, `eslint-`, `@ts-`, `/// <reference`, `biome-ignore`, `#region`), a marker on one line in uppercase with its text after the colon (a local why as `// WHY: <fact>`, a kept order as `// KEEP ORDER: <reason>`, or either in `{/* */}` in JSX) and the Apache licence block are not counted. Every file is held, shadcn's included: `bun run sync:shadcn` drops each counted comment from what the CLI writes. With no `origin/canary`, or in a fork (no `.gitpickignore`, which gitpick never copies), the check prints one line and skips.
 
 ## Sweep a path
 

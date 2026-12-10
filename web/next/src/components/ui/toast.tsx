@@ -2,29 +2,29 @@
 
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import {
-  RiCheckboxCircleLine,
-  RiCloseCircleLine,
   RiCloseLine,
-  RiErrorWarningLine,
+  RiCheckboxCircleLine,
   RiInformationLine,
+  RiErrorWarningLine,
+  RiCloseCircleLine,
   RiLoaderLine,
 } from "@remixicon/react"
 import { cn } from "cn"
-import * as React from "react"
+import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 
 const toast = ToastPrimitive.createToastManager()
 
-function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
+const ToastProvider = ({ ...props }: ToastPrimitive.Provider.Props) => {
   return <ToastPrimitive.Provider {...props} />
 }
 
-function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
+const ToastPortal = ({ ...props }: ToastPrimitive.Portal.Props) => {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.Props) => {
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
@@ -37,7 +37,7 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   )
 }
 
-function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
+const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
   return (
     <ToastPrimitive.Root
       data-slot="toast"
@@ -64,7 +64,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
   )
 }
 
-function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
+const ToastContent = ({ className, ...props }: ToastPrimitive.Content.Props) => {
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
@@ -77,7 +77,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
   )
 }
 
-function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
+const ToastTitle = ({ className, ...props }: ToastPrimitive.Title.Props) => {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
@@ -87,7 +87,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
   )
 }
 
-function ToastDescription({ className, ...props }: ToastPrimitive.Description.Props) {
+const ToastDescription = ({ className, ...props }: ToastPrimitive.Description.Props) => {
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
@@ -97,11 +97,11 @@ function ToastDescription({ className, ...props }: ToastPrimitive.Description.Pr
   )
 }
 
-function ToastAction({
+const ToastAction = ({
   className,
   render = <Button variant="outline" size="sm" />,
   ...props
-}: ToastPrimitive.Action.Props) {
+}: ToastPrimitive.Action.Props) => {
   return (
     <ToastPrimitive.Action
       data-slot="toast-action"
@@ -112,12 +112,12 @@ function ToastAction({
   )
 }
 
-function ToastClose({
+const ToastClose = ({
   className,
   children,
   render = <Button variant="ghost" size="icon-sm" />,
   ...props
-}: ToastPrimitive.Close.Props) {
+}: ToastPrimitive.Close.Props) => {
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
@@ -134,8 +134,8 @@ function ToastClose({
   )
 }
 
-function ToastIcon({ type }: { type: string | undefined }) {
-  let icon: React.ReactNode = null
+const ToastIcon = ({ type }: { type: string | undefined }) => {
+  let icon: ReactNode = null
 
   if (type === "success") {
     icon = <RiCheckboxCircleLine aria-hidden="true" />
@@ -171,7 +171,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
   )
 }
 
-function ToastList() {
+const ToastList = () => {
   const { toasts } = ToastPrimitive.useToastManager()
 
   return toasts.map((toastItem) => (
@@ -189,7 +189,7 @@ function ToastList() {
   ))
 }
 
-function Toaster({ children, toastManager = toast, ...props }: ToastPrimitive.Provider.Props) {
+const Toaster = ({ children, toastManager = toast, ...props }: ToastPrimitive.Provider.Props) => {
   return (
     <ToastProvider toastManager={toastManager} {...props}>
       {children}

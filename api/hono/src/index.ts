@@ -158,8 +158,8 @@ socket.addEventListener("message", (event) => {
           },
           documentation: {
             info: {
-              description: site.apiReferenceDescription,
               title: site.name,
+              description: site.apiReferenceDescription,
               version: BUILD_VERSION,
             },
           },

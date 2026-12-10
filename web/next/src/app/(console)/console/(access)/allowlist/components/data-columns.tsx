@@ -20,6 +20,7 @@ import {
 import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Features } from "@/lib/data-table-features"
+import { relativeTime } from "@/lib/time"
 
 // Row shape inferred from GET /api/v1/admin/allowlist, so the endpoint cannot drift from these columns.
 export type AllowlistRuleRow = InferResponseType<
@@ -30,10 +31,10 @@ export type AllowlistRuleRow = InferResponseType<
 export const allowlistColumnConfig: Record<string, ColumnConfig> = {
   actions: { align: "center", width: 12 },
   actor: { align: "right", extra: 24 },
-  createdAt: { align: "right", extra: 15 },
   kind: { align: "right", extra: 8 },
   rule: { extra: 48, flex: true },
   select: { width: 12 },
+  createdAt: { align: "right", extra: 15 },
 }
 
 export const allowlistColumns = (
@@ -41,6 +42,7 @@ export const allowlistColumns = (
 ): ColumnDef<Features, AllowlistRuleRow, unknown>[] => [
   selectColumn((row) => row.value),
   {
+    id: "rule",
     accessorKey: "value",
     cell: ({ column, row }) => (
       <DataTableCellText column={column} className="font-medium">
@@ -48,7 +50,6 @@ export const allowlistColumns = (
       </DataTableCellText>
     ),
     header: ({ column }) => <DataTableColumnHeader column={column} />,
-    id: "rule",
     meta: { label: "Rule" },
   },
   {
@@ -75,13 +76,14 @@ export const allowlistColumns = (
     accessorKey: "createdAt",
     cell: ({ column, row }) => (
       <DataTableCellText column={column}>
-        {new Date(row.original.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+        {relativeTime(row.original.createdAt, new Date())}
       </DataTableCellText>
     ),
     header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Added" },
   },
   {
+    id: "actions",
     // Defence in depth, as on the users table: the page is admin-gated, so this branch does not fire today.
     cell: ({ row }) => {
       const { canWrite } = useConsoleRole()
@@ -108,6 +110,5 @@ export const allowlistColumns = (
     },
     enableHiding: false,
     enableSorting: false,
-    id: "actions",
   },
 ]

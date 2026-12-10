@@ -343,6 +343,55 @@ socket.addEventListener("message", (event) => {
       "get": {
         "description": "What the console did and who did it, newest first. Append only, so the list never shows an edited row.",
         "operationId": "getApiV1AdminActivity",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dir",
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "perPage",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 254,
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
         "responses": {
           "200": {
             "content": {
@@ -387,12 +436,12 @@ socket.addEventListener("message", (event) => {
                               },
                             },
                             "required": [
+                              "id",
+                              "actorId",
                               "action",
                               "actor",
-                              "actorId",
-                              "createdAt",
-                              "id",
                               "summary",
+                              "createdAt",
                             ],
                             "type": "object",
                           },
@@ -740,6 +789,30 @@ const { data, error } = await unwrap(
       "delete": {
         "description": "Remove a set of rules in one transaction. A rule that is already gone comes back as its own not-found outcome rather than failing the request.",
         "operationId": "deleteApiV1AdminAllowlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "ids": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "ids",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
         "responses": {
           "200": {
             "content": {
@@ -793,8 +866,8 @@ const { data, error } = await unwrap(
                                   },
                                 },
                                 "required": [
-                                  "code",
                                   "id",
+                                  "code",
                                   "message",
                                   "ok",
                                 ],
@@ -1124,6 +1197,69 @@ const { data, error } = await unwrap(
       "get": {
         "description": "List the rules granting console access. Admin and above; an empty list grants nothing.",
         "operationId": "getApiV1AdminAllowlist",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dir",
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "perPage",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 254,
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "actor",
+                "createdAt",
+                "kind",
+                "value",
+              ],
+              "type": "string",
+            },
+          },
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1187,12 +1323,12 @@ const { data, error } = await unwrap(
                               },
                             },
                             "required": [
-                              "actor",
-                              "actorId",
-                              "createdAt",
                               "id",
+                              "actorId",
+                              "actor",
                               "kind",
                               "value",
+                              "createdAt",
                             ],
                             "type": "object",
                           },
@@ -1526,6 +1662,26 @@ const { data, error } = await unwrap(
       "post": {
         "description": "Add a rule granting console access. A leading @ makes it a domain rule, anything else must parse as an address; both are normalized lowercase.",
         "operationId": "postApiV1AdminAllowlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "value": {
+                    "maxLength": 254,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "value",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
         "responses": {
           "200": {
             "content": {
@@ -1576,12 +1732,12 @@ const { data, error } = await unwrap(
                             },
                           },
                           "required": [
-                            "actor",
-                            "actorId",
-                            "createdAt",
                             "id",
+                            "actorId",
+                            "actor",
                             "kind",
                             "value",
+                            "createdAt",
                           ],
                           "type": "object",
                         },
@@ -1957,6 +2113,71 @@ const { data, error } = await unwrap(
       "get": {
         "description": "List users with server-driven pagination, sorting, search (name or email), and role filtering (admin only)",
         "operationId": "getApiV1AdminUsers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dir",
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "perPage",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 254,
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "banned",
+                "createdAt",
+                "email",
+                "lastActive",
+                "name",
+                "role",
+              ],
+              "type": "string",
+            },
+          },
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2039,14 +2260,14 @@ const { data, error } = await unwrap(
                               },
                             },
                             "required": [
+                              "id",
+                              "name",
                               "banned",
-                              "createdAt",
                               "email",
                               "emailVerified",
-                              "id",
                               "image",
-                              "name",
                               "role",
+                              "createdAt",
                             ],
                             "type": "object",
                           },
@@ -2378,6 +2599,40 @@ const { data, error } = await unwrap(
       "patch": {
         "description": "Set the role on a set of accounts. Guards run per account, so some can change while others are refused; every id comes back with its own outcome.",
         "operationId": "patchApiV1AdminUsersRole",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "ids": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array",
+                  },
+                  "role": {
+                    "enum": [
+                      "owner",
+                      "admin",
+                      "member",
+                      "user",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "ids",
+                  "role",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
         "responses": {
           "200": {
             "content": {
@@ -2431,8 +2686,8 @@ const { data, error } = await unwrap(
                                   },
                                 },
                                 "required": [
-                                  "code",
                                   "id",
+                                  "code",
                                   "message",
                                   "ok",
                                 ],
@@ -2764,6 +3019,34 @@ const { data, error } = await unwrap(
       "patch": {
         "description": "Ban or unban a set of accounts. Guards run per account, so some can change while others are refused; every id comes back with its own outcome. A ban ends that person's sessions.",
         "operationId": "patchApiV1AdminUsersStatus",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "banned": {
+                    "type": "boolean",
+                  },
+                  "ids": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "ids",
+                  "banned",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
         "responses": {
           "200": {
             "content": {
@@ -2817,8 +3100,8 @@ const { data, error } = await unwrap(
                                   },
                                 },
                                 "required": [
-                                  "code",
                                   "id",
+                                  "code",
                                   "message",
                                   "ok",
                                 ],
@@ -3150,6 +3433,30 @@ const { data, error } = await unwrap(
       "delete": {
         "description": "Remove a set of signups in one transaction. A signup that is already gone comes back as its own not-found outcome rather than failing the request.",
         "operationId": "deleteApiV1AdminWaitlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "ids": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "ids",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
         "responses": {
           "200": {
             "content": {
@@ -3203,8 +3510,8 @@ const { data, error } = await unwrap(
                                   },
                                 },
                                 "required": [
-                                  "code",
                                   "id",
+                                  "code",
                                   "message",
                                   "ok",
                                 ],
@@ -3532,6 +3839,60 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
       "get": {
         "description": "Who has asked to be told when this launches, newest first.",
         "operationId": "getApiV1AdminWaitlist",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dir",
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "perPage",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 254,
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "createdAt",
+                "email",
+              ],
+              "type": "string",
+            },
+          },
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3574,9 +3935,9 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                               },
                             },
                             "required": [
-                              "createdAt",
-                              "email",
                               "id",
+                              "email",
+                              "createdAt",
                             ],
                             "type": "object",
                           },
@@ -3965,14 +4326,14 @@ const { data, error } = await unwrap(
                         },
                       },
                       "required": [
-                        "createdAt",
-                        "expiresAt",
                         "id",
+                        "userId",
                         "ipAddress",
                         "token",
-                        "updatedAt",
                         "userAgent",
-                        "userId",
+                        "createdAt",
+                        "expiresAt",
+                        "updatedAt",
                       ],
                       "type": "object",
                     },
@@ -4202,12 +4563,12 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                         },
                       },
                       "required": [
-                        "createdAt",
+                        "id",
+                        "name",
                         "email",
                         "emailVerified",
-                        "id",
                         "image",
-                        "name",
+                        "createdAt",
                         "updatedAt",
                       ],
                       "type": "object",
@@ -4542,6 +4903,28 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
       "post": {
         "description": "Join the waitlist",
         "operationId": "postApiWaitlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "example": "you@example.com",
+                    "type": "string",
+                  },
+                  "subject": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "email",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
         "responses": {
           "200": {
             "content": {

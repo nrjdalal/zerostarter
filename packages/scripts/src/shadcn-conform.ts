@@ -1,0 +1,381 @@
+import { parseSync } from "oxc-parser"
+import { basename, join } from "pathe"
+
+import { commentSpans } from "@/check-comments"
+
+export type Node = { [key: string]: any; end: number; start: number; type: string }
+export type Edit = [start: number, end: number, text: string]
+export type Tree = { nodes: Node[]; parent: Map<Node, Node>; program: Node; text: string }
+
+export const shadcnPaths = async (web: string) => {
+  const components = join(web, "components.json")
+  const config: { aliases: Record<string, string>; tailwind: { css: string } } =
+    await Bun.file(components).json()
+  const { paths }: { paths: Record<string, string[]> } = (
+    await Bun.file(join(web, "tsconfig.json")).json()
+  ).compilerOptions
+  const resolve = (alias: string | undefined) => {
+    const [exact] = paths[alias ?? ""] ?? []
+    if (exact) return join(web, exact)
+    for (const [key, [target]] of Object.entries(paths).toSorted(
+      ([a], [b]) => b.length - a.length,
+    )) {
+      const prefix = key.slice(0, -1)
+      if (alias?.startsWith(prefix) && key.endsWith("/*") && target?.endsWith("/*"))
+        return join(web, target.slice(0, -1), alias.slice(prefix.length))
+    }
+    throw new Error(`shadcn: no tsconfig path resolves the alias ${alias}; shape changed`)
+  }
+  return {
+    components,
+    css: join(web, config.tailwind.css),
+    owned: [config.aliases.hooks, config.aliases.lib, config.aliases.ui].map(resolve),
+    ui: resolve(config.aliases.ui),
+    utils: resolve(config.aliases.utils),
+  }
+}
+
+export const splice = (text: string, edits: Edit[]) => {
+  let out = text
+  let floor = text.length
+  for (const [start, end, insert] of edits.toSorted((a, b) => b[0] - a[0] || b[1] - a[1])) {
+    if (end > floor) throw new Error(`splice: the edit at ${start} overlaps the one after it`)
+    out = out.slice(0, start) + insert + out.slice(end)
+    floor = start
+  }
+  return out
+}
+
+export const parse = (path: string, text: string): Tree => {
+  const { errors, program } = parseSync(path, text, { lang: path.endsWith(".tsx") ? "tsx" : "ts" })
+  if (errors.length) throw new Error(`shadcn: ${path} does not parse: ${errors[0]!.message}`)
+  const nodes: Node[] = []
+  const parent = new Map<Node, Node>()
+  const visit = (node: Node) => {
+    nodes.push(node)
+    for (const key in node) {
+      const value = node[key]
+      if (!value || typeof value !== "object") continue
+      for (const child of Array.isArray(value) ? value : [value])
+        if (typeof child?.type === "string") {
+          parent.set(child, node)
+          visit(child)
+        }
+    }
+  }
+  visit(program as unknown as Node)
+  nodes.sort((a, b) => a.start - b.start)
+  return { nodes, parent, program: program as unknown as Node, text }
+}
+
+export const source = (tree: Tree, node: Node) => tree.text.slice(node.start, node.end)
+
+const KEYED = new Set([
+  "MethodDefinition",
+  "Property",
+  "PropertyDefinition",
+  "TSMethodSignature",
+  "TSPropertySignature",
+])
+
+const isMemberName = (parent: Node | undefined, id: Node) => {
+  if (!parent) return false
+  if (parent.type === "MemberExpression") return parent.property === id && !parent.computed
+  if (parent.type === "JSXMemberExpression") return parent.property === id
+  if (parent.type === "TSQualifiedName") return parent.right === id
+  if (parent.type === "JSXAttribute") return parent.name === id
+  if (parent.type === "ImportSpecifier") return parent.imported === id
+  if (parent.type === "ExportSpecifier") return parent.exported === id
+  return KEYED.has(parent.type) && parent.key === id && !parent.computed
+}
+
+const references = (tree: Tree, name?: string) =>
+  tree.nodes.filter(
+    (n) =>
+      (n.type === "Identifier" || n.type === "JSXIdentifier") &&
+      (name === undefined || n.name === name) &&
+      !isMemberName(tree.parent.get(n), n),
+  )
+
+export const unnamespace = (path: string, text: string) => {
+  const tree = parse(path, text)
+  const decl = tree.program.body.find(
+    (n: Node) =>
+      n.type === "ImportDeclaration" &&
+      n.specifiers.some((s: Node) => s.type === "ImportNamespaceSpecifier"),
+  )
+  if (!decl) return null
+  if (decl.specifiers.length > 1)
+    throw new Error(
+      `shadcn-conform: ${basename(path)} imports a name beside a namespace; shape changed`,
+    )
+  const ns: Node = decl.specifiers.find((s: Node) => s.type === "ImportNamespaceSpecifier").local
+  const where = `${ns.name} in ${basename(path)}`
+  const values = new Set<string>()
+  const types = new Set<string>()
+  const edits: Edit[] = []
+  const uses = references(tree, ns.name).filter((id) => id !== ns)
+  for (const id of uses) {
+    const parent = tree.parent.get(id)!
+    if (
+      ((parent.type === "MemberExpression" && !parent.computed) ||
+        parent.type === "JSXMemberExpression") &&
+      parent.object === id
+    )
+      values.add(parent.property.name)
+    else if (parent.type === "TSQualifiedName" && parent.left === id) types.add(parent.right.name)
+    else throw new Error(`shadcn-conform: ${where} is used whole; shape changed`)
+    edits.push([parent.start, parent.end, (parent.property ?? parent.right).name])
+  }
+  const taken = new Set(references(tree).map((id) => id.name))
+  for (const name of [...values, ...types])
+    if (taken.has(name))
+      throw new Error(`shadcn-conform: ${where}.${name} clashes with a local ${name}`)
+  const from = decl.source.value
+  const fresh: string[] = []
+  for (const [names, kind] of [
+    [[...values].toSorted(), "value"],
+    [[...types].filter((name) => !values.has(name)).toSorted(), "type"],
+  ] as const) {
+    if (!names.length) continue
+    const sibling = tree.program.body.find(
+      (n: Node) =>
+        n !== decl &&
+        n.type === "ImportDeclaration" &&
+        n.source.value === from &&
+        n.importKind === kind &&
+        n.specifiers.length &&
+        n.specifiers.every((s: Node) => s.type === "ImportSpecifier"),
+    )
+    if (sibling)
+      edits.push([
+        sibling.specifiers.at(-1).end,
+        sibling.specifiers.at(-1).end,
+        `, ${names.join(", ")}`,
+      ])
+    else
+      fresh.push(
+        `import ${kind === "type" ? "type " : ""}{ ${names.join(", ")} } from ${source(tree, decl.source)}`,
+      )
+  }
+  const end = text[decl.end] === "\n" ? decl.end + 1 : decl.end
+  edits.push(fresh.length ? [decl.start, decl.end, fresh.join("\n")] : [decl.start, end, ""])
+  return splice(text, edits)
+}
+
+const SCOPES = new Set([
+  "ArrowFunctionExpression",
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "Program",
+])
+
+const TYPES = new Set([
+  "TSInterfaceDeclaration",
+  "TSTypeAliasDeclaration",
+  "TSTypeAnnotation",
+  "TSTypeParameterInstantiation",
+  "TSTypeQuery",
+  "TSTypeReference",
+])
+
+const ancestors = (tree: Tree, node: Node) => {
+  const found: Node[] = []
+  for (let at = tree.parent.get(node); at; at = tree.parent.get(at)) found.push(at)
+  return found
+}
+
+const scopeOf = (tree: Tree, node: Node) => ancestors(tree, node).find((a) => SCOPES.has(a.type))
+
+export const toArrow = (path: string, text: string) => {
+  const tree = parse(path, text)
+  const fn = tree.nodes.find(
+    (n) =>
+      n.type === "FunctionDeclaration" &&
+      n.id &&
+      n.body &&
+      tree.parent.get(n)?.type !== "ExportDefaultDeclaration",
+  )
+  if (!fn) return null
+  const name: string = fn.id.name
+  const where = `${name} in ${basename(path)}`
+  const inside = (n: Node) => n.start >= fn.start && n.end <= fn.end
+  if (
+    fn.generator ||
+    tree.nodes.some(
+      (n) =>
+        (n.type === "TSDeclareFunction" || (n.type === "FunctionDeclaration" && !n.body)) &&
+        n.id?.name === name,
+    )
+  )
+    throw new Error(`shadcn-conform: ${where} is a generator or overloaded; shape changed`)
+  if (
+    tree.nodes.some((n) => n.type === "ThisExpression" && inside(n)) ||
+    references(tree, "arguments").some(inside)
+  )
+    throw new Error(`shadcn-conform: ${where} reads this or arguments; shape changed`)
+  const early = references(tree, name).find(
+    (id) =>
+      id.start < fn.start &&
+      scopeOf(tree, id) === scopeOf(tree, fn) &&
+      !ancestors(tree, id).some((a) => TYPES.has(a.type)),
+  )
+  if (early)
+    throw new Error(
+      `shadcn-conform: ${where} runs before its declaration as a const; shape changed`,
+    )
+  const open = text.indexOf("(", (fn.typeParameters ?? fn.id).end) + 1
+  const close = text.lastIndexOf(")", (fn.returnType ?? fn.body).start)
+  const generics = fn.typeParameters
+    ? `<${fn.typeParameters.params.map((p: Node) => source(tree, p)).join(", ")},>`
+    : ""
+  const returns = fn.returnType ? source(tree, fn.returnType) : ""
+  return splice(text, [
+    [
+      fn.start,
+      fn.end,
+      `const ${name} = ${fn.async ? "async " : ""}${generics}(${text.slice(open, close)})${returns} => ${source(tree, fn.body)}`,
+    ],
+  ])
+}
+
+export const uncomment = (path: string, text: string): [string, number] => {
+  const blocks = parse(path, text)
+    .nodes.filter(
+      (n) => n.type === "JSXExpressionContainer" && n.expression.type === "JSXEmptyExpression",
+    )
+    .map((n) => [n.start, n.end] as const)
+  const comments = commentSpans(text)
+  const spans = comments
+    .map(
+      ([from, to]) =>
+        blocks.find(([start, end]) => start < from && to < end) ?? ([from, to] as const),
+    )
+    .filter((span, i, all) => span !== all[i - 1])
+  let out = text
+  for (const span of spans.toReversed()) {
+    const [from, to] = span
+    const start = out.lastIndexOf("\n", from - 1) + 1
+    const newline = out.indexOf("\n", to)
+    const end = newline === -1 ? out.length : newline + 1
+    const before = out.slice(start, from).trim()
+    const after = out.slice(to, end).trim()
+    const lead = out.slice(0, from).replace(/[ \t]+$/, "")
+    const rest = out.slice(to).replace(/^[ \t]+/, "")
+    const space = blocks.includes(span) ? '{" "}' : ""
+    if (!before && !after) out = out.slice(0, start) + out.slice(end)
+    else if (!after)
+      out = lead + (lead.length < from ? space : "") + out.slice(newline === -1 ? end : newline)
+    else if (!before) out = out.slice(0, from) + (rest.length < out.length - to ? space : "") + rest
+    else if (space) out = out.slice(0, from) + out.slice(to)
+    else out = `${lead} ${rest}`
+  }
+  return [out, comments.length]
+}
+
+const tagName = (name: Node): string =>
+  name.type === "JSXMemberExpression" ? `${tagName(name.object)}.${name.property.name}` : name.name
+
+const elements = (tree: Tree, name: string) =>
+  tree.nodes.filter((n) => n.type === "JSXElement" && tagName(n.openingElement.name) === name)
+
+const shapeChanged = (what: string, path: string) =>
+  new Error(`shadcn-customize: ${what} not found in ${basename(path)}; shape changed`)
+
+const addParam = (tree: Tree, path: string, fn: string, name: string): Edit[] => {
+  const pattern = tree.nodes.find((n) => n.type === "FunctionDeclaration" && n.id?.name === fn)
+    ?.params[0]
+  if (pattern?.type !== "ObjectPattern")
+    throw shapeChanged(`an object pattern in ${fn}'s params`, path)
+  if (pattern.properties.some((p: Node) => p.key?.name === name)) return []
+  const rest = pattern.properties.find((p: Node) => p.type === "RestElement")
+  if (!rest) throw shapeChanged(`a \`...props\` rest in ${fn}'s params`, path)
+  return [[rest.start, rest.start, `${name}, `]]
+}
+
+const addImport = (tree: Tree, path: string, from: string, name: string, typed = false): Edit[] => {
+  const imp = tree.program.body.find(
+    (n: Node) => n.type === "ImportDeclaration" && n.source.value === from,
+  )
+  if (!imp) throw shapeChanged(`the ${from} import`, path)
+  if (imp.specifiers.some((s: Node) => s.local.name === name)) return []
+  const last = imp.specifiers.at(-1)
+  return [[last.end, last.end, `, ${typed ? "type " : ""}${name}`]]
+}
+
+// WHY: button.tsx: Base UI render wiring (registry ships a plain native button).
+export const patchButton = (tree: Tree, path: string) => {
+  const el = elements(tree, "ButtonPrimitive")[0]?.openingElement
+  if (!el) throw shapeChanged("<ButtonPrimitive>", path)
+  const has = (name: string) => el.attributes.some((a: Node) => a.name?.name === name)
+  const add = [
+    ...(has("nativeButton") ? [] : ["nativeButton={!render}"]),
+    ...(has("render") ? [] : ["render={render}"]),
+  ]
+  const spread = el.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
+  const at = spread ? spread.start : (el.attributes.at(-1) ?? el.name).end
+  return [
+    ...addParam(tree, path, "Button", "render"),
+    ...(add.length ? [[at, at, spread ? `${add.join(" ")} ` : ` ${add.join(" ")}`] as Edit] : []),
+  ]
+}
+
+// WHY: checkbox.tsx: indeterminate. Base UI renders the indicator for checked OR indeterminate but sets data-indeterminate (never data-checked), so the registry's check-only indicator paints a partial selection as a check on an unfilled box; fill the box and swap the glyph to a minus. Both keyed off the data attribute rather than the prop, since Base UI also derives the state itself for a parent checkbox in a CheckboxGroup, where the prop is undefined.
+const INDETERMINATE_CLASSES =
+  "data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:data-indeterminate:bg-primary"
+const INDETERMINATE_ICON =
+  '<>\n<RiCheckLine className="in-data-indeterminate:hidden" />\n<RiSubtractLine className="hidden in-data-indeterminate:block" />\n</>'
+
+export const patchCheckbox = (tree: Tree, path: string) => {
+  const root = elements(tree, "CheckboxPrimitive.Root")[0]?.openingElement
+  if (!root) throw shapeChanged("<CheckboxPrimitive.Root>", path)
+  const classes = root.attributes.find((a: Node) => a.name?.name === "className")?.value?.expression
+    ?.arguments?.[0]
+  if (classes?.type !== "Literal" || typeof classes.value !== "string")
+    throw shapeChanged('CheckboxPrimitive.Root className as cn("...")', path)
+  const edits = addImport(tree, path, "@remixicon/react", "RiSubtractLine")
+  if (!classes.value.includes("data-indeterminate:bg-primary"))
+    edits.push([
+      classes.start,
+      classes.end,
+      JSON.stringify(`${classes.value} ${INDETERMINATE_CLASSES}`),
+    ])
+  // WHY: the swapped-in markup still contains <RiCheckLine />, so check for the patch before the target
+  if (!tree.text.includes("in-data-indeterminate:")) {
+    const icon = elements(tree, "RiCheckLine")[0]
+    if (!icon) throw shapeChanged("<RiCheckLine />", path)
+    edits.push([icon.start, icon.end, INDETERMINATE_ICON])
+  }
+  return edits
+}
+
+// WHY: spinner.tsx: type props off the Remixicon component (registry retypes to "svg").
+export const patchSpinner = (tree: Tree, path: string) => {
+  const args = tree.nodes
+    .filter(
+      (n) => n.type === "TSTypeReference" && source(tree, n.typeName) === "React.ComponentProps",
+    )
+    .flatMap((n) => n.typeArguments?.params ?? [])
+  const svg = args.find((a: Node) => source(tree, a) === '"svg"')
+  if (!svg && !args.some((a: Node) => source(tree, a) === "RemixiconComponentType"))
+    throw shapeChanged('React.ComponentProps<"svg">', path)
+  return [
+    ...addImport(tree, path, "@remixicon/react", "RemixiconComponentType", true),
+    ...(svg ? [[svg.start, svg.end, "RemixiconComponentType"] as Edit] : []),
+  ]
+}
+
+// WHY: sidebar.tsx: SidebarTrigger gains an optional children label.
+export const patchSidebar = (tree: Tree, path: string) => {
+  const icon = elements(tree, "RiSideBarLine")[0]
+  if (!icon) throw shapeChanged("<RiSideBarLine />", path)
+  const already = tree.parent
+    .get(icon)
+    ?.children?.some(
+      (c: Node) => c.type === "JSXExpressionContainer" && c.expression.name === "children",
+    )
+  return [
+    ...addParam(tree, path, "SidebarTrigger", "children"),
+    ...(already ? [] : [[icon.end, icon.end, "\n{children}"] as Edit]),
+  ]
+}
