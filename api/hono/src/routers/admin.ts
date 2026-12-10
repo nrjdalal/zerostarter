@@ -57,7 +57,7 @@ const facetSchema = <T extends readonly [string, ...string[]]>(values: T) =>
   z
     .string()
     .meta({
-      description: `One or more of ${values.join(", ")}, comma-separated. Any other value returns 400.`,
+      description: `One or more of ${values.join(", ")}, comma-separated. An empty value reads as unfiltered, and any other value returns 400.`,
       example: values.slice(0, 2).join(","),
     })
     .optional()
