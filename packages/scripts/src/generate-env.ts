@@ -5,7 +5,7 @@ import { parse } from "tldts"
 
 import { cookieConfig } from "../../auth/src/lib/utils"
 
-// One build step for both deploy consumers; tldts's Public Suffix List runs only here at build, never in a shipped bundle. Each target picks its URL source (a different env module, so only the env that build actually has is validated) and the `.generated/<target>-env.json` the consumer reads: auth bakes the full host breakdown for cookieConfig via tsdown define, web bakes just the client isPrivate signal that next.config inlines (next.config cannot read NEXT_PUBLIC_ vars itself).
+// One build step for both deploy consumers; tldts's Public Suffix List runs only here at build, never in a shipped bundle. Each target picks its URL source (a different env module, so only the env that build actually has is validated) and the `.generated/<target>-env.json` the consumer reads: auth bakes the full host breakdown for cookieConfig via tsdown define, web bakes the client isPrivate signal and the session cookie prefix, which next.config reads (it cannot read NEXT_PUBLIC_ vars itself).
 const TARGETS = {
   auth: {
     file: "auth-env.json",

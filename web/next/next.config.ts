@@ -10,7 +10,7 @@ import { resolve } from "pathe"
 
 getSafeEnv(env, "@web/next")
 
-// @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself); inline it as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false.
+// @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself): the session cookie prefix for the signed-out rules below, and isPrivate, inlined as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false.
 const webEnv = ((): { cookiePrefix?: string | null; isPrivate?: boolean } => {
   // KEEP ORDER: paths tried in this order: next build's own folder, then the repo root
   for (const candidate of [".generated/web-env.json", "../../.generated/web-env.json"]) {
