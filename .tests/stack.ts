@@ -182,7 +182,6 @@ export const withAgentAs = async (
   }
 }
 
-// A ban written straight to the database, as an install that bans by hand would: the session stays, so each gate has to read the flag itself. Lifted again whatever the step does.
 export const withBannedAgent = async (step: (agent: Client) => Promise<void>): Promise<void> => {
   const sql = await openDisposable()
   try {
