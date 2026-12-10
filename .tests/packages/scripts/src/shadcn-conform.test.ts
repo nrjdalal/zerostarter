@@ -229,6 +229,22 @@ describe("uncomment", () => {
     for (const [sf, out] of cases) expect(uncomment(PATH, sf!)).toEqual([out, 1])
   })
 
+  test("puts a space where a plain comment sat between two words, and nothing where a JSX container sat", () => {
+    const code = (mid: string) => `const x = typeof${mid}a\n`
+    const jsx = (mid: string) => `const A = () => <p>ab${mid}cd</p>\n`
+    const cases = [
+      [code(" /* c */"), code(" ")],
+      [code("/* c */ "), code(" ")],
+      [code(" /* c */ "), code("  ")],
+      [code("/* c */"), code(" ")],
+      [jsx(" {/* c */}"), jsx(" ")],
+      [jsx("{/* c */} "), jsx(" ")],
+      [jsx(" {/* c */} "), jsx("  ")],
+      [jsx("{/* c */}"), jsx("")],
+    ]
+    for (const [sf, out] of cases) expect(uncomment(PATH, sf!)).toEqual([out, 1])
+  })
+
   test("changes nothing on its own output", () => {
     const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
     expect(uncomment(PATH, once)).toEqual([once, 0])
