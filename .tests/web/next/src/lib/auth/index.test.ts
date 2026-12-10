@@ -45,4 +45,18 @@ describe("auth.api.getSession", () => {
     answer(async () => new Response("", { status: 503 }))
     await expect(auth.api.getSession()).rejects.toThrow()
   })
+
+  test("an API that never answers gives up after 5 s instead of holding the page", async () => {
+    globalThis.fetch = ((_url: URL, init?: RequestInit) =>
+      new Promise((resolve, reject) => {
+        const late = setTimeout(() => resolve(new Response("null")), 6500)
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(late)
+          reject(init.signal?.reason)
+        })
+      })) as unknown as typeof fetch
+    const started = performance.now()
+    await expect(auth.api.getSession()).rejects.toThrow()
+    expect(performance.now() - started).toBeLessThan(6000)
+  }, 8000)
 })
