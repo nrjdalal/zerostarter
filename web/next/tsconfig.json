@@ -3,7 +3,6 @@
     "incremental": true,
     "paths": {
       "@/*": ["./src/*"],
-      "collections/*": ["./.source/*"],
       "generated/*": ["../../.generated/*"]
     },
     "plugins": [

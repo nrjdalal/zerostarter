@@ -50,11 +50,11 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["!.next/cache/**", ".next/**", ".source/**", "bundle/**", "dist/**"]
+      "outputs": ["!.next/cache/**", ".next/**", "bundle/**", "dist/**"]
     },
     "build:vercel": {
       "dependsOn": ["^build"],
-      "outputs": ["!.next/cache/**", ".next/**", ".source/**", "dist/**", "vercel-bundle/**"]
+      "outputs": ["!.next/cache/**", ".next/**", "dist/**", "vercel-bundle/**"]
     },
     "check-types": {
       "dependsOn": ["^build"]
