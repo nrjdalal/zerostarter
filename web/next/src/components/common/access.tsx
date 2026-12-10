@@ -3,11 +3,10 @@
 import { useForesight } from "@foresightjs/react"
 import { useQueryClient } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/toast"
 
 const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
   ssr: false,
@@ -15,6 +14,9 @@ const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.Acces
 
 export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const pathname = usePathname()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const failed = searchParams.has("error")
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -59,15 +61,6 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
     setOpen(false)
   }, [pathname])
 
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    if (!url.searchParams.has("error")) return
-    url.searchParams.delete("error")
-    url.searchParams.delete("error_description")
-    window.history.replaceState(null, "", url)
-    toast.add({ title: "Sign-in failed. Please try again.", type: "error" })
-  }, [])
-
   return (
     <>
       <Button
@@ -78,7 +71,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
         className="w-24"
         variant="outline"
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={open || failed}
         onClick={() => {
           setLoaded(true)
           setOpen(true)
@@ -86,7 +79,21 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
       >
         <span className={labelClassName}>Login</span>
       </Button>
-      {loaded && <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
+      {(loaded || failed) && (
+        <AccessDialog
+          failed={failed}
+          open={open || failed}
+          onOpenChange={(next) => {
+            setOpen(next)
+            if (next || !failed) return
+            const rest = new URLSearchParams(searchParams)
+            rest.delete("error")
+            rest.delete("error_description")
+            router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false })
+          }}
+          triggerRef={triggerRef}
+        />
+      )}
     </>
   )
 }

@@ -60,12 +60,17 @@ describe("the dialog chunk", () => {
 })
 
 describe("a failed sign-in", () => {
-  test("shows an error toast and strips the error from the address", () => {
-    expect(shell).toContain(`from "@/components/ui/toast"`)
-    expect(shell).toContain(`searchParams.has("error")`)
-    expect(shell).toContain(`searchParams.delete("error")`)
-    expect(shell).toContain(`searchParams.delete("error_description")`)
-    expect(shell).toContain("window.history.replaceState")
-    expect(shell).toContain(`type: "error"`)
+  test("reads ?error in render and opens the dialog with it, with no effect", () => {
+    expect(shell).toContain(`const failed = searchParams.has("error")`)
+    expect(shell).toContain("open={open || failed}")
+    expect(shell).toContain("failed={failed}")
+    expect(shell.match(/useEffect\(/g)?.length).toBe(2)
+    for (const gone of ["window.history.replaceState", "toast"]) expect(shell).not.toContain(gone)
+  })
+
+  test("clears the error from the address when the dialog closes", () => {
+    expect(shell).toContain(`rest.delete("error")`)
+    expect(shell).toContain(`rest.delete("error_description")`)
+    expect(shell).toContain("router.replace(")
   })
 })

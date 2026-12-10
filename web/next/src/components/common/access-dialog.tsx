@@ -11,6 +11,7 @@ import { useEffect, useState } from "react"
 import type { RefObject } from "react"
 import { z } from "zod"
 
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -38,10 +39,12 @@ export const providersQuery = queryOptions({
 export const warmAccess = (queryClient: QueryClient) => queryClient.prefetchQuery(providersQuery)
 
 export const AccessDialog = ({
+  failed,
   onOpenChange,
   open,
   triggerRef,
 }: {
+  failed: boolean
   onOpenChange: (open: boolean) => void
   open: boolean
   triggerRef: RefObject<HTMLElement | null>
@@ -104,6 +107,11 @@ export const AccessDialog = ({
             </div>
             <h1 className="text-xl font-semibold">Welcome to {site.name}</h1>
           </div>
+          {failed && (
+            <Alert variant="destructive">
+              <AlertTitle>Sign-in failed. Please try again.</AlertTitle>
+            </Alert>
+          )}
           {magicLinkEnabled && (
             <form
               id="email"
