@@ -78,7 +78,16 @@ export const Navbar = () => {
 
 const SiteNavbar = () => {
   const pathname = usePathname()
-  const { data: session, isPending } = authClient.useSession()
+  const [session, setSession] =
+    useState<Awaited<ReturnType<typeof authClient.getSession>>["data"]>(null)
+  const [isPending, setIsPending] = useState(true)
+
+  useEffect(() => {
+    authClient.getSession({ query: { disableCookieCache: true } }).then(({ data }) => {
+      setSession(data)
+      setIsPending(false)
+    })
+  }, [])
 
   const [toDashboard, setToDashboard] = useState(false)
   const [open, setOpen] = useState(false)
