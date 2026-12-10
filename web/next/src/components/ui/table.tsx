@@ -1,9 +1,9 @@
 "use client"
 
 import { cn } from "cn"
-import * as React from "react"
+import type { ComponentProps } from "react"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+const Table = ({ className, ...props }: ComponentProps<"table">) => {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
@@ -15,11 +15,11 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   )
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+const TableHeader = ({ className, ...props }: ComponentProps<"thead">) => {
   return <thead data-slot="table-header" className={cn("[&_tr]:border-b", className)} {...props} />
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+const TableBody = ({ className, ...props }: ComponentProps<"tbody">) => {
   return (
     <tbody
       data-slot="table-body"
@@ -29,7 +29,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   )
 }
 
-function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
+const TableFooter = ({ className, ...props }: ComponentProps<"tfoot">) => {
   return (
     <tfoot
       data-slot="table-footer"
@@ -39,7 +39,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   )
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+const TableRow = ({ className, ...props }: ComponentProps<"tr">) => {
   return (
     <tr
       data-slot="table-row"
@@ -52,7 +52,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+const TableHead = ({ className, ...props }: ComponentProps<"th">) => {
   return (
     <th
       data-slot="table-head"
@@ -65,7 +65,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+const TableCell = ({ className, ...props }: ComponentProps<"td">) => {
   return (
     <td
       data-slot="table-cell"
@@ -75,7 +75,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   )
 }
 
-function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {
+const TableCaption = ({ className, ...props }: ComponentProps<"caption">) => {
   return (
     <caption
       data-slot="table-caption"

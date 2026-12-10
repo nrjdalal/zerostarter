@@ -1,8 +1,8 @@
 import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cn } from "cn"
-import * as React from "react"
+import type { ComponentProps } from "react"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+const Input = ({ className, type, ...props }: ComponentProps<"input">) => {
   return (
     <InputPrimitive
       type={type}

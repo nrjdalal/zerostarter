@@ -6,22 +6,6 @@
       "files": ["web/next/src/**"],
       "rules": { "no-console": "error" },
     },
-    {
-      // WHY: bun run sync:shadcn rewrites these files from the registry, which would undo a sort, a function's form or an import's form.
-      "files": [
-        "web/next/src/components/ui/**",
-        "web/next/src/hooks/use-highlighted-code.ts",
-        "web/next/src/hooks/use-mobile.ts",
-        "web/next/src/lib/highlighter.tsx",
-      ],
-      "rules": {
-        "func-style": "off",
-        "import/consistent-type-specifier-style": "off",
-        "import/no-namespace": "off",
-        "perfectionist/sort-objects": "off",
-        "typescript/consistent-type-imports": "off",
-      },
-    },
   ],
   "plugins": ["import", "oxc", "typescript", "unicorn"],
   "rules": {
