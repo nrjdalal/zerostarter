@@ -58,3 +58,14 @@ describe("the dialog chunk", () => {
       expect(dialog.includes(`from "${mod}"`)).toBe(true)
   })
 })
+
+describe("a failed sign-in", () => {
+  test("shows an error toast and strips the error from the address", () => {
+    expect(shell).toContain(`from "@/components/ui/toast"`)
+    expect(shell).toContain(`searchParams.has("error")`)
+    expect(shell).toContain(`searchParams.delete("error")`)
+    expect(shell).toContain(`searchParams.delete("error_description")`)
+    expect(shell).toContain("window.history.replaceState")
+    expect(shell).toContain(`type: "error"`)
+  })
+})
