@@ -247,17 +247,24 @@ export const uncomment = (path: string, text: string): [string, number] => {
     .map((n) => [n.start, n.end] as const)
   const comments = commentSpans(text)
   const spans = comments
-    .map(([from, to]) => blocks.find(([start, end]) => start < from && to < end) ?? [from, to])
+    .map(
+      ([from, to]) =>
+        blocks.find(([start, end]) => start < from && to < end) ?? ([from, to] as const),
+    )
     .filter((span, i, all) => span !== all[i - 1])
   let out = text
-  for (const [from, to] of spans.toReversed()) {
+  for (const span of spans.toReversed()) {
+    const [from, to] = span
     const start = out.lastIndexOf("\n", from - 1) + 1
     const newline = out.indexOf("\n", to)
     const end = newline === -1 ? out.length : newline + 1
     const head = out.slice(0, from)
     const tail = out.slice(to)
     if (out.slice(to, end).trim())
-      out = /\s$/.test(head) || /^\s/.test(tail) ? head + tail : `${head} ${tail}`
+      out =
+        blocks.includes(span) || /\s$/.test(head) || /^\s/.test(tail)
+          ? head + tail
+          : `${head} ${tail}`
     else if (out.slice(start, from).trim()) out = head.replace(/[ \t]+$/, "") + tail
     else out = out.slice(0, start) + out.slice(end)
   }
