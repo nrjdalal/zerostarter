@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import { normalizeBlogTimestamp } from "@/lib/blog-policy"
 
+// WHY: docs.config.ts owns these fields; the generator syncs them into each MDX, so the schema must accept them (label defaults to title).
 const docsSchema = pageSchema.extend({
   label: z.string().optional(),
   slug: z.string().optional(),
@@ -22,6 +23,7 @@ const blogTimestampSchema = z
     return z.NEVER
   })
 
+// WHY: blog posts own their own metadata in frontmatter; `publishedAt` drives publishing/order, and `draft` hides a post regardless of timestamps.
 const blogSchema = pageSchema.extend({
   author: z.string().optional(),
   draft: z.boolean().optional(),
@@ -45,6 +47,7 @@ const blog = defineDocs({
   },
 })
 
+// WHY: private documentation for the /console admin area. Kept in a separate collection so it is never mixed into the public docs source, and is excluded from public search, sitemap, and llms.txt by construction.
 const consoleDocs = defineDocs({
   dir: "content/console/docs",
   docs: {
