@@ -18,11 +18,11 @@ Two checks guard the group, split the way [Next's authentication guide](https://
 
 The optimistic check is Next's own routing table in `web/next/next.config.ts`: a [redirect](https://nextjs.org/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching) and a `beforeFiles` [rewrite](https://nextjs.org/docs/app/api-reference/config/next-config-js/rewrites), which Next applies before anything renders, with no session lookup and no code of the app's running. With no session cookie, `/dashboard` redirects to `/` (a `307`) and `/console` answers the `404` page. Each rule's `missing` item tests the whole `Cookie` header for this site's own session cookie, `<prefix>.session_token` with or without `__Secure-`, where the prefix is the one Better Auth uses for this API host (`canary` for `api.canary.example.com`, else `better-auth`). `packages/scripts/src/generate-env.ts` derives it at build into `.generated/web-env.json`. Another site's cookie on a shared parent domain, such as production's on `.example.com` reaching `canary.example.com`, is answered as signed out.
 
-The real check is `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts`, which reads the session and redirects anyone without one:
+The real check is `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts`, which reads the session and redirects anyone without one, or whose account is banned:
 
 ```ts
 const session = await auth.api.getSession({ disableCookieCache: true })
-if (!session?.user) redirect("/")
+if (!session?.user || session.user.banned) redirect("/")
 ```
 
 `auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. The read goes past the session cookie cache, like the console's gate, so someone just promoted sees the Console link on their next request. It answers no session only when the API says so (a `401`, or a `null` body); when the API is down or answers an error, the read throws, so a signed-in visitor gets the error page with a retry rather than being sent home as if signed out, and the console's gate, which shares the read, does not answer its `404` either.

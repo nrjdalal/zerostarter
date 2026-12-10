@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test"
 
-import { Client, enabled, signInAsAgent, signOut, WEB, withAgent } from "../../../../../../stack"
+import {
+  Client,
+  enabled,
+  POSTGRES_URL,
+  signInAsAgent,
+  signOut,
+  WEB,
+  withAgent,
+  withBannedAgent,
+} from "../../../../../../stack"
 
 const TEXT = "Intentionally empty"
 
@@ -16,6 +25,12 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
     await signOut(agent)
     for (const [name, value] of kept) agent.cookies.set(name, value)
     expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(TEXT)
+  })
+
+  test.skipIf(!POSTGRES_URL)("a banned user's session gets none of the dashboard", async () => {
+    await withBannedAgent(async (agent) => {
+      expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(TEXT)
+    })
   })
 
   test("the signed-in agent gets the dashboard", async () => {

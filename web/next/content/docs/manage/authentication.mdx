@@ -179,7 +179,7 @@ import { authClient } from "@/lib/auth/client"
 const { data: session } = authClient.useSession()
 ```
 
-A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no session cookie home, and `assertDashboardAccess()` (`web/next/src/lib/auth/dashboard.ts`), which the `(protected)` layout and each of its pages await, redirects one whose session does not check out (see [Dashboard](/docs/manage/dashboard#the-guard)); API routes validate the session in the auth middleware (`api/hono/src/middlewares/auth.ts`).
+A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no session cookie home, and `assertDashboardAccess()` (`web/next/src/lib/auth/dashboard.ts`), which the `(protected)` layout and each of its pages await, redirects one whose session does not check out (see [Dashboard](/docs/manage/dashboard#the-guard)); API routes validate the session in the auth middleware (`api/hono/src/middlewares/auth.ts`). Both refuse a banned account as if it had no session: a ban from the console ends the sessions anyway, and the check covers a ban written straight to the database, which leaves them.
 
 ## Next
 

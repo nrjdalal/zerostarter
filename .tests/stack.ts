@@ -182,6 +182,23 @@ export const withAgentAs = async (
   }
 }
 
+// A ban written straight to the database, as an install that bans by hand would: the session stays, so each gate has to read the flag itself. Lifted again whatever the step does.
+export const withBannedAgent = async (step: (agent: Client) => Promise<void>): Promise<void> => {
+  const sql = await openDisposable()
+  try {
+    await withAgent(async (agent) => {
+      await sql`update "user" set banned = true where email = ${AGENT_EMAIL}`
+      try {
+        await step(agent)
+      } finally {
+        await sql`update "user" set banned = false where email = ${AGENT_EMAIL}`
+      }
+    })
+  } finally {
+    await sql.end()
+  }
+}
+
 export const removeSeededUser = async (): Promise<void> => {
   const sql = await openDisposable()
   await sql`delete from "user" where email = ${SEEDED_EMAIL}`
