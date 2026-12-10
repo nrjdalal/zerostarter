@@ -114,7 +114,7 @@ const conform = async () => {
   for (const [kind, count] of Object.entries(found))
     if (!count)
       throw new Error(
-        `shadcn-customize: the CLI wrote no ${kind} to conform; shape changed, drop that step`,
+        `sync-shadcn-customize: the CLI wrote no ${kind} to conform; shape changed, drop that step`,
       )
   log(`conformed ${WRITTEN.length} files: ${JSON.stringify(found)}`)
 }
@@ -131,13 +131,13 @@ const settle = async () => {
       })
       if (lint.exitCode !== 0)
         throw new Error(
-          "shadcn-customize: oxlint still fails on what the CLI wrote; add a conform step",
+          "sync-shadcn-customize: oxlint still fails on what the CLI wrote; add a conform step",
         )
       log(`oxlint --fix settled after ${pass} passes`)
       return
     }
   }
-  throw new Error("shadcn-customize: oxlint --fix did not settle in 5 passes")
+  throw new Error("sync-shadcn-customize: oxlint --fix did not settle in 5 passes")
 }
 
 await edit(BUTTON, patchButton)
@@ -153,4 +153,4 @@ const sort = Bun.spawnSync(["bun", join(import.meta.dir, "sort-check.ts"), "--fi
   stdout: "inherit",
 })
 if (sort.exitCode !== 0)
-  throw new Error(`shadcn-customize: sort-check --fix exited ${sort.exitCode}`)
+  throw new Error(`sync-shadcn-customize: sort-check --fix exited ${sort.exitCode}`)

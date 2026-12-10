@@ -12,7 +12,7 @@ Under the hood the command is `bun packages/scripts/src/sync-shadcn.ts && bun i`
 
 ## Procedure
 
-1. **Run** on a clean tree: `bun run sync:shadcn`. It stops on any uncommitted or untracked file, since `shadcn-customize.ts` reads every change after the CLI runs as the CLI's own; commit or stash first.
+1. **Run** on a clean tree: `bun run sync:shadcn`. It stops on any uncommitted or untracked file, since `sync-shadcn-customize.ts` reads every change after the CLI runs as the CLI's own; commit or stash first.
 2. **Review** `git status` and `git diff`; expect both empty. Every non-empty hunk must be a real registry change, never override churn. `shadcn add -a` also writes a new item's files outside `ui/` (`src/hooks/`, `src/lib/`); when one lands on a local file's path, move the local code elsewhere and keep the registry's file. `--overwrite` is what lets those files through without a terminal: without it `add` asks before replacing an existing one (`src/hooks/use-highlighted-code.ts`), and with no one to answer it exits 0 having written only part of `ui/`, so the run looks green while the diff deletes most components.
 3. **Type-check**: `cd web/next && bun run build` (or `bun run check-types`), which covers every `.tsx`, including unused ones like `calendar.tsx`. Must pass.
 4. **Commit** only the residual registry deltas.
