@@ -213,6 +213,22 @@ describe("uncomment", () => {
     ])
   })
 
+  test("keeps the space a dropped comment held between two operators or two JSX children", () => {
+    const cases = [
+      ["const x = a + /* c */+b\n", "const x = a + +b\n"],
+      ["const x = a - /* c */-b\n", "const x = a - -b\n"],
+      [
+        "const A = () => (\n  <p><b>x</b> {/* c */}<i>y</i></p>\n)\n",
+        "const A = () => (\n  <p><b>x</b> <i>y</i></p>\n)\n",
+      ],
+      [
+        "const A = () => (\n  <p>hi {/* c */}<i>y</i></p>\n)\n",
+        "const A = () => (\n  <p>hi <i>y</i></p>\n)\n",
+      ],
+    ]
+    for (const [sf, out] of cases) expect(uncomment(PATH, sf!)).toEqual([out, 1])
+  })
+
   test("changes nothing on its own output", () => {
     const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
     expect(uncomment(PATH, once)).toEqual([once, 0])
