@@ -60,21 +60,25 @@ describe("the dialog chunk", () => {
 })
 
 describe("a failed sign-in", () => {
-  test("reads ?error in render and opens the dialog with it, with no effect", () => {
+  test("reads ?error in render and shows an inline alert by the Login button, with no effect", () => {
     expect(shell).toContain(`const failed = searchParams.has("error")`)
-    expect(shell).toContain("open={open || failed}")
-    expect(shell).toContain("failed={failed}")
+    expect(shell).toContain("{failed && (")
+    expect(shell).toContain(`<Alert variant="destructive"`)
+    expect(shell).toContain("Sign-in failed. Please try again.")
     expect(shell.match(/useEffect\(/g)?.length).toBe(2)
     for (const gone of ["window.history.replaceState", "toast"]) expect(shell).not.toContain(gone)
   })
 
-  test("clears the error from the address when the dialog closes", () => {
+  test("leaves the dialog closed until a click, so the page behind it hydrates as rendered", () => {
+    expect(shell).toContain("open={open}")
+    expect(shell).not.toContain("open || failed")
+  })
+
+  test("clears the error from the address on dismiss and on the next Login click", () => {
     expect(shell).toContain(`rest.delete("error")`)
     expect(shell).toContain(`rest.delete("error_description")`)
     expect(shell).toContain("router.replace(")
-  })
-
-  test("keeps the dialog mounted after it clears the error, so it fades out", () => {
-    expect(shell).toContain("if (next || !failed) return\n            setLoaded(true)")
+    expect(shell).toContain("onClick={clearError}")
+    expect(shell).toContain("if (failed) clearError()")
   })
 })

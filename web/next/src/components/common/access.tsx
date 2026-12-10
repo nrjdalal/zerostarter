@@ -1,11 +1,13 @@
 "use client"
 
 import { useForesight } from "@foresightjs/react"
+import { RiCloseLine } from "@remixicon/react"
 import { useQueryClient } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
 const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
@@ -61,8 +63,15 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
     setOpen(false)
   }, [pathname])
 
+  const clearError = () => {
+    const rest = new URLSearchParams(searchParams)
+    rest.delete("error")
+    rest.delete("error_description")
+    router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false })
+  }
+
   return (
-    <>
+    <div className="relative">
       <Button
         ref={(node) => {
           triggerRef.current = node
@@ -71,30 +80,29 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
         className="w-24"
         variant="outline"
         aria-haspopup="dialog"
-        aria-expanded={open || failed}
+        aria-expanded={open}
         onClick={() => {
+          if (failed) clearError()
           setLoaded(true)
           setOpen(true)
         }}
       >
         <span className={labelClassName}>Login</span>
       </Button>
-      {(loaded || failed) && (
-        <AccessDialog
-          failed={failed}
-          open={open || failed}
-          onOpenChange={(next) => {
-            setOpen(next)
-            if (next || !failed) return
-            setLoaded(true)
-            const rest = new URLSearchParams(searchParams)
-            rest.delete("error")
-            rest.delete("error_description")
-            router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false })
-          }}
-          triggerRef={triggerRef}
-        />
+      {failed && (
+        <Alert
+          variant="destructive"
+          className="absolute top-full right-0 mt-3 w-max has-data-[slot=alert-action]:pr-9"
+        >
+          <AlertTitle>Sign-in failed. Please try again.</AlertTitle>
+          <AlertAction className="top-1.5 right-1.5">
+            <Button size="icon-xs" variant="ghost" aria-label="Dismiss" onClick={clearError}>
+              <RiCloseLine />
+            </Button>
+          </AlertAction>
+        </Alert>
       )}
-    </>
+      {loaded && <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
+    </div>
   )
 }

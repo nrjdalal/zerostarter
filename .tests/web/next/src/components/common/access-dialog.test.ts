@@ -15,11 +15,3 @@ describe("social sign-in", () => {
     }
   })
 })
-
-describe("the failed sign-in alert", () => {
-  test("shows inline in the dialog when the shell passes failed", () => {
-    expect(dialog).toContain(`from "@/components/ui/alert"`)
-    expect(dialog).toContain("{failed && (")
-    expect(dialog).toContain("Sign-in failed. Please try again.")
-  })
-})
