@@ -100,3 +100,71 @@ describe("auto-labeler getLabelForFile", () => {
     expect(getLabelForFile("**/x", packageMap)).toBe("@misc")
   })
 })
+
+type Step = { if?: string; name?: string; run?: string; uses?: string; with?: { script?: string } }
+type Workflow = {
+  jobs: Record<string, { steps: Step[] }>
+  on: Record<string, { types?: string[] }>
+  permissions: Record<string, string>
+}
+
+const workflow = Bun.YAML.parse(yml) as Workflow
+const steps = Object.values(workflow.jobs).flatMap((job) => job.steps)
+const clearScore = steps.find((step) => step.name === "Clear review score")
+
+const clear = async (labels: string[], status?: number) => {
+  const removed: string[] = []
+  const github = {
+    rest: {
+      issues: {
+        listLabelsOnIssue: async () => ({ data: labels.map((name) => ({ name })) }),
+        removeLabel: async ({ name }: { name: string }) => {
+          if (status) throw Object.assign(new Error("refused"), { status })
+          removed.push(name)
+        },
+      },
+    },
+  }
+  const context = {
+    payload: {
+      pull_request: { number: 7 },
+    },
+    repo: { owner: "acme", repo: "app" },
+  }
+  const AsyncFunction = (async () => {}).constructor as new (
+    ...args: string[]
+  ) => (...args: unknown[]) => Promise<void>
+  await new AsyncFunction("github", "context", clearScore?.with?.script ?? "")(github, context)
+  return removed
+}
+
+describe("auto-labeler Clear review score", () => {
+  test("a push removes the Review • 5/5 label alone, keeping a lower score and every other label, reading no comment", async () => {
+    const labels = [
+      "@workflows",
+      "Review • 5/5",
+      "Review • 4/5",
+      "Review • 3/5",
+      "Review • 2/5",
+      "Review • 1/5",
+      "APPROVED",
+    ]
+    expect(await clear(labels)).toEqual(["Review • 5/5"])
+  })
+
+  test("a fork PR's read-only token leaves its labels and the run green, and any other refusal fails it", async () => {
+    expect(await clear(["Review • 5/5"], 403)).toEqual([])
+    expect(await clear(["Review • 5/5"], 404)).toEqual([])
+    await expect(clear(["Review • 5/5"], 500)).rejects.toThrow("refused")
+  })
+
+  test("runs on a push alone, through github-script, before the job checks anything out", () => {
+    expect(workflow.on.pull_request?.types).toContain("synchronize")
+    expect(workflow.permissions["pull-requests"]).toBe("write")
+    expect(clearScore?.if).toBe("github.event.action == 'synchronize'")
+    expect(clearScore?.uses?.split("@")[0]).toBe("actions/github-script")
+    expect(clearScore?.run).toBeUndefined()
+    const at = (name: string) => steps.findIndex((step) => step.name === name)
+    expect(at("Clear review score")).toBeLessThan(at("Checkout"))
+  })
+})
