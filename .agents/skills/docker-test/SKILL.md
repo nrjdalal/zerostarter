@@ -21,6 +21,26 @@ docker compose logs -f api
 docker compose down
 ```
 
+## Named URLs (portless)
+
+Serve the images on named `.localhost` URLs off the portless proxy `bun run dev` uses (HTTP on `:1355`), with a cookie domain of their own, so a sign-in on the images never touches the dev stack's session. The URLs are baked at build, so point `.env` at them first:
+
+```bash
+sed -i.bak -e 's|^HONO_APP_URL=.*|HONO_APP_URL=http://api.zerostarter-docker.localhost:1355|' \
+    -e 's|^HONO_TRUSTED_ORIGINS=.*|HONO_TRUSTED_ORIGINS=http://zerostarter-docker.localhost:1355|' \
+    -e 's|^NEXT_PUBLIC_APP_URL=.*|NEXT_PUBLIC_APP_URL=http://zerostarter-docker.localhost:1355|' \
+    -e 's|^NEXT_PUBLIC_API_URL=.*|NEXT_PUBLIC_API_URL=http://api.zerostarter-docker.localhost:1355|' \
+    .env
+docker compose build --no-cache && docker compose up -d
+export PORTLESS_HTTPS=0 PORTLESS_PORT=1355 PORTLESS_SYNC_HOSTS=0
+bunx portless proxy start   # an alias does not start the proxy; this says "already running" beside a dev stack
+bunx portless alias zerostarter-docker 3000
+bunx portless alias api.zerostarter-docker 4000
+curl -sf http://api.zerostarter-docker.localhost:1355/api/health
+```
+
+Done when the health curl prints `"message":"ok"` and `http://zerostarter-docker.localhost:1355/` returns `200`. Tear down with `bunx portless alias --remove zerostarter-docker`, the same for `api.zerostarter-docker`, then `docker compose down`.
+
 ## .env
 
 - **Where it comes from.** The build reads `.env` as a BuildKit secret (compose wires `secrets: dotenv` from `./.env`; a plain build passes `--secret id=dotenv,src=.env`) and validates it in full; `up` loads it via `env_file: .env`. The secret mounts only during the build RUN and never lands in a layer. A missing `.env` fails fast: compose reports "secret file not found", docker build "secret not provided"; invalid runtime env crashes the container loudly at boot.
@@ -82,9 +102,9 @@ With the stack up on a fresh disposable database, run every `*.e2e.test.ts` unde
 E2E_POSTGRES_URL=postgres://postgres:postgres@localhost:<port>/postgres bun run test:e2e
 ```
 
-`E2E_API_URL` and `E2E_WEB_URL` default to the compose ports. The suite signs in as `LocalAgent` and asserts the stage is `local` (so `.env` needs `NODE_ENV=local` and `AGENT_SIGNIN_ENABLED=true`, plus both OAuth credential pairs set, the id and the secret of each, which the dummy `.env` above already does: left blank, the providers endpoint lists only `agent` and its snapshot fails; it is a suite for a local-stage stack, never a deployed one, and a URL whose host is not local is refused at load), drives the organization plugin, the console routes, the waitlist and the web pages, and snapshots every contract response after normalizing ids, timestamps and the build version. A snapshot mismatch is a contract change: review it, then `bun run test:e2e --update-snapshots`. The users list assumes LocalAgent is the only account, which is why the database is fresh; `E2E_POSTGRES_URL` is what lets the suite seed and remove a second account for the role and ban flows, and it refuses any host that is not local and any database holding an account beyond the agent and the seed, so neither the shared database nor a populated local one can be seeded by mistake; the stack's own `POSTGRES_URL` must be disposable for the same reason, since the suite writes through the API. Done when it prints 0 fail twice in a row: the second run proves the goldens are deterministic and that a run removes what it created (its organization, rules, signups, seeded account and sessions; the audit log keeps its rows by design, and the goldens read only the entries a run adds).
+`E2E_API_URL` and `E2E_WEB_URL` default to the compose ports; on the named URLs, set them to `http://api.zerostarter-docker.localhost:1355` and `http://zerostarter-docker.localhost:1355`. The suite signs in as `LocalAgent` and asserts the stage is `local` (so `.env` needs `NODE_ENV=local` and `AGENT_SIGNIN_ENABLED=true`, plus both OAuth credential pairs set, the id and the secret of each, which the dummy `.env` above already does: left blank, the providers endpoint lists only `agent` and its snapshot fails; it is a suite for a local-stage stack, never a deployed one, and a URL whose host is not local is refused at load), drives the organization plugin, the console routes, the waitlist and the web pages, and snapshots every contract response after normalizing ids, timestamps and the build version. A snapshot mismatch is a contract change: review it, then `bun run test:e2e --update-snapshots`. The users list assumes LocalAgent is the only account, which is why the database is fresh; `E2E_POSTGRES_URL` is what lets the suite seed and remove a second account for the role and ban flows, and it refuses any host that is not local and any database holding an account beyond the agent and the seed, so neither the shared database nor a populated local one can be seeded by mistake; the stack's own `POSTGRES_URL` must be disposable for the same reason, since the suite writes through the API. Done when it prints 0 fail twice in a row: the second run proves the goldens are deterministic and that a run removes what it created (its organization, rules, signups, seeded account and sessions; the audit log keeps its rows by design, and the goldens read only the entries a run adds).
 
-In a browser against the images the **Login (agents)** button is absent: its guard is Next's build-time `NODE_ENV`, so a production build compiles it out. Submit the same form it posts from the page's console, and the 302 lands on the dashboard with the session (cookies on `localhost` do not isolate by port):
+In a browser against the images the **Login (agents)** button is absent: its guard is Next's build-time `NODE_ENV`, so a production build compiles it out. Submit the same form it posts from the page's console, and the 302 lands on the dashboard with the session (cookies on `localhost` do not isolate by port; on the named URLs, post to `http://api.zerostarter-docker.localhost:1355` instead):
 
 ```js
 document.body.appendChild(Object.assign(document.createElement("form"), { method: "POST", action: "http://localhost:4000/api/agents/sign-in-as" })).submit()
