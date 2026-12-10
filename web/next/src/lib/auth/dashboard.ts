@@ -8,7 +8,7 @@ import { auth } from "@/lib/auth"
 export const assertDashboardAccess = cache(async () => {
   const session = await auth.api.getSession({ disableCookieCache: true })
 
-  if (!session?.user) redirect("/")
+  if (!session?.user || session.user.banned) redirect("/")
 
   if (!session.session.activeOrganizationId) {
     const cookieStore = await cookies()

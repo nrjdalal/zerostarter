@@ -24,7 +24,7 @@ export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c,
     c.header("Set-Cookie", cookie, { append: true })
   }
 
-  if (!session) {
+  if (!session || session.user.banned) {
     throw new ApiError(401, "UNAUTHORIZED", "Unauthorized")
   }
 
