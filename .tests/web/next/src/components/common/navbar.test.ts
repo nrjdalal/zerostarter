@@ -31,4 +31,13 @@ describe("navbar session read", () => {
     expect(site).toContain("authClient.getSession({ query: { disableCookieCache: true } })")
     expect(site).not.toContain("useSession")
   })
+
+  test("SiteNavbar reads the session through useQuery, with no effect of its own", () => {
+    const read = source.slice(
+      source.indexOf("const SiteNavbar = () =>"),
+      source.indexOf("const [toDashboard"),
+    )
+    expect(read).toContain("const { data: session, isPending } = useQuery({")
+    expect(read).not.toContain("useEffect")
+  })
 })

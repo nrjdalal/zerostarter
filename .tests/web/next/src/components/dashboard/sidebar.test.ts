@@ -6,8 +6,15 @@ const source = await Bun.file(
 
 describe("org switcher's saved org", () => {
   test("clears a saved org the user no longer belongs to, so the dashboard stops restoring it", () => {
-    const effect = source.slice(source.indexOf("useEffect(() => {"))
-    expect(effect).toContain("!orgs.some((org) => org.id === saved)")
-    expect(effect).toContain("max-age=0")
+    const clear = source.slice(source.indexOf("const clearStaleLastOrgId"))
+    expect(clear).toContain("orgs.some((org) => org.id === saved)")
+    expect(clear).toContain("max-age=0")
+  })
+
+  test("runs the check through useQuery once the org list loads, with no effect", () => {
+    const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
+    expect(switcher).toContain("clearStaleLastOrgId(session.user.id, orgs)")
+    expect(switcher).toContain("enabled: !!session?.user.id && !!orgs")
+    expect(source).not.toContain("useEffect")
   })
 })
