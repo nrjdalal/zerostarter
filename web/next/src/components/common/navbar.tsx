@@ -9,6 +9,7 @@ import {
   RiMenuLine,
   RiTwitterXFill,
 } from "@remixicon/react"
+import { useQuery } from "@tanstack/react-query"
 import { cn } from "cn"
 import Link from "next/link"
 import { usePathname, useSelectedLayoutSegment } from "next/navigation"
@@ -78,16 +79,11 @@ export const Navbar = () => {
 
 const SiteNavbar = () => {
   const pathname = usePathname()
-  const [session, setSession] =
-    useState<Awaited<ReturnType<typeof authClient.getSession>>["data"]>(null)
-  const [isPending, setIsPending] = useState(true)
-
-  useEffect(() => {
-    authClient.getSession({ query: { disableCookieCache: true } }).then(({ data }) => {
-      setSession(data)
-      setIsPending(false)
-    })
-  }, [])
+  const { data: session, isPending } = useQuery({
+    queryFn: async () =>
+      (await authClient.getSession({ query: { disableCookieCache: true } })).data,
+    queryKey: ["navbar-session"],
+  })
 
   const [toDashboard, setToDashboard] = useState(false)
   const [open, setOpen] = useState(false)

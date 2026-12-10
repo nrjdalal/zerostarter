@@ -3,9 +3,10 @@
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { useForm } from "@tanstack/react-form"
+import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { z } from "zod"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
@@ -47,6 +48,15 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
+const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
+  const name = `${LAST_ORG_COOKIE}_${userId}`
+  const pair = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`))
+  const saved = pair && decodeURIComponent(pair.slice(name.length + 1))
+  if (!saved || orgs.some((org) => org.id === saved)) return false
+  document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`
+  return true
+}
+
 const formSchema = z.object({
   name: z.string().min(2).max(32),
 })
@@ -63,17 +73,12 @@ export const OrgSwitcher = () => {
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
 
-  useEffect(() => {
-    const userId = session?.user.id
-    if (!userId || !orgs) return
-    const name = `${LAST_ORG_COOKIE}_${userId}`
-    const pair = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`))
-    if (!pair) return
-    const saved = decodeURIComponent(pair.slice(name.length + 1))
-    if (!orgs.some((org) => org.id === saved)) {
-      document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`
-    }
-  }, [orgs, session?.user.id])
+  useQuery({
+    enabled: !!session?.user.id && !!orgs,
+    queryFn: () => !!session && !!orgs && clearStaleLastOrgId(session.user.id, orgs),
+    queryKey: ["stale-last-org", session?.user.id, orgs?.map((org) => org.id)],
+    staleTime: Infinity,
+  })
 
   const form = useForm({
     defaultValues: {
