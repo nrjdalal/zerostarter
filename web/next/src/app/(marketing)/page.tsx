@@ -255,10 +255,10 @@ docker compose up --build`
                 Starter for Enterprise
                 <RiArrowRightSLine className="size-3.5" />
               </ForesightLink>
-              {/* max-w-5xl is what lands the tagline on three lines at md and up */}
+              {/* max-w-4xl lands the tagline on three lines from lg up in DM Sans and in its narrower fallback alike, so the font swap on a cold load does not rewrap it and move the centered hero; max-w-5xl let the fallback fit two */}
               <h1
                 id="hero-title"
-                className="mx-auto max-w-5xl text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl"
+                className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl"
               >
                 <NoBreakCompounds text={site.tagline} />
               </h1>
