@@ -86,7 +86,15 @@ export const AccessDialog = ({
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(next) => {
+        if (next) return
+        form.reset()
+        setError(null)
+      }}
+    >
       <DialogContent className="max-w-md" initialFocus={false} finalFocus={triggerRef}>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-2">
