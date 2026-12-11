@@ -30,8 +30,8 @@ describe("web/next/src/app/layout.tsx", () => {
     const files = (await Array.fromAsync(scan("**/*.tsx", app))).filter(
       (file) => !file.startsWith("components/ui/"),
     )
-    const mains = await Promise.all(files.map(async (file) => [file, await read(file)] as const))
-    for (const [file, text] of mains) {
+    const sources = await Promise.all(files.map(async (file) => [file, await read(file)] as const))
+    for (const [file, text] of sources) {
       for (const main of text.match(/<main\b[^>]*>/g) ?? [])
         expect(`${file} ${main}`).toContain('id="main"')
       if (text.includes("<DocsLayout"))
