@@ -62,6 +62,11 @@ Restart the same way after changing `@packages/*` exports the API consumes: they
 
 `/api/health` can report a build SHA one commit behind `HEAD` after a restart. The SHA is baked into `@packages/env` at build time (`packages/env/tsdown.config.ts` reads `git rev-parse --short HEAD`), and turbo replays a cached build when only the commit changed, since that task's inputs are its own files plus the root `package.json`, none of which a plain commit elsewhere touches. Force it with `bunx turbo run build --filter=@packages/env --force`; the number itself is right either way.
 
+## Stale-build traps
+
+- A worktree built before the fumadocs-mdx 16 move (#1112) can fail `build` and `check-types` after it merges canary, with a false `src/lib/fumadocs.tsx(30,46): error TS2339: Property 'load' does not exist`, while a fresh clone of canary passes. The cause is a stale `web/next/.next/cache/.tsbuildinfo`: delete it, then run `bunx turbo run check-types --filter=@web/next --force`.
+- In a fresh worktree, `turbo run dev` can fail with `@api/hono#build: ModuleNotFound dist/index.mjs`, since `tsdown --watch` cleans `dist` mid-build. Run `bunx turbo run build --filter=@api/hono` once first.
+
 ## Agent login
 
 Sign in as `LocalAgent` (local only, trusted Origin required). The route is gated on `AGENT_SIGNIN_ENABLED`: set it to `true` in `.env` first, or the route 404s. It is off by default, so a fresh clone and any deploy expose no session-minting route.
