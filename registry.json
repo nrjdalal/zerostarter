@@ -1,14 +1,10 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
-  "name": "zerostarter",
   "items": [
     {
-      "name": "form-dialog",
-      "type": "registry:component",
-      "title": "FormDialog",
+      "categories": ["dialogs", "forms"],
       "description": "Every form shown in a dialog: DialogHeader with title and description, the fields in a FieldGroup, and a DialogFooter with an outline DialogClose Cancel and the primary submit on the right, with one error line and one pending state.",
       "docs": "https://ui.shadcn.com/docs/forms/tanstack-form",
-      "categories": ["forms", "dialogs"],
       "files": [
         {
           "path": "web/next/src/components/common/form-dialog.tsx",
@@ -16,54 +12,53 @@
         }
       ],
       "meta": {
+        "exceptions": [
+          "The sign-in dialog (AccessDialog in components/common/access-dialog.tsx) keeps its own layout and full-width submit: it is a sign-in panel beside the social buttons, not a form dialog, so form-in-dialog exempts that component."
+        ],
         "import": "import { FormDialog } from \"@/components/common/form-dialog\"",
-        "status": "shipped",
         "replaces": [
           "a <form> inside DialogContent with its own footer",
           "a dialog form with no Cancel or a full-width submit",
           "useForm validators with both onBlur and onChange"
         ],
-        "exceptions": [
-          "The sign-in dialog (AccessDialog in components/common/access-dialog.tsx) keeps its own layout and full-width submit: it is a sign-in panel beside the social buttons, not a form dialog, so form-in-dialog exempts that component."
-        ],
         "rules": [
           {
-            "id": "form-in-dialog",
             "enforced": true,
             "exempt": ["AccessDialog"],
+            "id": "form-in-dialog",
             "match": {
-              "kind": "jsx",
               "element": "form",
+              "kind": "jsx",
               "within": "DialogContent"
             },
             "message": "A form dialog uses FormDialog."
           },
           {
-            "id": "dialog-content-renders-form",
             "enforced": true,
+            "id": "dialog-content-renders-form",
             "match": {
-              "kind": "jsx",
-              "element": "DialogContent",
               "attribute": "render",
+              "element": "DialogContent",
+              "kind": "jsx",
               "value": "form"
             },
             "message": "A form dialog uses FormDialog."
           },
           {
-            "id": "dialog-footer-by-hand",
             "enforced": true,
+            "id": "dialog-footer-by-hand",
             "match": {
-              "kind": "jsx",
-              "element": "DialogFooter"
+              "element": "DialogFooter",
+              "kind": "jsx"
             },
             "message": "A dialog footer comes from FormDialog."
           },
           {
-            "id": "one-validator-source",
             "enforced": true,
+            "id": "one-validator-source",
             "match": {
-              "kind": "call",
               "callee": "useForm",
+              "kind": "call",
               "objectKeys": {
                 "validators": {
                   "atMostOneOf": ["onBlur", "onChange"]
@@ -72,16 +67,17 @@
             },
             "message": "Validate a field from one source; the shared form pieces set it."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "form-dialog",
+      "title": "FormDialog",
+      "type": "registry:component"
     },
     {
-      "name": "page-form",
-      "type": "registry:component",
-      "title": "PageForm",
+      "categories": ["forms", "layouts"],
       "description": "A form that is a page's main action (the public waitlist signup): the fields and the submit in one row, one error line under it and one pending state.",
       "docs": "https://ui.shadcn.com/docs/forms/tanstack-form",
-      "categories": ["forms", "layouts"],
       "files": [
         {
           "path": "web/next/src/components/common/page-form.tsx",
@@ -89,22 +85,22 @@
         }
       ],
       "meta": {
+        "exceptions": ["A honeypot input stays a raw <input>: it must not be a labelled field."],
         "import": "import { PageForm } from \"@/components/common/page-form\"",
-        "status": "shipped",
         "replaces": [
           "a page that lays out its own main, max width and absolutely placed field error"
         ],
-        "exceptions": ["A honeypot input stays a raw <input>: it must not be a labelled field."],
-        "rules": []
-      }
+        "rules": [],
+        "status": "shipped"
+      },
+      "name": "page-form",
+      "title": "PageForm",
+      "type": "registry:component"
     },
     {
-      "name": "confirm-dialog",
-      "type": "registry:component",
-      "title": "ConfirmDialog",
+      "categories": ["dialogs"],
       "description": "Every confirm before an action: owns the pending state, keeps the dialog open while the action runs, disables both buttons, and keeps its last title, description and action label while it animates closed.",
       "docs": "https://ui.shadcn.com/docs/components/alert-dialog",
-      "categories": ["dialogs"],
       "files": [
         {
           "path": "web/next/src/components/common/confirm-dialog.tsx",
@@ -113,30 +109,30 @@
       ],
       "meta": {
         "import": "import { ConfirmDialog } from \"@/components/common/confirm-dialog\"",
-        "status": "shipped",
         "replaces": [
-          "an AlertDialog built in place",
-          "a caller's ref that holds the last label while the confirm closes"
+          "a caller's ref that holds the last label while the confirm closes",
+          "an AlertDialog built in place"
         ],
         "rules": [
           {
             "id": "confirm-uses-confirm-dialog",
             "match": {
-              "kind": "jsx",
-              "element": "AlertDialogContent"
+              "element": "AlertDialogContent",
+              "kind": "jsx"
             },
             "message": "A confirm uses ConfirmDialog."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "confirm-dialog",
+      "title": "ConfirmDialog",
+      "type": "registry:component"
     },
     {
-      "name": "lazy-dialog",
-      "type": "registry:lib",
-      "title": "withChunkReload",
+      "categories": ["dialogs"],
       "description": "Every dialog loaded on demand (React.lazy or next/dynamic) wraps its loader, so a chunk that fails to load after a deploy reloads the page once instead of showing the error page.",
       "docs": "https://react.dev/reference/react/lazy",
-      "categories": ["dialogs"],
       "files": [
         {
           "path": "web/next/src/lib/lazy.ts",
@@ -146,17 +142,17 @@
       "meta": {
         "import": "import { withChunkReload } from \"@/lib/lazy\"",
         "replaces": ["a lazy() or dynamic() loader with no recovery from a failed chunk"],
-        "status": "shipped",
-        "rules": []
-      }
+        "rules": [],
+        "status": "shipped"
+      },
+      "name": "lazy-dialog",
+      "title": "withChunkReload",
+      "type": "registry:lib"
     },
     {
-      "name": "data-table",
-      "type": "registry:component",
-      "title": "DataTable family",
+      "categories": ["tables"],
       "description": "Every table of rows: useDataTable for the query, paging, sort and filters; DataTable for the virtualized body, its empty and error states and the selection bar; the column header, cell, toolbar, view options and faceted filter beside it. A table passes an empty state that says what it is for.",
       "docs": "https://ui.shadcn.com/docs/components/data-table",
-      "categories": ["tables"],
       "files": [
         {
           "path": "web/next/src/components/data-table.tsx",
@@ -173,7 +169,6 @@
       ],
       "meta": {
         "import": "import { DataTable, DataTableColumnHeader, useDataTable } from \"@/components/data-table\"",
-        "status": "shipped",
         "replaces": [
           "a <Table> built in a page",
           "a query key typed again to invalidateQueries (use the refresh() useDataTable returns, planned)"
@@ -182,30 +177,31 @@
           {
             "id": "table-uses-data-table",
             "match": {
-              "kind": "jsx",
-              "element": "Table"
+              "element": "Table",
+              "kind": "jsx"
             },
             "message": "A table uses the DataTable family."
           },
           {
             "id": "table-has-empty",
             "match": {
-              "kind": "jsx",
               "element": "DataTable",
+              "kind": "jsx",
               "missingAttribute": "empty"
             },
             "message": "Pass the table an empty state that says what it is for."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "data-table",
+      "title": "DataTable family",
+      "type": "registry:component"
     },
     {
-      "name": "data-table-row-actions",
-      "type": "registry:component",
-      "title": "DataTableRowActions",
+      "categories": ["tables"],
       "description": "A row's actions menu in a table's actions column: the ghost icon trigger with its screen-reader label and the Actions group; the column passes only its items.",
       "docs": "https://ui.shadcn.com/docs/components/data-table",
-      "categories": ["tables"],
       "files": [
         {
           "path": "web/next/src/components/data-table.tsx",
@@ -214,28 +210,28 @@
       ],
       "meta": {
         "import": "import { DataTableRowActions } from \"@/components/data-table\"",
-        "status": "planned",
         "replaces": ["a DropdownMenu scaffold built in each table's actions column"],
         "rules": [
           {
             "id": "row-actions-menu",
             "match": {
-              "kind": "jsx",
               "element": "DropdownMenuTrigger",
+              "kind": "jsx",
               "withinProperty": "cell"
             },
             "message": "A row's actions menu uses DataTableRowActions."
           }
-        ]
-      }
+        ],
+        "status": "planned"
+      },
+      "name": "data-table-row-actions",
+      "title": "DataTableRowActions",
+      "type": "registry:component"
     },
     {
-      "name": "button",
-      "type": "registry:ui",
-      "title": "Button",
+      "categories": ["buttons"],
       "description": "Every clickable control. An icon-only button takes size icon, icon-sm or icon-lg; a link that looks like a button is a Button with render or buttonVariants; the icon inside takes no size class. Order in a group: non-destructive actions as outline, the destructive one last, then Cancel.",
       "docs": "https://ui.shadcn.com/docs/components/button",
-      "categories": ["buttons"],
       "files": [
         {
           "path": "web/next/src/components/ui/button.tsx",
@@ -244,42 +240,42 @@
       ],
       "meta": {
         "import": "import { Button, buttonVariants } from \"@/components/ui/button\"",
-        "status": "shipped",
         "replaces": [
-          "a raw <button>",
-          "size sm or icon-sm with a size class that rebuilds another size",
           "a hand-built class string on an anchor",
-          "important (!) overrides on a Button's look"
+          "a raw <button>",
+          "important (!) overrides on a Button's look",
+          "size sm or icon-sm with a size class that rebuilds another size"
         ],
         "rules": [
           {
             "id": "raw-button",
             "match": {
-              "kind": "jsx",
-              "element": "button"
+              "element": "button",
+              "kind": "jsx"
             },
             "message": "Use Button."
           },
           {
             "id": "icon-size-by-hand",
             "match": {
-              "kind": "jsx",
-              "element": "Button",
               "attribute": "className",
-              "classToken": "size-"
+              "classToken": "size-",
+              "element": "Button",
+              "kind": "jsx"
             },
             "message": "Use the icon sizes (icon, icon-sm, icon-lg) rather than a size class."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "button",
+      "title": "Button",
+      "type": "registry:ui"
     },
     {
-      "name": "copy-button",
-      "type": "registry:component",
-      "title": "CopyButton",
+      "categories": ["buttons", "hooks"],
       "description": "Every button that copies text: copies through copyToClipboard, swaps its icon to a check for a moment, and clears the copied state in its own handler with no effect.",
       "docs": "https://ui.shadcn.com/docs/components/button",
-      "categories": ["buttons", "hooks"],
       "files": [
         {
           "path": "web/next/src/components/common/copy-button.tsx",
@@ -292,28 +288,28 @@
       ],
       "meta": {
         "import": "import { CopyButton } from \"@/components/common/copy-button\"",
-        "status": "planned",
         "replaces": ["a copied state and icon swap built in each component"],
         "rules": [
           {
             "id": "copy-state",
             "match": {
-              "kind": "call",
               "callee": "copyToClipboard",
+              "kind": "call",
               "withinJsxAttribute": "onClick"
             },
             "message": "A copy button uses CopyButton."
           }
-        ]
-      }
+        ],
+        "status": "planned"
+      },
+      "name": "copy-button",
+      "title": "CopyButton",
+      "type": "registry:component"
     },
     {
-      "name": "page-shell",
-      "type": "registry:component",
-      "title": "PageShell and PageHeader",
+      "categories": ["layouts"],
       "description": "Every page inside the sidebar shell: PageShell sets the width and padding, PageHeader the title, description and actions.",
       "docs": "https://ui.shadcn.com/docs/components/sidebar",
-      "categories": ["layouts"],
       "files": [
         {
           "path": "web/next/src/components/shell/page-shell.tsx",
@@ -326,33 +322,33 @@
       ],
       "meta": {
         "import": "import { PageShell } from \"@/components/shell/page-shell\"",
-        "status": "shipped",
         "replaces": [
-          "a page's own mx-auto and max width inside the shell",
-          "a page's own h1 block"
+          "a page's own h1 block",
+          "a page's own mx-auto and max width inside the shell"
         ],
         "rules": [
           {
             "id": "own-container-in-shell",
             "match": {
-              "kind": "jsx",
-              "element": "*",
               "attribute": "className",
-              "classTokens": ["mx-auto", "max-w-"],
+              "classTokens": ["max-w-", "mx-auto"],
+              "element": "*",
+              "kind": "jsx",
               "withinTree": "SidebarShell"
             },
             "message": "A page inside the shell uses PageShell."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "page-shell",
+      "title": "PageShell and PageHeader",
+      "type": "registry:component"
     },
     {
-      "name": "content-layout",
-      "type": "registry:component",
-      "title": "ContentLayout",
+      "categories": ["layouts"],
       "description": "Every fumadocs-backed section (docs, blog, console docs): one wrapper around RootProvider and DocsLayout, taking the source and the search setting.",
       "docs": "https://nextjs.org/docs/app/api-reference/file-conventions/layout",
-      "categories": ["layouts"],
       "files": [
         {
           "path": "web/next/src/lib/fumadocs.tsx",
@@ -361,27 +357,27 @@
       ],
       "meta": {
         "import": "import { ContentLayout } from \"@/lib/fumadocs\"",
-        "status": "planned",
         "replaces": ["a layout that builds main, RootProvider and DocsLayout by hand"],
         "rules": [
           {
             "id": "docs-layout-by-hand",
             "match": {
-              "kind": "jsx",
-              "element": "DocsLayout"
+              "element": "DocsLayout",
+              "kind": "jsx"
             },
             "message": "A content section uses ContentLayout."
           }
-        ]
-      }
+        ],
+        "status": "planned"
+      },
+      "name": "content-layout",
+      "title": "ContentLayout",
+      "type": "registry:component"
     },
     {
-      "name": "empty",
-      "type": "registry:ui",
-      "title": "Empty",
+      "categories": ["states"],
       "description": "Every empty state: an icon, a title with no full stop, a description, and an action when one helps.",
       "docs": "https://ui.shadcn.com/docs/components/empty",
-      "categories": ["states"],
       "files": [
         {
           "path": "web/next/src/components/ui/empty.tsx",
@@ -390,18 +386,18 @@
       ],
       "meta": {
         "import": "import { Empty, EmptyHeader, EmptyTitle } from \"@/components/ui/empty\"",
-        "status": "shipped",
         "replaces": ["a centred div with a muted line of text"],
-        "rules": []
-      }
+        "rules": [],
+        "status": "shipped"
+      },
+      "name": "empty",
+      "title": "Empty",
+      "type": "registry:ui"
     },
     {
-      "name": "spinner",
-      "type": "registry:ui",
-      "title": "Spinner",
+      "categories": ["states"],
       "description": "Every pending indicator, used bare; a Button sizes it.",
       "docs": "https://ui.shadcn.com/docs/components/spinner",
-      "categories": ["states"],
       "files": [
         {
           "path": "web/next/src/components/ui/spinner.tsx",
@@ -410,28 +406,28 @@
       ],
       "meta": {
         "import": "import { Spinner } from \"@/components/ui/spinner\"",
-        "status": "shipped",
         "replaces": ["a sized or recoloured Spinner"],
         "rules": [
           {
             "id": "bare-spinner",
             "match": {
-              "kind": "jsx",
+              "attribute": "className",
               "element": "Spinner",
-              "attribute": "className"
+              "kind": "jsx"
             },
             "message": "Use Spinner bare."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "spinner",
+      "title": "Spinner",
+      "type": "registry:ui"
     },
     {
-      "name": "error-state",
-      "type": "registry:component",
-      "title": "RouteError, RouteNotFound and ErrorState",
+      "categories": ["states"],
       "description": "RouteError is every error.tsx body and RouteNotFound every not-found.tsx body, each with a level-one heading. ErrorState (planned) is RouteError's body for a part of a page, such as a table that failed to load, with one retry label.",
       "docs": "https://nextjs.org/docs/app/api-reference/file-conventions/error",
-      "categories": ["states"],
       "files": [
         {
           "path": "web/next/src/components/common/route-error.tsx",
@@ -444,29 +440,29 @@
       ],
       "meta": {
         "import": "import { RouteError } from \"@/components/common/route-error\"",
-        "status": "shipped",
         "replaces": ["an error body with its own wording and retry button"],
         "rules": [
           {
             "id": "retry-by-hand",
             "match": {
-              "kind": "jsx",
               "element": "Button",
-              "within": "Empty",
-              "text": ["Retry", "Try again"]
+              "kind": "jsx",
+              "text": ["Retry", "Try again"],
+              "within": "Empty"
             },
             "message": "An error with a retry uses ErrorState."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "error-state",
+      "title": "RouteError, RouteNotFound and ErrorState",
+      "type": "registry:component"
     },
     {
-      "name": "toast",
-      "type": "registry:ui",
-      "title": "toast and ToastStatic",
+      "categories": ["toasts"],
       "description": "Every toast. toast.add({ title, type }) for an event (a click, a submit, a bulk result through toastBulk). <ToastStatic type title onClose /> for a state the page already holds at render, such as an ?error= in the address: it renders from state with no effect and shares the Toaster's classes and close button. A toast added at render is dropped, since the Toaster subscribes in an effect.",
       "docs": "https://base-ui.com/react/components/toast",
-      "categories": ["toasts"],
       "files": [
         {
           "path": "web/next/src/components/ui/toast.tsx",
@@ -479,47 +475,47 @@
       ],
       "meta": {
         "import": "import { toast, ToastStatic } from \"@/components/ui/toast\"",
-        "status": "planned",
-        "replaces": [
-          "a fixed div role=alert that copies the toast's classes",
-          "a toast.add inside a useEffect to show a page-load error"
-        ],
         "notes": [
           "toast is shipped; ToastStatic is planned and added by a shadcn-customize.ts patch.",
           "ToastStatic takes the Toaster's close button as one shared constant. No open pull request on the toast close button existed at 2026-12-11T17:14Z; ToastStatic builds on that change once it lands."
+        ],
+        "replaces": [
+          "a fixed div role=alert that copies the toast's classes",
+          "a toast.add inside a useEffect to show a page-load error"
         ],
         "rules": [
           {
             "id": "toast-look-alike",
             "match": {
-              "kind": "jsx",
-              "element": "*",
               "attributeEquals": {
                 "role": "alert"
               },
-              "classToken": "fixed"
+              "classToken": "fixed",
+              "element": "*",
+              "kind": "jsx"
             },
             "message": "A page-load notice uses ToastStatic."
           },
           {
             "id": "toast-in-effect",
             "match": {
-              "kind": "call",
               "callee": "toast.add",
+              "kind": "call",
               "within": "useEffect"
             },
             "message": "A toast for a state the page holds at render uses ToastStatic."
           }
-        ]
-      }
+        ],
+        "status": "planned"
+      },
+      "name": "toast",
+      "title": "toast and ToastStatic",
+      "type": "registry:ui"
     },
     {
-      "name": "field",
-      "type": "registry:ui",
-      "title": "Field and FieldError",
+      "categories": ["forms", "settings-rows"],
       "description": "Every form field and its inline error: Field with data-invalid, FieldLabel, the control with aria-invalid and autoComplete, FieldError. A settings row, when the first one lands, is Field with orientation horizontal inside a FieldGroup.",
       "docs": "https://ui.shadcn.com/docs/components/field",
-      "categories": ["forms", "settings-rows"],
       "files": [
         {
           "path": "web/next/src/components/ui/field.tsx",
@@ -528,21 +524,21 @@
       ],
       "meta": {
         "import": "import { Field, FieldError, FieldGroup, FieldLabel } from \"@/components/ui/field\"",
-        "status": "shipped",
         "replaces": [
-          "an error line written as a <p> under a field",
-          "a settings row built from divs"
+          "a settings row built from divs",
+          "an error line written as a <p> under a field"
         ],
-        "rules": []
-      }
+        "rules": [],
+        "status": "shipped"
+      },
+      "name": "field",
+      "title": "Field and FieldError",
+      "type": "registry:ui"
     },
     {
-      "name": "sidebar-shell",
-      "type": "registry:component",
-      "title": "SidebarShell and its menus",
+      "categories": ["layouts", "navbars-sidebars"],
       "description": "Every app area with a sidebar: SidebarShell for the chrome and its cookie, SidebarDropdownMenu for the header switcher, SidebarUserMenu for the footer. A domain sidebar file exports its own slots (a footer as <Area>Footer).",
       "docs": "https://ui.shadcn.com/docs/components/sidebar",
-      "categories": ["navbars-sidebars", "layouts"],
       "files": [
         {
           "path": "web/next/src/components/shell/sidebar-shell.tsx",
@@ -563,7 +559,6 @@
       ],
       "meta": {
         "import": "import { SidebarShell } from \"@/components/shell/sidebar-shell\"",
-        "status": "shipped",
         "replaces": [
           "a layout that builds SidebarProvider and Sidebar by hand",
           "a sidebar footer written inline in a layout"
@@ -572,21 +567,22 @@
           {
             "id": "sidebar-by-hand",
             "match": {
-              "kind": "jsx",
-              "element": "SidebarProvider"
+              "element": "SidebarProvider",
+              "kind": "jsx"
             },
             "message": "An area with a sidebar uses SidebarShell."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "sidebar-shell",
+      "title": "SidebarShell and its menus",
+      "type": "registry:component"
     },
     {
-      "name": "sidebar-nav",
-      "type": "registry:component",
-      "title": "SidebarNav and NavLinks",
+      "categories": ["navbars-sidebars"],
       "description": "Every list of navigation links: SidebarNav({ groups }) in a sidebar owns active state, data-active styling and closing the mobile sheet; NavLinks({ onNavigate }) does the same for the top navbar's desktop and mobile lists. One NavGroup type feeds both.",
       "docs": "https://ui.shadcn.com/docs/components/sidebar",
-      "categories": ["navbars-sidebars"],
       "files": [
         {
           "path": "web/next/src/components/shell/sidebar-nav.tsx",
@@ -595,32 +591,32 @@
       ],
       "meta": {
         "import": "import { SidebarNav } from \"@/components/shell/sidebar-nav\"",
-        "status": "planned",
         "replaces": [
           "a link loop that closes the mobile sidebar in its own handler",
-          "data-active styling set per call site",
-          "a nav item type declared per sidebar"
+          "a nav item type declared per sidebar",
+          "data-active styling set per call site"
         ],
         "rules": [
           {
             "id": "mobile-close-by-hand",
             "match": {
-              "kind": "call",
+              "args": [false],
               "callee": "setOpenMobile",
-              "args": [false]
+              "kind": "call"
             },
             "message": "Nav links close the mobile sidebar through SidebarNav."
           }
-        ]
-      }
+        ],
+        "status": "planned"
+      },
+      "name": "sidebar-nav",
+      "title": "SidebarNav and NavLinks",
+      "type": "registry:component"
     },
     {
-      "name": "api-client",
-      "type": "registry:lib",
-      "title": "apiClient, unwrap and queryOptions",
+      "categories": ["data-reads"],
       "description": "Every read of the API from the web: a queryOptions object around unwrap(apiClient...) that throws on error, shared by useQuery, prefetchQuery and invalidateQueries. A URL the API serves comes from the typed client's $url(). Tables read through useDataTable.",
       "docs": "https://tanstack.com/query/latest/docs/framework/react/guides/query-options",
-      "categories": ["data-reads"],
       "files": [
         {
           "path": "web/next/src/lib/api/client.ts",
@@ -628,47 +624,47 @@
         }
       ],
       "meta": {
-        "import": "import { apiClient, unwrap } from \"@/lib/api/client\"",
-        "status": "shipped",
-        "replaces": [
-          "an inline useQuery with its own key",
-          "a query key typed again to invalidate it",
-          "a fetch to a hand-built /api/ URL"
-        ],
         "exceptions": [
+          "A fetch of a Next route on a click, which is an action, not an API read.",
           "Better Auth's own client hooks and methods for sessions and organizations.",
-          "The agent sign-in's plain form post, a real navigation.",
-          "A fetch of a Next route on a click, which is an action, not an API read."
+          "The agent sign-in's plain form post, a real navigation."
+        ],
+        "import": "import { apiClient, unwrap } from \"@/lib/api/client\"",
+        "replaces": [
+          "a fetch to a hand-built /api/ URL",
+          "a query key typed again to invalidate it",
+          "an inline useQuery with its own key"
         ],
         "rules": [
           {
             "id": "inline-query",
             "match": {
-              "kind": "call",
-              "callee": ["useQuery", "useInfiniteQuery", "useSuspenseQuery"],
-              "firstArgIsObjectWith": "queryKey"
+              "callee": ["useInfiniteQuery", "useQuery", "useSuspenseQuery"],
+              "firstArgIsObjectWith": "queryKey",
+              "kind": "call"
             },
             "message": "Pass a queryOptions object."
           },
           {
             "id": "hand-built-api-url",
             "match": {
-              "kind": "call",
               "callee": "fetch",
-              "firstArgContains": "/api/"
+              "firstArgContains": "/api/",
+              "kind": "call"
             },
             "message": "Read the API through apiClient, or its $url()."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "api-client",
+      "title": "apiClient, unwrap and queryOptions",
+      "type": "registry:lib"
     },
     {
-      "name": "api-error",
-      "type": "registry:lib",
-      "title": "ApiError, the envelope and the response sets",
+      "categories": ["api-routes"],
       "description": "Every API failure: throw ApiError(status, code, message); errorHandler answers { error: { code, message } }. Every route's describeRoute spreads the response sets it can answer (auth, validation, forbidden, conflict, not found). validated(target, schema) (planned) is every request validator, with one message.",
       "docs": "https://hono.dev/docs/api/exception",
-      "categories": ["api-routes"],
       "files": [
         {
           "path": "api/hono/src/lib/error.ts",
@@ -677,32 +673,32 @@
       ],
       "meta": {
         "import": "import { ApiError, validationErrorResponses } from \"@/lib/error\"",
-        "status": "shipped",
         "replaces": [
           "a c.json error with its own shape",
-          "a validator with its own failure callback",
-          "a route the web reads with no describeRoute"
+          "a route the web reads with no describeRoute",
+          "a validator with its own failure callback"
         ],
         "rules": [
           {
             "id": "validator-callback",
             "match": {
-              "kind": "call",
+              "argCount": 3,
               "callee": "validator",
-              "argCount": 3
+              "kind": "call"
             },
             "message": "Validate with validated(target, schema)."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "api-error",
+      "title": "ApiError, the envelope and the response sets",
+      "type": "registry:lib"
     },
     {
-      "name": "api-paging-batch",
-      "type": "registry:lib",
-      "title": "Paging and batch",
+      "categories": ["api-routes", "zod-schemas"],
       "description": "Every list route takes pagingFields in its query and answers paging(); every route that acts on a set of ids takes batchInput and answers through refused, raced and answerFor, which the web folds with foldBatch and toastBulk.",
       "docs": "https://hono.dev/docs/guides/validation",
-      "categories": ["api-routes", "zod-schemas"],
       "files": [
         {
           "path": "api/hono/src/lib/paging.ts",
@@ -719,21 +715,21 @@
       ],
       "meta": {
         "import": "import { paging, pagingFields } from \"@/lib/paging\"",
-        "status": "shipped",
         "replaces": [
           "a list route with its own page fields",
           "a set route with its own per-id result shape"
         ],
-        "rules": []
-      }
+        "rules": [],
+        "status": "shipped"
+      },
+      "name": "api-paging-batch",
+      "title": "Paging and batch",
+      "type": "registry:lib"
     },
     {
-      "name": "zod",
-      "type": "registry:lib",
-      "title": "Zod (Mini on the web)",
+      "categories": ["zod-schemas"],
       "description": "Every schema on the web imports from @/lib/zod (Zod Mini with English messages); the API uses full Zod with a .meta example on every field. Shared field schemas (an email with its cap, an ISO timestamp) are written once.",
       "docs": "https://zod.dev/packages/mini",
-      "categories": ["zod-schemas"],
       "files": [
         {
           "path": "web/next/src/lib/zod.ts",
@@ -746,33 +742,32 @@
       ],
       "meta": {
         "import": "import { z } from \"@/lib/zod\"; import { capLength, emailField, formValidators } from \"@/lib/forms\"",
-        "status": "shipped",
         "replaces": [
-          "an import of zod or zod/mini directly on the web",
-          "a limit written as a literal in a schema"
+          "a limit written as a literal in a schema",
+          "an import of zod or zod/mini directly on the web"
         ],
-        "rules": []
-      }
+        "rules": [],
+        "status": "shipped"
+      },
+      "name": "zod",
+      "title": "Zod (Mini on the web)",
+      "type": "registry:lib"
     },
     {
-      "name": "exports",
-      "type": "registry:item",
-      "title": "Exports",
+      "categories": ["export-placement", "export-style", "file-naming"],
       "description": "Export each thing by name where it is declared. A default export only where Next.js or a tool reads one. An export list only to re-export an imported name.",
       "docs": "https://oxc.rs/docs/guide/usage/linter/rules/import/no-default-export.html",
-      "categories": ["export-style", "export-placement", "file-naming"],
       "files": [],
       "meta": {
         "import": null,
-        "status": "planned",
-        "replaces": [
-          "export default outside a Next.js special file",
-          "a bottom export { } list of local names"
-        ],
         "notes": [
+          "A single-component file's basename is the kebab-case of its export.",
           "No default exports is held by oxlint's import/no-default-export.",
-          "Placement is held by a local oxlint JS plugin rule, and shadcn-conform's exportAtDeclaration step keeps synced files in the same form.",
-          "A single-component file's basename is the kebab-case of its export."
+          "Placement is held by a local oxlint JS plugin rule, and shadcn-conform's exportAtDeclaration step keeps synced files in the same form."
+        ],
+        "replaces": [
+          "a bottom export { } list of local names",
+          "export default outside a Next.js special file"
         ],
         "rules": [
           {
@@ -783,36 +778,41 @@
             },
             "message": "Export each name where it is declared."
           }
-        ]
-      }
+        ],
+        "status": "planned"
+      },
+      "name": "exports",
+      "title": "Exports",
+      "type": "registry:item"
     },
     {
-      "name": "hooks",
-      "type": "registry:item",
-      "title": "Hooks and effects",
+      "categories": ["hooks"],
       "description": "useEffect only to sync with an outside system (a subscription, a listener, a socket, a timer that outlives a click). Adjust state when a prop or the path changes in render, or in the handler that causes it. Read a browser value (media query, platform, window size) with useSyncExternalStore. useMemo and useCallback only with a stated reason, since the React Compiler is on.",
       "docs": "https://react.dev/learn/you-might-not-need-an-effect",
-      "categories": ["hooks"],
       "files": [],
       "meta": {
         "import": null,
-        "status": "shipped",
         "replaces": [
-          "an effect whose body only calls setters",
-          "an effect that copies a browser value into state"
+          "an effect that copies a browser value into state",
+          "an effect whose body only calls setters"
         ],
         "rules": [
           {
             "id": "setter-only-effect",
             "match": {
-              "kind": "call",
+              "bodyOnlyCalls": "set*",
               "callee": "useEffect",
-              "bodyOnlyCalls": "set*"
+              "kind": "call"
             },
             "message": "Adjust state in render or in the handler, not in an effect."
           }
-        ]
-      }
+        ],
+        "status": "shipped"
+      },
+      "name": "hooks",
+      "title": "Hooks and effects",
+      "type": "registry:item"
     }
-  ]
+  ],
+  "name": "zerostarter"
 }
