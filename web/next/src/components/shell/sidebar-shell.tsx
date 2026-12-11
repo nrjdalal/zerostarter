@@ -82,7 +82,7 @@ export const SidebarShellSkeleton = ({
       header={<Skeleton className="h-12 w-full" />}
       nav={
         <div className="flex flex-col gap-2 p-2">
-          {["w-3/4", "w-1/2", "w-2/3"].map((width) => (
+          {["w-1/2", "w-2/3", "w-3/4"].map((width) => (
             <Skeleton key={width} className={`h-6 ${width}`} />
           ))}
         </div>
