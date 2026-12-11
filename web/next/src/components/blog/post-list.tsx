@@ -11,7 +11,7 @@ export const BlogPostList = () => {
     return (
       <Empty className="not-prose">
         <EmptyHeader>
-          <EmptyTitle>No posts published yet.</EmptyTitle>
+          <EmptyTitle>No posts published yet</EmptyTitle>
         </EmptyHeader>
       </Empty>
     )

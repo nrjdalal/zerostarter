@@ -25,10 +25,9 @@ export const ModeToggle = () => {
 
   return (
     <Button
-      className="size-8 [&_svg]:size-4!"
       onClick={smartToggle}
       aria-label="Switch between system/light/dark version"
-      size="sm"
+      size="icon"
       variant="outline"
     >
       <RiSunLine className="dark:hidden" aria-hidden="true" />
