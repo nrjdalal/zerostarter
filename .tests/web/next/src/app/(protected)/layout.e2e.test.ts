@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test"
 
-import { Client, directives, enabled, WEB, withAgent } from "../../../../../stack"
+import {
+  Client,
+  directives,
+  enabled,
+  PRIVATE_DIRECTIVES,
+  WEB,
+  withAgent,
+} from "../../../../../stack"
 
 // The protected layout in web/next/src/app/(protected)/layout.tsx on a running stack: an anonymous visitor is sent home (by the redirects() rule in web/next/next.config.ts, before the layout renders), and the signed-in agent, carrying the API's session cookie, gets the dashboard.
 
@@ -21,7 +28,9 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
     await withAgent(async (agent) => {
       const response = await agent.fetch(`${WEB}/dashboard`)
       expect(response.status).toBe(200)
-      expect(directives(response.headers.get("cache-control"))).toContain("no-store")
+      expect(directives(response.headers.get("cache-control"))).toEqual(
+        expect.arrayContaining(PRIVATE_DIRECTIVES),
+      )
     })
   })
 

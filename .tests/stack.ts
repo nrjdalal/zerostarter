@@ -29,6 +29,9 @@ export const dev = enabled && (await fetch(`${WEB}/__nextjs_source-map`)).status
 export const directives = (header: string | null): string[] =>
   (header ?? "").split(",").map((directive) => directive.trim())
 
+// WHY: a production build sends `private, no-cache, no-store, max-age=0, must-revalidate` on a signed-in or refused page and next dev its own `no-store`, so a build is held to both directives that keep the page private and a dev stack to the one it sends.
+export const PRIVATE_DIRECTIVES = dev ? ["no-store"] : ["no-store", "private"]
+
 export const AGENT_EMAIL = "agent@local.host"
 export const SEEDED_EMAIL = "golden.seed@example.com"
 export const SEEDED_ID = "golden-seed-user"

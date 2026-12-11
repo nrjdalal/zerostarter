@@ -6,6 +6,7 @@ import {
   enabled,
   openDisposable,
   POSTGRES_URL,
+  PRIVATE_DIRECTIVES,
   WEB,
   withAgent,
 } from "../../../../../../../../stack"
@@ -44,7 +45,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
             answers.push([response.status, response.headers.get("cache-control")])
           }
           expect(answers[0][0]).toBe(200)
-          expect(directives(answers[0][1])).toContain("no-store")
+          expect(directives(answers[0][1])).toEqual(expect.arrayContaining(PRIVATE_DIRECTIVES))
           expect(answers[1]).toEqual(answers[0])
         } finally {
           await sql`update "user" set role = 'owner' where email = ${AGENT_EMAIL}`
