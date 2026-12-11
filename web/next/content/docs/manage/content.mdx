@@ -66,7 +66,7 @@ Full-text search is powered by [Orama](https://orama.com) through Fumadocs, buil
 
 ## The private console docs
 
-`web/next/source.config.ts` defines a third collection, `consoleDocs` (`content/console/docs/`), served only under the auth-gated `/console` area. Its source is deliberately never referenced by a public route, so it is excluded from the public search, the sitemap, and `llms.txt` by construction (its own search is gated like the pages are): a home for internal docs that ship with the repo but stay behind the console.
+`web/next/src/lib/source.ts` defines a third collection, `consoleDocs` (`content/console/docs/`), served only under the auth-gated `/console` area. Its source is deliberately never referenced by a public route, so it is excluded from the public search, the sitemap, and `llms.txt` by construction (its own search is gated like the pages are): a home for internal docs that ship with the repo but stay behind the console.
 
 ## Next
 

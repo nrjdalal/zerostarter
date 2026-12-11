@@ -23,8 +23,11 @@ const blogArticle = <K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K
   return page as PageOf<"blog">
 }
 
-export const renderPageContent = <K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) => {
-  const MDX = page.data.body
+export const renderPageContent = async <K extends ContentKind>(
+  cs: ContentSource<K>,
+  page: PageOf<K>,
+) => {
+  const { body: MDX, toc } = await page.data.load()
   const isDocsPage = cs.kind === "docs"
   const isBlogMainPage = cs.kind === "blog" && page.url === "/blog"
   const article = blogArticle(cs, page)
@@ -32,7 +35,7 @@ export const renderPageContent = <K extends ContentKind>(cs: ContentSource<K>, p
 
   return (
     <DocsPage
-      toc={isBlogMainPage ? undefined : page.data.toc}
+      toc={isBlogMainPage ? undefined : toc}
       full={page.data.full}
       footer={isBlogMainPage ? { enabled: false } : undefined}
     >
