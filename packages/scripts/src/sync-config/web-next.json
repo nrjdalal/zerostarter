@@ -1,14 +1,13 @@
 {
   "package": {
     "scripts": {
-      "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && fumadocs-mdx && bun check"
+      "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun check"
     }
   },
   "tsconfig": {
     "compilerOptions": {
       "incremental": true,
       "paths": {
-        "collections/*": ["./.source/*"],
         "generated/*": ["../../.generated/*"]
       },
       "plugins": [
