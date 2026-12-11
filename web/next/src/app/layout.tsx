@@ -87,7 +87,7 @@ const RootLayout = ({
           href="#main"
           className={cn(
             buttonVariants({ variant: "secondary" }),
-            "fixed top-2 left-2 z-100 not-focus-visible:sr-only",
+            "fixed top-16 left-3.5 z-100 not-focus-visible:sr-only",
           )}
         >
           Skip to content
