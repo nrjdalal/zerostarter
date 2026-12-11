@@ -22,6 +22,8 @@ About 6%, consistently in the Rust arm's favour but nowhere near the claimed fig
 
 First declined on that figure, since every fork inherits `next.config.ts` and the gain did not carry an experimental flag in a starter. Adopted since, on the owner's pick of the web/next modernization plan, which measured a cold `next build` at 10.16 s to 9.41 s wall (medians of 6 runs, minus 0.75 s, about 7%) with the client JavaScript equal to 0.1 KB. It is still an experimental flag.
 
+With the flag on, `babel-plugin-react-compiler` is no longer a dependency: Next's own docs say "When enabled, you do not need to install `babel-plugin-react-compiler`. The Rust compiler runs natively inside Turbopack". Without the flag, Turbopack runs the compiler through the plugin, so if the flag ever goes, add the plugin back. Dropping it (PR #1133) left every client chunk the same apart from module ids, with 318 memo cache calls on both sides.
+
 A first measurement showed a 60% improvement and was wrong: the baseline arm built the workspace packages cold while the second read them from the turbo cache. Warm the cache in both arms before trusting any number from this.
 
 ## Spiked, declined, then adopted: Instant Navigations
@@ -59,7 +61,7 @@ Error: Route "/": Next.js encountered the unstable value `Date.now()` while prer
 
 Declined at first on that basis: it is a project with a caching design per route and a policy decision attached (session staleness; OG freshness is settled by Blocker 2), not a config flag.
 
-**Adopted in PR #1051**, which turns on `cacheComponents` and `partialPrefetching` and settles Blocker 1: each export is gone, and each cached route says its lifetime. The blog, its layout, the sitemap, both llms routes and the blog image's page lookup cache under a `blog` profile in `next.config.ts` (60 second revalidate, 1 year expire, as `revalidate = 60` gave); the landing page and the OG image bytes cache under `max`. The docs and blog pages set `ensureStatic = "navigation"`, so a missing page still answers 404 and not the App Shell's 200. Blockers 3 and 4 stay open: both gated layouts set `instant = false` and get no shell yet, and the session read stays per request.
+**Adopted in PR #1051**, which turns on `cacheComponents` and `partialPrefetching` and settles Blocker 1: each export is gone, and each cached route says its lifetime. The blog, its layout, the sitemap, both llms routes and the blog image's page lookup cache under a `blog` profile in `next.config.ts` (60 second revalidate, 1 year expire, as `revalidate = 60` gave); the landing page and the OG image bytes cache under `max`. The docs and blog pages set `ensureStatic = "navigation"`, so a missing page still answers 404 and not the App Shell's 200. Blockers 3 and 4 stay open: both gated layouts set `instant = false` and get no shell yet, and the session read stays per request. The docs and blog pages set `instant = false` too (PR #1127): their whole body depends on the slug, so a Suspense split showed an empty body when navigating between their pages.
 
 ## Assessed, not pursued
 

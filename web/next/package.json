@@ -59,7 +59,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "babel-plugin-react-compiler": "catalog:",
     "portless": "catalog:",
     "sharp": "catalog:",
     "tailwindcss": "catalog:",
