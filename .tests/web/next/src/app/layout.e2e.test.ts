@@ -66,6 +66,8 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
       "/blog",
       post ?? "/blog/missing",
       "/docs/getting-started/scripts",
+      "/docs/manage/dashboard",
+      "/docs/manage/waitlist",
       "/hire",
       "/resume",
       "/waitlist",
