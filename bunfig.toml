@@ -2,10 +2,4 @@ telemetry = false
 
 [install]
 minimumReleaseAge = 86400
-minimumReleaseAgeExcludes = [
-  "@types/bun",
-  "bun-types",
-  "fumadocs-core",
-  "fumadocs-mdx",
-  "fumadocs-ui",
-]
+minimumReleaseAgeExcludes = ["@types/bun", "bun-types"]
