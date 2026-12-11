@@ -74,6 +74,20 @@ docker run -p 3000:3000 --env-file .env zerostarter-web
 
 `.env` does double duty here: `--secret` supplies it at build, `--env-file` supplies it at runtime.
 
+## Named URLs with portless
+
+The stack can also serve on named `.localhost` URLs off the [portless](https://portless.sh) proxy that `bun run dev` uses, with a cookie domain of its own so signing in on the images never touches your dev session. Point the four URL variables in `.env` at the names before you build (web `http://zerostarter-docker.localhost:1355`, api `http://api.zerostarter-docker.localhost:1355`), then route each name to its compose port:
+
+```bash
+docker compose build --no-cache && docker compose up -d
+export PORTLESS_HTTPS=0 PORTLESS_PORT=1355 PORTLESS_SYNC_HOSTS=0
+bunx portless proxy start
+bunx portless alias zerostarter-docker 3000
+bunx portless alias api.zerostarter-docker 4000
+```
+
+`bunx portless alias --remove <name>` drops a route again.
+
 ## Test the images end to end
 
 `bun run test:e2e` drives a running stack over HTTP, and its defaults are the compose ports, so with `docker compose up` running it tests the images you just built rather than a dev server:
