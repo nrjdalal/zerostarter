@@ -17,6 +17,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
@@ -99,8 +100,15 @@ export const OrgSwitcher = () => {
               <RiBuildingLine className="size-4" />
             </div>
           ),
-          primary: isOrgLoading ? "" : (activeOrg?.name ?? "Select Organization"),
-          secondary: isOrgLoading ? "" : (activeOrg?.slug ?? "No organization selected"),
+          primary: isOrgLoading ? (
+            <>
+              <Spinner />
+              <span className="sr-only">Loading organization</span>
+            </>
+          ) : (
+            (activeOrg?.name ?? "Select Organization")
+          ),
+          secondary: isOrgLoading ? null : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
         header={{
