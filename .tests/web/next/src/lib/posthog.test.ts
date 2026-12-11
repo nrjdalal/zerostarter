@@ -42,6 +42,10 @@ describe("posthogHosts", () => {
         rewrites: [
           { destination: `https://${region}.i.posthog.com/i/v0/e/`, source: "/ingest/i-v0-e" },
           {
+            destination: `https://${region}-assets.i.posthog.com/static/:path*.js`,
+            source: "/ingest/assets/:path*",
+          },
+          {
             destination: `https://${region}-assets.i.posthog.com/static/:path*`,
             source: "/ingest/static/:path*",
           },
@@ -66,6 +70,10 @@ describe("posthogHosts", () => {
       apiHost: "/ingest",
       rewrites: [
         { destination: "https://analytics.example.com/i/v0/e/", source: "/ingest/i-v0-e" },
+        {
+          destination: "https://analytics.example.com/static/:path*.js",
+          source: "/ingest/assets/:path*",
+        },
         {
           destination: "https://analytics.example.com/static/:path*",
           source: "/ingest/static/:path*",
@@ -95,16 +103,22 @@ describe("posthogHosts", () => {
     })
   })
 
-  test("with the proxy on, moves only the event path off /i/v0/e/, which EasyPrivacy blocks on any host", () => {
+  test("with the proxy on, moves the event path and the add-on scripts' file names off what EasyPrivacy blocks on any host", () => {
     const { rewriteRequestPath } = posthogHosts({ NEXT_PUBLIC_POSTHOG_PROXY: "true" })
     const path = (url: string) => rewriteRequestPath!(new URL(url)).href
     expect(path("https://example.com/ingest/i/v0/e/?ip=0&ver=1")).toBe(
       "https://example.com/ingest/i-v0-e?ip=0&ver=1",
     )
+    expect(path("https://example.com/ingest/static/1.458.0/dead-clicks-autocapture.js")).toBe(
+      "https://example.com/ingest/assets/1.458.0/dead-clicks-autocapture",
+    )
+    expect(path("https://example.com/ingest/static/web-vitals-with-attribution.js?v=1.458.0")).toBe(
+      "https://example.com/ingest/assets/web-vitals-with-attribution?v=1.458.0",
+    )
     for (const url of [
       "https://example.com/ingest/flags/?v=2",
       "https://example.com/ingest/e/",
-      "https://example.com/ingest/static/array.js",
+      "https://example.com/ingest/array/phc_test/config",
     ]) {
       expect(path(url)).toBe(url)
     }
@@ -122,5 +136,17 @@ describe("posthogHosts", () => {
         `${host}/i/v0/e/`,
       )
     }
+  })
+
+  test("the client's add-on script path and next.config's asset rewrite name the same path", () => {
+    const { rewriteRequestPath, rewrites } = posthogHosts({ NEXT_PUBLIC_POSTHOG_PROXY: "true" })
+    const sent = rewriteRequestPath!(
+      new URL("https://example.com/ingest/static/1.458.0/posthog-recorder.js"),
+    ).pathname
+    expect(sent).not.toContain("posthog-recorder.js")
+    expect(sent.startsWith("/ingest/assets/")).toBe(true)
+    expect(
+      rewrites.find((rewrite) => rewrite.source === "/ingest/assets/:path*")?.destination,
+    ).toBe("https://eu-assets.i.posthog.com/static/:path*.js")
   })
 })

@@ -93,6 +93,10 @@ console.log(JSON.stringify({ ingest: afterFiles.filter((r) => r.source.startsWit
       ingest: [
         { destination: "https://us.i.posthog.com/i/v0/e/", source: "/ingest/i-v0-e" },
         {
+          destination: "https://us-assets.i.posthog.com/static/:path*.js",
+          source: "/ingest/assets/:path*",
+        },
+        {
           destination: "https://us-assets.i.posthog.com/static/:path*",
           source: "/ingest/static/:path*",
         },
