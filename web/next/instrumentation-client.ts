@@ -3,7 +3,7 @@ import { env } from "@packages/env/web-next-client"
 import { posthogHosts } from "@/lib/posthog"
 
 const token = env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
-const { apiHost, uiHost } = posthogHosts(env)
+const { apiHost, rewriteRequestPath, uiHost } = posthogHosts(env)
 
 if (token) {
   const start = () =>
@@ -11,6 +11,7 @@ if (token) {
       posthog.init(token, {
         api_host: apiHost,
         defaults: "2026-05-30",
+        ...(rewriteRequestPath && { rewriteRequestPath }),
         ...(uiHost && { ui_host: uiHost }),
       }),
     )

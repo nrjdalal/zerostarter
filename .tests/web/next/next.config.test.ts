@@ -91,6 +91,7 @@ console.log(JSON.stringify({ ingest: afterFiles.filter((r) => r.source.startsWit
   test("on: /ingest rewrites to the region's assets and app hosts, with no trailing slash redirect", async () => {
     expect(await config("true")).toEqual({
       ingest: [
+        { destination: "https://us.i.posthog.com/i/v0/e/", source: "/ingest/i-v0-e" },
         {
           destination: "https://us-assets.i.posthog.com/static/:path*",
           source: "/ingest/static/:path*",

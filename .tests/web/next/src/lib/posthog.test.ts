@@ -7,6 +7,7 @@ describe("posthogHosts", () => {
     expect(posthogHosts({})).toEqual({
       apiHost: "https://eu.i.posthog.com",
       proxy: false,
+      rewriteRequestPath: undefined,
       rewrites: [],
       uiHost: undefined,
     })
@@ -35,10 +36,11 @@ describe("posthogHosts", () => {
           NEXT_PUBLIC_POSTHOG_HOST: `https://${region}.i.posthog.com/`,
           NEXT_PUBLIC_POSTHOG_PROXY: "true",
         }),
-      ).toEqual({
+      ).toMatchObject({
         apiHost: "/ingest",
         proxy: true,
         rewrites: [
+          { destination: `https://${region}.i.posthog.com/i/v0/e/`, source: "/ingest/i-v0-e" },
           {
             destination: `https://${region}-assets.i.posthog.com/static/:path*`,
             source: "/ingest/static/:path*",
@@ -63,6 +65,7 @@ describe("posthogHosts", () => {
     ).toMatchObject({
       apiHost: "/ingest",
       rewrites: [
+        { destination: "https://analytics.example.com/i/v0/e/", source: "/ingest/i-v0-e" },
         {
           destination: "https://analytics.example.com/static/:path*",
           source: "/ingest/static/:path*",
@@ -86,8 +89,24 @@ describe("posthogHosts", () => {
     ).toEqual({
       apiHost: "https://e.example.com",
       proxy: false,
+      rewriteRequestPath: undefined,
       rewrites: [],
       uiHost: "https://us.posthog.com",
     })
+  })
+
+  test("with the proxy on, moves only the event path off /i/v0/e/, which EasyPrivacy blocks on any host", () => {
+    const { rewriteRequestPath } = posthogHosts({ NEXT_PUBLIC_POSTHOG_PROXY: "true" })
+    const path = (url: string) => rewriteRequestPath!(new URL(url)).href
+    expect(path("https://example.com/ingest/i/v0/e/?ip=0&ver=1")).toBe(
+      "https://example.com/ingest/i-v0-e?ip=0&ver=1",
+    )
+    for (const url of [
+      "https://example.com/ingest/flags/?v=2",
+      "https://example.com/ingest/e/",
+      "https://example.com/ingest/static/array.js",
+    ]) {
+      expect(path(url)).toBe(url)
+    }
   })
 })

@@ -6,6 +6,15 @@ type PostHogEnv = {
 
 const cloudHost = /^https:\/\/([a-z]+)\.i\.posthog\.com$/
 
+// WHY: EasyPrivacy blocks "/i/v0/e/" on every host, so through the proxy events travel on a path of their own
+const eventPath = "/i/v0/e/"
+const proxyEventPath = "/ingest/i-v0-e"
+
+const rewriteRequestPath = (url: URL) => {
+  if (url.pathname === `/ingest${eventPath}`) url.pathname = proxyEventPath
+  return url
+}
+
 export const posthogHosts = (env: PostHogEnv) => {
   const host = (env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com").replace(/\/+$/, "")
   const proxy = env.NEXT_PUBLIC_POSTHOG_PROXY === "true"
@@ -15,8 +24,10 @@ export const posthogHosts = (env: PostHogEnv) => {
   return {
     apiHost: proxy ? "/ingest" : host,
     proxy,
+    rewriteRequestPath: proxy ? rewriteRequestPath : undefined,
     rewrites: proxy
       ? [
+          { destination: `${host}${eventPath}`, source: proxyEventPath },
           { destination: `${assetsHost}/static/:path*`, source: "/ingest/static/:path*" },
           { destination: `${assetsHost}/array/:path*`, source: "/ingest/array/:path*" },
           { destination: `${host}/:path*`, source: "/ingest/:path*" },
