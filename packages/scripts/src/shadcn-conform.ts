@@ -435,6 +435,16 @@ export const patchSidebar = (tree: Tree, path: string) => {
   ]
 }
 
+// WHY: toast.tsx: Base UI's Toast.Close sets aria-hidden while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips the close button; an explicit undefined wins Base UI's prop merge and drops the attribute, and the icon keeps its own aria-hidden.
+export const patchToast = (tree: Tree, path: string) => {
+  const el = elements(tree, "ToastPrimitive.Close")[0]?.openingElement
+  if (!el) throw shapeChanged("<ToastPrimitive.Close>", path)
+  if (el.attributes.some((a: Node) => a.name?.name === "aria-hidden")) return []
+  const spread = el.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
+  if (!spread) throw shapeChanged("a `{...props}` spread on <ToastPrimitive.Close>", path)
+  return [[spread.start, spread.start, "aria-hidden={undefined} "] as Edit]
+}
+
 type Match =
   | { attribute?: string; element: string; kind: "jsx"; value?: string; within?: string }
   | { callee: string; kind: "call"; objectKeys?: Record<string, { atMostOneOf: string[] }> }
