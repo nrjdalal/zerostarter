@@ -182,6 +182,22 @@ export const withAgentAs = async (
   }
 }
 
+export const withBannedAgent = async (step: (agent: Client) => Promise<void>): Promise<void> => {
+  const sql = await openDisposable()
+  try {
+    await withAgent(async (agent) => {
+      await sql`update "user" set banned = true where email = ${AGENT_EMAIL}`
+      try {
+        await step(agent)
+      } finally {
+        await sql`update "user" set banned = false where email = ${AGENT_EMAIL}`
+      }
+    })
+  } finally {
+    await sql.end()
+  }
+}
+
 export const removeSeededUser = async (): Promise<void> => {
   const sql = await openDisposable()
   await sql`delete from "user" where email = ${SEEDED_EMAIL}`

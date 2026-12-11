@@ -18,12 +18,16 @@ export const roleAtLeast = (role: string | null | undefined, minimum: ConsoleRol
   return RANK[consoleRole(role)] >= RANK[minimum]
 }
 
+export const isBanned = (user: { banned?: boolean | null }): boolean => {
+  return !!user.banned
+}
+
 // The rung and the ban together. A ban written straight to the database leaves the rung intact, so anything asking the rung alone opens a door the gates refuse.
 export const reachesConsole = (
   user: { banned?: boolean | null; role?: string | null },
   minimum: ConsoleRole = "member",
 ): boolean => {
-  return roleAtLeast(user.role, minimum) && !user.banned
+  return roleAtLeast(user.role, minimum) && !isBanned(user)
 }
 
 // The rung that may change who reaches the console, named once because six surfaces assert it.
