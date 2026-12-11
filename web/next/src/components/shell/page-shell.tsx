@@ -3,7 +3,7 @@ import type { VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-const pageShellVariants = cva("mx-auto w-full p-4 sm:p-6", {
+export const pageShellVariants = cva("mx-auto w-full p-4 sm:p-6", {
   defaultVariants: {
     size: "md",
   },
@@ -18,7 +18,7 @@ const pageShellVariants = cva("mx-auto w-full p-4 sm:p-6", {
 })
 
 // The content container for a protected (dashboard/console) page: owns centering, width, and padding so pages never hand-roll mx-auto/max-w/p-* classes.
-const PageShell = ({
+export const PageShell = ({
   className,
   size,
   ...props
@@ -27,5 +27,3 @@ const PageShell = ({
     <div data-slot="page-shell" className={cn(pageShellVariants({ size }), className)} {...props} />
   )
 }
-
-export { PageShell, pageShellVariants }
