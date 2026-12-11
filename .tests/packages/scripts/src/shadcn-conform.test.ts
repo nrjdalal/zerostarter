@@ -474,12 +474,14 @@ describe("patches", () => {
       expect(once).toContain(line)
     expect(() => parse(PATH, once)).not.toThrow()
     expect(patch(patchToastStatic, once)).toBe(once)
-    for (const moved of [
-      "ToastPrimitive.Viewport",
-      'className={cn("shrink-0", className)}',
-      "?? <",
+    for (const [from, to] of [
+      ["ToastPrimitive.Viewport", "div"],
+      ['className={cn("shrink-0", className)}', 'className="shrink-0"'],
+      ["children ?? ", ""],
+      ['render = <Button variant="ghost" size="icon-sm" />, ', ""],
+      ["export { Toast, ToastProvider, toast }", "export { Toast, toast }"],
     ])
-      expect(() => patch(patchToastStatic, raw.replace(moved, "div"))).toThrow("shape changed")
+      expect(() => patch(patchToastStatic, raw.replace(from!, to!))).toThrow("shape changed")
   })
 
   test("the committed toast.tsx is patchToastStatic's fixed point", async () => {

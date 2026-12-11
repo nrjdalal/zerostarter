@@ -50,8 +50,12 @@ test("ToastStatic renders on the server with the Toaster's own classes and close
     h(ToastStatic, { title: "Sign-in failed.", onClose: () => {}, type: "error" }),
   )
   expect(attr(tag(still, "toast-static"), "class")).toBe(attr(tag(live, "toast-viewport"), "class"))
-  for (const slot of ["toast", "toast-content", "toast-title", "toast-close"])
+  for (const slot of ["toast-content", "toast-title", "toast-close"])
     expect(attr(tag(still, slot), "class")).toBe(attr(tag(live, slot), "class"))
+  expect(attr(tag(still, "toast"), "class")).toStartWith(`${attr(tag(live, "toast"), "class")} `)
+  expect(attr(tag(still, "toast"), "class")).toEndWith(
+    "[body:has([data-slot=toast-viewport]_[data-slot=toast])_&amp;]:[transform:translateY(calc(-1*var(--gap)-10%))_scale(0.9)]",
+  )
   expect(attr(tag(still, "toast"), "role")).toBe("alert")
   expect(still).toContain("Sign-in failed.")
   const close = tag(still, "toast-close")
