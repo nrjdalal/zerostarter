@@ -48,6 +48,9 @@ test("the sign-in panel sends its email form through submitError, so a thrown re
   expect(panel).not.toContain("form.handleSubmit()")
   expect(panel).toMatch(/finally \{\s*setLoader\(null\)/)
   expect(panel).toContain('throw new Error(res.error.message || "Provider Not Found")')
+  expect(panel).toMatch(
+    /onOpenChangeComplete=\{\(next\) => \{\s*if \(next\) return\s*form\.reset\(\)\s*setError\(null\)/,
+  )
 })
 
 test("the organization name states both length limits in plain words", async () => {
