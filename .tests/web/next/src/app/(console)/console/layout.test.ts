@@ -8,7 +8,7 @@ describe("web/next/src/app/(console)/console/layout.tsx", () => {
   test("the gate reads the session under a Suspense whose fallback is the shared shell outline, so a refused or failed read stays in the themed document", () => {
     const layout = source.slice(source.indexOf("const Layout = "), source.indexOf("const Gate = "))
     expect(layout).toContain(
-      '<Suspense fallback={<SidebarShellSkeleton badge="Console" homeHref="/console" />}>',
+      '<Suspense fallback={<SidebarShellFrame badge="Console" homeHref="/console" />}>',
     )
     expect(layout).toContain("<Gate>{children}</Gate>")
     expect(layout).not.toContain("assertConsoleAccess")

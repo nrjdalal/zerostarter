@@ -1,5 +1,4 @@
 import { site } from "@packages/config/site"
-import { cn } from "cn"
 import { cookies } from "next/headers"
 import Link from "next/link"
 import type { ReactNode } from "react"
@@ -15,7 +14,6 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { Skeleton } from "@/components/ui/skeleton"
 
 // Shared collapsible sidebar shell used by the dashboard and console layouts. Owns the sidebar chrome (provider, header brand, footer, rail) and the persisted open state; callers supply the badge, nav, and footer.
 export const SidebarShell = async ({
@@ -69,27 +67,9 @@ export const SidebarShell = async ({
   )
 }
 
-export const SidebarShellSkeleton = ({
-  badge,
-  homeHref,
-}: {
-  badge?: string
-  homeHref?: string
-}) => {
+export const SidebarShellFrame = ({ badge, homeHref }: { badge?: string; homeHref?: string }) => {
   return (
-    <SidebarShell
-      badge={badge}
-      homeHref={homeHref}
-      header={<Skeleton className="h-12 w-full" />}
-      nav={
-        <div className="flex flex-col gap-2 p-2">
-          {["w-1/2", "w-2/3", "w-3/4"].map((width) => (
-            <Skeleton key={width} className={cn("h-6", width)} />
-          ))}
-        </div>
-      }
-      footer={<Skeleton className="h-12 w-full" />}
-    >
+    <SidebarShell badge={badge} homeHref={homeHref} footer={null}>
       {null}
     </SidebarShell>
   )
