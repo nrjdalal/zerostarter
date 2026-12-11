@@ -1,36 +1,38 @@
 import { loader } from "fumadocs-core/source"
 import { pageSchema } from "fumadocs-core/source/schema"
 import { defineDocs } from "fumadocs-mdx/macro"
-import { z } from "zod"
 
 import { normalizeBlogTimestamp } from "@/lib/blog-policy"
+import { z } from "@/lib/zod"
 
 // WHY: docs.config.ts owns these fields; the generator syncs them into each MDX, so the schema must accept them (label defaults to title).
-const docsSchema = pageSchema.extend({
-  label: z.string().optional(),
-  slug: z.string().optional(),
+const docsSchema = z.extend(pageSchema, {
+  label: z.optional(z.string()),
+  slug: z.optional(z.string()),
 })
 
-const blogTimestampSchema = z
-  .union([z.iso.date(), z.iso.datetime({ offset: true }), z.date()])
-  .transform((value, ctx) => {
+const blogTimestampSchema = z.pipe(
+  z.union([z.iso.date(), z.iso.datetime({ offset: true }), z.date()]),
+  z.transform((value, ctx) => {
     const timestamp = normalizeBlogTimestamp(value)
     if (timestamp) return timestamp
-    ctx.addIssue({
+    ctx.issues.push({
       code: "custom",
+      input: value,
       message: "Expected YYYY-MM-DD or ISO datetime with timezone",
     })
     return z.NEVER
-  })
+  }),
+)
 
 // WHY: blog posts own their own metadata in frontmatter; `publishedAt` drives publishing/order, and `draft` hides a post regardless of timestamps.
-const blogSchema = pageSchema.extend({
-  author: z.string().optional(),
-  draft: z.boolean().optional(),
-  tags: z.array(z.string()).optional(),
+const blogSchema = z.extend(pageSchema, {
+  author: z.optional(z.string()),
+  draft: z.optional(z.boolean()),
+  tags: z.optional(z.array(z.string())),
   createdAt: blogTimestampSchema,
-  publishedAt: blogTimestampSchema.optional(),
-  updatedAt: blogTimestampSchema.optional(),
+  publishedAt: z.optional(blogTimestampSchema),
+  updatedAt: z.optional(blogTimestampSchema),
 })
 
 const docs = defineDocs({
