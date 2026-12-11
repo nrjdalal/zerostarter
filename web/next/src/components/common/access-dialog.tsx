@@ -175,6 +175,7 @@ export const AccessDialog = ({
                     setLoader("github")
                     const res = await authClient.signIn.social({
                       callbackURL: `${config.app.url}/dashboard`,
+                      errorCallbackURL: `${config.app.url}${pathname}`,
                       provider: "github",
                     })
                     if (res.error) {
@@ -200,6 +201,7 @@ export const AccessDialog = ({
                     setLoader("google")
                     const res = await authClient.signIn.social({
                       callbackURL: `${config.app.url}/dashboard`,
+                      errorCallbackURL: `${config.app.url}${pathname}`,
                       provider: "google",
                     })
                     if (res.error) {
