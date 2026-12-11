@@ -504,3 +504,43 @@ describe("the registry's rules", () => {
     expect(await checkRegistry(ROOT)).toEqual([])
   })
 })
+
+describe("the registry's pieces", () => {
+  const ROOT = join(import.meta.dir, "../../../..")
+  type Item = {
+    files?: { path: string }[]
+    meta?: { import?: string; replaces?: string[]; status?: string }
+    name: string
+  }
+  const items = async (): Promise<Item[]> =>
+    (await Bun.file(join(ROOT, "registry.json")).json()).items
+
+  test("names every binding a shipped piece's import line takes as an export of its own files", async () => {
+    for (const item of await items()) {
+      if (item.meta?.status !== "shipped" || !item.meta.import) continue
+      for (const [, names, from] of item.meta.import.matchAll(
+        /import \{ ([^}]+) \} from "@\/([^"]+)"/g,
+      )) {
+        const file = item.files?.find(
+          (f) => /\.tsx?$/.test(f.path) && f.path.replace(/\.tsx?$/, "").endsWith(`/${from}`),
+        )
+        expect(file, `${item.name}: no file for @/${from}`).toBeDefined()
+        const text = await Bun.file(join(ROOT, file!.path)).text()
+        for (const name of names!.split(", "))
+          expect(text, `${item.name}: ${name}`).toMatch(
+            new RegExp(
+              `export\\s+(const|function|class)\\s+${name}\\b|export\\s*\\{[^}]*\\b${name}\\b`,
+            ),
+          )
+      }
+    }
+  })
+
+  test("reads the row actions and refresh() as shipped once the tables carry them", async () => {
+    const all = await items()
+    expect(all.find((i) => i.name === "data-table-row-actions")?.meta?.status).toBe("shipped")
+    expect(all.find((i) => i.name === "data-table")?.meta?.replaces?.join(" ")).not.toContain(
+      "planned",
+    )
+  })
+})
