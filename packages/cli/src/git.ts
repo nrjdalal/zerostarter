@@ -87,13 +87,13 @@ export const requireCleanRepo = async (
   if (!(await gitIsClean(dir))) throw new Error(dirtyMsg)
 }
 
-export const withRollback = async (
+export const withRollback = async <T>(
   dir: string,
   onFail: string,
-  fn: () => Promise<void> | void,
-): Promise<void> => {
+  fn: () => Promise<T> | T,
+): Promise<T> => {
   try {
-    await fn()
+    return await fn()
   } catch (err) {
     await gitResetHard(dir)
     console.log(onFail)
