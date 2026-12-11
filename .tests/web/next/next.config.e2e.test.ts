@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { Client, enabled, WEB } from "../../stack"
+import { Client, dev, enabled, WEB } from "../../stack"
 
 const PNG = "/marketing/docs/release/workflow-permissions.png"
 
@@ -41,7 +41,7 @@ describe.skipIf(!enabled)("web/next/next.config.ts", () => {
     }
   })
 
-  test("every public page is prerendered", async () => {
+  test.skipIf(dev)("every public page is prerendered", async () => {
     for (const path of PRERENDERED) {
       const response = await new Client(WEB).fetch(path)
       expect(response.status, path).toBe(200)

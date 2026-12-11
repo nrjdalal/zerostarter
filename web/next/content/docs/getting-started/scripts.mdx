@@ -67,6 +67,8 @@ A failing test or type error blocks the merge. The details worth knowing:
 - `E2E_API_URL` and `E2E_WEB_URL` default to the compose ports (`localhost:4000`, `localhost:3000`), and are refused unless local, since the suite writes through the API.
 - `E2E_POSTGRES_URL` unlocks the flows that seed the accounts they act on.
 
+The stack can be a production build or `bun run dev`. On a dev stack, the check that every public page is prerendered skips, since `next dev` prerenders nothing. A signed-in or refused page's `cache-control` must hold `private` and `no-store` on a build, and `no-store` alone on a dev stack, since `next dev` sends only that. `next dev` compiles each route on its first request, so a first run on a cold dev stack can pass the 30 s timeout on the pages it visits first; the second run is the one that counts.
+
 It skips itself when no stack is named, so `bun run test` stays green without one. CI never names one, so **nothing in CI runs this suite**: run it yourself after a dependency refresh, which is what can move a library's internals under a snapshot.
 
 ## Release / production
