@@ -50,8 +50,10 @@ A variable that is missing or malformed at startup fails validation with a messa
 | `INTERNAL_API_URL`                  | `web-next` (server) | optional | Where the web server reaches the api; [Docker](/docs/deployment/docker) sets it to `http://api:4000`              |
 | `NEXT_PUBLIC_API_URL`               | `web-next` (client) | required | The api origin the browser calls                                                                                  |
 | `NEXT_PUBLIC_APP_URL`               | `web-next` (client) | required | The web origin: canonical URLs, the sitemap, OG images                                                            |
-| `NEXT_PUBLIC_POSTHOG_HOST`          | `web-next` (client) | EU cloud | [PostHog](/docs/manage/analytics) region or self-hosted URL                                                       |
+| `NEXT_PUBLIC_POSTHOG_HOST`          | `web-next` (client) | EU cloud | [PostHog](/docs/manage/analytics) region, self-hosted URL or [proxy](/docs/manage/analytics#reverse-proxy) domain |
 | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | `web-next` (client) | optional | Turns PostHog on                                                                                                  |
+| `NEXT_PUBLIC_POSTHOG_PROXY`         | `web-next` (client) | `false`  | `true` sends PostHog through the app's own [`/ingest` proxy](/docs/manage/analytics#reverse-proxy)                |
+| `NEXT_PUBLIC_POSTHOG_UI_HOST`       | `web-next` (client) | derived  | PostHog's app host, set with a [proxy](/docs/manage/analytics#reverse-proxy) domain                               |
 | `NEXT_PUBLIC_USERJOT_URL`           | `web-next` (client) | optional | Shows the [feedback link](/docs/manage/analytics#user-feedback)                                                   |
 | `NODE_ENV`                          | every slice         | required | The [stage](#stages); the web also exposes it to the client as `NEXT_PUBLIC_NODE_ENV`, which you never set        |
 | `POSTGRES_URL`                      | `db`                | required | The [database](/docs/manage/database); `init` fills it when it provisions one                                     |
