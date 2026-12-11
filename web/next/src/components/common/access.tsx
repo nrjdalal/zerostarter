@@ -8,10 +8,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { withChunkReload } from "@/lib/lazy"
 
-const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
-  ssr: false,
-})
+const AccessDialog = dynamic(
+  withChunkReload(() => import("./access-dialog").then((m) => m.AccessDialog)),
+  { ssr: false },
+)
 
 export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const pathname = usePathname()

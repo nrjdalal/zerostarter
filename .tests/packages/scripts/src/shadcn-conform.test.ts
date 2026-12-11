@@ -5,12 +5,15 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import {
+  checkRegistry,
+  matchRule,
   parse,
   patchButton,
   patchCheckbox,
   patchSidebar,
   patchSpinner,
   patchToast,
+  registryRules,
   shadcnPaths,
   splice,
   toArrow,
@@ -425,6 +428,119 @@ describe("patches", () => {
     expect(patch(patchToast, once)).toBe(once)
     expect(() => patch(patchToast, raw.replace("ToastPrimitive.Close", "Close"))).toThrow(
       "shape changed",
+    )
+  })
+})
+
+describe("the registry's rules", () => {
+  const ROOT = join(import.meta.dir, "../../../..")
+  const formDialog = async () =>
+    (await registryRules(ROOT)).filter((rule) => rule.piece === "form-dialog")
+  const hits = async (id: string, text: string) => {
+    const rule = (await formDialog()).find((r) => r.id === id)!
+    return matchRule(parse(PATH, text), rule).length
+  }
+
+  test("switches on FormDialog's rules alone, each matched by code shape and none by a path", async () => {
+    const rules = await registryRules(ROOT)
+    expect(rules.filter((rule) => rule.enforced).map((rule) => rule.piece)).toEqual(
+      Array(4).fill("form-dialog"),
+    )
+    for (const rule of rules) expect(JSON.stringify(rule.match)).not.toMatch(/\.tsx?"|\/src\//)
+  })
+
+  test("refuses a form placed inside DialogContent, the sign-in panel exempt by its component", async () => {
+    const inside = [
+      "const CreateOrgDialog = () => (",
+      "  <DialogContent><form onSubmit={submit}><Input /></form></DialogContent>",
+      ")",
+    ].join("\n")
+    expect(await hits("form-in-dialog", inside)).toBe(1)
+    expect(await hits("form-in-dialog", inside.replace("CreateOrgDialog", "AccessDialog"))).toBe(0)
+  })
+
+  test("refuses DialogContent rendered as a form", async () => {
+    expect(
+      await hits(
+        "dialog-content-renders-form",
+        "const A = () => <DialogContent render={<form onSubmit={submit} />}>x</DialogContent>",
+      ),
+    ).toBe(1)
+  })
+
+  test("refuses a hand-rolled dialog footer", async () => {
+    const footer = [
+      "const AddRuleDialog = () => (",
+      "  <DialogFooter>",
+      '    <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>',
+      '    <Button type="submit">Add rule</Button>',
+      "  </DialogFooter>",
+      ")",
+    ].join("\n")
+    expect(await hits("dialog-footer-by-hand", footer)).toBe(1)
+  })
+
+  test("refuses validators on both onBlur and onChange, and passes the shared set", async () => {
+    const both = "useForm({ validators: { onBlur: schema, onChange: schema, onSubmit: schema } })"
+    expect(await hits("one-validator-source", both)).toBe(1)
+    expect(await hits("one-validator-source", "useForm({ validators: { onBlur: schema } })")).toBe(
+      0,
+    )
+    expect(
+      await hits("one-validator-source", "useForm({ validators: formValidators(schema) })"),
+    ).toBe(0)
+  })
+
+  test("refuses a rule whose match uses a key the check does not read", () => {
+    expect(() =>
+      matchRule(parse(PATH, "const a = 1"), {
+        id: "x",
+        match: { element: "form", kind: "jsx", withinTree: "Shell" } as never,
+      }),
+    ).toThrow("withinTree")
+  })
+
+  test("passes every form and dialog in the app", async () => {
+    expect(await checkRegistry(ROOT)).toEqual([])
+  })
+})
+
+describe("the registry's pieces", () => {
+  const ROOT = join(import.meta.dir, "../../../..")
+  type Item = {
+    files?: { path: string }[]
+    meta?: { import?: string; replaces?: string[]; status?: string }
+    name: string
+  }
+  const items = async (): Promise<Item[]> =>
+    (await Bun.file(join(ROOT, "registry.json")).json()).items
+
+  test("names every binding a shipped piece's import line takes as an export of its own files", async () => {
+    for (const item of await items()) {
+      if (item.meta?.status !== "shipped" || !item.meta.import) continue
+      for (const [, names, from] of item.meta.import.matchAll(
+        /import \{ ([^}]+) \} from "@\/([^"]+)"/g,
+      )) {
+        const file = item.files?.find(
+          (f) => /\.tsx?$/.test(f.path) && f.path.replace(/\.tsx?$/, "").endsWith(`/${from}`),
+        )
+        expect(file, `${item.name}: no file for @/${from}`).toBeDefined()
+        const text = await Bun.file(join(ROOT, file!.path)).text()
+        for (const name of names!.split(", "))
+          expect(text, `${item.name}: ${name}`).toMatch(
+            new RegExp(
+              `export\\s+(const|function|class)\\s+${name}\\b|export\\s*\\{[^}]*\\b${name}\\b`,
+            ),
+          )
+      }
+    }
+  })
+
+  test("reads the row actions and refresh() as shipped once the tables carry them", async () => {
+    const all = await items()
+    expect(all.find((i) => i.name === "data-table-row-actions")?.meta?.status).toBe("shipped")
+    expect(all.find((i) => i.name === "data-table")?.meta?.replaces?.join(" ")).not.toContain(
+      "planned",
     )
   })
 })

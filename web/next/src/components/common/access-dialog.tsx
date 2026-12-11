@@ -11,7 +11,7 @@ import { useEffect, useState } from "react"
 import type { RefObject } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -19,10 +19,11 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
+import { emailField, formValidators, submitError } from "@/lib/forms"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z.email({ error: "Please enter a valid email address." }),
+  email: emailField,
 })
 
 export const providersQuery = queryOptions({
@@ -48,6 +49,7 @@ export const AccessDialog = ({
 }) => {
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const isDev = isDevelopment(env.NEXT_PUBLIC_NODE_ENV)
 
   const { data, isError, isPending } = useQuery(providersQuery)
@@ -68,32 +70,24 @@ export const AccessDialog = ({
     },
     onSubmit: async ({ value }) => {
       setLoader("email")
-      const res = await authClient.signIn.magicLink({
-        callbackURL: `${config.app.url}/dashboard`,
-        email: value.email,
-      })
-      if (res.error) {
-        toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
-        setLoader(null)
-      } else {
+      try {
+        const res = await authClient.signIn.magicLink({
+          callbackURL: `${config.app.url}/dashboard`,
+          email: value.email,
+        })
+        if (res.error) throw new Error(res.error.message || "Provider Not Found")
         toast.add({ title: "Check your email for the magic link!", type: "success" })
+        form.reset()
+      } finally {
         setLoader(null)
       }
-      form.reset()
     },
-    validators: {
-      onBlur: formSchema,
-      onChange: formSchema,
-      onSubmit: formSchema,
-    },
+    validators: formValidators(formSchema),
   })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md" initialFocus={false} finalFocus={triggerRef}>
-        <DialogHeader className="sr-only">
-          <DialogTitle className="text-center">Sign in/up</DialogTitle>
-        </DialogHeader>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-2">
             <div className="flex flex-col items-center gap-2 font-medium">
@@ -102,15 +96,17 @@ export const AccessDialog = ({
               </div>
               <span className="sr-only">{site.name}</span>
             </div>
-            <h1 className="text-xl font-semibold">Welcome to {site.name}</h1>
+            <DialogTitle className="text-xl font-semibold">Welcome to {site.name}</DialogTitle>
           </div>
           {magicLinkEnabled && (
             <form
               id="email"
               className="flex flex-col gap-4"
-              onSubmit={(e) => {
+              noValidate
+              onSubmit={async (e) => {
                 e.preventDefault()
-                form.handleSubmit()
+                setError(null)
+                setError(await submitError(form))
               }}
             >
               <FieldGroup>
@@ -124,7 +120,7 @@ export const AccessDialog = ({
                           id={field.name}
                           type="email"
                           name={field.name}
-                          className="focus:placeholder:opacity-0"
+                          autoComplete="email"
                           value={field.state.value}
                           onBlur={field.handleBlur}
                           onChange={(e) => field.handleChange(e.target.value)}
@@ -138,6 +134,7 @@ export const AccessDialog = ({
                   }}
                 </form.Field>
               </FieldGroup>
+              {error && <FieldError>{error}</FieldError>}
               <Button
                 form="email"
                 type="submit"
