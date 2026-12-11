@@ -1,21 +1,17 @@
 "use client"
 "use no memo"
 
-import { RiMoreLine } from "@remixicon/react"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
-import { DataTableCellText, DataTableColumnHeader, selectColumn } from "@/components/data-table"
-import type { ColumnConfig } from "@/components/data-table"
-import { Button } from "@/components/ui/button"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  DataTableCellText,
+  DataTableColumnHeader,
+  DataTableRowActions,
+  selectColumn,
+} from "@/components/data-table"
+import type { ColumnConfig } from "@/components/data-table"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { actionLabel, activityJson } from "@/lib/activity"
 import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -83,25 +79,16 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
   {
     id: "actions",
     cell: ({ row }) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-          <span className="sr-only">Open menu</span>
-          <RiMoreLine />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => copyToClipboard(activityJson([row.original]), "Event copied")}
-            >
-              Copy event
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => copyToClipboard(row.original.actor, "Actor copied")}>
-              Copy actor
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <DataTableRowActions>
+        <DropdownMenuItem
+          onClick={() => copyToClipboard(activityJson([row.original]), "Event copied")}
+        >
+          Copy event
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => copyToClipboard(row.original.actor, "Actor copied")}>
+          Copy actor
+        </DropdownMenuItem>
+      </DataTableRowActions>
     ),
     enableHiding: false,
     enableSorting: false,

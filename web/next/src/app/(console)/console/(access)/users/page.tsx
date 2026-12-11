@@ -12,7 +12,7 @@ const Page = async () => {
     <PageShell size="lg" className="flex h-svh flex-col">
       <PageHeader
         title="Users"
-        description="Everyone with an account, newest first. Search by name or email, filter by role, or sort by any column."
+        description="Everyone with an account, most recently active first. Search by name or email, filter by role, or sort by any column."
       />
       <UsersDataTable />
     </PageShell>
