@@ -448,7 +448,6 @@ export const patchToast = (tree: Tree, path: string) => {
 type Match =
   | { attribute?: string; element: string; kind: "jsx"; value?: string; within?: string }
   | { callee: string; kind: "call"; objectKeys?: Record<string, { atMostOneOf: string[] }> }
-  | { kind: "export"; listOfLocalNames: true }
 
 export type RegistryRule = {
   enforced?: boolean
@@ -476,7 +475,6 @@ export const registryRules = async (root: string): Promise<RegistryRule[]> => {
 
 const READS: Record<Match["kind"], string[]> = {
   call: ["callee", "kind", "objectKeys"],
-  export: ["kind", "listOfLocalNames"],
   jsx: ["attribute", "element", "kind", "value", "within"],
 }
 
@@ -512,7 +510,7 @@ export const matchRule = (tree: Tree, rule: Pick<RegistryRule, "exempt" | "id" |
       const value = attr.value?.expression
       return value?.type === "JSXElement" && tagName(value.openingElement.name) === match.value
     })
-  else if (match.kind === "call")
+  else
     hits = tree.nodes.filter((n) => {
       if (n.type !== "CallExpression" || source(tree, n.callee) !== match.callee) return false
       if (!match.objectKeys) return true
@@ -524,11 +522,6 @@ export const matchRule = (tree: Tree, rule: Pick<RegistryRule, "exempt" | "id" |
         return value.properties.filter((p: Node) => atMostOneOf.includes(p.key?.name)).length > 1
       })
     })
-  else
-    hits = tree.program.body.filter(
-      (n: Node) =>
-        n.type === "ExportNamedDeclaration" && !n.declaration && !n.source && n.specifiers.length,
-    )
   return hits.filter((hit) => !rule.exempt?.includes(component(tree, hit) ?? ""))
 }
 
