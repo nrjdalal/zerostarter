@@ -521,11 +521,13 @@ export const patchToastStatic = (tree: Tree, path: string) => {
 
   const close = element("ToastPrimitive.Close")
   hoistString(attribute(close, "aria-label"), "toastCloseLabel")
-  const icon = close.children.find((c: Node) => c.expression?.operator === "??")?.expression.right
-  if (!icon) throw shapeChanged("`children ?? <icon />` in <ToastPrimitive.Close>", path)
+  const fallback = close.children.find((c: Node) => c.expression?.operator === "??")?.expression
+    .right
+  if (!fallback) throw shapeChanged("`children ?? <icon />` in <ToastPrimitive.Close>", path)
+  const icon = fallback.type === "ParenthesizedExpression" ? fallback.expression : fallback
   if (!named(icon, "toastCloseIcon")) {
     if (icon.type !== "JSXElement") throw shapeChanged("the close button's icon", path)
-    hoist("toastCloseIcon", source(tree, icon), icon, icon)
+    hoist("toastCloseIcon", source(tree, icon), fallback, fallback)
   }
   const render = ancestors(tree, close)
     .find((a) => SCOPES.has(a.type))
