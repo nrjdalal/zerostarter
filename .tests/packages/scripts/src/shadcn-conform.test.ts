@@ -242,6 +242,7 @@ describe("uncomment", () => {
       ["JSX container between spaces", jsx("ab {/* c */} cd"), jsx("ab  cd")],
       ["JSX container before a blank text", jsx("ab{/* c */}   {x}"), jsx("ab   {x}")],
       ["JSX container after an entity", jsx("&amp;{/* c */}x"), jsx("&amp;x")],
+      ["JSX container after a space reference", jsx("x&#32;{/* c */}y"), jsx("x&#32;y")],
       [
         "JSX container between elements",
         jsx("<b>x</b> {/* c */}<i>y</i>"),
@@ -269,6 +270,7 @@ describe("uncomment", () => {
       ["a container ending a text line before another", "one{/* c */}\n    two"],
       ["a container starting a text line after another", "one\n    {/* c */}two"],
       ["a container between two texts that join into an entity", "&am{/* c */}p;"],
+      ["a container after a line feed reference", "x&#10;{/* c */}  y"],
     ]
     for (const [row, line] of rows)
       expect(
