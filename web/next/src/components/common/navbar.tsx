@@ -197,9 +197,9 @@ export const SiteNavbar = () => {
             <SheetTrigger
               render={
                 <Button
-                  className="-mr-2.5 size-8 lg:hidden [&_svg]:size-4!"
+                  className="-mr-2.5 lg:hidden"
                   aria-label="Open menu"
-                  size="sm"
+                  size="icon"
                   variant="outline"
                 />
               }
