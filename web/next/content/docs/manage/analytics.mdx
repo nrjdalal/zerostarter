@@ -58,7 +58,7 @@ A flag that changes the first render needs its value before PostHog loads, which
 
 ### Reverse proxy
 
-Ad blockers block requests to PostHog's own hosts (`eu.i.posthog.com` and its `-assets` host), so those visitors send no events, and the blocked requests show as `ERR_BLOCKED_BY_CLIENT` errors in the console. A [reverse proxy](https://posthog.com/docs/advanced/proxy) sends the same requests through a host the blocker does not know. Both proxies below are off until you turn one on, so a project that sets nothing talks straight to PostHog as before.
+Ad blockers block requests to PostHog's own hosts (`eu.i.posthog.com` and its `-assets` host), so those visitors send no events, and the blocked requests show as `ERR_BLOCKED_BY_CLIENT` errors in the console. A [reverse proxy](https://posthog.com/docs/advanced/proxy) sends the same requests through a host, and for events a path, that the blocker does not match. Both proxies below are off until you turn one on, so a project that sets nothing talks straight to PostHog as before.
 
 **The `/ingest` path.** Set one variable, and the app proxies PostHog through its own origin:
 
@@ -66,16 +66,16 @@ Ad blockers block requests to PostHog's own hosts (`eu.i.posthog.com` and its `-
 NEXT_PUBLIC_POSTHOG_PROXY=true
 ```
 
-`posthog-js` then sends to `/ingest`, and `web/next/next.config.ts` rewrites `/ingest/static/*` and `/ingest/array/*` to the region's assets host and every other `/ingest/*` path to `NEXT_PUBLIC_POSTHOG_HOST`, following [PostHog's Next.js proxy guide](https://posthog.com/docs/advanced/proxy/nextjs). The region comes from `NEXT_PUBLIC_POSTHOG_HOST`: `https://us.i.posthog.com` rewrites to `us-assets.i.posthog.com` and sets PostHog's app host to `https://us.posthog.com`; a self-hosted URL takes every path itself. The config also turns on `skipTrailingSlashRedirect`, since PostHog's API paths end in a slash (`/e/`, `/flags/`) and Next would otherwise answer each with a `308` redirect. PostHog calls this the most reliable proxy, because the requests go to your own domain, but every event now passes through your Next server.
+`posthog-js` then sends to `/ingest`, and `web/next/next.config.ts` rewrites `/ingest/static/*` and `/ingest/array/*` to the region's assets host and every other `/ingest/*` path to `NEXT_PUBLIC_POSTHOG_HOST`, following [PostHog's Next.js proxy guide](https://posthog.com/docs/advanced/proxy/nextjs). The region comes from `NEXT_PUBLIC_POSTHOG_HOST`: `https://us.i.posthog.com` rewrites to `us-assets.i.posthog.com` and sets PostHog's app host to `https://us.posthog.com`; a self-hosted URL takes every path itself. Events take one more step: EasyPrivacy, a list most ad blockers load, blocks `/i/v0/e/` on every host, and that is where PostHog's remote config sends events. So `posthog-js`'s `rewriteRequestPath` sends them to `/ingest/i-v0-e`, which `next.config.ts` rewrites back to `/i/v0/e/` on the app host. The config also turns on `skipTrailingSlashRedirect`, since PostHog's API paths end in a slash (`/e/`, `/flags/`) and Next would otherwise answer each with a `308` redirect. PostHog's guide says these rewrites work best on Vercel or a self-hosted Next server, since some hosts change headers during a rewrite and answer with a `503` or `400`. Every event now passes through your Next server.
 
-**A managed proxy domain.** PostHog can run the proxy for you on a subdomain of yours (in PostHog, the organization's **Proxy** settings, then **New managed proxy**), with a CNAME record to the proxy domain PostHog gives you. Point the app at it, with the matching app host for your region:
+**A managed proxy domain.** PostHog can run the proxy for you on a subdomain of yours (in PostHog, the organization's **Proxy** settings, then **New managed proxy**), with a CNAME record to the proxy domain PostHog gives you. PostHog advises a neutral subdomain, without words such as `analytics`, `tracking`, `telemetry`, `posthog` or `ph`, since ad blockers target them. Point the app at it, with the matching app host for your region:
 
 ```
 NEXT_PUBLIC_POSTHOG_HOST=https://e.example.com
 NEXT_PUBLIC_POSTHOG_UI_HOST=https://eu.posthog.com
 ```
 
-The app host keeps the toolbar and PostHog's links pointing at PostHog itself rather than the proxy. Leave `NEXT_PUBLIC_POSTHOG_PROXY` empty with a managed domain. Network-level blockers that follow CNAME records, such as NextDNS and Pi-hole, can still block it.
+The app host keeps the toolbar and PostHog's links pointing at PostHog itself rather than the proxy. A managed domain keeps PostHog's own paths, so EasyPrivacy's `/i/v0/e/` rule still blocks its events, and network-level blockers that follow CNAME records, such as NextDNS and Pi-hole, can block the whole domain. To get events past ad blockers with a managed domain, turn on `NEXT_PUBLIC_POSTHOG_PROXY` as well: the `/ingest` rewrites then point at the managed domain.
 
 PostHog is privacy-configurable: the host picks EU or US data residency, session recordings can be masked or turned off, and its built-in opt-out honors users who decline tracking.
 

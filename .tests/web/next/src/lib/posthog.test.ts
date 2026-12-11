@@ -109,4 +109,18 @@ describe("posthogHosts", () => {
       expect(path(url)).toBe(url)
     }
   })
+
+  test("the client's event path and next.config's event rewrite name the same path", () => {
+    for (const host of ["https://us.i.posthog.com", "https://e.example.com"]) {
+      const { rewriteRequestPath, rewrites } = posthogHosts({
+        NEXT_PUBLIC_POSTHOG_HOST: host,
+        NEXT_PUBLIC_POSTHOG_PROXY: "true",
+      })
+      const sent = rewriteRequestPath!(new URL("https://example.com/ingest/i/v0/e/")).pathname
+      expect(sent).not.toContain("/i/v0/e/")
+      expect(rewrites.find((rewrite) => rewrite.source === sent)?.destination).toBe(
+        `${host}/i/v0/e/`,
+      )
+    }
+  })
 })
