@@ -79,7 +79,7 @@ const page = html`<!doctype html>
 const inlineModule = String(page).match(/<script type="module">([\s\S]*?)<\/script>/)?.[1] ?? ""
 const inlineModuleHash = new Bun.CryptoHasher("sha256").update(inlineModule).digest("base64")
 
-export const apiReferencePolicy = [
+const apiReferencePolicy = [
   "base-uri 'none'",
   "connect-src 'self'",
   "default-src 'none'",
