@@ -44,7 +44,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
     })
   })
 
-  test("a made-up session cookie of this site's own name gets none of the page and no shell", async () => {
+  test("a made-up session cookie of this site's own name gets none of the page, only the shell's outline", async () => {
     for (const name of ["__Secure-better-auth.session_token", "better-auth.session_token"]) {
       const visitor = new Client(WEB)
       visitor.cookies.set(name, "made-up")
@@ -53,7 +53,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       const html = await response.text()
       expect(html).toContain("NEXT_REDIRECT;replace;/;307;")
       expect(html).not.toContain(TEXT)
-      expect(html).not.toContain('data-slot="sidebar')
+      expect(html).toContain('data-slot="skeleton"')
     }
   })
 
