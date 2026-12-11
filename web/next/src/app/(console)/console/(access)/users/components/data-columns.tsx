@@ -2,23 +2,19 @@
 "use no memo"
 
 import { refuseBan } from "@packages/auth/access"
-import { RiMoreLine } from "@remixicon/react"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
 import { UserRoleSelect } from "@/app/(console)/console/(access)/users/components/role-select"
 import { useConsoleRole } from "@/components/console/role"
-import { DataTableCellText, DataTableColumnHeader, selectColumn } from "@/components/data-table"
-import type { ColumnConfig } from "@/components/data-table"
-import { Button } from "@/components/ui/button"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  DataTableCellText,
+  DataTableColumnHeader,
+  DataTableRowActions,
+  selectColumn,
+} from "@/components/data-table"
+import type { ColumnConfig } from "@/components/data-table"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Features } from "@/lib/data-table-features"
@@ -80,10 +76,11 @@ export const usersColumns = (
   {
     accessorKey: "role",
     // The platform role, not an organization membership role: this one decides console access.
-    cell: ({ column, row }) => (
+    cell: ({ column, row, table }) => (
       <UserRoleSelect
         column={column}
         email={row.original.email}
+        refresh={() => table.options.meta?.refresh()}
         role={row.original.role}
         userId={row.original.id}
       />
@@ -128,36 +125,27 @@ export const usersColumns = (
           targetRole: row.original.role,
         }) === null
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-            <span className="sr-only">Open menu</span>
-            <RiMoreLine />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => copyToClipboard(row.original.id, "User ID copied")}>
-                Copy user ID
+        <DataTableRowActions>
+          <DropdownMenuItem onClick={() => copyToClipboard(row.original.id, "User ID copied")}>
+            Copy user ID
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
+            Copy email
+          </DropdownMenuItem>
+          {canBan &&
+            (row.original.banned ? (
+              <DropdownMenuItem onClick={() => onSetStatus([row.original], false)}>
+                Unban
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
-                Copy email
+            ) : (
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => onSetStatus([row.original], true)}
+              >
+                Ban
               </DropdownMenuItem>
-              {canBan &&
-                (row.original.banned ? (
-                  <DropdownMenuItem onClick={() => onSetStatus([row.original], false)}>
-                    Unban
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => onSetStatus([row.original], true)}
-                  >
-                    Ban
-                  </DropdownMenuItem>
-                ))}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            ))}
+        </DataTableRowActions>
       )
     },
     enableHiding: false,
