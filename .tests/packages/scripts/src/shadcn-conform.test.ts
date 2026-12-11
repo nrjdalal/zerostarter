@@ -272,6 +272,7 @@ describe("uncomment", () => {
       ["a container after a line feed reference", "x&#10;{/* c */}  y"],
       ["a container after a space reference that ends a text line", "x&#32;{/* c */}\n    y"],
       ["a container after a tab that ends a text line", "x\t{/* c */}\n    y"],
+      ["a container before a line separator", "x{/* c */}\u2028 y"],
     ]
     for (const [row, line] of rows)
       expect(
