@@ -88,7 +88,7 @@
         "exceptions": ["A honeypot input stays a raw <input>: it must not be a labelled field."],
         "import": "import { PageForm } from \"@/components/common/page-form\"",
         "replaces": [
-          "a page that lays out its own main, max width and absolutely placed field error"
+          "a page form that lays out its own submit row, pending state and absolutely placed field error"
         ],
         "rules": [],
         "status": "shipped"
