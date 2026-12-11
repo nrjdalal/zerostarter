@@ -9,9 +9,10 @@ import {
   RiCloseLine,
   RiEqualizerLine,
   RiExpandUpDownLine,
+  RiMoreLine,
 } from "@remixicon/react"
 import type { RemixiconComponentType } from "@remixicon/react"
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { flexRender, useTable } from "@tanstack/react-table"
 import type {
   Column,
@@ -317,6 +318,9 @@ export const useDataTable = <TRow extends RowData>({
   )
   const total = query.data ? query.data.pages[query.data.pages.length - 1].total : undefined
 
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [queryKey] })
+
   // Selected ids reference rows of the current result set; a new search, sort, or filter would leave invisible selections behind, so reset.
   useEffect(() => {
     setRowSelection({})
@@ -334,6 +338,7 @@ export const useDataTable = <TRow extends RowData>({
     getRowId,
     manualFiltering: true,
     manualSorting: true,
+    meta: { refresh },
     onColumnFiltersChange,
     onGlobalFilterChange,
     onRowSelectionChange: setRowSelection,
@@ -345,6 +350,7 @@ export const useDataTable = <TRow extends RowData>({
     error: query.error,
     isError: query.isError,
     refetch: query.refetch,
+    refresh,
     // The filtered model, so what the selection bar counts and what an action touches cannot drift apart on a client-filtered table.
     selected: table.getFilteredSelectedRowModel().rows.map((row) => row.original),
     table,
@@ -708,6 +714,21 @@ export const DataTableCellText = <TData extends RowData, TValue>({
     </Tooltip>
   )
 }
+
+export const DataTableRowActions = ({ children }: { children: ReactNode }) => (
+  <DropdownMenu>
+    <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+      <span className="sr-only">Open menu</span>
+      <RiMoreLine />
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end">
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+        {children}
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>
+)
 
 // Search box wired to the table's global filter, a children slot for faceted filters, a reset button once anything filters, and on the right the view-options toggle followed by an actions slot.
 export const DataTableToolbar = <TData extends RowData>({
