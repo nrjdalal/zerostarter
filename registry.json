@@ -663,7 +663,7 @@
     },
     {
       "categories": ["api-routes"],
-      "description": "Every API failure: throw ApiError(status, code, message); errorHandler answers { error: { code, message } }. Every route's describeRoute spreads the response sets it can answer (auth, validation, forbidden, conflict, not found). validated(target, schema) (planned) is every request validator, with one message.",
+      "description": "Every API failure: throw ApiError(status, code, message); errorHandler answers { error: { code, message } }. Every route's describeRoute spreads the response sets it can answer (auth, validation, forbidden, conflict, not found). validated(target, schema) is every request validator, with one message.",
       "docs": "https://hono.dev/docs/api/exception",
       "files": [
         {
@@ -672,7 +672,7 @@
         }
       ],
       "meta": {
-        "import": "import { ApiError, validationErrorResponses } from \"@/lib/error\"",
+        "import": "import { ApiError, validated, validationErrorResponses } from \"@/lib/error\"",
         "replaces": [
           "a c.json error with its own shape",
           "a route the web reads with no describeRoute",
