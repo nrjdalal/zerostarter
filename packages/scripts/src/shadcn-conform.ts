@@ -274,7 +274,11 @@ const renders = (nodes: Node[], text: string) =>
     .map((n) =>
       n.children
         .map((child: Node) => {
-          if (child.type === "JSXText") return renderedText(text.slice(child.start, child.end))
+          if (child.type === "JSXText")
+            return renderedText(text.slice(child.start, child.end)).replace(
+              /&(?=#?\w+;)/g,
+              "\u0001",
+            )
           if (child.expression?.type === "JSXEmptyExpression") return ""
           if (typeof child.expression?.value === "string") return child.expression.value
           return `\0${child.type}`
