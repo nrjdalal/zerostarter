@@ -25,3 +25,9 @@ describe("allowlist table sorting", () => {
     expect(sortable.filter((id) => !keys.includes(id))).toEqual([])
   })
 })
+
+test("the allowlist table imports none of the add-rule dialog's form code", async () => {
+  const shell = await Bun.file(TABLE).text()
+  for (const mod of ["@/lib/zod", "@tanstack/react-form"])
+    expect(shell.includes(`from "${mod}"`)).toBe(false)
+})

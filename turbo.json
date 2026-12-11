@@ -13,6 +13,7 @@
     "SKIP_ENV_VALIDATION",
     "SKIP_ENV_VALIDATION_SERVER",
     // Server variables
+    "AGENT_SIGNIN_ENABLED",
     "BETTER_AUTH_SECRET",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
@@ -35,6 +36,7 @@
     "NEXT_PUBLIC_USERJOT_URL"
   ],
   "globalPassThroughEnv": [
+    "GIT_SHA",
     "PORTLESS",
     "PORTLESS_HTTPS",
     "PORTLESS_PORT",

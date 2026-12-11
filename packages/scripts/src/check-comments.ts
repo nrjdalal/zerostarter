@@ -35,6 +35,12 @@ const skipTemplate = (text: string, from: number): number => {
 
 const lineAt = (text: string, to: number): number => text.slice(0, to).split("\n").length - 1
 
+export const counted = (comment: string): boolean => {
+  if (comment.startsWith("//")) return !SKIP.test(comment.slice(2))
+  const skip = SKIP.exec(comment.slice(2, comment.endsWith("*/") ? -2 : undefined))
+  return !LICENCE.test(comment) && !(skip && (skip[1] || !comment.includes("\n")))
+}
+
 export const commentSpans = (text: string): [number, number][] => {
   const spans: [number, number][] = []
   let at = 0
@@ -44,15 +50,12 @@ export const commentSpans = (text: string): [number, number][] => {
     if (char === "/" && next === "/") {
       const end = text.indexOf("\n", at)
       const stop = end === -1 ? text.length : end
-      if (!SKIP.test(text.slice(at + 2, stop))) spans.push([at, stop])
+      if (counted(text.slice(at, stop))) spans.push([at, stop])
       at = stop
     } else if (char === "/" && next === "*") {
       const close = text.indexOf("*/", at + 2)
       const stop = close === -1 ? text.length : close + 2
-      const body = text.slice(at, stop)
-      const skip = SKIP.exec(body.slice(2, close === -1 ? undefined : -2))
-      if (!LICENCE.test(body) && !(skip && (skip[1] || !body.includes("\n"))))
-        spans.push([at, stop])
+      if (counted(text.slice(at, stop))) spans.push([at, stop])
       at = stop
     } else if (char === '"' || char === "'") at = skipString(text, at)
     else if (char === "`") at = skipTemplate(text, at)
