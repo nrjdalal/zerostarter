@@ -101,10 +101,7 @@ export const OrgSwitcher = () => {
             </div>
           ),
           primary: isOrgLoading ? (
-            <>
-              <Spinner />
-              <span className="sr-only">Loading organization</span>
-            </>
+            <Spinner aria-label="Loading organization" />
           ) : (
             (activeOrg?.name ?? "Select Organization")
           ),
