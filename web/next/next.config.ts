@@ -51,25 +51,19 @@ const libcExcludes = {
   ],
 }
 
-// Dev-only: Next 16 blocks cross-origin dev requests; behind portless the browser Host is a named .localhost subdomain, so allow the app's base domain and its subdomains. A single `*` (one label) is enough: the web dev server only ever sees its own host, portless-prefixed with the worktree branch as a single leftmost label.
-const appDevHost = (() => {
+const parseUrl = (url: string | undefined) => {
   try {
-    return new URL(env.NEXT_PUBLIC_APP_URL).hostname.split(".").slice(-2).join(".")
-  } catch {
-    return undefined
-  }
-})()
-
-const originOf = (url: string | undefined) => {
-  try {
-    return url ? new URL(url).origin : undefined
+    return url ? new URL(url) : undefined
   } catch {
     return undefined
   }
 }
 
-const apiOrigin = originOf(env.NEXT_PUBLIC_API_URL)
-const posthogSources = ["https://*.posthog.com", originOf(env.NEXT_PUBLIC_POSTHOG_HOST)]
+// Dev-only: Next 16 blocks cross-origin dev requests; behind portless the browser Host is a named .localhost subdomain, so allow the app's base domain and its subdomains. A single `*` (one label) is enough: the web dev server only ever sees its own host, portless-prefixed with the worktree branch as a single leftmost label.
+const appDevHost = parseUrl(env.NEXT_PUBLIC_APP_URL)?.hostname.split(".").slice(-2).join(".")
+
+const apiOrigin = parseUrl(env.NEXT_PUBLIC_API_URL)?.origin
+const posthogSources = ["https://*.posthog.com", parseUrl(env.NEXT_PUBLIC_POSTHOG_HOST)?.origin]
 
 const contentSecurityPolicy = Object.entries({
   "base-uri": ["'self'"],
