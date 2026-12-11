@@ -1,13 +1,12 @@
 "use client"
 
 import { useForesight } from "@foresightjs/react"
-import { RiCloseLine } from "@remixicon/react"
+import { RiCloseCircleLine, RiCloseLine } from "@remixicon/react"
 import { useQueryClient } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
 const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
@@ -71,7 +70,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   }
 
   return (
-    <div className="relative">
+    <>
       <Button
         ref={(node) => {
           triggerRef.current = node
@@ -90,19 +89,24 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
         <span className={labelClassName}>Login</span>
       </Button>
       {failed && (
-        <Alert
-          variant="destructive"
-          className="absolute top-full right-0 mt-3 w-max has-data-[slot=alert-action]:absolute has-data-[slot=alert-action]:pr-9"
+        <div
+          role="alert"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg sm:right-4 sm:left-auto sm:mx-0 sm:w-full"
         >
-          <AlertTitle>Sign-in failed. Please try again.</AlertTitle>
-          <AlertAction className="top-1.5 right-1.5">
-            <Button size="icon-xs" variant="ghost" aria-label="Dismiss" onClick={clearError}>
-              <RiCloseLine />
-            </Button>
-          </AlertAction>
-        </Alert>
+          <RiCloseCircleLine className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm font-medium">Sign-in failed. Please try again.</p>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Dismiss"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={clearError}
+          >
+            <RiCloseLine aria-hidden="true" />
+          </Button>
+        </div>
       )}
       {loaded && <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
-    </div>
+    </>
   )
 }
