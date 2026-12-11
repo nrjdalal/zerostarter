@@ -50,6 +50,6 @@ describe("navbar session read", () => {
 
   test("SiteNavbar shows Login to a banned account, whose session a ban written by hand keeps", () => {
     const site = source.slice(source.indexOf("const SiteNavbar = () =>"))
-    expect(site).toContain("session?.user && !session.user.banned ?")
+    expect(site).toContain("session?.user && !isBanned(session.user) ?")
   })
 })

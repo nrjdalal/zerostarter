@@ -5,7 +5,9 @@ import {
   consoleRole,
   findAllowlistRule,
   grantableRoles,
+  isBanned,
   matchesAllowlist,
+  reachesConsole,
   parseAllowlistRule,
   refuseBan,
   refuseRoleChange,
@@ -217,6 +219,22 @@ describe("refuseBan", () => {
   test("an unrecognized target role is treated as the lowest rung, not as an escape", () => {
     expect(ban({ targetRole: "superuser" })).toBeNull()
     expect(ban({ actorRole: "member", targetRole: "superuser" })).toBe("outranked")
+  })
+})
+
+describe("isBanned", () => {
+  test("reads only a true ban as banned", () => {
+    expect(isBanned({ banned: true })).toBe(true)
+    expect(isBanned({ banned: false })).toBe(false)
+    expect(isBanned({ banned: null })).toBe(false)
+    expect(isBanned({})).toBe(false)
+  })
+})
+
+describe("reachesConsole", () => {
+  test("refuses a banned user on any rung", () => {
+    expect(reachesConsole({ banned: true, role: "owner" }, "user")).toBe(false)
+    expect(reachesConsole({ banned: null, role: "owner" }, "user")).toBe(true)
   })
 })
 
