@@ -1,0 +1,48 @@
+import { describe, expect, test } from "bun:test"
+
+import { join } from "pathe"
+
+const src = join(import.meta.dir, "../../../../../../web/next/src")
+const read = (path: string) => Bun.file(join(src, path)).text()
+
+const DIALOG_FORMS = [
+  "components/dashboard/create-org-dialog.tsx",
+  "app/(console)/console/(access)/allowlist/components/add-rule-dialog.tsx",
+]
+
+describe("FormDialog", () => {
+  test("catches a failed submit into its one error line and reads pending from the form", async () => {
+    const dialog = await read("components/common/form-dialog.tsx")
+    expect(dialog).toContain("setError(await submitError(form))")
+    expect(dialog).toContain("{error && <FieldError>{error}</FieldError>}")
+    expect(dialog).toContain("useStore(form.store, (state) => state.isSubmitting)")
+    expect(dialog).not.toContain("useEffect")
+  })
+
+  test("closes with an outline Cancel beside the primary submit, as shadcn's dialog demo", async () => {
+    const dialog = await read("components/common/form-dialog.tsx")
+    const footer = dialog.slice(dialog.indexOf("<DialogFooter>"), dialog.indexOf("</DialogFooter>"))
+    expect(footer.indexOf("<DialogClose")).toBeLessThan(footer.indexOf('<Button type="submit"'))
+    expect(footer).toContain('render={<Button variant="outline" type="button" />}')
+  })
+
+  test("is the only submit path of every dialog form, so no submit error escapes", async () => {
+    for (const path of DIALOG_FORMS) {
+      const form = await read(path)
+      expect(form).toContain("<FormDialog")
+      expect(form).not.toContain("handleSubmit")
+      expect(form).not.toContain("mutateAsync")
+    }
+  })
+})
+
+test("the allowlist rule input refuses an over-long paste with a message, never a silent cut", async () => {
+  const form = await read(DIALOG_FORMS[1]!)
+  expect(form).not.toMatch(/maxLength=/)
+  expect(form).toContain("capLength(MAX_EMAIL_LENGTH)")
+})
+
+test("the waitlist and sign-in forms share one email field", async () => {
+  for (const path of ["app/waitlist/page.tsx", "components/common/access-dialog.tsx"])
+    expect(await read(path)).toContain("email: emailField")
+})
