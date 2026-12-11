@@ -4,7 +4,7 @@
 import { CONSOLE_ROLES, grantableRoles, refuseBan } from "@packages/auth/access"
 import type { ConsoleRole } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
 import { useMemo, useRef, useState } from "react"
 
@@ -29,6 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
@@ -85,7 +86,6 @@ const fetchUsers = async ({
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
 export const UsersDataTable = () => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
-  const queryClient = useQueryClient()
   const [pendingRole, setPendingRole] = useState<ConsoleRole | null>(null)
   // Rows and intent travel together, so the row menu and the selection bar open the same confirm and run the same mutation.
   const [pendingStatus, setPendingStatus] = useState<{
@@ -98,7 +98,7 @@ export const UsersDataTable = () => {
       usersColumns((users, banned) => setPendingStatus({ banned, fromSelection: false, users })),
     [],
   )
-  const { selected, table, tableProps } = useDataTable({
+  const { refresh, selected, table, tableProps } = useDataTable({
     columnConfig: usersColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -152,7 +152,7 @@ export const UsersDataTable = () => {
         "changed",
         changeable[0] ? `Changed ${changeable[0].email} to ${role}` : undefined,
       )
-      queryClient.invalidateQueries({ queryKey: ["console-users"] })
+      refresh()
     },
   })
 
@@ -183,7 +183,7 @@ export const UsersDataTable = () => {
         banned ? "banned" : "unbanned",
         users[0] ? `${banned ? "Banned" : "Unbanned"} ${users[0].email}` : undefined,
       )
-      queryClient.invalidateQueries({ queryKey: ["console-users"] })
+      refresh()
     },
   })
 
@@ -202,34 +202,6 @@ export const UsersDataTable = () => {
         selectionActions={
           canWrite ? (
             <>
-              {bannable.some((row) => !row.banned) && (
-                <Button
-                  variant="destructive"
-                  onClick={() =>
-                    setPendingStatus({
-                      banned: true,
-                      fromSelection: true,
-                      users: bannable.filter((row) => !row.banned),
-                    })
-                  }
-                >
-                  Ban
-                </Button>
-              )}
-              {bannable.some((row) => row.banned) && (
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    setPendingStatus({
-                      banned: false,
-                      fromSelection: true,
-                      users: bannable.filter((row) => row.banned),
-                    })
-                  }
-                >
-                  Unban
-                </Button>
-              )}
               {changeable.length > 0 && (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="outline" />}>
@@ -248,8 +220,47 @@ export const UsersDataTable = () => {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
+              {bannable.some((row) => row.banned) && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    setPendingStatus({
+                      banned: false,
+                      fromSelection: true,
+                      users: bannable.filter((row) => row.banned),
+                    })
+                  }
+                >
+                  Unban
+                </Button>
+              )}
+              {bannable.some((row) => !row.banned) && (
+                <Button
+                  variant="destructive"
+                  onClick={() =>
+                    setPendingStatus({
+                      banned: true,
+                      fromSelection: true,
+                      users: bannable.filter((row) => !row.banned),
+                    })
+                  }
+                >
+                  Ban
+                </Button>
+              )}
             </>
           ) : undefined
+        }
+        empty={
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No accounts yet</EmptyTitle>
+              <EmptyDescription>
+                Everyone who signs up lands here, with their role, status and when they were last
+                active.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         }
       />
       <ConfirmDialog
