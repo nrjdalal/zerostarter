@@ -385,9 +385,11 @@ socket.addEventListener("message", (event) => {
             },
           },
           {
+            "description": "One or more of allowlist.add, allowlist.remove, role.change, user.ban, user.unban, waitlist.remove, comma-separated. An empty value reads as unfiltered, and any other value returns 400.",
             "in": "query",
             "name": "action",
             "schema": {
+              "example": "allowlist.add,allowlist.remove",
               "type": "string",
             },
           },
@@ -1239,9 +1241,11 @@ const { data, error } = await unwrap(
             },
           },
           {
+            "description": "One or more of domain, email, comma-separated. An empty value reads as unfiltered, and any other value returns 400.",
             "in": "query",
             "name": "kind",
             "schema": {
+              "example": "domain,email",
               "type": "string",
             },
           },
@@ -2155,9 +2159,11 @@ const { data, error } = await unwrap(
             },
           },
           {
+            "description": "One or more of owner, admin, member, user, comma-separated. An empty value reads as unfiltered, and any other value returns 400.",
             "in": "query",
             "name": "role",
             "schema": {
+              "example": "owner,admin",
               "type": "string",
             },
           },

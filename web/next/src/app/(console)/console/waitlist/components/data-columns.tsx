@@ -1,22 +1,18 @@
 "use client"
 "use no memo"
 
-import { RiMoreLine } from "@remixicon/react"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
 import { useConsoleRole } from "@/components/console/role"
-import { DataTableCellText, DataTableColumnHeader, selectColumn } from "@/components/data-table"
-import type { ColumnConfig } from "@/components/data-table"
-import { Button } from "@/components/ui/button"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  DataTableCellText,
+  DataTableColumnHeader,
+  DataTableRowActions,
+  selectColumn,
+} from "@/components/data-table"
+import type { ColumnConfig } from "@/components/data-table"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import type { apiClient } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Features } from "@/lib/data-table-features"
@@ -65,23 +61,14 @@ export const waitlistColumns = (
       const { canWrite } = useConsoleRole()
       if (!canWrite) return null
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-            <span className="sr-only">Open menu</span>
-            <RiMoreLine />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
-                Copy email
-              </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onClick={() => onRemove(row.original)}>
-                Remove
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <DataTableRowActions>
+          <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
+            Copy email
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onClick={() => onRemove(row.original)}>
+            Remove
+          </DropdownMenuItem>
+        </DataTableRowActions>
       )
     },
     enableHiding: false,

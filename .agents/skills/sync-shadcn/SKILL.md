@@ -33,6 +33,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 - `checkbox.tsx`, the indeterminate state: Base UI sets `data-indeterminate` (never `data-checked`), so the registry's check-only indicator paints a partial selection identically to a checked one. Fills the box on `data-indeterminate` and swaps the glyph to a minus. The guard tests for the patch before the target, since the swapped-in ternary still contains the `<RiCheckLine />` it replaced.
 - `spinner.tsx`, `React.ComponentProps<RemixiconComponentType>` typing
 - `sidebar.tsx`, optional `children` label on `SidebarTrigger`
+- `toast.tsx`, `aria-hidden={undefined}` on `ToastPrimitive.Close`: Base UI's `Toast.Close` sets `aria-hidden` while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips it. The explicit `undefined` wins Base UI's prop merge and drops the attribute; the icon keeps its own `aria-hidden`.
 - `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)` (PR #566)
 
 **Vendor**, `shadcn.css` beside the Tailwind CSS file `components.json` names, `web/next/src/app/shadcn.css` today (`packages/scripts/src/shadcn-css.ts`): the app's own copy of `shadcn/tailwind.css`, so the app has no `shadcn` dependency. Each run rewrites it from the shadcn package `init` installed, with that version, licence and copyright in its header. It points the `@import "shadcn/tailwind.css"` that `init` re-adds at `./shadcn.css`, or drops it when that import is already there, so one copy stays. Then it removes the package from `node_modules`. It throws when the package no longer exports `tailwind.css` or is no longer MIT. Its usual diff is the header's version line.
@@ -41,7 +42,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 
 - a namespace import (`import * as React`) becomes named imports, `import type { ... }` for a name used only as a type; it throws when the namespace is used whole, another name is imported beside it, or a member's name clashes with a local
 - a function declaration becomes a `const` arrow; it throws on a generator, an overload, `this` or `arguments`, or a call its own scope makes before the declaration (a `const` would not be ready yet); a call from a nested function that runs at load is outside that check
-- every comment `check-comments.ts` counts is dropped, `{/* */}` in JSX included; directives and `WHY:` / `KEEP ORDER:` markers stay
+- every comment the parser finds and `check-comments.ts`' skip rule counts is dropped, `{/* */}` in JSX included, and a dropped comment holding a line break leaves a line break, so a statement's meaning holds, while text in JSX that looks like a comment stays; directives and `WHY:` / `KEEP ORDER:` markers stay; it throws when a drop would change the text a JSX element renders
 - then `oxlint --fix` runs to a fixed point (it throws after 5 passes, or when a rule it cannot fix still fails), then `sort-check.ts --fix`, which also sorts `components.json`
 
 Each of the three transforms throws when the CLI wrote nothing for it, so a registry that drops a form fails the sync and the step can go. A file the CLI writes identical to HEAD is left alone: HEAD already passes lint.
