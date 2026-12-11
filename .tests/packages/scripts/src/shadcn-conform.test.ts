@@ -10,6 +10,7 @@ import {
   patchCheckbox,
   patchSidebar,
   patchSpinner,
+  patchToast,
   shadcnPaths,
   splice,
   toArrow,
@@ -403,6 +404,26 @@ describe("patches", () => {
     )
     expect(patch(patchSidebar, once)).toBe(once)
     expect(() => patch(patchSidebar, raw.replace("RiSideBarLine", "RiMenuLine"))).toThrow(
+      "shape changed",
+    )
+  })
+
+  test("patchToast keeps Base UI from hiding the close button from a screen reader once", () => {
+    const raw = [
+      "const ToastClose = ({ ...props }: Props) => (",
+      '  <ToastPrimitive.Close data-slot="toast-close" aria-label="Close toast" {...props} />',
+      ")",
+    ].join("\n")
+    const once = patch(patchToast, raw)
+    expect(once).toBe(
+      [
+        "const ToastClose = ({ ...props }: Props) => (",
+        '  <ToastPrimitive.Close data-slot="toast-close" aria-label="Close toast" aria-hidden={undefined} {...props} />',
+        ")",
+      ].join("\n"),
+    )
+    expect(patch(patchToast, once)).toBe(once)
+    expect(() => patch(patchToast, raw.replace("ToastPrimitive.Close", "Close"))).toThrow(
       "shape changed",
     )
   })
