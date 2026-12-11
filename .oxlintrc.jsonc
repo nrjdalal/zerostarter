@@ -3,35 +3,6 @@
   "jsPlugins": ["eslint-plugin-perfectionist"],
   "overrides": [
     {
-      "files": [
-        "**/*.config.mjs",
-        "**/*.config.ts",
-        "**/apple-icon.ts",
-        "**/apple-icon.tsx",
-        "**/default.tsx",
-        "**/error.tsx",
-        "**/forbidden.tsx",
-        "**/global-error.tsx",
-        "**/global-not-found.tsx",
-        "**/icon.ts",
-        "**/icon.tsx",
-        "**/layout.tsx",
-        "**/loading.tsx",
-        "**/manifest.ts",
-        "**/not-found.tsx",
-        "**/opengraph-image.ts",
-        "**/opengraph-image.tsx",
-        "**/page.tsx",
-        "**/robots.ts",
-        "**/sitemap.ts",
-        "**/template.tsx",
-        "**/twitter-image.ts",
-        "**/twitter-image.tsx",
-        "**/unauthorized.tsx",
-      ],
-      "rules": { "import/no-default-export": "off" },
-    },
-    {
       "files": ["web/next/src/**"],
       "rules": {
         "no-console": "error",
@@ -77,7 +48,6 @@
   "rules": {
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
-    "import/no-default-export": "error",
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "no-restricted-imports": [
       "error",

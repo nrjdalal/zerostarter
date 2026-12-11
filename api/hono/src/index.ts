@@ -198,7 +198,6 @@ const trustedHealthHeaders = new Map(
 )
 
 // Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server.
-// oxlint-disable-next-line import/no-default-export -- Bun's server and Vercel's Hono preset load the entry's default export
 export default createServer(app, {
   "/api/health": {
     GET: (req) =>

@@ -27,7 +27,7 @@ const lint = async (source: string, rule: string) => {
   return matching(proc.stdout, rule)
 }
 
-const lintTree = async (files: Record<string, string>, rule = "eslint(no-restricted-imports)") => {
+const lintTree = async (files: Record<string, string>) => {
   const tree = join(dir, crypto.randomUUID())
   await Bun.write(join(tree, ".oxlintrc.jsonc"), Bun.file(config))
   symlinkSync(join(root, "node_modules"), join(tree, "node_modules"))
@@ -43,7 +43,7 @@ const lintTree = async (files: Record<string, string>, rule = "eslint(no-restric
     ],
     { cwd: tree, stderr: "pipe", stdout: "pipe" },
   )
-  return matching(proc.stdout, rule)
+  return matching(proc.stdout, "eslint(no-restricted-imports)")
     .map(({ filename, help }) => `${filename}: ${help}`)
     .sort()
 }
@@ -69,22 +69,6 @@ describe(".oxlintrc.jsonc", () => {
         "eslint(no-restricted-imports)",
       ),
     ).toEqual([])
-  })
-
-  test("asks for a named export in place of a default one", async () => {
-    const rule = "import(no-default-export)"
-    expect(await lint(`const Header = () => null\nexport default Header\n`, rule)).toHaveLength(1)
-    expect(await lint(`export const Header = () => null\n`, rule)).toEqual([])
-  })
-
-  test("lets a file Next.js reads a default export from keep one, by its name alone", async () => {
-    const page = `const Page = () => null\nexport default Page\n`
-    expect(
-      await lintTree(
-        { "app/blog/loading.tsx": page, "components/header.tsx": page },
-        "import(no-default-export)",
-      ),
-    ).toEqual(["components/header.tsx: Replace this default export with a named export."])
   })
 
   test("object keys read id, the ids it points at, title, name, the rest A to Z, then timestamps", async () => {
