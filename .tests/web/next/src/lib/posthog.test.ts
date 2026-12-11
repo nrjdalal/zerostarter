@@ -1,14 +1,14 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "bun:test"
 
 import { posthogHosts } from "../../../../../web/next/src/lib/posthog"
 
 describe("posthogHosts", () => {
-  test("with no setting, sends straight to the EU cloud with no ui host and no rewrites", () => {
+  test("with no setting, sends straight to the EU cloud with no ui host and no forward", () => {
     expect(posthogHosts({})).toEqual({
       apiHost: "https://eu.i.posthog.com",
+      forward: undefined,
       proxy: false,
       rewriteRequestPath: undefined,
-      rewrites: [],
       uiHost: undefined,
     })
   })
@@ -17,7 +17,7 @@ describe("posthogHosts", () => {
     for (const host of ["https://us.i.posthog.com", "https://analytics.example.com"]) {
       expect(posthogHosts({ NEXT_PUBLIC_POSTHOG_HOST: host })).toMatchObject({
         apiHost: host,
-        rewrites: [],
+        forward: undefined,
         uiHost: undefined,
       })
     }
@@ -26,81 +26,24 @@ describe("posthogHosts", () => {
         NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
         NEXT_PUBLIC_POSTHOG_PROXY: "false",
       }),
-    ).toMatchObject({ apiHost: "https://eu.i.posthog.com", proxy: false, rewrites: [] })
+    ).toMatchObject({ apiHost: "https://eu.i.posthog.com", forward: undefined, proxy: false })
   })
 
-  test("with the proxy on, sends to /ingest and rewrites it to the region's app and assets hosts", () => {
+  test("with the proxy on, sends to /ingest with the region's app host", () => {
     for (const region of ["eu", "us"]) {
       expect(
         posthogHosts({
           NEXT_PUBLIC_POSTHOG_HOST: `https://${region}.i.posthog.com/`,
           NEXT_PUBLIC_POSTHOG_PROXY: "true",
         }),
-      ).toMatchObject({
-        apiHost: "/ingest",
-        proxy: true,
-        rewrites: [
-          { destination: `https://${region}.i.posthog.com/i/v0/e/`, source: "/ingest/i-v0-e" },
-          {
-            destination: `https://${region}-assets.i.posthog.com/static/:path*.js`,
-            source: "/ingest/assets/:path*",
-          },
-          {
-            destination: `https://${region}-assets.i.posthog.com/static/:path*`,
-            source: "/ingest/static/:path*",
-          },
-          {
-            destination: `https://${region}-assets.i.posthog.com/array/:path*`,
-            source: "/ingest/array/:path*",
-          },
-          { destination: `https://${region}.i.posthog.com/:path*`, source: "/ingest/:path*" },
-        ],
-        uiHost: `https://${region}.posthog.com`,
-      })
+      ).toMatchObject({ apiHost: "/ingest", proxy: true, uiHost: `https://${region}.posthog.com` })
     }
-  })
-
-  test("with the proxy on and a self-hosted host, rewrites both paths to that host", () => {
     expect(
       posthogHosts({
         NEXT_PUBLIC_POSTHOG_HOST: "https://analytics.example.com",
         NEXT_PUBLIC_POSTHOG_PROXY: "true",
       }),
-    ).toMatchObject({
-      apiHost: "/ingest",
-      rewrites: [
-        { destination: "https://analytics.example.com/i/v0/e/", source: "/ingest/i-v0-e" },
-        {
-          destination: "https://analytics.example.com/static/:path*.js",
-          source: "/ingest/assets/:path*",
-        },
-        {
-          destination: "https://analytics.example.com/static/:path*",
-          source: "/ingest/static/:path*",
-        },
-        {
-          destination: "https://analytics.example.com/array/:path*",
-          source: "/ingest/array/:path*",
-        },
-        { destination: "https://analytics.example.com/:path*", source: "/ingest/:path*" },
-      ],
-      uiHost: "https://analytics.example.com",
-    })
-  })
-
-  test("a managed proxy domain sends straight to that domain, with the ui host it is given", () => {
-    expect(
-      posthogHosts({
-        NEXT_PUBLIC_POSTHOG_HOST: "https://e.example.com",
-        NEXT_PUBLIC_POSTHOG_UI_HOST: "https://us.posthog.com",
-      }),
-    ).toEqual({
-      apiHost: "https://e.example.com",
-      proxy: false,
-      rewriteRequestPath: undefined,
-      rewrites: [],
-      uiHost: "https://us.posthog.com",
-    })
+    ).toMatchObject({ apiHost: "/ingest", uiHost: "https://analytics.example.com" })
   })
 
   test("with the proxy on, moves the event path and the add-on scripts' file names off what EasyPrivacy blocks on any host", () => {
@@ -123,30 +66,121 @@ describe("posthogHosts", () => {
       expect(path(url)).toBe(url)
     }
   })
+})
 
-  test("the client's event path and next.config's event rewrite name the same path", () => {
-    for (const host of ["https://us.i.posthog.com", "https://e.example.com"]) {
-      const { rewriteRequestPath, rewrites } = posthogHosts({
-        NEXT_PUBLIC_POSTHOG_HOST: host,
-        NEXT_PUBLIC_POSTHOG_PROXY: "true",
+describe("posthogHosts forward", () => {
+  const seen: { body: string; headers: Headers; method: string; url: string }[] = []
+  const echo = Bun.serve({
+    fetch: async (request) => {
+      seen.push({
+        body: await request.text(),
+        headers: request.headers,
+        method: request.method,
+        url: request.url,
       })
-      const sent = rewriteRequestPath!(new URL("https://example.com/ingest/i/v0/e/")).pathname
-      expect(sent).not.toContain("/i/v0/e/")
-      expect(rewrites.find((rewrite) => rewrite.source === sent)?.destination).toBe(
-        `${host}/i/v0/e/`,
-      )
+      return new Response("from upstream", {
+        headers: { "content-type": "text/plain", "x-upstream": "yes" },
+        status: 202,
+      })
+    },
+    hostname: "127.0.0.1",
+    port: 0,
+  })
+  afterAll(() => echo.stop(true))
+  const host = `http://127.0.0.1:${echo.port}`
+  const { forward, rewriteRequestPath } = posthogHosts({
+    NEXT_PUBLIC_POSTHOG_HOST: host,
+    NEXT_PUBLIC_POSTHOG_PROXY: "true",
+  })
+  const send = async (path: string, init: RequestInit = {}) => {
+    seen.length = 0
+    const response = await forward!(new Request(`https://app.example.com${path}`, init))
+    return { response, upstream: seen[0] }
+  }
+
+  test("forwards an event without the app's cookie or authorization, body and content type unchanged", async () => {
+    const body = JSON.stringify({ event: "$pageview", properties: { distinct_id: "made-up" } })
+    const { response, upstream } = await send("/ingest/i-v0-e?ip=0&ver=1", {
+      body,
+      headers: {
+        authorization: "Bearer fake456",
+        "content-type": "application/json",
+        cookie: "better-auth.session_token=fake123",
+      },
+      method: "POST",
+    })
+    expect(upstream.url).toBe(`${host}/i/v0/e/?ip=0&ver=1`)
+    expect(upstream.method).toBe("POST")
+    expect(upstream.body).toBe(body)
+    expect(upstream.headers.get("content-type")).toBe("application/json")
+    expect(upstream.headers.get("cookie")).toBeNull()
+    expect(upstream.headers.get("authorization")).toBeNull()
+    expect(response.status).toBe(202)
+    expect(response.headers.get("x-upstream")).toBe("yes")
+    expect(await response.text()).toBe("from upstream")
+  })
+
+  test("sends each /ingest path to the host PostHog serves it from, trailing slash kept", async () => {
+    for (const [path, target] of [
+      ["/ingest/flags/?v=2", "/flags/?v=2"],
+      ["/ingest/e/", "/e/"],
+      ["/ingest/static/array.js", "/static/array.js"],
+      ["/ingest/array/phc_test/config", "/array/phc_test/config"],
+      [
+        "/ingest/assets/1.458.0/dead-clicks-autocapture",
+        "/static/1.458.0/dead-clicks-autocapture.js",
+      ],
+    ]) {
+      const { upstream } = await send(path, {
+        headers: { cookie: "better-auth.session_token=fake123" },
+      })
+      expect(upstream.url).toBe(`${host}${target}`)
+      expect(upstream.headers.get("cookie")).toBeNull()
     }
   })
 
-  test("the client's add-on script path and next.config's asset rewrite name the same path", () => {
-    const { rewriteRequestPath, rewrites } = posthogHosts({ NEXT_PUBLIC_POSTHOG_PROXY: "true" })
-    const sent = rewriteRequestPath!(
-      new URL("https://example.com/ingest/static/1.458.0/posthog-recorder.js"),
-    ).pathname
-    expect(sent).not.toContain("posthog-recorder.js")
-    expect(sent.startsWith("/ingest/assets/")).toBe(true)
-    expect(
-      rewrites.find((rewrite) => rewrite.source === "/ingest/assets/:path*")?.destination,
-    ).toBe("https://eu-assets.i.posthog.com/static/:path*.js")
+  test("the client's rewritten event and add-on paths reach PostHog's own paths", async () => {
+    for (const [path, blocked] of [
+      ["/i/v0/e/", "/i/v0/e/"],
+      ["/static/1.458.0/posthog-recorder.js", "posthog-recorder.js"],
+    ]) {
+      const sent = rewriteRequestPath!(new URL(`https://app.example.com/ingest${path}`)).pathname
+      expect(sent).not.toContain(blocked)
+      const { upstream } = await send(sent)
+      expect(upstream.url).toBe(`${host}${path}`)
+    }
+  })
+
+  test("a cloud host sends scripts and config to the region's assets host", async () => {
+    const { forward: cloud } = posthogHosts({
+      NEXT_PUBLIC_POSTHOG_HOST: "https://us.i.posthog.com",
+      NEXT_PUBLIC_POSTHOG_PROXY: "true",
+    })
+    const urls: string[] = []
+    const realFetch = globalThis.fetch
+    globalThis.fetch = (async (input: string) => {
+      urls.push(input)
+      return new Response(null, { status: 204 })
+    }) as typeof fetch
+    try {
+      for (const path of [
+        "/ingest/static/array.js",
+        "/ingest/array/phc_test/config",
+        "/ingest/assets/1.458.0/surveys",
+        "/ingest/i-v0-e",
+        "/ingest/flags/",
+      ]) {
+        await cloud!(new Request(`https://app.example.com${path}`))
+      }
+    } finally {
+      globalThis.fetch = realFetch
+    }
+    expect(urls).toEqual([
+      "https://us-assets.i.posthog.com/static/array.js",
+      "https://us-assets.i.posthog.com/array/phc_test/config",
+      "https://us-assets.i.posthog.com/static/1.458.0/surveys.js",
+      "https://us.i.posthog.com/i/v0/e/",
+      "https://us.i.posthog.com/flags/",
+    ])
   })
 })

@@ -88,25 +88,7 @@ console.log(JSON.stringify({ ingest: afterFiles.filter((r) => r.source.startsWit
     expect(await config("")).toEqual({ ingest: [], skip: null })
   })
 
-  test("on: /ingest rewrites to the region's assets and app hosts, with no trailing slash redirect", async () => {
-    expect(await config("true")).toEqual({
-      ingest: [
-        { destination: "https://us.i.posthog.com/i/v0/e/", source: "/ingest/i-v0-e" },
-        {
-          destination: "https://us-assets.i.posthog.com/static/:path*.js",
-          source: "/ingest/assets/:path*",
-        },
-        {
-          destination: "https://us-assets.i.posthog.com/static/:path*",
-          source: "/ingest/static/:path*",
-        },
-        {
-          destination: "https://us-assets.i.posthog.com/array/:path*",
-          source: "/ingest/array/:path*",
-        },
-        { destination: "https://us.i.posthog.com/:path*", source: "/ingest/:path*" },
-      ],
-      skip: true,
-    })
+  test("on: no /ingest rewrites, which would run before the /ingest route handler, and no trailing slash redirect", async () => {
+    expect(await config("true")).toEqual({ ingest: [], skip: true })
   })
 })
