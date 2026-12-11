@@ -171,7 +171,7 @@
         "import": "import { DataTable, DataTableColumnHeader, useDataTable } from \"@/components/data-table\"",
         "replaces": [
           "a <Table> built in a page",
-          "a query key typed again to invalidateQueries (use the refresh() useDataTable returns, planned)"
+          "a query key typed again to invalidateQueries (use the refresh() useDataTable returns)"
         ],
         "rules": [
           {
@@ -222,7 +222,7 @@
             "message": "A row's actions menu uses DataTableRowActions."
           }
         ],
-        "status": "planned"
+        "status": "shipped"
       },
       "name": "data-table-row-actions",
       "title": "DataTableRowActions",
