@@ -226,7 +226,7 @@ export const AccessDialog = ({
           {hasNoProviders &&
             (isPending ? (
               <div className="flex justify-center text-muted-foreground">
-                <Spinner className="size-5" />
+                <Spinner />
               </div>
             ) : isError ? (
               <p className="text-center text-sm text-muted-foreground">
