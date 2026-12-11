@@ -276,8 +276,7 @@ const COPY = /\b(?:vendored|ported|condensed|copied|inlined)(?:\/\w+)? from\b/i
 const EXEMPT: Record<string, string> = {
   "packages/cli/src/skills.ts":
     "its comments say a skill is vendored, a word for skills and no copy",
-  "packages/scripts/src/sync-shadcn-css.ts":
-    "its header template writes shadcn.css, which is pinned",
+  "packages/scripts/src/shadcn-css.ts": "its header template writes shadcn.css, which is pinned",
 }
 
 const SCANNED = /\.(?:css|js|jsonc|mjs|sh|ts|tsx|yml)$/

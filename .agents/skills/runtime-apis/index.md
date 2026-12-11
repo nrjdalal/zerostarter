@@ -21,8 +21,8 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/cli/src/vendor/nano-spawn.ts` | Node | `node:child_process` (spawn, SpawnOptions); `node:fs/promises` (access) |
 | `packages/env/tsdown.config.ts` | Build | `node:child_process` (execSync) |
 | `packages/scripts/src/clean.ts` | Bun | `node:fs/promises` (readdir, rm) |
+| `packages/scripts/src/shadcn-css.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/skills-manager.ts` | Bun | `node:crypto` (createHash) |
-| `packages/scripts/src/sync-shadcn-css.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/sync-shadcn.ts` | Bun | `node:fs/promises` (rm) |
 | `.tests/api/hono/src/lib/server.test.ts` | Bun | `node:http` (Server, type only) |
 | `.tests/github/workflows/auto-labeler.test.ts` | Bun | `node:module` (createRequire) |
@@ -44,13 +44,12 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/commit-msg.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/deps-manager.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/ensure-remote-branches.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
-| `.tests/packages/scripts/src/first-load-js.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/release-version.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/shadcn-conform.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/shadcn-css.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-config.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-deps.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-ignore.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
-| `.tests/packages/scripts/src/sync-shadcn-css.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/web/next/next.config.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:module` (createRequire); `node:os` (tmpdir) |
 | `web/next/next.config.ts` | Both | `node:fs` (readFileSync) |
@@ -59,7 +58,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 ## Convertible to `Bun.*` (Bun-only files)
 
 Nothing remains. The last two (`execFileSync` in `ensure-remote-branches.ts`; `execFileSync`, `readFileSync`,
-`writeFileSync` in `sync-shadcn-customize.ts`) moved to `Bun.spawnSync`, `Bun.file` and `Bun.write` in 2026-08.
+`writeFileSync` in `shadcn-customize.ts`) moved to `Bun.spawnSync`, `Bun.file` and `Bun.write` in 2026-08.
 What is left on a Bun-only file is `node:os` or the directory half of `node:fs`, which Bun's
 own docs route to `node:` ("for operations they don't cover, such as `mkdir` or `readdir`, use `node:fs`"),
 plus two deliberate keeps: `skills-manager.ts`'s `createHash` mirrors the CLI's (Node) ledger digest line for

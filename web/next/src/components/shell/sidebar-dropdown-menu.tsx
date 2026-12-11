@@ -2,7 +2,7 @@
 
 import { RiExpandUpDownLine } from "@remixicon/react"
 import { cn } from "cn"
-import type { ReactNode, Ref } from "react"
+import type { ReactNode } from "react"
 
 import {
   DropdownMenu,
@@ -34,14 +34,12 @@ const SidebarIdentity = ({ primary, secondary, secondaryClassName }: Omit<Identi
 // Shared sidebar footer dropdown used by the user menu and org switcher: a SidebarMenuButton trigger (leading visual + identity + expand chevron) over a content panel that repeats the identity as a header, then the consumer's items, keeping the trigger/content/identity markup in one place.
 export const SidebarDropdownMenu = ({
   trigger,
-  triggerRef,
   header,
   align,
   mobileSide,
   children,
 }: {
   trigger: Identity
-  triggerRef?: Ref<HTMLButtonElement>
   header: Identity
   align: "start" | "end"
   mobileSide: "top" | "bottom"
@@ -52,7 +50,6 @@ export const SidebarDropdownMenu = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        ref={triggerRef}
         render={
           <SidebarMenuButton
             size="lg"

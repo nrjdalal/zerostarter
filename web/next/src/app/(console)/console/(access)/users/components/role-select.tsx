@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { Column } from "@tanstack/react-table"
 import { useState } from "react"
 
-import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns-users"
+import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns"
 import { useConsoleRole } from "@/components/console/role"
 import { DataTableCellText } from "@/components/data-table"
 import {
@@ -21,7 +21,7 @@ import { apiClient, unwrap } from "@/lib/api/client"
 import type { Features } from "@/lib/data-table-features"
 
 // The role cell for someone who may change roles. A member never renders this, and every rule it appears to enforce is enforced again on the API, which refuses with the reason shown here.
-export const SelectUserRole = ({
+export const UserRoleSelect = ({
   column,
   email,
   role,

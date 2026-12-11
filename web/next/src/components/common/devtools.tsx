@@ -4,7 +4,7 @@ import { RiCodeLine } from "@remixicon/react"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools/production"
 import { useEffect, useState } from "react"
 
-export const Devtools = () => {
+export const DevTools = () => {
   const [expandDevtools, setExpandDevtools] = useState(false)
   const [dimensions, setDimensions] = useState({ height: 0, width: 0 })
 

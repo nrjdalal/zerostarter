@@ -6,7 +6,7 @@ import { RiMoreLine } from "@remixicon/react"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
-import { SelectUserRole } from "@/app/(console)/console/(access)/users/components/select-user-role"
+import { UserRoleSelect } from "@/app/(console)/console/(access)/users/components/role-select"
 import { useConsoleRole } from "@/components/console/role"
 import { DataTableCellText, DataTableColumnHeader, selectColumn } from "@/components/data-table"
 import type { ColumnConfig } from "@/components/data-table"
@@ -81,7 +81,7 @@ export const usersColumns = (
     accessorKey: "role",
     // The platform role, not an organization membership role: this one decides console access.
     cell: ({ column, row }) => (
-      <SelectUserRole
+      <UserRoleSelect
         column={column}
         email={row.original.email}
         role={row.original.role}

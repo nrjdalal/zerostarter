@@ -10,9 +10,9 @@ import { useMemo, useRef, useState } from "react"
 import {
   usersColumnConfig,
   usersColumns,
-} from "@/app/(console)/console/(access)/users/components/data-columns-users"
-import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns-users"
-import { DialogConfirm } from "@/components/common/dialog-confirm"
+} from "@/app/(console)/console/(access)/users/components/data-columns"
+import type { ConsoleUser } from "@/app/(console)/console/(access)/users/components/data-columns"
+import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTable,
@@ -82,7 +82,7 @@ const fetchUsers = async ({
 }
 
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
-export const DataTableUsers = () => {
+export const UsersDataTable = () => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const queryClient = useQueryClient()
   const [pendingRole, setPendingRole] = useState<ConsoleRole | null>(null)
@@ -251,7 +251,7 @@ export const DataTableUsers = () => {
           ) : undefined
         }
       />
-      <DialogConfirm
+      <ConfirmDialog
         action={shownStatus && shownStatus.banned ? "Ban" : "Unban"}
         variant={shownStatus && shownStatus.banned ? "destructive" : "default"}
         open={pendingStatus !== null}
@@ -278,7 +278,7 @@ export const DataTableUsers = () => {
           </>
         }
       />
-      <DialogConfirm
+      <ConfirmDialog
         action="Set role"
         open={pendingRole !== null}
         pending={setRole.isPending}

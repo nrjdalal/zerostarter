@@ -1,24 +1,37 @@
 "use client"
 
-import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
+import { useForm } from "@tanstack/react-form"
 import type { User } from "better-auth/types"
 import Link from "next/link"
-import { lazy, Suspense, useDeferredValue, useState } from "react"
+import { useState } from "react"
+import { z } from "zod"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
+import { slugify } from "@/lib/utils"
 
 type Organization = {
   id: string
@@ -34,17 +47,13 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const loadDialogCreateOrg = () => import("@/components/dashboard/dialog-create-org")
-const DialogCreateOrg = lazy(loadDialogCreateOrg)
+const formSchema = z.object({
+  name: z.string().min(2).max(32),
+})
 
-export const SidebarOrgSwitcher = () => {
-  const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
-  const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
+export const OrgSwitcher = () => {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [orgTransitioning, setOrgTransitioning] = useState(false)
-  const { elementRef: warmCreateOrg } = useForesight<HTMLButtonElement>({
-    name: "create-org",
-    callback: loadDialogCreateOrg,
-  })
 
   const { data: session } = authClient.useSession()
   const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
@@ -53,6 +62,47 @@ export const SidebarOrgSwitcher = () => {
     isPending: isPendingActiveOrg,
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
+
+  const form = useForm({
+    defaultValues: {
+      name: "",
+    },
+    onSubmit: async ({ value }) => {
+      setOrgTransitioning(true)
+      try {
+        const name = value.name.trim()
+        const slug = slugify(name, 4)
+        const result = await authClient.organization.create({
+          name,
+          slug,
+        })
+
+        if (result.error) {
+          toast.add({
+            title: result.error.message || "Failed to create organization",
+            type: "error",
+          })
+          return
+        }
+
+        if (result.data) {
+          await authClient.organization.setActive({ organizationId: result.data.id })
+          if (session?.user.id) setLastOrgId(session.user.id, result.data.id)
+          refetchOrgs()
+          refetchActiveOrg()
+          setCreateDialogOpen(false)
+          form.reset()
+          toast.add({ title: "Organization created!", type: "success" })
+        }
+      } finally {
+        setOrgTransitioning(false)
+      }
+    },
+    validators: {
+      onChange: formSchema,
+      onSubmit: formSchema,
+    },
+  })
 
   const handleSetActive = async (organizationId: string) => {
     try {
@@ -73,7 +123,6 @@ export const SidebarOrgSwitcher = () => {
   return (
     <>
       <SidebarDropdownMenu
-        triggerRef={warmCreateOrg}
         align="start"
         mobileSide="bottom"
         trigger={{
@@ -115,25 +164,69 @@ export const SidebarOrgSwitcher = () => {
         </DropdownMenuItem>
       </SidebarDropdownMenu>
 
-      <Suspense>
-        {createDialogLoaded && (
-          <DialogCreateOrg
-            onCreated={(organizationId) => {
-              if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-              refetchOrgs()
-              refetchActiveOrg()
+      <Dialog
+        open={createDialogOpen}
+        onOpenChange={(open) => {
+          setCreateDialogOpen(open)
+          if (!open) form.reset()
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create organization</DialogTitle>
+            <DialogDescription>
+              Create a new organization to collaborate with others.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            id="create-org"
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              form.handleSubmit()
             }}
-            open={createDialogOpen ?? false}
-            setOpen={setCreateDialogOpen}
-            setOrgTransitioning={setOrgTransitioning}
-          />
-        )}
-      </Suspense>
+          >
+            <FieldGroup>
+              <form.Field name="name">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor={field.name}>Name</FieldLabel>
+                      <Input
+                        id={field.name}
+                        name={field.name}
+                        className="focus:placeholder:opacity-0"
+                        placeholder="Acme Inc."
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        aria-invalid={isInvalid}
+                        disabled={form.state.isSubmitting}
+                      />
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  )
+                }}
+              </form.Field>
+            </FieldGroup>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="w-full"
+              disabled={form.state.isSubmitting}
+            >
+              {form.state.isSubmitting ? <Spinner /> : null}
+              Create organization
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
 
-export const SidebarDashboardFooter = ({
+export const DashboardFooter = ({
   user,
   canAccessConsole,
 }: {

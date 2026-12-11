@@ -20,9 +20,7 @@ You restyle ZeroStarter by editing tokens, not components. Colors, fonts, and ra
 >
 ```
 
-`web/next/src/app/layout.tsx` sets the same class in `<head>` before the first paint, from the same `theme` key and `system` default, so a change to `attribute`, `defaultTheme` or `storageKey` changes that script too.
-
-The `ToggleMode` (`web/next/src/components/common/toggle-mode.tsx`) is a smart three-state toggle: from `system` it jumps to the opposite of the OS preference, flips between `light` and `dark` while they diverge, and snaps back to `system` once the explicit choice matches the OS again.
+The `ModeToggle` (`web/next/src/components/common/mode-toggle.tsx`) is a smart three-state toggle: from `system` it jumps to the opposite of the OS preference, flips between `light` and `dark` while they diverge, and snaps back to `system` once the explicit choice matches the OS again.
 
 ## Design tokens
 

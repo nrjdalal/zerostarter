@@ -58,7 +58,7 @@ const WaitlistCount = () => {
   )
 }
 
-const Page = () => {
+const WaitlistPage = () => {
   if (!features.waitlist) notFound()
 
   const [joined, setJoined] = useState(false)
@@ -172,4 +172,4 @@ const Page = () => {
   )
 }
 
-export default Page
+export default WaitlistPage

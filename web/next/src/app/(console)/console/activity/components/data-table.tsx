@@ -6,8 +6,8 @@ import { ACTIVITY_ACTIONS } from "@packages/config/console"
 import {
   activityColumnConfig,
   activityColumns,
-} from "@/app/(console)/console/activity/components/data-columns-activity"
-import type { ActivityEvent } from "@/app/(console)/console/activity/components/data-columns-activity"
+} from "@/app/(console)/console/activity/components/data-columns"
+import type { ActivityEvent } from "@/app/(console)/console/activity/components/data-columns"
 import {
   DataTable,
   DataTableFacetedFilter,
@@ -52,7 +52,7 @@ const fetchActivity = async ({
 }
 
 // Server-driven activity list: search and the action filter resolve on the API, batches stream in on scroll.
-export const DataTableActivity = () => {
+export const ActivityDataTable = () => {
   const { selected, table, tableProps } = useDataTable({
     columnConfig: activityColumnConfig,
     columns: activityColumns,

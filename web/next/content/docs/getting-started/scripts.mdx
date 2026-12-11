@@ -74,7 +74,6 @@ It skips itself when no stack is named, so `bun run test` stays green without on
 | Script                    | What it does                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `bun run build`           | Build every app with Turbo, then print each workspace's size. The same build CI runs on pull requests   |
-| `bun run first-load-js`   | After a build, print each route's first-load JS, raw and gzip (1 KB = 1,000 B)                          |
 | `bun run release:version` | Print the version decision for the current release window as JSON; `--write` moves `package.json` to it |
 | `bun run start`           | Serve the production build                                                                              |
 
@@ -90,7 +89,7 @@ The changelog, version bump, tag, and GitHub release are automated: you don't ru
 
 <Callout type="warn">
 
-`bun run sync:shadcn` needs a clean tree. It deletes `web/next/src/components/ui/` and writes it again from shadcn. It also writes shadcn's own files into `web/next/src/hooks/` and `web/next/src/lib/`, and refreshes `web/next/src/app/shadcn.css`, the app's copy of shadcn's Tailwind CSS. It then holds what it wrote to the repo's lint rules, so the files read like the rest of the app. Your edits to those files are lost. To keep an edit, put it in `packages/scripts/src/sync-shadcn-customize.ts`, which applies it again after each sync. The `sync-shadcn` skill has the steps.
+`bun run sync:shadcn` needs a clean tree. It deletes `web/next/src/components/ui/` and writes it again from shadcn. It also writes shadcn's own files into `web/next/src/hooks/` and `web/next/src/lib/`, and refreshes `web/next/src/app/shadcn.css`, the app's copy of shadcn's Tailwind CSS. It then holds what it wrote to the repo's lint rules, so the files read like the rest of the app. Your edits to those files are lost. To keep an edit, put it in `packages/scripts/src/shadcn-customize.ts`, which applies it again after each sync. The `sync-shadcn` skill has the steps.
 
 </Callout>
 

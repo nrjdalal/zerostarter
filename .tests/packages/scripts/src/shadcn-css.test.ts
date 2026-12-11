@@ -8,7 +8,7 @@ import {
   LOCAL_IMPORT,
   PACKAGE_IMPORT,
   vendorShadcnCss,
-} from "../../../../packages/scripts/src/sync-shadcn-css"
+} from "../../../../packages/scripts/src/shadcn-css"
 
 let web: string
 
@@ -36,7 +36,7 @@ const shadcn = (license = "MIT License\n\nCopyright (c) 2023 shadcn\n") => {
 }
 
 beforeEach(() => {
-  web = realpathSync(mkdtempSync(join(tmpdir(), "sync-shadcn-css-")))
+  web = realpathSync(mkdtempSync(join(tmpdir(), "shadcn-css-")))
 })
 
 afterEach(() => {

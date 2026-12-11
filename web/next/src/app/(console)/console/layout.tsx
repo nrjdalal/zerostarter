@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
 import { ConsoleRoleProvider } from "@/components/console/role"
-import { SidebarConsoleHeader, SidebarConsoleNav } from "@/components/console/sidebar"
+import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { SidebarMenu } from "@/components/ui/sidebar"
@@ -28,8 +28,8 @@ const Layout = async ({ children }: { children: ReactNode }) => {
       <SidebarShell
         badge="Console"
         homeHref="/console"
-        header={<SidebarConsoleHeader />}
-        nav={<SidebarConsoleNav docsGroups={resolveDocsNav("console")} />}
+        header={<ConsoleHeader />}
+        nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}
         footer={
           <SidebarMenu>
             <SidebarUserMenu user={session.user} area="console" />

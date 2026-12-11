@@ -21,7 +21,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 - `typescript/consistent-type-definitions` holds the house style, an object type written as a `type`, not an `interface`.
 - `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
-The rules hold for every file, shadcn's included. `bun run sync:shadcn` writes the registry's files, then `packages/scripts/src/sync-shadcn-customize.ts` holds them to these rules (named imports, `const` arrows, no counted comment, then `oxlint --fix` and the sort fixer), so a sync writes the same files twice in a row and the config has no override:
+The rules hold for every file, shadcn's included. `bun run sync:shadcn` writes the registry's files, then `packages/scripts/src/shadcn-customize.ts` holds them to these rules (named imports, `const` arrows, no counted comment, then `oxlint --fix` and the sort fixer), so a sync writes the same files twice in a row and the config has no override:
 
 ```jsonc
 {

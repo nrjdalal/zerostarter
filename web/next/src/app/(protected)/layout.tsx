@@ -2,7 +2,7 @@ import { reachesConsole } from "@packages/auth/access"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
-import { SidebarDashboardFooter, SidebarOrgSwitcher } from "@/components/dashboard/sidebar"
+import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
@@ -22,12 +22,9 @@ const Gate = async ({ children }: { children: ReactNode }) => {
 
   return (
     <SidebarShell
-      header={<SidebarOrgSwitcher />}
+      header={<OrgSwitcher />}
       footer={
-        <SidebarDashboardFooter
-          user={session.user}
-          canAccessConsole={reachesConsole(session.user)}
-        />
+        <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
       }
     >
       {children}

@@ -24,10 +24,10 @@ import { Fragment } from "react"
 import type { ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
-import { LinkForesight } from "@/components/common/link-foresight"
+import { ForesightLink } from "@/components/common/foresight-link"
 import { ApiStatus } from "@/components/marketing/api-status"
 import { AppShellDiagram } from "@/components/marketing/app-shell-diagram"
-import { Background } from "@/components/marketing/background"
+import { MarketingBackdrops } from "@/components/marketing/backdrops"
 import { CodeCard } from "@/components/marketing/code-card"
 import { CodeWindow } from "@/components/marketing/code-window"
 import { Button } from "@/components/ui/button"
@@ -168,7 +168,7 @@ const PrimaryActions = ({ className }: { className?: string }) => {
         <RiGithubFill className="size-5" />
         GitHub
       </Button>
-      <Button size="lg" className="group h-11 px-4 md:px-6" render={<LinkForesight href="/docs" />}>
+      <Button size="lg" className="group h-11 px-4 md:px-6" render={<ForesightLink href="/docs" />}>
         Get Started
         <RiArrowRightSLine className="size-4 transition-transform group-hover:translate-x-0.5" />
       </Button>
@@ -196,7 +196,7 @@ const NoBreakCompounds = ({ text }: { text: string }) => {
   ))
 }
 
-const Page = async () => {
+const Home = async () => {
   "use cache"
   cacheLife("max")
   const initCode = `bunx zerostarter init
@@ -237,19 +237,19 @@ docker compose up --build`
   return (
     <>
       <main className="relative isolate flex flex-col">
-        <Background />
+        <MarketingBackdrops />
         {/* Hero */}
         <section aria-labelledby="hero-title" className="flex min-h-svh flex-col">
           <div className="flex flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
             <div>
-              <LinkForesight
+              <ForesightLink
                 href="/docs"
                 className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted"
               >
                 <span className="size-1.5 rounded-full bg-success" aria-hidden />
                 Starter for Enterprise
                 <RiArrowRightSLine className="size-3.5" />
-              </LinkForesight>
+              </ForesightLink>
               {/* max-w-5xl is what lands the tagline on three lines at md and up */}
               <h1
                 id="hero-title"
@@ -602,7 +602,7 @@ docker compose up --build`
   )
 }
 
-export default Page
+export default Home
 
 const MarketingFooter = () => {
   return (

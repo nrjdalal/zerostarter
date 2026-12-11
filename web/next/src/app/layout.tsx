@@ -9,7 +9,7 @@ import { join } from "pathe"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
-import { ProvidersInner, ProvidersOuter } from "@/app/providers"
+import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
 import { config } from "@/lib/config"
 import { dmSans, jetbrainsMono } from "@/lib/fonts"
@@ -69,22 +69,15 @@ const RootLayout = ({
       lang="en"
       suppressHydrationWarning
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var d=document.documentElement,t=localStorage.getItem("theme")||"system";if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.classList.add(t);d.style.colorScheme=t}catch(e){}})()`,
-          }}
-        />
-      </head>
       <body className="min-h-svh">
-        <ProvidersOuter>
-          <ProvidersInner>
+        <OuterProvider>
+          <InnerProvider>
             <Suspense>
               <Navbar />
             </Suspense>
             {children}
-          </ProvidersInner>
-        </ProvidersOuter>
+          </InnerProvider>
+        </OuterProvider>
         {onVercel && <SpeedInsights />}
       </body>
     </html>

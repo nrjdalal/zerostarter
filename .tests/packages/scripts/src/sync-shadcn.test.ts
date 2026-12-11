@@ -125,7 +125,7 @@ test.skipIf(!canExecStubs)(
         cwd: web,
       },
       { args: ["shadcn@latest", "add", "-a", "--overwrite"], cmd: "bunx", cwd: web },
-      { args: [join(scripts, "sync-shadcn-customize.ts")], cmd: "bun", cwd: dir },
+      { args: [join(scripts, "shadcn-customize.ts")], cmd: "bun", cwd: dir },
       { args: ["run", "format"], cmd: "bun", cwd: dir },
     ])
   },

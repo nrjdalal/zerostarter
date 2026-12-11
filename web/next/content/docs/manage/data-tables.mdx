@@ -24,7 +24,7 @@ Tables are built the way the [shadcn data-table guide](https://ui.shadcn.com/doc
 
 ## Column config
 
-Layout is data that colocates with each table: its `data-columns-<page>.tsx` (beside `data-table-<page>.tsx`) exports the column defs (content: header, cell, `meta.label`) and a `Record<string, ColumnConfig>` keyed by column id. There is no central registry; the file location is the namespace.
+Layout is data that colocates with each table: its `data-columns.tsx` exports the column defs (content: header, cell, `meta.label`) and a `Record<string, ColumnConfig>` keyed by column id. There is no central registry; the file location is the namespace.
 
 ```ts
 type ColumnConfig = {

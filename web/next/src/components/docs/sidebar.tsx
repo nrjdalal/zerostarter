@@ -31,7 +31,7 @@ const collectUrls = (nodes: NavNode[]): string[] => {
   return nodes.flatMap((node) => (isPage(node) ? [node.url] : collectUrls(node.items)))
 }
 
-export const SidebarDocsNav = ({ groups }: { groups: NavGroup[] }) => {
+export const DocsNav = ({ groups }: { groups: NavGroup[] }) => {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
 
@@ -155,7 +155,7 @@ const NavTreeGroup = ({
   )
 }
 
-export const SidebarDocsFooter = () => {
+export const DocsFooter = () => {
   if (env.NEXT_PUBLIC_USERJOT_URL) {
     return (
       <SidebarMenu>
@@ -194,7 +194,7 @@ const MetaOrControl = () => {
   return key ?? "⌘"
 }
 
-export const SidebarDocsSearch = () => {
+export const DocsSearch = () => {
   const { isMobile, setOpenMobile } = useSidebar()
 
   const handleSearchTrigger = useCallback(() => {

@@ -28,7 +28,6 @@
     "db:studio": "turbo run build --filter=@packages/env && bun --cwd packages/db drizzle-kit studio",
     "dev": "PORTLESS_HTTPS=0 PORTLESS_PORT=1355 PORTLESS_SYNC_HOSTS=0 turbo run dev",
     "devtools": "turbo devtools",
-    "first-load-js": "bun packages/scripts/src/first-load-js.ts",
     "format": "bun fmt",
     "format:changed": "bun fmt --check --changed=origin/canary",
     "format:check": "bun fmt --check",

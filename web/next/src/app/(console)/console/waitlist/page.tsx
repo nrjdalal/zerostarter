@@ -2,7 +2,7 @@ import { ACCESS_ROLE } from "@packages/auth/access"
 import { features } from "@packages/config/site"
 import { notFound } from "next/navigation"
 
-import { DataTableWaitlist } from "@/app/(console)/console/waitlist/components/data-table-waitlist"
+import { WaitlistDataTable } from "@/app/(console)/console/waitlist/components/data-table"
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 import { assertConsoleAccess } from "@/lib/auth/console"
@@ -17,7 +17,7 @@ const Page = async () => {
         title="Signups"
         description="Who has asked to be told when this launches, newest first. Copy a selection to reach them, or remove a signup that should not be there."
       />
-      <DataTableWaitlist />
+      <WaitlistDataTable />
     </PageShell>
   )
 }

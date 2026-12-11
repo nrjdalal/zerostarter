@@ -13,17 +13,17 @@ import {
   unnamespace,
 } from "@/shadcn-conform"
 import type { Edit, Tree } from "@/shadcn-conform"
-import { vendorShadcnCss } from "@/sync-shadcn-css"
+import { vendorShadcnCss } from "@/shadcn-css"
 
 // Re-applies every local override after `sync-shadcn.ts` wipes ui/ and re-scaffolds the app, then holds what the CLI wrote to the repo's lint rules.
 // Four strategies:
 //   restore, files the CLI wrote outside the ui, hooks and lib aliases (bar components.json and the Tailwind CSS file), and the utils alias file; reset to HEAD.
 //   patch  , registry components we extend; oxc-parser locates the TSX nodes by shape (not text) and each edit splices its span so attribute/param reordering can't break them.
-//   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (sync-shadcn-css.ts).
+//   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (shadcn-css.ts).
 //   conform, every TS file the CLI wrote: named imports for a namespace, a const arrow for a function, no comment check-comments counts, then oxlint --fix to a fixed point and sort-check --fix.
 // Each step is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
 
-const log = (msg: string) => console.log(`[sync-shadcn-customize] ${msg}`)
+const log = (msg: string) => console.log(`[shadcn-customize] ${msg}`)
 
 const WEB = "web/next"
 const {
@@ -40,8 +40,7 @@ const SIDEBAR = `${UI}/sidebar.tsx`
 
 const git = (...args: string[]) => {
   const run = Bun.spawnSync(["git", ...args], { stderr: "inherit" })
-  if (run.exitCode !== 0)
-    throw new Error(`sync-shadcn-customize: git ${args[0]} exited ${run.exitCode}`)
+  if (run.exitCode !== 0) throw new Error(`shadcn-customize: git ${args[0]} exited ${run.exitCode}`)
   return run.stdout.toString()
 }
 
@@ -78,16 +77,14 @@ const patchGlobals = async () => {
   const FONT_TO = "--font-sans: var(--font-dm-sans), sans-serif;"
   if (css.includes(FONT_FROM)) css = css.replace(FONT_FROM, FONT_TO)
   else if (!css.includes(FONT_TO))
-    throw new Error(
-      "sync-shadcn-customize: --font-sans anchor not found in globals.css; shape changed",
-    )
+    throw new Error("shadcn-customize: --font-sans anchor not found in globals.css; shape changed")
 
   // one --sidebar line in :root, one in .dark; both flush to --background regardless of the default
   const SIDEBAR_LINE = /^(\s*)--sidebar: .+;$/gm
   const sidebarLines = css.match(SIDEBAR_LINE)
   if (!sidebarLines || sidebarLines.length !== 2)
     throw new Error(
-      `sync-shadcn-customize: expected 2 --sidebar lines in globals.css, found ${sidebarLines ? sidebarLines.length : 0}; shape changed`,
+      `shadcn-customize: expected 2 --sidebar lines in globals.css, found ${sidebarLines ? sidebarLines.length : 0}; shape changed`,
     )
   css = css.replace(SIDEBAR_LINE, "$1--sidebar: var(--background);")
 
@@ -114,7 +111,7 @@ const conform = async () => {
   for (const [kind, count] of Object.entries(found))
     if (!count)
       throw new Error(
-        `sync-shadcn-customize: the CLI wrote no ${kind} to conform; shape changed, drop that step`,
+        `shadcn-customize: the CLI wrote no ${kind} to conform; shape changed, drop that step`,
       )
   log(`conformed ${WRITTEN.length} files: ${JSON.stringify(found)}`)
 }
@@ -131,13 +128,13 @@ const settle = async () => {
       })
       if (lint.exitCode !== 0)
         throw new Error(
-          "sync-shadcn-customize: oxlint still fails on what the CLI wrote; add a conform step",
+          "shadcn-customize: oxlint still fails on what the CLI wrote; add a conform step",
         )
       log(`oxlint --fix settled after ${pass} passes`)
       return
     }
   }
-  throw new Error("sync-shadcn-customize: oxlint --fix did not settle in 5 passes")
+  throw new Error("shadcn-customize: oxlint --fix did not settle in 5 passes")
 }
 
 await edit(BUTTON, patchButton)
@@ -153,4 +150,4 @@ const sort = Bun.spawnSync(["bun", join(import.meta.dir, "sort-check.ts"), "--fi
   stdout: "inherit",
 })
 if (sort.exitCode !== 0)
-  throw new Error(`sync-shadcn-customize: sort-check --fix exited ${sort.exitCode}`)
+  throw new Error(`shadcn-customize: sort-check --fix exited ${sort.exitCode}`)

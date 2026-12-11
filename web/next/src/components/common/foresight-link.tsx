@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { ComponentProps } from "react"
 
-export const LinkForesight = ({
+export const ForesightLink = ({
   href,
   ref,
   ...props

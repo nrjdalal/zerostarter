@@ -335,7 +335,7 @@ const elements = (tree: Tree, name: string) =>
   tree.nodes.filter((n) => n.type === "JSXElement" && tagName(n.openingElement.name) === name)
 
 const shapeChanged = (what: string, path: string) =>
-  new Error(`sync-shadcn-customize: ${what} not found in ${basename(path)}; shape changed`)
+  new Error(`shadcn-customize: ${what} not found in ${basename(path)}; shape changed`)
 
 const addParam = (tree: Tree, path: string, fn: string, name: string): Edit[] => {
   const pattern = tree.nodes.find((n) => n.type === "FunctionDeclaration" && n.id?.name === fn)

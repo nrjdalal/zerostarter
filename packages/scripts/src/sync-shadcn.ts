@@ -4,9 +4,9 @@ import { join } from "pathe"
 
 import { shadcnPaths } from "@/shadcn-conform"
 
-// Rescaffolds web/next's shadcn components, then reapplies sync-shadcn-customize.ts and formats. Runs from the repo root (cwd).
+// Rescaffolds web/next's shadcn components, then reapplies shadcn-customize.ts and formats. Runs from the repo root (cwd).
 
-// sync-shadcn-customize.ts reads every change after the CLI runs as the CLI's own, restoring some and rewriting the rest, so the sync starts from a clean tree.
+// shadcn-customize.ts reads every change after the CLI runs as the CLI's own, restoring some and rewriting the rest, so the sync starts from a clean tree.
 const dirty = Bun.spawnSync(["git", "status", "--porcelain"])
 if (dirty.exitCode !== 0) process.exit(dirty.exitCode ?? 1)
 if (dirty.stdout.length) {
@@ -31,5 +31,5 @@ run(
   WEB,
 )
 run(["bunx", "shadcn@latest", "add", "-a", "--overwrite"], WEB)
-run(["bun", join(import.meta.dir, "sync-shadcn-customize.ts")])
+run(["bun", join(import.meta.dir, "shadcn-customize.ts")])
 run(["bun", "run", "format"])
