@@ -31,20 +31,20 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
       import.meta.url,
     ),
   ).text()
-  expect(shell).toContain(
+  expect(source).toContain(
     `const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")`,
   )
-  expect(shell).toContain(`from "@foresightjs/react"`)
-  expect(shell).toContain(
+  expect(source).toContain(`from "@foresightjs/react"`)
+  expect(source).toContain(
     `useForesight<HTMLButtonElement>({\n    name: "create-org",\n    callback: loadCreateOrgDialog,\n  })`,
   )
-  expect(shell).toContain("triggerRef={warmCreateOrg}")
+  expect(source).toContain("triggerRef={warmCreateOrg}")
   expect(menu).toContain("ref={triggerRef}")
-  expect(shell).not.toContain("loadCreateOrgDialog()")
+  expect(source).not.toContain("loadCreateOrgDialog()")
 })
 
 test("the dialog opens through its own lazy import when the warm never ran", () => {
-  expect(shell).toContain("lazy(loadCreateOrgDialog)")
-  expect(shell).toContain("<Suspense>")
-  expect(shell).toContain("{createDialogLoaded && (")
+  expect(source).toContain("lazy(loadCreateOrgDialog)")
+  expect(source).toContain("<Suspense>")
+  expect(source).toContain("{createDialogLoaded && (")
 })
