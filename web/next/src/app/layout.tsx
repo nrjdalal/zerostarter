@@ -36,6 +36,7 @@ export const metadata: Metadata = {
     template: `%s | ${site.name}`,
   },
   description: site.description,
+  metadataBase: new URL(config.app.url),
   openGraph: {
     images: [
       {
