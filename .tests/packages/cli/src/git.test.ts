@@ -29,15 +29,11 @@ afterEach(() => {
   rmSync(dir, { force: true, recursive: true })
 })
 
+// WHY: one git start, gitInit's own; a second one timed this test out at 30 s in a loaded full suite.
 test("gitInit starts a repo on the canary branch", async () => {
   const fresh = mkdtempSync(join(tmpdir(), "zs-git2-"))
   await gitInit(fresh)
-  expect(
-    execFileSync("git", ["symbolic-ref", "--short", "HEAD"], {
-      cwd: fresh,
-      encoding: "utf8",
-    }).trim(),
-  ).toBe("canary")
+  expect(readFileSync(join(fresh, ".git/HEAD"), "utf8")).toBe("ref: refs/heads/canary\n")
   rmSync(fresh, { force: true, recursive: true })
 })
 
