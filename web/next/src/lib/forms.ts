@@ -11,6 +11,9 @@ export const formValidators = <TSchema>(schema: TSchema) => ({ onBlur: schema })
 export const capLength = (max: number) =>
   z.maxLength(max, { abort: true, error: `Use ${max} characters or fewer.` })
 
+export const floorLength = (min: number) =>
+  z.minLength(min, { error: `Use ${min} characters or more.` })
+
 export const emailField = z
   .email({ error: "Please enter a valid email address." })
   .check(capLength(MAX_EMAIL_LENGTH))

@@ -741,7 +741,7 @@
         }
       ],
       "meta": {
-        "import": "import { z } from \"@/lib/zod\"; import { capLength, emailField, formValidators } from \"@/lib/forms\"",
+        "import": "import { z } from \"@/lib/zod\"; import { capLength, emailField, floorLength, formValidators } from \"@/lib/forms\"",
         "replaces": [
           "a limit written as a literal in a schema",
           "an import of zod or zod/mini directly on the web"

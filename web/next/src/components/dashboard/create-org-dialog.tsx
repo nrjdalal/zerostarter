@@ -8,12 +8,12 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { capLength, formValidators } from "@/lib/forms"
+import { capLength, floorLength, formValidators } from "@/lib/forms"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
-  name: z.string().check(z.minLength(MIN_ORG_NAME_LENGTH), capLength(MAX_ORG_NAME_LENGTH)),
+  name: z.string().check(floorLength(MIN_ORG_NAME_LENGTH), capLength(MAX_ORG_NAME_LENGTH)),
 })
 
 const CreateOrgDialog = ({
