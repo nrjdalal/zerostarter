@@ -21,7 +21,9 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
     await withAgent(async (agent) => {
       const response = await agent.fetch(`${WEB}/dashboard`)
       expect(response.status).toBe(200)
-      expect(response.headers.get("cache-control")).toContain("private, no-cache, no-store")
+      // A production build sends `private, no-cache, no-store, max-age=0, must-revalidate` and next dev its own `no-store`: no-store is the directive both send, and the one that keeps a signed-in page out of every cache.
+      const directives = (response.headers.get("cache-control") ?? "").split(",")
+      expect(directives.map((directive) => directive.trim())).toContain("no-store")
     })
   })
 
