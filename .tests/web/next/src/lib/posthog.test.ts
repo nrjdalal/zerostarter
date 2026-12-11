@@ -1,15 +1,16 @@
 import { afterAll, describe, expect, test } from "bun:test"
 
 import { posthogHosts } from "../../../../../web/next/src/lib/posthog"
+import { forwardToPostHog } from "../../../../../web/next/src/lib/posthog-forward"
 
 describe("posthogHosts", () => {
-  test("with no setting, sends straight to the EU cloud with no ui host and no forward", () => {
+  test("with no setting, sends straight to the EU cloud with no ui host and no upstream", () => {
     expect(posthogHosts({})).toEqual({
       apiHost: "https://eu.i.posthog.com",
-      forward: undefined,
       proxy: false,
       rewriteRequestPath: undefined,
       uiHost: undefined,
+      upstream: undefined,
     })
   })
 
@@ -17,8 +18,8 @@ describe("posthogHosts", () => {
     for (const host of ["https://us.i.posthog.com", "https://analytics.example.com"]) {
       expect(posthogHosts({ NEXT_PUBLIC_POSTHOG_HOST: host })).toMatchObject({
         apiHost: host,
-        forward: undefined,
         uiHost: undefined,
+        upstream: undefined,
       })
     }
     expect(
@@ -26,7 +27,7 @@ describe("posthogHosts", () => {
         NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
         NEXT_PUBLIC_POSTHOG_PROXY: "false",
       }),
-    ).toMatchObject({ apiHost: "https://eu.i.posthog.com", forward: undefined, proxy: false })
+    ).toMatchObject({ apiHost: "https://eu.i.posthog.com", proxy: false, upstream: undefined })
   })
 
   test("with the proxy on, sends to /ingest with the region's app host", () => {
@@ -68,7 +69,25 @@ describe("posthogHosts", () => {
   })
 })
 
-describe("posthogHosts forward", () => {
+describe("forwardToPostHog", () => {
+  // WHY: the headers Vercel adds to a Function's request, some of them credentials, which must stay on this side
+  const platformHeaders = [
+    "forwarded",
+    "x-forwarded-host",
+    "x-invocation-id",
+    "x-matched-path",
+    "x-vercel-deployment-url",
+    "x-vercel-forwarded-for",
+    "x-vercel-id",
+    "x-vercel-ip-country",
+    "x-vercel-ja4-digest",
+    "x-vercel-oidc-token",
+    "x-vercel-proxied-for",
+    "x-vercel-proxy-signature",
+    "x-vercel-proxy-signature-ts",
+    "x-vercel-sc-headers",
+    "x-vercel-sc-host",
+  ]
   const seen: { body: string; headers: Headers; method: string; url: string }[] = []
   const echo = Bun.serve({
     fetch: async (request) => {
@@ -92,13 +111,16 @@ describe("posthogHosts forward", () => {
   })
   afterAll(() => echo.stop(true))
   const host = `http://127.0.0.1:${echo.port}`
-  const { forward, rewriteRequestPath } = posthogHosts({
+  const { rewriteRequestPath, upstream: map } = posthogHosts({
     NEXT_PUBLIC_POSTHOG_HOST: host,
     NEXT_PUBLIC_POSTHOG_PROXY: "true",
   })
   const send = async (path: string, init: RequestInit = {}) => {
     seen.length = 0
-    const response = await forward!(new Request(`https://app.example.com${path}`, init))
+    const response = await forwardToPostHog(
+      new Request(`https://app.example.com${path}`, init),
+      map!,
+    )
     return { response, upstream: seen[0] }
   }
 
@@ -113,7 +135,7 @@ describe("posthogHosts forward", () => {
         "user-agent": "made-up-agent",
         "x-forwarded-for": "203.0.113.7",
         "x-made-up": "fake789",
-        "x-vercel-oidc-token": "fake-oidc",
+        ...Object.fromEntries(platformHeaders.map((name) => [name, "made-up"])),
       },
       method: "POST",
     })
@@ -123,7 +145,7 @@ describe("posthogHosts forward", () => {
     expect(upstream.headers.get("content-type")).toBe("application/json")
     expect(upstream.headers.get("user-agent")).toBe("made-up-agent")
     expect(upstream.headers.get("x-forwarded-for")).toBe("203.0.113.7")
-    for (const name of ["authorization", "cookie", "x-made-up", "x-vercel-oidc-token"]) {
+    for (const name of ["authorization", "cookie", "x-made-up", ...platformHeaders]) {
       expect(upstream.headers.get(name)).toBeNull()
     }
     expect(response.status).toBe(202)
@@ -164,7 +186,7 @@ describe("posthogHosts forward", () => {
   })
 
   test("a cloud host sends scripts and config to the region's assets host", async () => {
-    const { forward: cloud } = posthogHosts({
+    const { upstream: cloud } = posthogHosts({
       NEXT_PUBLIC_POSTHOG_HOST: "https://us.i.posthog.com",
       NEXT_PUBLIC_POSTHOG_PROXY: "true",
     })
@@ -182,7 +204,7 @@ describe("posthogHosts forward", () => {
         "/ingest/i-v0-e",
         "/ingest/flags/",
       ]) {
-        await cloud!(new Request(`https://app.example.com${path}`))
+        await forwardToPostHog(new Request(`https://app.example.com${path}`), cloud!)
       }
     } finally {
       globalThis.fetch = realFetch
