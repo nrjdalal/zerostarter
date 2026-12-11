@@ -1,3 +1,4 @@
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { db, waitlist } from "@packages/db"
 import { Hono } from "hono"
 import { describeRoute, resolver, validator } from "hono-openapi"
@@ -7,7 +8,11 @@ import { ApiError, validationErrorResponses } from "@/lib/error"
 import { requireFeature } from "@/middlewares"
 
 const joinSchema = z.object({
-  email: z.string().trim().pipe(z.email().max(254)).meta({ example: "you@example.com" }),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email().max(MAX_EMAIL_LENGTH))
+    .meta({ example: "you@example.com" }),
   // honeypot: humans never see it, bots fill it ("subject" dodges browser autofill)
   subject: z.string().optional(),
 })

@@ -9,7 +9,6 @@ import type { QueryClient } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import type { RefObject } from "react"
-import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -20,6 +19,7 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
+import { z } from "@/lib/zod"
 
 const formSchema = z.object({
   email: z.email({ error: "Please enter a valid email address." }),
@@ -175,6 +175,7 @@ export const AccessDialog = ({
                     setLoader("github")
                     const res = await authClient.signIn.social({
                       callbackURL: `${config.app.url}/dashboard`,
+                      errorCallbackURL: `${config.app.url}${pathname}`,
                       provider: "github",
                     })
                     if (res.error) {
@@ -200,6 +201,7 @@ export const AccessDialog = ({
                     setLoader("google")
                     const res = await authClient.signIn.social({
                       callbackURL: `${config.app.url}/dashboard`,
+                      errorCallbackURL: `${config.app.url}${pathname}`,
                       provider: "google",
                     })
                     if (res.error) {

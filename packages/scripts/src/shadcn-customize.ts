@@ -6,6 +6,7 @@ import {
   patchCheckbox,
   patchSidebar,
   patchSpinner,
+  patchToast,
   shadcnPaths,
   splice,
   toArrow,
@@ -37,6 +38,7 @@ const BUTTON = `${UI}/button.tsx`
 const CHECKBOX = `${UI}/checkbox.tsx`
 const SPINNER = `${UI}/spinner.tsx`
 const SIDEBAR = `${UI}/sidebar.tsx`
+const TOAST = `${UI}/toast.tsx`
 
 const git = (...args: string[]) => {
   const run = Bun.spawnSync(["git", ...args], { stderr: "inherit" })
@@ -141,6 +143,7 @@ await edit(BUTTON, patchButton)
 await edit(CHECKBOX, patchCheckbox)
 await edit(SPINNER, patchSpinner)
 await edit(SIDEBAR, patchSidebar)
+await edit(TOAST, patchToast)
 await patchGlobals()
 log(`vendored: ${await vendorShadcnCss(WEB, GLOBALS)}`)
 await conform()
