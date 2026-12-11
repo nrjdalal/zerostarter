@@ -13,6 +13,7 @@ describe("web/next/src/app/layout.tsx", () => {
 
   test("a skip link to #main is the body's first child, so it is the first tab stop on every page", () => {
     expect(layout).toMatch(/<body[^>]*>\s*<a\s[^>]*href="#main"/)
+    expect(layout).toContain("fixed top-2 left-2 z-100 not-focus-visible:sr-only")
   })
 
   test("every page has one #main target and no layout nests a main inside Fumadocs' own", async () => {
