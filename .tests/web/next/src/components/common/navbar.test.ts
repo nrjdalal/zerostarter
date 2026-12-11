@@ -45,6 +45,7 @@ describe("navbar session read", () => {
       source.indexOf("const [toDashboard"),
     )
     expect(read).toContain("const { data: session, isPending } = useQuery({")
+    expect(read).toContain("if (error) throw new Error(error.message)")
     expect(read).not.toContain("useEffect")
   })
 
