@@ -45,7 +45,7 @@ app.notFound((c) => jsonError(c, 404, "NOT_FOUND", "Not Found"))
 // The spec is the same for every caller and changes only on deploy, so it is serialized once, on its first request.
 let openApiSpec: string | undefined
 
-const routes = app
+export const routes = app
   .get("/", (c) => {
     const data = { environment: env.NODE_ENV, version: BUILD_VERSION }
     return c.json({ data })
