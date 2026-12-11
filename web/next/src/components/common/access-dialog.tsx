@@ -19,7 +19,7 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
-import { emailField, formValidators } from "@/lib/forms"
+import { emailField, formValidators, submitError } from "@/lib/forms"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -49,6 +49,7 @@ export const AccessDialog = ({
 }) => {
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const isDev = isDevelopment(env.NEXT_PUBLIC_NODE_ENV)
 
   const { data, isError, isPending } = useQuery(providersQuery)
@@ -69,18 +70,18 @@ export const AccessDialog = ({
     },
     onSubmit: async ({ value }) => {
       setLoader("email")
-      const res = await authClient.signIn.magicLink({
-        callbackURL: `${config.app.url}/dashboard`,
-        email: value.email,
-      })
-      if (res.error) {
-        toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
-        setLoader(null)
-      } else {
-        toast.add({ title: "Check your email for the magic link!", type: "success" })
+      try {
+        const res = await authClient.signIn.magicLink({
+          callbackURL: `${config.app.url}/dashboard`,
+          email: value.email,
+        })
+        if (res.error)
+          toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
+        else toast.add({ title: "Check your email for the magic link!", type: "success" })
+        form.reset()
+      } finally {
         setLoader(null)
       }
-      form.reset()
     },
     validators: formValidators(formSchema),
   })
@@ -102,9 +103,11 @@ export const AccessDialog = ({
             <form
               id="email"
               className="flex flex-col gap-4"
-              onSubmit={(e) => {
+              noValidate
+              onSubmit={async (e) => {
                 e.preventDefault()
-                form.handleSubmit()
+                setError(null)
+                setError(await submitError(form))
               }}
             >
               <FieldGroup>
@@ -132,6 +135,7 @@ export const AccessDialog = ({
                   }}
                 </form.Field>
               </FieldGroup>
+              {error && <FieldError>{error}</FieldError>}
               <Button
                 form="email"
                 type="submit"
