@@ -1,3 +1,43 @@
+## v0.1.55
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.54...v0.1.55)
+
+### 🚀 Enhancements
+
+- **web:** Move the docs to fumadocs-mdx 16 ([#1112](https://github.com/nrjdalal/zerostarter/pull/1112))
+- **web:** One row-actions piece and refresh() for every console table ([#1126](https://github.com/nrjdalal/zerostarter/pull/1126))
+- Security headers on the api and web, with a report-only csp ([#973](https://github.com/nrjdalal/zerostarter/pull/973))
+
+### 🔥 Performance
+
+- **web:** Zod Mini on the client forms, documented API requests, and one email cap ([#1028](https://github.com/nrjdalal/zerostarter/pull/1028))
+
+### 🩹 Fixes
+
+- **turbo:** Pass GIT_SHA through to tasks ([#1118](https://github.com/nrjdalal/zerostarter/pull/1118))
+- **web:** Colour docs code samples the same in every build ([#1085](https://github.com/nrjdalal/zerostarter/pull/1085))
+- **web:** Send a failed social sign-in back to its page with an alert ([#1113](https://github.com/nrjdalal/zerostarter/pull/1113))
+- **web:** Expose the toast close button to screen readers ([#1125](https://github.com/nrjdalal/zerostarter/pull/1125))
+
+### 💅 Refactors
+
+- **scripts:** Read shadcn-conform's comments from the parser and refuse a rendered-text change ([#1103](https://github.com/nrjdalal/zerostarter/pull/1103))
+- **web:** Move the hire and resume pages onto a local section and the shared button ([#1128](https://github.com/nrjdalal/zerostarter/pull/1128))
+
+### 📖 Documentation
+
+- **skills:** Mirror an icebox entry only where the repo keeps an icebox issue ([#1121](https://github.com/nrjdalal/zerostarter/pull/1121))
+- **skills:** Ui-verify and dev name five testing traps ([#1120](https://github.com/nrjdalal/zerostarter/pull/1120))
+- **agents:** Add no new useEffect in React code ([#1115](https://github.com/nrjdalal/zerostarter/pull/1115))
+- **docker:** Own database host for the offline check, and named portless urls ([#1100](https://github.com/nrjdalal/zerostarter/pull/1100))
+- Fix eight drifts between docs and code ([#1117](https://github.com/nrjdalal/zerostarter/pull/1117))
+- **agents:** Widen the react line to five patterns, each with its link ([#1122](https://github.com/nrjdalal/zerostarter/pull/1122))
+- **agents:** Build from the code's existing pattern for each kind of thing ([#1123](https://github.com/nrjdalal/zerostarter/pull/1123))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.54
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.53...v0.1.54)
