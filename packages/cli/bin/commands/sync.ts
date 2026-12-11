@@ -14,7 +14,6 @@ import { exists, findPackageJsons, readJson, remove, writeJson } from "@/io"
 import { mergePkg } from "@/pkg"
 import type { Pkg } from "@/pkg"
 import {
-  emptyReconcile,
   missingSkillTableMarkers,
   readGuide,
   reconcileForkGuideFromRoot,
@@ -143,10 +142,7 @@ export const sync = async (argv: string[]) => {
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  let skills: SkillReconcile = emptyReconcile()
-  let guide = "absent" as GuideReconcile
-
-  await withRollback(
+  const { guide, skills } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -162,11 +158,14 @@ export const sync = async (argv: string[]) => {
       // Those merges carry the starter's portless dev-URL names back in, so re-apply the fork's; otherwise a synced fork serves zerostarter.localhost again and collides with every other fork on the machine.
       rebrandPortlessFromRoot(target)
       // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
-      skills = reconcileForkSkillsFromRoot(target, skillsBefore)
+      const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
       // The guide the overlay just supplied, read now because the restore below puts the fork's own back: AGENTS.md is a PRESERVE_ON_SYNC path so that a CLI older than this one never overwrites a fork's guide.
       const guideUpstream = readGuide(target)
       await gitRestore(target, preserve)
-      guide = reconcileForkGuideFromRoot(target, { before: guideBefore, upstream: guideUpstream })
+      return {
+        guide: reconcileForkGuideFromRoot(target, { before: guideBefore, upstream: guideUpstream }),
+        skills,
+      }
     },
   )
 

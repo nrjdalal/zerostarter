@@ -13,6 +13,7 @@ import {
   gitIsClean,
   gitResetHard,
   gitRestore,
+  withRollback,
 } from "../../../../packages/cli/src/git"
 
 let dir: string
@@ -115,4 +116,19 @@ test("gitResetHard restores tracked files, removes untracked, keeps gitignored",
   expect(readFileSync(join(dir, "src.txt"), "utf8")).toBe("orig")
   expect(existsSync(join(dir, "new.txt"))).toBe(false)
   expect(existsSync(join(dir, "ignored/x"))).toBe(true)
+})
+
+test("withRollback returns what its callback returns, and rolls back on a throw", async () => {
+  writeFileSync(join(dir, "a.txt"), "orig")
+  await gitCommitAll(dir, "init")
+  expect(await withRollback(dir, "rolled back", async () => ({ guide: "kept" }))).toEqual({
+    guide: "kept",
+  })
+  await expect(
+    withRollback(dir, "rolled back", () => {
+      writeFileSync(join(dir, "a.txt"), "changed")
+      throw new Error("boom")
+    }),
+  ).rejects.toThrow("boom")
+  expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("orig")
 })
