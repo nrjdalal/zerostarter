@@ -6,7 +6,7 @@ import type { ConsoleRole } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 
 import {
   usersColumnConfig,
@@ -156,11 +156,6 @@ export const UsersDataTable = () => {
     },
   })
 
-  // The last intent, kept so the labels hold while the dialog animates closed: pendingStatus goes null on close, and reading it directly would flip Ban to Unban for a frame on the way out.
-  const lastStatus = useRef(pendingStatus)
-  if (pendingStatus) lastStatus.current = pendingStatus
-  const shownStatus = pendingStatus ?? lastStatus.current
-
   const setStatus = useMutation({
     mutationFn: async ({
       banned,
@@ -253,27 +248,27 @@ export const UsersDataTable = () => {
         }
       />
       <ConfirmDialog
-        action={shownStatus && shownStatus.banned ? "Ban" : "Unban"}
-        variant={shownStatus && shownStatus.banned ? "destructive" : "default"}
+        action={pendingStatus && pendingStatus.banned ? "Ban" : "Unban"}
+        variant={pendingStatus && pendingStatus.banned ? "destructive" : "default"}
         open={pendingStatus !== null}
         pending={setStatus.isPending}
         onOpenChange={(open) => !open && setPendingStatus(null)}
         onConfirm={() => pendingStatus && setStatus.mutate(pendingStatus)}
         title={
           <>
-            {shownStatus && shownStatus.banned ? "Ban" : "Unban"}{" "}
-            {shownStatus && shownStatus.users.length === 1
-              ? shownStatus.users[0].email
-              : `${shownStatus ? shownStatus.users.length : 0} people`}
+            {pendingStatus && pendingStatus.banned ? "Ban" : "Unban"}{" "}
+            {pendingStatus && pendingStatus.users.length === 1
+              ? pendingStatus.users[0].email
+              : `${pendingStatus ? pendingStatus.users.length : 0} people`}
             ?
           </>
         }
         description={
           <>
-            {shownStatus && shownStatus.banned
+            {pendingStatus && pendingStatus.banned
               ? "Signed out everywhere, and cannot sign back in until you unban them."
               : "They can sign in again. Their role is unchanged, so this restores exactly the access they had."}
-            {shownStatus && shownStatus.users.length > 1
+            {pendingStatus && pendingStatus.users.length > 1
               ? " Anyone you do not outrank is left as they are."
               : null}
           </>

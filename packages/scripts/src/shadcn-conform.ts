@@ -434,3 +434,114 @@ export const patchSidebar = (tree: Tree, path: string) => {
     ...(already ? [] : [[icon.end, icon.end, "\n{children}"] as Edit]),
   ]
 }
+
+type Match =
+  | { attribute?: string; element: string; kind: "jsx"; value?: string; within?: string }
+  | { callee: string; kind: "call"; objectKeys?: Record<string, { atMostOneOf: string[] }> }
+  | { kind: "export"; listOfLocalNames: true }
+
+export type RegistryRule = {
+  enforced?: boolean
+  exempt?: string[]
+  id: string
+  match: Match
+  message: string
+  own: string[]
+  piece: string
+}
+
+export const registryRules = async (root: string): Promise<RegistryRule[]> => {
+  const {
+    items,
+  }: { items: { files?: { path: string }[]; meta?: { rules?: object[] }; name: string }[] } =
+    await Bun.file(join(root, "registry.json")).json()
+  return items.flatMap((item) =>
+    (item.meta?.rules ?? []).map((rule) => ({
+      ...(rule as Omit<RegistryRule, "own" | "piece">),
+      own: (item.files ?? []).map((f) => f.path),
+      piece: item.name,
+    })),
+  )
+}
+
+const READS: Record<Match["kind"], string[]> = {
+  call: ["callee", "kind", "objectKeys"],
+  export: ["kind", "listOfLocalNames"],
+  jsx: ["attribute", "element", "kind", "value", "within"],
+}
+
+const jsxAncestors = (tree: Tree, node: Node) =>
+  ancestors(tree, node).filter((a) => a.type === "JSXElement")
+
+const component = (tree: Tree, node: Node) => {
+  const top = ancestors(tree, node).findLast(
+    (a) => a.type === "VariableDeclarator" || a.type === "FunctionDeclaration",
+  )
+  return top?.id?.name as string | undefined
+}
+
+export const matchRule = (tree: Tree, rule: Pick<RegistryRule, "exempt" | "id" | "match">) => {
+  const { match } = rule
+  const unread = Object.keys(match).filter((key) => !READS[match.kind]?.includes(key))
+  if (unread.length)
+    throw new Error(
+      `registry: rule ${rule.id} uses ${unread.join(", ")}, which the check does not read`,
+    )
+  let hits: Node[] = []
+  if (match.kind === "jsx")
+    hits = elements(tree, match.element).filter((el) => {
+      if (
+        match.within &&
+        !jsxAncestors(tree, el).some((a) => tagName(a.openingElement.name) === match.within)
+      )
+        return false
+      if (!match.attribute) return true
+      const attr = el.openingElement.attributes.find((a: Node) => a.name?.name === match.attribute)
+      if (!attr) return false
+      if (!match.value) return true
+      const value = attr.value?.expression
+      return value?.type === "JSXElement" && tagName(value.openingElement.name) === match.value
+    })
+  else if (match.kind === "call")
+    hits = tree.nodes.filter((n) => {
+      if (n.type !== "CallExpression" || source(tree, n.callee) !== match.callee) return false
+      if (!match.objectKeys) return true
+      const arg = n.arguments[0]
+      if (arg?.type !== "ObjectExpression") return false
+      return Object.entries(match.objectKeys).some(([key, { atMostOneOf }]) => {
+        const value = arg.properties.find((p: Node) => p.key?.name === key)?.value
+        if (value?.type !== "ObjectExpression") return false
+        return value.properties.filter((p: Node) => atMostOneOf.includes(p.key?.name)).length > 1
+      })
+    })
+  else
+    hits = tree.program.body.filter(
+      (n: Node) =>
+        n.type === "ExportNamedDeclaration" && !n.declaration && !n.source && n.specifiers.length,
+    )
+  return hits.filter((hit) => !rule.exempt?.includes(component(tree, hit) ?? ""))
+}
+
+export const checkRegistry = async (root: string) => {
+  const rules = (await registryRules(root)).filter((rule) => rule.enforced)
+  const problems: string[] = []
+  for (const dir of ["api/hono/src", "web/next/src"])
+    for await (const rel of new Bun.Glob("**/*.{ts,tsx}").scan(join(root, dir))) {
+      const path = `${dir}/${rel}`
+      const mine = rules.filter((rule) => !rule.own.includes(path))
+      if (!mine.length) continue
+      const tree = parse(path, await Bun.file(join(root, path)).text())
+      for (const rule of mine)
+        for (const hit of matchRule(tree, rule))
+          problems.push(
+            `${path}:${tree.text.slice(0, hit.start).split("\n").length}: ${rule.message} (registry.json: ${rule.piece}, ${rule.id})`,
+          )
+    }
+  return problems
+}
+
+if (import.meta.main) {
+  const problems = await checkRegistry(join(import.meta.dir, "../../.."))
+  for (const problem of problems) console.error(problem)
+  if (problems.length) process.exit(1)
+}

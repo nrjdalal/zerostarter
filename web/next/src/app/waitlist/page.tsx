@@ -1,25 +1,21 @@
 "use client"
 
-import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { features, site } from "@packages/config/site"
 import { useForm } from "@tanstack/react-form"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { notFound } from "next/navigation"
 import { useState } from "react"
 
+import { PageForm } from "@/components/common/page-form"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
-import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
+import { emailField, formValidators } from "@/lib/forms"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z
-    .email({ error: "Please enter a valid email address." })
-    .check(z.maxLength(MAX_EMAIL_LENGTH)),
+  email: emailField,
   // honeypot: unconstrained so it never blocks submission; the server silently drops bots
   subject: z.string(),
 })
@@ -67,31 +63,16 @@ const WaitlistPage = () => {
   const [joined, setJoined] = useState(false)
   const queryClient = useQueryClient()
 
-  const joinWaitlist = useMutation({
-    mutationFn: async (value: { email: string; subject: string }) => {
-      const { error } = await unwrap(apiClient.waitlist.$post({ json: value }))
-      if (error) throw new Error(error.message)
-    },
-    onError: (error) => {
-      toast.add({ title: error.message, type: "error" })
-    },
-    onSuccess: () => {
-      setJoined(true)
-      queryClient.invalidateQueries({ queryKey: ["waitlist-count"] })
-    },
-  })
-
   const form = useForm({
     // `subject` is a honeypot: humans never see it, bots fill it (dodges browser autofill)
     defaultValues: { email: "", subject: "" },
-    onSubmit: ({ value }) => {
-      joinWaitlist.mutate(value)
+    onSubmit: async ({ value }) => {
+      const { error } = await unwrap(apiClient.waitlist.$post({ json: value }))
+      if (error) throw new Error(error.message)
+      setJoined(true)
+      queryClient.invalidateQueries({ queryKey: ["waitlist-count"] })
     },
-    validators: {
-      onBlur: formSchema,
-      onChange: formSchema,
-      onSubmit: formSchema,
-    },
+    validators: formValidators(formSchema),
   })
 
   return (
@@ -106,13 +87,7 @@ const WaitlistPage = () => {
             {"You're on the list. We'll be in touch soon."}
           </div>
         ) : (
-          <form
-            className="flex w-full flex-col gap-2 sm:flex-row sm:items-center"
-            onSubmit={(e) => {
-              e.preventDefault()
-              form.handleSubmit()
-            }}
-          >
+          <PageForm form={form} submit="Join the waitlist">
             <form.Field name="subject">
               {(field) => (
                 <input
@@ -131,8 +106,7 @@ const WaitlistPage = () => {
               {(field) => {
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                 return (
-                  // relative anchors the absolute (sm+) error; on mobile it stays in-flow so it never overlaps the stacked button
-                  <Field data-invalid={isInvalid} className="relative w-full sm:flex-1">
+                  <Field data-invalid={isInvalid} className="sm:flex-1">
                     <FieldLabel htmlFor={field.name} className="sr-only">
                       Email
                     </FieldLabel>
@@ -140,17 +114,17 @@ const WaitlistPage = () => {
                       id={field.name}
                       type="email"
                       name={field.name}
+                      autoComplete="email"
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
                       placeholder="you@example.com"
                       className="h-12 px-4 text-center text-base sm:text-left"
-                      disabled={joinWaitlist.isPending}
                     />
                     {isInvalid && (
                       <FieldError
-                        className="mt-1 text-center sm:absolute sm:top-full sm:left-0 sm:text-left"
+                        className="text-center sm:text-left"
                         errors={field.state.meta.errors}
                       />
                     )}
@@ -158,15 +132,7 @@ const WaitlistPage = () => {
                 )
               }}
             </form.Field>
-            <Button
-              type="submit"
-              size="lg"
-              className="h-12 w-full px-6 text-base sm:w-auto"
-              disabled={joinWaitlist.isPending}
-            >
-              {joinWaitlist.isPending ? <Spinner /> : "Join the waitlist"}
-            </Button>
-          </form>
+          </PageForm>
         )}
 
         <WaitlistCount />

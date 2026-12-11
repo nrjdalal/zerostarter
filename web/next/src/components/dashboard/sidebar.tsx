@@ -18,6 +18,7 @@ import {
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
+import { withChunkReload } from "@/lib/lazy"
 
 type Organization = {
   id: string
@@ -33,7 +34,9 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const CreateOrgDialog = lazy(() => import("@/components/dashboard/create-org-dialog"))
+const CreateOrgDialog = lazy(
+  withChunkReload(() => import("@/components/dashboard/create-org-dialog")),
+)
 
 export const OrgSwitcher = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
