@@ -31,6 +31,7 @@ import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuq
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
+import { ErrorState, RetryButton } from "@/components/common/error-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -51,13 +52,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty"
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
@@ -558,19 +553,7 @@ export const DataTable = <TData extends RowData>({
           rows.length === 0 &&
           // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
           (isError ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>Something went wrong</EmptyTitle>
-                {errorMessage && <EmptyDescription>{errorMessage}</EmptyDescription>}
-              </EmptyHeader>
-              {onRetry && (
-                <EmptyContent>
-                  <Button variant="outline" onClick={() => onRetry()}>
-                    Retry
-                  </Button>
-                </EmptyContent>
-              )}
-            </Empty>
+            <ErrorState description={errorMessage} onRetry={onRetry} />
           ) : empty && !filtering ? (
             // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
             empty
@@ -589,11 +572,7 @@ export const DataTable = <TData extends RowData>({
         {isError && rows.length > 0 && (
           <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
             Something went wrong
-            {onRetry && (
-              <Button variant="outline" onClick={() => onRetry()}>
-                Retry
-              </Button>
-            )}
+            {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
         )}
       </div>

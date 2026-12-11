@@ -3,12 +3,16 @@ import { expect, test } from "bun:test"
 const read = (path: string) =>
   Bun.file(new URL(`../../../../../../web/next/src/${path}`, import.meta.url)).text()
 
-test("ErrorState holds the one error body: the title as the page's h1, and Try again with its icon", async () => {
+test("ErrorState holds the one error body, with Try again and its icon as the one retry label", async () => {
   const source = await read("components/common/error-state.tsx")
   expect(source).toContain("export const ErrorState = ({")
-  expect(source).toContain('<EmptyTitle role="heading" aria-level={1}>')
+  expect(source).toContain('<EmptyTitle role={level && "heading"} aria-level={level}>')
   expect(source).toContain("<RiRefreshLine />\n")
   expect(source).toContain("Try again")
+})
+
+test("RouteError's title is the error page's h1", async () => {
+  expect(await read("components/common/route-error.tsx")).toContain("level={1}")
 })
 
 test("RouteError renders ErrorState and recovers through retry, which fetches the page again", async () => {
