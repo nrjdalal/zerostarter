@@ -79,7 +79,11 @@ describe("posthogHosts forward", () => {
         url: request.url,
       })
       return new Response("from upstream", {
-        headers: { "content-type": "text/plain", "x-upstream": "yes" },
+        headers: {
+          "content-type": "text/plain",
+          "set-cookie": "upstream=made-up; Path=/",
+          "x-upstream": "yes",
+        },
         status: 202,
       })
     },
@@ -98,7 +102,7 @@ describe("posthogHosts forward", () => {
     return { response, upstream: seen[0] }
   }
 
-  test("forwards an event without the app's cookie or authorization, body and content type unchanged", async () => {
+  test("forwards an event with only the headers PostHog reads, body and content type unchanged", async () => {
     const body = JSON.stringify({ event: "$pageview", properties: { distinct_id: "made-up" } })
     const { response, upstream } = await send("/ingest/i-v0-e?ip=0&ver=1", {
       body,
@@ -106,6 +110,10 @@ describe("posthogHosts forward", () => {
         authorization: "Bearer fake456",
         "content-type": "application/json",
         cookie: "better-auth.session_token=fake123",
+        "user-agent": "made-up-agent",
+        "x-forwarded-for": "203.0.113.7",
+        "x-made-up": "fake789",
+        "x-vercel-oidc-token": "fake-oidc",
       },
       method: "POST",
     })
@@ -113,10 +121,14 @@ describe("posthogHosts forward", () => {
     expect(upstream.method).toBe("POST")
     expect(upstream.body).toBe(body)
     expect(upstream.headers.get("content-type")).toBe("application/json")
-    expect(upstream.headers.get("cookie")).toBeNull()
-    expect(upstream.headers.get("authorization")).toBeNull()
+    expect(upstream.headers.get("user-agent")).toBe("made-up-agent")
+    expect(upstream.headers.get("x-forwarded-for")).toBe("203.0.113.7")
+    for (const name of ["authorization", "cookie", "x-made-up", "x-vercel-oidc-token"]) {
+      expect(upstream.headers.get(name)).toBeNull()
+    }
     expect(response.status).toBe(202)
     expect(response.headers.get("x-upstream")).toBe("yes")
+    expect(response.headers.get("set-cookie")).toBeNull()
     expect(await response.text()).toBe("from upstream")
   })
 
