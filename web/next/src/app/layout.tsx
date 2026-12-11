@@ -4,7 +4,7 @@ import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { join } from "pathe"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
@@ -58,6 +58,10 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     images: [ogImageUrl],
   },
+}
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
 }
 
 const RootLayout = ({
