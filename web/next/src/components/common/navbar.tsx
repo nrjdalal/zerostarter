@@ -81,8 +81,11 @@ export const GateNavbar = () => (inShell(useSelectedLayoutSegment()) ? <SiteNavb
 const SiteNavbar = () => {
   const pathname = usePathname()
   const { data: session, isPending } = useQuery({
-    queryFn: async () =>
-      (await authClient.getSession({ query: { disableCookieCache: true } })).data as Session | null,
+    queryFn: async () => {
+      const { data, error } = await authClient.getSession({ query: { disableCookieCache: true } })
+      if (error) throw new Error(error.message)
+      return data as Session | null
+    },
     queryKey: ["navbar-session"],
   })
 
