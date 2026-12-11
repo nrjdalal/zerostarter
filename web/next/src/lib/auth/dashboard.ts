@@ -1,14 +1,16 @@
+import { isBanned } from "@packages/auth/access"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 
 import { apiUrl } from "@/lib/api/client"
 import { auth } from "@/lib/auth"
+import { config } from "@/lib/config"
 
 export const assertDashboardAccess = cache(async () => {
   const session = await auth.api.getSession({ disableCookieCache: true })
 
-  if (!session?.user) redirect("/")
+  if (!session?.user || isBanned(session.user)) redirect("/")
 
   if (!session.session.activeOrganizationId) {
     const cookieStore = await cookies()
@@ -19,7 +21,7 @@ export const assertDashboardAccess = cache(async () => {
       try {
         const response = await fetch(url, {
           body: JSON.stringify({ organizationId: lastOrgId }),
-          headers: { ...reqHeaders, "content-type": "application/json" },
+          headers: { ...reqHeaders, "content-type": "application/json", origin: config.app.url },
           method: "POST",
         })
         if (!response.ok) {

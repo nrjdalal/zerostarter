@@ -1,6 +1,6 @@
 {
   "name": "zerostarter",
-  "version": "0.1.55",
+  "version": "0.1.56",
   "private": true,
   "homepage": "https://github.com/nrjdalal/zerostarter#readme",
   "bugs": "https://github.com/nrjdalal/zerostarter/issues",
@@ -92,7 +92,6 @@
     "@vercel/speed-insights": "^2.1.1",
     "@viz-js/viz": "^3.31.0",
     "auth": "^1.7.30",
-    "babel-plugin-react-compiler": "^1.0.0",
     "better-auth": "^1.7.30",
     "changelogen": "^0.6.2",
     "class-variance-authority": "^0.7.1",

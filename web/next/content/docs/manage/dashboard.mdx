@@ -18,16 +18,16 @@ Two checks guard the group, split the way [Next's authentication guide](https://
 
 The optimistic check is Next's own routing table in `web/next/next.config.ts`: a [redirect](https://nextjs.org/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching) and a `beforeFiles` [rewrite](https://nextjs.org/docs/app/api-reference/config/next-config-js/rewrites), which Next applies before anything renders, with no session lookup and no code of the app's running. With no session cookie, `/dashboard` redirects to `/` (a `307`) and `/console` answers the `404` page. Each rule's `missing` item tests the whole `Cookie` header for this site's own session cookie, `<prefix>.session_token` with or without `__Secure-`, where the prefix is the one Better Auth uses for this API host (`canary` for `api.canary.example.com`, else `better-auth`). `packages/scripts/src/generate-env.ts` derives it at build into `.generated/web-env.json`. Another site's cookie on a shared parent domain, such as production's on `.example.com` reaching `canary.example.com`, is answered as signed out.
 
-The real check is `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts`, which reads the session and redirects anyone without one:
+The real check is `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts`, which reads the session and redirects anyone without one, or whose account is banned:
 
 ```ts
 const session = await auth.api.getSession({ disableCookieCache: true })
-if (!session?.user) redirect("/")
+if (!session?.user || isBanned(session.user)) redirect("/")
 ```
 
-`auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. The read goes past the session cookie cache, like the console's gate, so someone just promoted sees the Console link on their next request.
+`auth.api.getSession()` (in `web/next/src/lib/auth/index.ts`) calls the API with the request cookies. The read goes past the session cookie cache, like the console's gate, so someone just promoted sees the Console link on their next request. It answers no session only when the API says so (a `401`, or a `null` body); when the API is down, answers an error, or takes longer than 5 seconds, the read throws, so a signed-in visitor gets the error page with a retry rather than being sent home as if signed out, and the console's gate, which shares the read, does not answer its `404` either. That error page carries the site navbar, as the not-found page for an unknown path does, since neither the dashboard's nor the console's sidebar renders when its gate fails.
 
-The layout renders that check under `<Suspense>` with no fallback, so the themed document streams at once while the sidebar shell waits for the check, and a refused visitor never sees the shell. A layout renders beside its page, not before it, so the layout's redirect alone would still send the page's content in the response: `dashboard/page.tsx` awaits `assertDashboardAccess()` itself, and a page you add under `(protected)` takes the same line; React's `cache()` keeps that to one session read per request. A request with a made-up session cookie of this site's name passes the routing table and gets the themed document, empty, under a `200` that redirects in the browser: with Cache Components the response has started before the check runs ([Next's streaming status codes](https://nextjs.org/docs/app/api-reference/file-conventions/loading#status-codes)), and none of the page or the shell reaches it.
+The layout renders that check under `<Suspense>` with no fallback, so the themed document streams at once while the sidebar shell waits for the check, and a refused visitor never sees the shell. The console's layout reads its session the same way. A layout renders beside its page, not before it, so the layout's redirect alone would still send the page's content in the response: `dashboard/page.tsx` awaits `assertDashboardAccess()` itself, and a page you add under `(protected)` takes the same line; React's `cache()` keeps that to one session read per request. A request with no session cookie is sent home by the routing table before any render. A request with a made-up session cookie of this site's name passes the routing table and gets the themed document, empty, under a `200` that redirects in the browser: with Cache Components the response has started before the check runs ([Next's streaming status codes](https://nextjs.org/docs/app/api-reference/file-conventions/loading#status-codes)), and none of the page or the shell reaches it.
 
 ## The sidebar
 
@@ -41,18 +41,18 @@ The console layout is the same shell with two props flipped: a `badge` ("Console
 
 ### Org switcher and active-org persistence
 
-The org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the user's organizations, switches between them, and offers a Create Organization dialog (`web/next/src/components/dashboard/create-org-dialog.tsx`, loaded on the first click that opens it; the slug is auto-generated from the name). The active org survives reloads:
+The org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the user's organizations, switches between them, and offers a Create Organization dialog (`web/next/src/components/dashboard/create-org-dialog.tsx`, warmed when the pointer heads for the org switcher, or when the switcher comes into view on a touch screen, and loaded at the latest on the first click that opens it; the slug is auto-generated from the name). The active org survives reloads:
 
 1. On switch, the component writes a `last-active-org_{userId}` cookie.
 2. On load, the dashboard reads that cookie and calls `POST /api/auth/organization/set-active` to restore it.
 
 So a user returns to the same org context every session.
 
-What streams before that restore, the themed document under an empty Suspense fallback, reads nothing in the browser, and the org switcher renders only after it: the root navbar returns before its `useSession()` in the dashboard and the console. A read in the fallback would reach the API first and cache a session with no active org for the session cookie cache's 5 minutes.
+What streams before that restore, the themed document under an empty Suspense fallback, reads nothing in the browser, and the org switcher renders only after it: the root navbar returns before its session read in the dashboard and the console. A read in the fallback would reach the API first and cache a session with no active org for the session cookie cache's 5 minutes.
 
 ### User actions
 
-The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out (which returns to the home page).
+The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out, which returns to the home page with a full page load, so the browser's Back button asks the server again rather than showing the signed-in page from the client cache.
 
 ## Page content
 

@@ -1,26 +1,16 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`api/hono/src/routers/admin.ts the users list holds every account, the agent as owner 1`] = `
+exports[`api/hono/src/routers/admin.ts the users list holds the agent as owner 1`] = `
 {
-  "data": {
-    "hasNextPage": false,
-    "page": 1,
-    "perPage": 10,
-    "total": 1,
-    "users": [
-      {
-        "banned": false,
-        "createdAt": "<timestamp>",
-        "email": "agent@local.host",
-        "emailVerified": true,
-        "id": "<id>",
-        "image": null,
-        "lastActive": "<lastActive:string>",
-        "name": "LocalAgent",
-        "role": "owner",
-      },
-    ],
-  },
+  "banned": false,
+  "createdAt": "<timestamp>",
+  "email": "agent@local.host",
+  "emailVerified": true,
+  "id": "<id>",
+  "image": null,
+  "lastActive": "<lastActive:string>",
+  "name": "LocalAgent",
+  "role": "owner",
 }
 `;
 

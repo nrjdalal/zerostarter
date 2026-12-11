@@ -6,8 +6,10 @@ import {
   Client,
   enabled,
   normalize,
+  POSTGRES_URL,
   signInAsAgent,
   signOut,
+  withBannedAgent,
 } from "../../../../stack"
 
 // The signed-in reads in api/hono/src/routers/v1.ts on a running stack: an anonymous caller is refused with the envelope, and the agent reads its session and its user back with exactly the documented fields. Golden after normalize().
@@ -27,6 +29,13 @@ describe.skipIf(!enabled)("api/hono/src/routers/v1.ts", () => {
     const { status, body } = await new Client(API).json("/api/v1/user")
     expect(status).toBe(401)
     expect(body).toMatchSnapshot()
+  })
+
+  test.skipIf(!POSTGRES_URL)("a banned user is refused", async () => {
+    await withBannedAgent(async (banned) => {
+      expect((await banned.json("/api/v1/session")).status).toBe(401)
+      expect((await banned.json("/api/v1/user")).status).toBe(401)
+    })
   })
 
   test("the session and the user read back as documented", async () => {

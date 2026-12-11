@@ -11,7 +11,6 @@ import {
 } from "@remixicon/react"
 import type { User } from "better-auth/types"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
@@ -29,7 +28,6 @@ const getInitials = (name: string) => {
 
 // Shared sidebar user dropdown (avatar, identity, home link, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
-  const router = useRouter()
   const [signingOut, setSigningOut] = useState(false)
 
   // The user menu is shared, so the cross-link points at the other workspace: dashboard -> console, console -> dashboard.
@@ -86,7 +84,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
             setSigningOut(true)
             try {
               await authClient.signOut()
-              router.push("/")
+              window.location.assign("/")
             } catch {
               toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
               setSigningOut(false)

@@ -1,7 +1,17 @@
 import { describe, expect, test } from "bun:test"
 
-import { Client, enabled, signInAsAgent, signOut, WEB, withAgent } from "../../../../../../stack"
+import {
+  Client,
+  enabled,
+  POSTGRES_URL,
+  signInAsAgent,
+  signOut,
+  WEB,
+  withAgent,
+  withBannedAgent,
+} from "../../../../../../stack"
 
+const ORG_SLUG = "restore-org"
 const TEXT = "Intentionally empty"
 
 describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () => {
@@ -16,6 +26,12 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
     await signOut(agent)
     for (const [name, value] of kept) agent.cookies.set(name, value)
     expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(TEXT)
+  })
+
+  test.skipIf(!POSTGRES_URL)("a banned user's session gets none of the dashboard", async () => {
+    await withBannedAgent(async (agent) => {
+      expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(TEXT)
+    })
   })
 
   test("the signed-in agent gets the dashboard", async () => {
@@ -50,5 +66,40 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       expect(response.status).toBe(307)
       expect(response.headers.get("location")).toBe("/")
     }
+  })
+
+  test("a typed-URL load restores the saved organization", async () => {
+    await withAgent(async (agent) => {
+      const { body: organizations } = await agent.json<{ id: string; slug: string }[]>(
+        "/api/auth/organization/list",
+      )
+      for (const org of organizations) {
+        if (org.slug === ORG_SLUG) {
+          await agent.send("POST", "/api/auth/organization/delete", { organizationId: org.id })
+        }
+      }
+      const created = await agent.send<{ id: string }>("POST", "/api/auth/organization/create", {
+        name: "Restore Org",
+        keepCurrentActiveOrganization: true,
+        slug: ORG_SLUG,
+      })
+      expect(created.status).toBe(200)
+      const organizationId = created.body.id
+      try {
+        const user = await agent.json<{ data: { id: string } }>("/api/v1/user")
+        agent.cookies.set(`last-active-org_${user.body.data.id}`, organizationId)
+
+        const response = await agent.fetch(`${WEB}/dashboard`)
+        expect(response.status).toBe(200)
+        await response.text()
+
+        const session = await agent.json<{ session: { activeOrganizationId: string | null } }>(
+          "/api/auth/get-session?disableCookieCache=true",
+        )
+        expect(session.body.session.activeOrganizationId).toBe(organizationId)
+      } finally {
+        await agent.send("POST", "/api/auth/organization/delete", { organizationId })
+      }
+    })
   })
 })

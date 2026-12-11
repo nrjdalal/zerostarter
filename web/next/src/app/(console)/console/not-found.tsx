@@ -1,7 +1,7 @@
 import { RouteNotFound } from "@/components/common/route-not-found"
 import { PageShell } from "@/components/shell/page-shell"
 
-// Console-scoped not-found, so a page above the viewer's rung resolves inside the shell instead of swapping the whole document for the global 404 (which reads as the app flashing away). It covers notFound() thrown by a page under this segment. A viewer with no console access at all is refused by the layout instead, which throws above this boundary and so never reaches it.
+// Console-scoped not-found, so a page above the viewer's rung resolves inside the shell instead of swapping the whole document for the global 404 (which reads as the app flashing away). It covers notFound() thrown by a page under this segment. A viewer with no console access at all is refused by the layout instead, which throws above this boundary, so the console group's not-found answers them outside the shell.
 // No main landmark here: SidebarShell already renders one around this.
 const NotFound = () => {
   return (

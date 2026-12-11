@@ -130,14 +130,10 @@ The codes are the `ErrorCode` union in `api/hono/src/lib/error.ts`: the single s
 
 ### Validation errors
 
-A request validator throws too. The waitlist `POST` (`api/hono/src/routers/waitlist.ts`) shows the pattern. Its `validator` (from `hono-openapi`, which also writes the body into the OpenAPI spec) has a hook that throws on failure so `errorHandler` shapes the 400 in one place:
+A request validator throws too. Every route validates through `validated(target, schema)` in `api/hono/src/lib/error.ts`, which wraps `hono-openapi`'s `validator` (so the target is still written into the OpenAPI spec) with one hook that throws on failure, so `errorHandler` shapes the 400 in one place. The waitlist `POST` (`api/hono/src/routers/waitlist.ts`) shows it:
 
 ```ts
-validator("json", joinSchema, (result) => {
-  if (!result.success) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Invalid email address", { issues: result.error })
-  }
-})
+validated("json", joinSchema)
 ```
 
 The `extra` payload (here `issues`) rides through `ApiError` into the envelope, so a 400 carries the failing fields, and `unwrap` preserves them on the client:
@@ -147,7 +143,7 @@ The `extra` payload (here `issues`) rides through `ApiError` into the envelope, 
   "error": {
     "code": "VALIDATION_ERROR",
     "issues": [{ "message": "Invalid email address", "path": ["email"] }],
-    "message": "Invalid email address"
+    "message": "Invalid request payload"
   }
 }
 ```

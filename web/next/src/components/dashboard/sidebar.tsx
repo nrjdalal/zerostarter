@@ -1,7 +1,9 @@
 "use client"
 
+import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
+import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
 import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
@@ -33,12 +35,26 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const CreateOrgDialog = lazy(() => import("@/components/dashboard/create-org-dialog"))
+const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
+  const name = `${LAST_ORG_COOKIE}_${userId}`
+  const pair = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`))
+  const saved = pair && decodeURIComponent(pair.slice(name.length + 1))
+  if (!saved || orgs.some((org) => org.id === saved)) return false
+  document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`
+  return true
+}
+
+const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
+const CreateOrgDialog = lazy(loadCreateOrgDialog)
 
 export const OrgSwitcher = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [orgTransitioning, setOrgTransitioning] = useState(false)
+  const { elementRef: warmCreateOrg } = useForesight<HTMLButtonElement>({
+    name: "create-org",
+    callback: loadCreateOrgDialog,
+  })
 
   const { data: session } = authClient.useSession()
   const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
@@ -47,6 +63,13 @@ export const OrgSwitcher = () => {
     isPending: isPendingActiveOrg,
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
+
+  useQuery({
+    enabled: !!session?.user.id && !!orgs,
+    queryFn: () => !!session && !!orgs && clearStaleLastOrgId(session.user.id, orgs),
+    queryKey: ["stale-last-org", session?.user.id, orgs?.map((org) => org.id)],
+    staleTime: Infinity,
+  })
 
   const handleSetActive = async (organizationId: string) => {
     try {
@@ -67,6 +90,7 @@ export const OrgSwitcher = () => {
   return (
     <>
       <SidebarDropdownMenu
+        triggerRef={warmCreateOrg}
         align="start"
         mobileSide="bottom"
         trigger={{
