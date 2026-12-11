@@ -36,6 +36,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
             const html = await response.text()
             expect(html).toMatch(/<meta name="robots" content="noindex"/)
             expect(html).toContain("Page not found")
+            expect(html).not.toContain("__next_error__")
             expect(html).not.toContain("Everyone with an account")
             expect(html).not.toContain(AGENT_EMAIL)
             expect(html).not.toContain("LocalAgent")
