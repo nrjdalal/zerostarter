@@ -176,7 +176,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 
 const Page = () => {
   return (
-    <main className="min-h-svh bg-background py-24 text-lg text-foreground">
+    <main id="main" className="min-h-svh bg-background py-24 text-lg text-foreground">
       <div className="container mx-auto max-w-3xl space-y-16 px-4 md:px-6">
         {/* hook */}
         <div className="space-y-8">

@@ -12,7 +12,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
   "use cache"
   cacheLife("blog")
   return (
-    <div>
+    <div id="main">
       <RootProvider
         theme={{
           enabled: false,

@@ -11,6 +11,7 @@ import type { ReactNode } from "react"
 
 import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
+import { buttonVariants } from "@/components/ui/button"
 import { config } from "@/lib/config"
 import { dmSans, jetbrainsMono } from "@/lib/fonts"
 
@@ -71,6 +72,15 @@ const RootLayout = ({
       suppressHydrationWarning
     >
       <body className="min-h-svh">
+        <a
+          href="#main"
+          className={cn(
+            buttonVariants({ variant: "secondary" }),
+            "fixed top-2 left-2 z-50 not-focus-visible:sr-only",
+          )}
+        >
+          Skip to content
+        </a>
         <OuterProvider>
           <InnerProvider>
             <Suspense>
