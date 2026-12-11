@@ -76,7 +76,7 @@ export const Navbar = () => {
   return <SiteNavbar />
 }
 
-const SiteNavbar = () => {
+export const SiteNavbar = () => {
   const pathname = usePathname()
   const { data: session, isPending } = authClient.useSession()
 
