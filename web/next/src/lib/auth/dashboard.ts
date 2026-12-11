@@ -1,3 +1,4 @@
+import { isBanned } from "@packages/auth/access"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
@@ -8,7 +9,7 @@ import { auth } from "@/lib/auth"
 export const assertDashboardAccess = cache(async () => {
   const session = await auth.api.getSession({ disableCookieCache: true })
 
-  if (!session?.user || session.user.banned) redirect("/")
+  if (!session?.user || isBanned(session.user)) redirect("/")
 
   if (!session.session.activeOrganizationId) {
     const cookieStore = await cookies()

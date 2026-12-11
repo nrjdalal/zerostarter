@@ -1,6 +1,7 @@
 "use client"
 
 import type { Session } from "@packages/auth"
+import { isBanned } from "@packages/auth/access"
 import { features, site } from "@packages/config/site"
 import type { Feature } from "@packages/config/site"
 import {
@@ -169,7 +170,7 @@ const SiteNavbar = () => {
               aria-hidden
               tabIndex={-1}
             />
-          ) : session?.user && !session.user.banned ? (
+          ) : session?.user && !isBanned(session.user) ? (
             <Button
               role="link"
               className="w-24"
