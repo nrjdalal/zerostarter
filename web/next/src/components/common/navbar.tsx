@@ -76,7 +76,7 @@ const inShell = (area: string | null) => area === "(console)" || area === "(prot
 
 export const Navbar = () => (inShell(useSelectedLayoutSegment()) ? null : <SiteNavbar />)
 
-export const ShellErrorNavbar = () => (inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null)
+export const GateNavbar = () => (inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null)
 
 const SiteNavbar = () => {
   const pathname = usePathname()
