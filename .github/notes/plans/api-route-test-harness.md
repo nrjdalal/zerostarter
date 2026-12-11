@@ -6,7 +6,7 @@
 The access rules are pure functions with 42 unit tests, and that is most of the safety. What has none is the seam where those functions meet a query, which is exactly where this section's load-bearing behaviour lives:
 
 - **The last-owner race.** `SELECT id FROM "user" WHERE role = 'owner' FOR UPDATE` inside the transaction is what stops two admins each demoting one of the last two owners. Nothing catches its removal: the guard's own tests keep passing, because the guard is handed a count it trusts.
-- **The status route's compare-and-set.** Banning quals on the rung the guard read, so a promotion landing mid-request makes the write find nothing rather than act on a stale decision. Delete the qual and every test still passes.
+- **The set routes' target lock.** Both set routes lock each target in id order after the owner lock, so a guard weighs the row its write replaces, and answer a target made an owner in between as raced. The end-to-end suite races the ban route on a disposable database; the role route's lock has no race test.
 - **The sign-in grant hook.** Never lowers anyone, skips an impersonated session, writes only when the rung it read still holds, and swallows its own failures so nothing can block a sign-in. Four behaviours, no test.
 - **Ban's two writes as one transaction**, so a failed session sweep cannot leave a flagged account signed in.
 

@@ -1,7 +1,7 @@
 import { isLocal } from "@packages/env"
 import { env } from "@packages/env/api-hono"
-import type { Context, TypedResponse } from "hono"
-import { resolver } from "hono-openapi"
+import type { Context, TypedResponse, ValidationTargets } from "hono"
+import { resolver, validator } from "hono-openapi"
 import type { ResponsesWithResolver } from "hono-openapi"
 import { HTTPException } from "hono/http-exception"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
@@ -81,6 +81,22 @@ export const errorHandler = (err: Error, c: Context) => {
   const message = isLocal(env.NODE_ENV) ? err.message : "Internal Server Error"
   return jsonError(c, 500, "INTERNAL_SERVER_ERROR", message)
 }
+
+// WHY: every route validates through this one hook, so a failed request answers the same 400 VALIDATION_ERROR with its issues, shaped by onError, and hono-openapi still writes the target into the spec.
+export const validated = <
+  Target extends keyof ValidationTargets,
+  Schema extends Parameters<typeof validator>[1],
+>(
+  target: Target,
+  schema: Schema,
+) =>
+  validator(target, schema, (result) => {
+    if (!result.success) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Invalid request payload", {
+        issues: result.error,
+      })
+    }
+  })
 
 export const errorEnvelope = z.object({
   error: z.object({ code: z.enum(ERROR_CODES), message: z.string() }),

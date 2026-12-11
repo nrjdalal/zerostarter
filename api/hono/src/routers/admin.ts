@@ -25,10 +25,10 @@ import {
   waitlist,
   waitlistRemoveSummary,
 } from "@packages/db"
-import type { ActivityEvent } from "@packages/db"
+import type { ActivityEvent, Transaction } from "@packages/db"
 import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
-import { describeRoute, resolver, validator } from "hono-openapi"
+import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
 import { answerFor, batchInput, batchResponseSchema, raced, refused, uniqueIds } from "@/lib/batch"
@@ -38,18 +38,20 @@ import {
   authErrorResponses,
   conflictErrorResponses,
   forbiddenErrorResponses,
+  validated,
   validationErrorResponses,
 } from "@/lib/error"
 import { countedTotal, paging, pagingFields } from "@/lib/paging"
+import { isoTimestamp } from "@/lib/schema"
 import { escapeLike, isUniqueViolation } from "@/lib/sql"
 import { consoleAdminMiddleware, requireFeature } from "@/middlewares"
 
 // What every list endpoint here takes, so a cap stated once cannot drift between two routes. Each route adds its own sort enum and facets.
 const listQueryShape = {
-  dir: z.enum(["asc", "desc"]).default("desc"),
-  page: z.coerce.number().int().min(1).max(10000).default(1),
-  perPage: z.coerce.number().int().min(1).max(100).default(10),
-  q: z.string().trim().max(MAX_EMAIL_LENGTH).optional(),
+  dir: z.enum(["asc", "desc"]).default("desc").meta({ example: "asc" }),
+  page: z.coerce.number().int().min(1).max(10000).default(1).meta({ example: 2 }),
+  perPage: z.coerce.number().int().min(1).max(100).default(10).meta({ example: 25 }),
+  q: z.string().trim().max(MAX_EMAIL_LENGTH).optional().meta({ example: "ada" }),
 }
 
 // A comma-separated facet, deduped and held to the values the endpoint accepts: an empty facet reads as unfiltered, and any other value returns 400.
@@ -65,12 +67,12 @@ const facetSchema = <T extends readonly [string, ...string[]]>(values: T) =>
     .pipe(z.array(z.enum(values)).max(values.length))
 
 // Single source for the sortable columns: the schema enum and the column map both derive from it.
-const SORTS = ["banned", "createdAt", "email", "lastActive", "name", "role"] as const
+const USER_SORTS = ["banned", "createdAt", "email", "lastActive", "name", "role"] as const
 
 const usersQuerySchema = z.object({
   ...listQueryShape,
   role: facetSchema(CONSOLE_ROLES),
-  sort: z.enum(SORTS).default("createdAt"),
+  sort: z.enum(USER_SORTS).default("createdAt").meta({ example: "email" }),
 })
 
 // Refusals reach the user, so each says what to do rather than that something was forbidden.
@@ -93,7 +95,7 @@ const allowlistSchema = z.object({
   actor: z.string().nullable().meta({ example: "ada@example.com" }),
   kind: z.enum(ALLOWLIST_KINDS).meta({ example: "domain" }),
   value: z.string().meta({ example: "@example.com" }),
-  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
+  createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
 // Last activity is the newest session touch per person, grouped once and joined rather than correlated per row. A ban deletes their sessions and a sign-out removes one, so plenty of people have none, which is why the list's order is explicit about NULLs.
@@ -113,7 +115,7 @@ const ALLOWLIST_SORTS = ["actor", "createdAt", "kind", "value"] as const
 const allowlistQuerySchema = z.object({
   ...listQueryShape,
   kind: facetSchema(ALLOWLIST_KINDS),
-  sort: z.enum(ALLOWLIST_SORTS).default("createdAt"),
+  sort: z.enum(ALLOWLIST_SORTS).default("createdAt").meta({ example: "value" }),
 })
 
 const allowlistSortColumns = {
@@ -131,13 +133,13 @@ const activitySchema = z.object({
   action: z.string().meta({ example: "role.change" }),
   actor: z.string().meta({ example: "ada@example.com" }),
   summary: z.string().meta({ example: "Changed ada@example.com from member to admin" }),
-  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
+  createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
 const waitlistSchema = z.object({
   id: z.string().meta({ example: "b81d5e3a-92c4-4f17-8ad6-1e70c3f92a4b" }),
   email: z.string().meta({ example: "ada@example.com", format: "email" }),
-  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
+  createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
 // One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
@@ -145,7 +147,7 @@ const WAITLIST_SORTS = ["createdAt", "email"] as const
 
 const waitlistQuerySchema = z.object({
   ...listQueryShape,
-  sort: z.enum(WAITLIST_SORTS).default("createdAt"),
+  sort: z.enum(WAITLIST_SORTS).default("createdAt").meta({ example: "email" }),
 })
 
 const waitlistSortColumns = {
@@ -155,9 +157,9 @@ const waitlistSortColumns = {
 
 const allowlistBatchSchema = batchInput({})
 
-const roleBatchSchema = batchInput({ role: z.enum(CONSOLE_ROLES) })
+const roleBatchSchema = batchInput({ role: z.enum(CONSOLE_ROLES).meta({ example: "member" }) })
 
-const statusBatchSchema = batchInput({ banned: z.boolean() })
+const statusBatchSchema = batchInput({ banned: z.boolean().meta({ example: true }) })
 
 const waitlistBatchSchema = batchInput({})
 
@@ -167,11 +169,33 @@ const activityQuerySchema = z.object({
 })
 
 const allowlistCreateSchema = z.object({
-  value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH),
+  value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// What a set route reads back from a write: the email, to word the record of what happened. A set answers with outcomes rather than rows, so returning the documented user shape would be breadth nothing consumes.
-const WRITTEN_ROW = { email: user.email }
+// WHY: every set route over accounts locks the owner set when a target is an owner, then each target in id order, so its guards weigh the rows its writes replace; a target made an owner between the reads is outside that set and any count from it, so `unlocked` answers it as raced.
+const lockTargets = async (tx: Transaction, targets: string[]) => {
+  const seen = await tx.select({ role: user.role }).from(user).where(inArray(user.id, targets))
+  const owners = seen.some((row) => row.role === "owner")
+    ? await tx
+        .select({ id: user.id, banned: user.banned })
+        .from(user)
+        .where(eq(user.role, "owner"))
+        .for("update")
+    : []
+  const rows = await tx
+    .select()
+    .from(user)
+    .where(inArray(user.id, targets))
+    .orderBy(asc(user.id))
+    .for("update")
+  const locked = new Set(owners.map((owner) => owner.id))
+  return {
+    byId: new Map(rows.map((row) => [row.id, row])),
+    owners,
+    unlocked: (row: { id: string; role: string | null }) =>
+      row.role === "owner" && !locked.has(row.id),
+  }
+}
 
 const alreadyListed = (value: string) => `${value} is already on the list.`
 
@@ -196,7 +220,7 @@ const asUserResponse = (row: {
   role: consoleRole(row.role),
 })
 
-const userSchema = z.object({
+const consoleUserSchema = z.object({
   id: z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
   name: z.string().meta({ example: "John Doe" }),
   banned: z.boolean().meta({ example: false }),
@@ -204,16 +228,12 @@ const userSchema = z.object({
   emailVerified: z.boolean().meta({ example: true }),
   image: z.string().nullable().meta({ example: "https://example.com/avatar.png" }),
   // Optional rather than nullable-and-always-present: only the list joins the sessions subquery for it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
-  lastActive: z
-    .string()
-    .nullable()
-    .optional()
-    .meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
+  lastActive: isoTimestamp("2026-01-21T13:06:25.712Z").nullable().optional(),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
-  createdAt: z.string().meta({ example: "2025-12-17T14:33:40.317Z", format: "date-time" }),
+  createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
 })
 
-const sortColumns = {
+const userSortColumns = {
   name: user.name,
   // status sorts by the backing flag; null means never banned
   banned: sql`coalesce(${user.banned}, false)`,
@@ -224,7 +244,7 @@ const sortColumns = {
     `case "user"."role" ${CONSOLE_ROLES.map((role, index) => `when '${role}' then ${index}`).join(" ")} else ${CONSOLE_ROLES.length - 1} end`,
   ),
   createdAt: user.createdAt,
-} satisfies Record<(typeof SORTS)[number], unknown>
+} satisfies Record<(typeof USER_SORTS)[number], unknown>
 
 // Console endpoints, mounted under /v1 behind authMiddleware; the console gate layers the fresh rank check on top. Every route here is a console surface for admins, whether that is who reaches the console, the rules that let them, the trail of those changes, or the waitlist, so the whole router requires admin rather than the console's lower rung.
 export const adminRouter = new Hono<{
@@ -257,7 +277,7 @@ const { data, error } = await unwrap(
               schema: resolver(
                 z.object({
                   data: z.object({
-                    users: z.array(userSchema),
+                    users: z.array(consoleUserSchema),
                     ...pagingFields,
                   }),
                 }),
@@ -271,11 +291,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    validator("query", usersQuerySchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("query", usersQuerySchema),
     async (c) => {
       const { dir, page, perPage, q, role, sort } = c.req.valid("query")
 
@@ -313,7 +329,7 @@ const { data, error } = await unwrap(
           .leftJoin(lastActiveByUser, eq(lastActiveByUser.userId, user.id))
           .where(where)
           .orderBy(
-            sql`${sortColumns[sort]} ${sql.raw(dir === "asc" ? "asc" : "desc")} nulls last`,
+            sql`${userSortColumns[sort]} ${sql.raw(dir === "asc" ? "asc" : "desc")} nulls last`,
             asc(user.id),
           )
           .limit(perPage)
@@ -357,37 +373,28 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    validator("json", roleBatchSchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("json", roleBatchSchema),
     async (c) => {
       const actor = c.get("user")
       const { ids, role: nextRole } = c.req.valid("json")
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const rows = await tx.select().from(user).where(inArray(user.id, targets))
-        const byId = new Map(rows.map((row) => [row.id, row]))
+        const locked = await lockTargets(tx, targets)
         // Counted once under the lock, then kept in step as the loop demotes. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
-        let owners = rows.some((row) => row.role === "owner")
-          ? (
-              await tx
-                .select({ id: user.id })
-                .from(user)
-                .where(eq(user.role, "owner"))
-                .for("update")
-            ).length
-          : 0
+        let owners = locked.owners.length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: ActivityEvent[] = []
         // Written in id order, answered in the order asked. Two admins acting on overlapping selections take the same row locks in the same sequence, so they queue instead of deadlocking.
         for (const id of targets.toSorted()) {
-          const target = byId.get(id)
+          const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
+            continue
+          }
+          if (locked.unlocked(target)) {
+            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseRoleChange({
@@ -401,28 +408,17 @@ const { data, error } = await unwrap(
             outcomes.set(id, refused(id, "FORBIDDEN", ROLE_CHANGE_MESSAGES[refusal]))
             continue
           }
-          const [row] = await tx
+          await tx
             .update(user)
             // Stamped so the allowlist treats this rung as decided: without it, demoting someone a rule still matches would be undone by their next sign-in.
             .set({ role: nextRole, roleSetAt: new Date() })
-            // The rung read above is part of the qual, which makes this a compare-and-set: a change landing between that read and this write means the guard weighed the wrong rank, so the write finds nothing and the row is reported as raced rather than acted on.
-            .where(
-              and(
-                eq(user.id, id),
-                target.role === null ? isNull(user.role) : eq(user.role, target.role),
-              ),
-            )
-            .returning(WRITTEN_ROW)
-          if (!row) {
-            outcomes.set(id, raced(id))
-            continue
-          }
+            .where(eq(user.id, id))
           if (target.role === "owner" && nextRole !== "owner") owners -= 1
           if (target.role !== "owner" && nextRole === "owner") owners += 1
           records.push({
             action: "role.change",
             actor,
-            summary: roleChangeSummary(row.email, target.role, nextRole),
+            summary: roleChangeSummary(target.email, target.role, nextRole),
           })
           outcomes.set(id, { id, ok: true })
         }
@@ -461,30 +457,18 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    validator("json", statusBatchSchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("json", statusBatchSchema),
     async (c) => {
       const actor = c.get("user")
       const { banned, ids } = c.req.valid("json")
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const rows = await tx.select().from(user).where(inArray(user.id, targets))
-        const byId = new Map(rows.map((row) => [row.id, row]))
-        // Locked whenever the set writes an owner row, not only when it bans one. An unban writes owner rows too, and a transaction that writes them without holding this lock can deadlock against one that takes it: this select acquires in scan order while the loop below takes its rows in id order, so the two orders can cross. Taking it first in every transaction that touches an owner makes "owner set, then targets ascending" a single order everything follows.
-        const owners = rows.some((row) => row.role === "owner")
-          ? await tx
-              .select({ id: user.id, banned: user.banned })
-              .from(user)
-              .where(eq(user.role, "owner"))
-              .for("update")
-          : []
+        // Locked whenever the set writes an owner row, not only when it bans one: an unban writes owner rows too.
+        const locked = await lockTargets(tx, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
-        let active = owners.filter((owner) => !owner.banned).length
+        let active = locked.owners.filter((owner) => !owner.banned).length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: {
@@ -495,9 +479,13 @@ const { data, error } = await unwrap(
         const swept: string[] = []
         // Written in id order, answered in the order asked, so two admins acting on overlapping selections queue on the same row locks instead of deadlocking on opposite orders.
         for (const id of targets.toSorted()) {
-          const target = byId.get(id)
+          const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
+            continue
+          }
+          if (locked.unlocked(target)) {
+            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseBan({
@@ -520,23 +508,11 @@ const { data, error } = await unwrap(
             )
             continue
           }
-          const [row] = await tx
+          await tx
             .update(user)
             // Both directions clear the expiry and the reason: the plugin auto-unbans once banExpires is in the past, so a ban that left a stale one would undo itself on the next session check.
             .set({ banExpires: null, banned, banReason: null })
-            // The rung is the qual, so a promotion landing between the read and this write means the guard weighed the wrong rank and the row is reported as raced.
-            // banned is deliberately not in the qual. Racing this row is last-write-wins, and every outcome of that is the later intent: two bans are idempotent, and a ban losing to an unban leaves the person unbanned with their sessions already swept, which is what an unban means. In the qual, a repeated ban would answer CONFLICT instead of success.
-            .where(
-              and(
-                eq(user.id, id),
-                target.role === null ? isNull(user.role) : eq(user.role, target.role),
-              ),
-            )
-            .returning(WRITTEN_ROW)
-          if (!row) {
-            outcomes.set(id, raced(id))
-            continue
-          }
+            .where(eq(user.id, id))
           if (banned) {
             swept.push(id)
             if (target.role === "owner" && !target.banned) active -= 1
@@ -544,7 +520,7 @@ const { data, error } = await unwrap(
           records.push({
             action: banned ? "user.ban" : "user.unban",
             actor,
-            summary: banned ? banSummary(row.email) : unbanSummary(row.email),
+            summary: banned ? banSummary(target.email) : unbanSummary(target.email),
           })
           outcomes.set(id, { id, ok: true })
         }
@@ -596,11 +572,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    validator("query", activityQuerySchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("query", activityQuerySchema),
     async (c) => {
       const { action, dir, page, perPage, q } = c.req.valid("query")
       const search = q
@@ -697,11 +669,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    validator("query", allowlistQuerySchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("query", allowlistQuerySchema),
     async (c) => {
       const { dir, kind, page, perPage, q, sort } = c.req.valid("query")
       const conditions = [
@@ -786,11 +754,7 @@ const { data, error } = await unwrap(
         ...conflictErrorResponses,
       },
     }),
-    validator("json", allowlistCreateSchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("json", allowlistCreateSchema),
     async (c) => {
       const rule = parseAllowlistRule(c.req.valid("json").value)
       if (!rule) {
@@ -880,11 +844,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    validator("json", allowlistBatchSchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("json", allowlistBatchSchema),
     async (c) => {
       const actor = c.get("user")
       const targets = uniqueIds(c.req.valid("json").ids)
@@ -954,11 +914,7 @@ const { data, error } = await unwrap(
         ...forbiddenErrorResponses,
       },
     }),
-    validator("query", waitlistQuerySchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("query", waitlistQuerySchema),
     async (c) => {
       const { dir, page, perPage, q, sort } = c.req.valid("query")
       const where = q ? ilike(waitlist.email, `%${escapeLike(q)}%`) : undefined
@@ -1018,11 +974,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
         ...forbiddenErrorResponses,
       },
     }),
-    validator("json", waitlistBatchSchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-      }
-    }),
+    validated("json", waitlistBatchSchema),
     async (c) => {
       const actor = c.get("user")
       const targets = uniqueIds(c.req.valid("json").ids)
