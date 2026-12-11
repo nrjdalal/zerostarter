@@ -75,7 +75,7 @@ describe("a failed sign-in", () => {
     expect(shell).toContain("RiCloseCircleLine")
     expect(shell).not.toContain("@/components/ui/alert")
     expect(shell).toContain("Sign-in failed. Please try again.")
-    expect(shell.match(/useEffect\(/g)?.length).toBe(2)
+    expect(shell.match(/useEffect\(/g)?.length).toBe(1)
     for (const gone of ["window.history.replaceState", "toast"]) expect(shell).not.toContain(gone)
   })
 
