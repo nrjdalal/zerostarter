@@ -22,6 +22,8 @@ About 6%, consistently in the Rust arm's favour but nowhere near the claimed fig
 
 First declined on that figure, since every fork inherits `next.config.ts` and the gain did not carry an experimental flag in a starter. Adopted since, on the owner's pick of the web/next modernization plan, which measured a cold `next build` at 10.16 s to 9.41 s wall (medians of 6 runs, minus 0.75 s, about 7%) with the client JavaScript equal to 0.1 KB. It is still an experimental flag.
 
+With the flag on, `babel-plugin-react-compiler` is no longer a dependency: Next's own docs say "When enabled, you do not need to install `babel-plugin-react-compiler`. The Rust compiler runs natively inside Turbopack", and only the webpack build loads the plugin. Dropping it left every client chunk the same apart from module ids and the 318 memo cache calls the same. If the flag ever goes, add the plugin back.
+
 A first measurement showed a 60% improvement and was wrong: the baseline arm built the workspace packages cold while the second read them from the turbo cache. Warm the cache in both arms before trusting any number from this.
 
 ## Spiked, declined, then adopted: Instant Navigations
