@@ -446,7 +446,7 @@ describe("patches", () => {
       '  return <ToastPrimitive.Title className={cn("text-sm", className)} {...props} />',
       "}",
       'function ToastClose({ className, children, render = <Button variant="ghost" size="icon-sm" />, ...props }: P) {',
-      '  return <ToastPrimitive.Close aria-label="Close toast" render={render} className={cn("shrink-0", className)} {...props}>{children ?? <RiCloseLine aria-hidden="true" />}</ToastPrimitive.Close>',
+      '  return <ToastPrimitive.Close aria-label="Close toast" render={render} className={cn("shrink-0", className)} {...props}>{children ?? (<RiCloseLine aria-hidden="true" />)}</ToastPrimitive.Close>',
       "}",
       'function ToastList() { return <div className="flex-1"><ToastTitle /></div> }',
       "export { Toast, ToastProvider, toast }",
