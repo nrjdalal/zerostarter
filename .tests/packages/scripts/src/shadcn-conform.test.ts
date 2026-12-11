@@ -11,6 +11,7 @@ import {
   patchSidebar,
   patchSpinner,
   patchToast,
+  patchToastStatic,
   shadcnPaths,
   splice,
   toArrow,
@@ -426,5 +427,65 @@ describe("patches", () => {
     expect(() => patch(patchToast, raw.replace("ToastPrimitive.Close", "Close"))).toThrow(
       "shape changed",
     )
+  })
+
+  test("patchToastStatic hoists the Toaster's classes and close button once, and adds ToastStatic on them", () => {
+    const raw = [
+      'import { RiCloseLine } from "@remixicon/react"',
+      "const toast = ToastPrimitive.createToastManager()",
+      "function ToastViewport({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Viewport className={cn("fixed bottom-4", className)} {...props} />',
+      "}",
+      "function Toast({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Root className={cn("border", "[--gap:0.75rem]", className)} {...props} />',
+      "}",
+      "function ToastContent({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Content className={cn("flex", className)} {...props} />',
+      "}",
+      "function ToastTitle({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Title className={cn("text-sm", className)} {...props} />',
+      "}",
+      'function ToastClose({ className, children, render = <Button variant="ghost" size="icon-sm" />, ...props }: P) {',
+      '  return <ToastPrimitive.Close aria-label="Close toast" render={render} className={cn("shrink-0", className)} {...props}>{children ?? <RiCloseLine aria-hidden="true" />}</ToastPrimitive.Close>',
+      "}",
+      'function ToastList() { return <div className="flex-1"><ToastTitle /></div> }',
+      "export { Toast, ToastProvider, toast }",
+    ].join("\n")
+    const once = patch(patchToastStatic, raw)
+    for (const line of [
+      'const toastViewportClassName = "fixed bottom-4"',
+      'const toastClassName = cn("border", "[--gap:0.75rem]")',
+      'const toastContentClassName = "flex"',
+      'const toastTitleClassName = "text-sm"',
+      'const toastTextClassName = "flex-1"',
+      'const toastCloseClassName = "shrink-0"',
+      'const toastCloseLabel = "Close toast"',
+      'const toastCloseButton = { variant: "ghost", size: "icon-sm" } as const',
+      'const toastCloseIcon = <RiCloseLine aria-hidden="true" />',
+      "className={cn(toastViewportClassName, className)}",
+      "className={cn(toastClassName, className)}",
+      "render = <Button {...toastCloseButton} />",
+      "aria-label={toastCloseLabel}",
+      "{children ?? toastCloseIcon}",
+      "<div className={toastTextClassName}><ToastTitle /></div>",
+      "const ToastStatic = ",
+      "export { Toast, ToastProvider, ToastStatic, toast }",
+    ])
+      expect(once).toContain(line)
+    expect(() => parse(PATH, once)).not.toThrow()
+    expect(patch(patchToastStatic, once)).toBe(once)
+    for (const moved of [
+      "ToastPrimitive.Viewport",
+      'className={cn("shrink-0", className)}',
+      "?? <",
+    ])
+      expect(() => patch(patchToastStatic, raw.replace(moved, "div"))).toThrow("shape changed")
+  })
+
+  test("the committed toast.tsx is patchToastStatic's fixed point", async () => {
+    const path = join(import.meta.dir, "../../../../web/next/src/components/ui/toast.tsx")
+    const text = await Bun.file(path).text()
+    expect(patch(patchToastStatic, text)).toBe(text)
+    expect(text).toContain("aria-label={toastCloseLabel}")
   })
 })

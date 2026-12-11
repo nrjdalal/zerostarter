@@ -444,3 +444,5 @@ export const patchToast = (tree: Tree, path: string) => {
   if (!spread) throw shapeChanged("a `{...props}` spread on <ToastPrimitive.Close>", path)
   return [[spread.start, spread.start, "aria-hidden={undefined} "] as Edit]
 }
+
+export const patchToastStatic = (_tree: Tree, _path: string): Edit[] => []

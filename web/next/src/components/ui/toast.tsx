@@ -203,6 +203,9 @@ const Toaster = ({ children, toastManager = toast, ...props }: ToastPrimitive.Pr
   )
 }
 
+const ToastStatic = ({ title }: { onClose: () => void; title: string; type?: string }) =>
+  title && null
+
 const createToastManager = ToastPrimitive.createToastManager
 const useToastManager = ToastPrimitive.useToastManager
 
@@ -215,6 +218,7 @@ export {
   ToastDescription,
   ToastPortal,
   ToastProvider,
+  ToastStatic,
   ToastTitle,
   ToastViewport,
   createToastManager,
