@@ -1,6 +1,7 @@
 "use client"
 "use no memo"
 
+import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation } from "@tanstack/react-query"
@@ -45,11 +46,11 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = MAX_EMAIL_LENGTH
 
-const AddRuleDialog = lazy(() =>
+const loadAddRuleDialog = () =>
   import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog").then((m) => ({
     default: m.AddRuleDialog,
-  })),
-)
+  }))
+const AddRuleDialog = lazy(loadAddRuleDialog)
 
 const fetchRules = async ({
   filters,
@@ -82,6 +83,10 @@ export const AllowlistDataTable = () => {
   const { canWrite } = useConsoleRole()
   const [addOpen, setAddOpen] = useState<boolean>()
   const addLoaded = useDeferredValue(addOpen !== undefined)
+  const { elementRef: warmAddRule } = useForesight<HTMLButtonElement>({
+    name: "add-rule",
+    callback: loadAddRuleDialog,
+  })
   const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     rules: AllowlistRuleRow[]
@@ -128,6 +133,7 @@ export const AllowlistDataTable = () => {
         actions={
           canWrite ? (
             <Button
+              ref={warmAddRule}
               aria-expanded={addLoaded && addOpen}
               aria-haspopup="dialog"
               onClick={() => setAddOpen(true)}

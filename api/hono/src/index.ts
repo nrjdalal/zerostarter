@@ -10,7 +10,12 @@ import { z } from "zod"
 import { apiReference } from "@/lib/api-reference"
 import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
 import { createServer, upgradeWebSocket } from "@/lib/server"
-import { rateLimiterMiddleware, requireFeature } from "@/middlewares"
+import {
+  rateLimiterMiddleware,
+  requireFeature,
+  securityHeaderMap,
+  securityHeadersMiddleware,
+} from "@/middlewares"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
@@ -29,6 +34,7 @@ app.use(
     maxAge: 600,
     origin: env.HONO_TRUSTED_ORIGINS,
   }),
+  securityHeadersMiddleware,
   logger(),
   rateLimiterMiddleware,
 )
@@ -178,7 +184,7 @@ export type { ErrorCode } from "@/lib/error"
 
 // Bun answers GET and HEAD /api/health before Hono runs, skipping the log line and the rate limiter, from a body and headers built once at start; it answers a trusted Origin as cors() does, and OPTIONS and other methods still reach Hono.
 const healthJson = JSON.stringify(health)
-const healthHeaders = { "content-type": "application/json", vary: "Origin" }
+const healthHeaders = { ...securityHeaderMap, "content-type": "application/json", vary: "Origin" }
 const trustedHealthHeaders = new Map(
   env.HONO_TRUSTED_ORIGINS.map((origin) => [
     origin,
