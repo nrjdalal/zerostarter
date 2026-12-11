@@ -24,6 +24,18 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     expect(html).toContain('aria-label="Main navigation"')
   })
 
+  test("a made-up session cookie of this site's own name gets the themed document, never the bare fallback", async () => {
+    for (const name of ["__Secure-better-auth.session_token", "better-auth.session_token"]) {
+      const visitor = new Client(WEB)
+      visitor.cookies.set(name, "made-up")
+      const response = await visitor.fetch("/console")
+      expect(response.status).toBe(200)
+      const html = await response.text()
+      expect(html).not.toContain("__next_error__")
+      expect(html).not.toContain('data-slot="sidebar')
+    }
+  })
+
   test("the owner gets the console home", async () => {
     await withAgent(async (agent) => {
       const response = await agent.fetch(`${WEB}/console`)

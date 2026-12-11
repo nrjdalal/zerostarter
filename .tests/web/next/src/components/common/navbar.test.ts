@@ -19,11 +19,18 @@ describe("navbar links", () => {
 describe("navbar session read", () => {
   test("Navbar returns in the dashboard and the console before any session read", () => {
     const navbar = source.slice(
-      source.indexOf("export const Navbar = () =>"),
+      source.indexOf("const inShell = "),
       source.indexOf("const SiteNavbar = () =>"),
     )
     expect(navbar).toContain('area === "(console)" || area === "(protected)"')
+    expect(navbar).toContain("(inShell(useSelectedLayoutSegment()) ? null : <SiteNavbar />)")
     expect(navbar).not.toContain("getSession")
+  })
+
+  test("GateNavbar shows the navbar only where Navbar steps aside, for a gate's error or not-found page", () => {
+    expect(source).toContain(
+      "export const GateNavbar = () => (inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null)",
+    )
   })
 
   test("SiteNavbar reads the session past the cookie cache, so a session ended elsewhere shows Login", () => {
