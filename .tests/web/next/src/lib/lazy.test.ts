@@ -43,12 +43,11 @@ describe("withChunkReload", () => {
 test("every dialog loaded on demand recovers from a failed chunk", async () => {
   const src = join(import.meta.dir, "../../../../../web/next/src")
   for (const [file, loader] of [
-    ["components/common/access.tsx", "dynamic("],
-    ["components/dashboard/sidebar.tsx", "lazy("],
-    ["app/(console)/console/(access)/allowlist/components/data-table.tsx", "lazy("],
-  ]) {
-    const text = await Bun.file(join(src, file)).text()
-    const call = text.slice(text.indexOf(`= ${loader}`))
-    expect(call.slice(0, call.indexOf("import("))).toContain("withChunkReload(")
-  }
+    ["components/common/access.tsx", "dynamic"],
+    ["components/dashboard/sidebar.tsx", "lazy"],
+    ["app/(console)/console/(access)/allowlist/components/data-table.tsx", "lazy"],
+  ] as const)
+    expect(await Bun.file(join(src, file)).text()).toMatch(
+      new RegExp(`= ${loader}\\(\\s*withChunkReload\\(`),
+    )
 })
