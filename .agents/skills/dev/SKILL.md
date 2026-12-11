@@ -30,7 +30,7 @@ Ready when the health curl prints `"message":"ok"` and `/` returns `200`. `bunx 
 
 **Fixed ports:** `PORTLESS=0 bun run dev` skips the proxy and serves web on `:3000`, api on `:4000` (the ports the curl examples in other skills assume). It runs a single stack only: two worktrees on fixed ports collide, which is why portless is the default.
 
-**Another portless proxy:** on a machine that already runs a portless proxy with other settings (another project's HTTPS proxy on `:443`, say), `bun run dev` stops with `Proxy is already running on port 443 with a different config`. Give each stack a state folder of its own, `PORTLESS_STATE_DIR=<dir> bun run dev --ui stream`, so it starts its own HTTP proxy on `:1355`, and pass the same `PORTLESS_STATE_DIR` to every `bunx portless` call for that stack, `bunx portless list` and `bunx portless proxy stop -p 1355` (once the stack is down) among them.
+**Another portless proxy:** on a machine that already runs a portless proxy with other settings (another project's HTTPS proxy on `:443`, say), `bun run dev` stops with `Proxy is already running on port 443 with a different config`. Give this project's stacks one state folder apart from the other proxy's, the same `PORTLESS_STATE_DIR=<dir> bun run dev --ui stream` in every worktree, so the first stack starts an HTTP proxy on `:1355` and the rest share it, and pass the same `PORTLESS_STATE_DIR` to every `bunx portless` call, `bunx portless list` and `bunx portless proxy stop -p 1355` (once every stack is down) among them.
 
 ## Stale-route trap
 
