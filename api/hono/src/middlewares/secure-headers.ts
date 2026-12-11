@@ -1,7 +1,7 @@
 import { Hono } from "hono"
 import { secureHeaders } from "hono/secure-headers"
 
-export const securityHeaders = secureHeaders({
+export const securityHeadersMiddleware = secureHeaders({
   contentSecurityPolicyReportOnly: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
   overwrite: false,
   permissionsPolicy: { camera: [], geolocation: [], microphone: [] },
@@ -10,7 +10,7 @@ export const securityHeaders = secureHeaders({
 })
 
 const sample = await new Hono()
-  .use(securityHeaders)
+  .use(securityHeadersMiddleware)
   .get("/", (c) => c.body(null))
   .request("/")
 

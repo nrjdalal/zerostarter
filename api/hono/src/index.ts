@@ -14,7 +14,7 @@ import {
   rateLimiterMiddleware,
   requireFeature,
   securityHeaderMap,
-  securityHeaders,
+  securityHeadersMiddleware,
 } from "@/middlewares"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
@@ -34,7 +34,7 @@ app.use(
     maxAge: 600,
     origin: env.HONO_TRUSTED_ORIGINS,
   }),
-  securityHeaders,
+  securityHeadersMiddleware,
   logger(),
   rateLimiterMiddleware,
 )
