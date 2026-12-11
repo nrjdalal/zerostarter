@@ -41,7 +41,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 
 - a namespace import (`import * as React`) becomes named imports, `import type { ... }` for a name used only as a type; it throws when the namespace is used whole, another name is imported beside it, or a member's name clashes with a local
 - a function declaration becomes a `const` arrow; it throws on a generator, an overload, `this` or `arguments`, or a call its own scope makes before the declaration (a `const` would not be ready yet); a call from a nested function that runs at load is outside that check
-- every comment `check-comments.ts` counts is dropped, `{/* */}` in JSX included; directives and `WHY:` / `KEEP ORDER:` markers stay
+- every comment the parser finds and `check-comments.ts`' skip rule counts is dropped, `{/* */}` in JSX included, and a dropped comment holding a line break leaves a line break, so a statement's meaning holds, while text in JSX that looks like a comment stays; directives and `WHY:` / `KEEP ORDER:` markers stay; it throws when a drop would change the text a JSX element renders
 - then `oxlint --fix` runs to a fixed point (it throws after 5 passes, or when a rule it cannot fix still fails), then `sort-check.ts --fix`, which also sorts `components.json`
 
 Each of the three transforms throws when the CLI wrote nothing for it, so a registry that drops a form fails the sync and the step can go. A file the CLI writes identical to HEAD is left alone: HEAD already passes lint.

@@ -221,6 +221,16 @@ describe("uncomment", () => {
       ["block comment between operators", "const x = a + /* c */+b\n", "const x = a + +b\n"],
       ["block comment between spaces", "const x = a /* c */ - b\n", "const x = a - b\n"],
       [
+        "block comment on one line before code",
+        "const f = () => {\n  return /* c */ 1\n}\n",
+        "const f = () => {\n  return 1\n}\n",
+      ],
+      [
+        "block comment across lines before code",
+        "const f = () => {\n  return /* c\n  */ 1\n}\n",
+        "const f = () => {\n  return\n1\n}\n",
+      ],
+      [
         "block comment at the end",
         "const a = 1 /* c */  \nconst b = 2\n",
         "const a = 1\nconst b = 2\n",
@@ -230,6 +240,8 @@ describe("uncomment", () => {
       ["JSX container at the start, no space", jsx("{/* c */}<i>y</i>"), jsx("<i>y</i>")],
       ["JSX container between text", jsx("ab{/* c */}cd"), jsx("abcd")],
       ["JSX container between spaces", jsx("ab {/* c */} cd"), jsx("ab  cd")],
+      ["JSX container before a blank text", jsx("ab{/* c */}   {x}"), jsx("ab   {x}")],
+      ["JSX container after an entity", jsx("&amp;{/* c */}x"), jsx("&amp;x")],
       [
         "JSX container between elements",
         jsx("<b>x</b> {/* c */}<i>y</i>"),
@@ -244,6 +256,29 @@ describe("uncomment", () => {
       ],
     ]
     for (const [row, sf, out] of rows) expect([row, ...uncomment(PATH, sf!)]).toEqual([row, out, 1])
+  })
+
+  test("reads comments from the parser, so a // in JSX text stays as text", () => {
+    const sf = "const A = () => <p>see a // b</p>\n"
+    expect(uncomment(PATH, sf)).toEqual([sf, 0])
+  })
+
+  test("refuses a removal that would change the JSX text a line renders", () => {
+    const rows = [
+      ["a lone container between two text lines", "one\n    {/* c */}\n    two"],
+      ["a container ending a text line before another", "one{/* c */}\n    two"],
+      ["a container starting a text line after another", "one\n    {/* c */}two"],
+      ["a container between two texts that join into an entity", "&am{/* c */}p;"],
+      ["a container after a line feed reference", "x&#10;{/* c */}  y"],
+      ["a container after a space reference that ends a text line", "x&#32;{/* c */}\n    y"],
+      ["a container after a tab that ends a text line", "x\t{/* c */}\n    y"],
+      ["a container before a line separator", "x{/* c */}\u2028 y"],
+    ]
+    for (const [row, line] of rows)
+      expect(
+        () => uncomment(PATH, `const A = () => (\n  <p>\n    ${line}\n  </p>\n)\n`),
+        row,
+      ).toThrow("shape changed")
   })
 
   test("changes nothing on its own output", () => {

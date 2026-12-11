@@ -14,7 +14,7 @@ bunx zerostarter init [dir]
 
 Fetches the latest starter into `dir` (default `.`), rebrands it to the directory name, seeds `.env`, installs dependencies, and makes the first commits on a `canary` branch with `main` seeded behind it. It can also provision a local Postgres and run migrations.
 
-When the terminal is interactive it asks three things, each skippable with `--yes`: a project name (only when the target directory is non-empty and not already a starter), which optional surfaces to ship, and whether to provision a local database.
+When the terminal is interactive it can ask up to four things: a project name (only when the target directory is non-empty and not already a starter; with `--yes` this case stops with an error, so pass the name as `init <name>`), whether to convert an existing starter checkout in place, which optional surfaces to ship, and whether to provision a local database. `--yes` answers the last three for you: it converts in place without asking (its commit takes every uncommitted change in the checkout, so commit your own work first), ships the default surfaces, and provisions Postgres only when Docker is running.
 
 | Flag                             | Default   | Effect                                                                                                 |
 | -------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
