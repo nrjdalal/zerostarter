@@ -6,10 +6,13 @@ import { z } from "zod"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
 
-const SIGN_IN_PROVIDERS = ["agent", "github", "google", "magic-link"] as const satisfies readonly (
-  | AuthProvider
-  | "agent"
-)[]
+// WHY: keyed by every provider, so one added to AuthProvider fails the type check until the spec lists it.
+const SIGN_IN_PROVIDERS = {
+  agent: "agent",
+  github: "github",
+  google: "google",
+  "magic-link": "magic-link",
+} as const satisfies { [P in AuthProvider | "agent"]: P }
 
 export const authRouter = new Hono()
   .get("/get-session", (c) => auth.handler(c.req.raw))

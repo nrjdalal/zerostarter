@@ -25,7 +25,7 @@ import {
   waitlist,
   waitlistRemoveSummary,
 } from "@packages/db"
-import type { ActivityEvent } from "@packages/db"
+import type { ActivityEvent, Transaction } from "@packages/db"
 import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
@@ -172,8 +172,31 @@ const allowlistCreateSchema = z.object({
   value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// What a set route reads back from a write: the email, to word the record of what happened. A set answers with outcomes rather than rows, so returning the documented user shape would be breadth nothing consumes.
-const WRITTEN_ROW = { email: user.email }
+// How a set route over accounts reads its targets, so every guard weighs the rows its writes replace. The owner set is locked first whenever a target is an owner, since a transaction that writes an owner row without that lock can cross orders with one that takes it ("owner set, then targets ascending" is the one order everything follows); then each target is locked in id order, the order the writes take.
+// A target made an owner between the two reads is outside the locked owner set and outside any count taken from it, so the route answers it as raced rather than weigh it.
+const lockTargets = async (tx: Transaction, targets: string[]) => {
+  const seen = await tx.select({ role: user.role }).from(user).where(inArray(user.id, targets))
+  const owners = seen.some((row) => row.role === "owner")
+    ? await tx
+        .select({ id: user.id, banned: user.banned })
+        .from(user)
+        .where(eq(user.role, "owner"))
+        .for("update")
+    : []
+  const rows = await tx
+    .select()
+    .from(user)
+    .where(inArray(user.id, targets))
+    .orderBy(asc(user.id))
+    .for("update")
+  const locked = new Set(owners.map((owner) => owner.id))
+  return {
+    byId: new Map(rows.map((row) => [row.id, row])),
+    owners,
+    unlocked: (row: { id: string; role: string | null }) =>
+      row.role === "owner" && !locked.has(row.id),
+  }
+}
 
 const alreadyListed = (value: string) => `${value} is already on the list.`
 
@@ -358,26 +381,21 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const rows = await tx.select().from(user).where(inArray(user.id, targets))
-        const byId = new Map(rows.map((row) => [row.id, row]))
+        const locked = await lockTargets(tx, targets)
         // Counted once under the lock, then kept in step as the loop demotes. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
-        let owners = rows.some((row) => row.role === "owner")
-          ? (
-              await tx
-                .select({ id: user.id })
-                .from(user)
-                .where(eq(user.role, "owner"))
-                .for("update")
-            ).length
-          : 0
+        let owners = locked.owners.length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: ActivityEvent[] = []
         // Written in id order, answered in the order asked. Two admins acting on overlapping selections take the same row locks in the same sequence, so they queue instead of deadlocking.
         for (const id of [...targets].sort()) {
-          const target = byId.get(id)
+          const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
+            continue
+          }
+          if (locked.unlocked(target)) {
+            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseRoleChange({
@@ -391,28 +409,17 @@ const { data, error } = await unwrap(
             outcomes.set(id, refused(id, "FORBIDDEN", ROLE_CHANGE_MESSAGES[refusal]))
             continue
           }
-          const [row] = await tx
+          await tx
             .update(user)
             // Stamped so the allowlist treats this rung as decided: without it, demoting someone a rule still matches would be undone by their next sign-in.
             .set({ role: nextRole, roleSetAt: new Date() })
-            // The rung read above is part of the qual, which makes this a compare-and-set: a change landing between that read and this write means the guard weighed the wrong rank, so the write finds nothing and the row is reported as raced rather than acted on.
-            .where(
-              and(
-                eq(user.id, id),
-                target.role === null ? isNull(user.role) : eq(user.role, target.role),
-              ),
-            )
-            .returning(WRITTEN_ROW)
-          if (!row) {
-            outcomes.set(id, raced(id))
-            continue
-          }
+            .where(eq(user.id, id))
           if (target.role === "owner" && nextRole !== "owner") owners -= 1
           if (target.role !== "owner" && nextRole === "owner") owners += 1
           records.push({
             action: "role.change",
             actor,
-            summary: roleChangeSummary(row.email, target.role, nextRole),
+            summary: roleChangeSummary(target.email, target.role, nextRole),
           })
           outcomes.set(id, { id, ok: true })
         }
@@ -458,30 +465,11 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const seen = await tx
-          .select({ role: user.role })
-          .from(user)
-          .where(inArray(user.id, targets))
-        // Locked whenever the set writes an owner row, not only when it bans one. An unban writes owner rows too, and a transaction that writes them without holding this lock can deadlock against one that takes it: this select acquires in scan order while the loop below takes its rows in id order, so the two orders can cross. Taking it first in every transaction that touches an owner makes "owner set, then targets ascending" a single order everything follows.
-        const ownerLocked = seen.some((row) => row.role === "owner")
-        const owners = ownerLocked
-          ? await tx
-              .select({ id: user.id, banned: user.banned })
-              .from(user)
-              .where(eq(user.role, "owner"))
-              .for("update")
-          : []
-        // Read again once the owner lock is held, each target locked in id order, so the ban flag and the rung the guards weigh are the values the update replaces rather than ones a concurrent write has since changed.
-        const rows = await tx
-          .select()
-          .from(user)
-          .where(inArray(user.id, targets))
-          .orderBy(asc(user.id))
-          .for("update")
-        const byId = new Map(rows.map((row) => [row.id, row]))
+        // Locked whenever the set writes an owner row, not only when it bans one: an unban writes owner rows too.
+        const locked = await lockTargets(tx, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
-        let active = owners.filter((owner) => !owner.banned).length
+        let active = locked.owners.filter((owner) => !owner.banned).length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: {
@@ -492,13 +480,12 @@ const { data, error } = await unwrap(
         const swept: string[] = []
         // Written in id order, answered in the order asked, so two admins acting on overlapping selections queue on the same row locks instead of deadlocking on opposite orders.
         for (const id of [...targets].sort()) {
-          const target = byId.get(id)
+          const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
             continue
           }
-          // Made an owner between the first read and the lock, so the owner lock this row needs was never taken.
-          if (target.role === "owner" && !ownerLocked) {
+          if (locked.unlocked(target)) {
             outcomes.set(id, raced(id))
             continue
           }
