@@ -1,10 +1,10 @@
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { db, waitlist } from "@packages/db"
 import { Hono } from "hono"
-import { describeRoute, resolver, validator } from "hono-openapi"
+import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { ApiError, validationErrorResponses } from "@/lib/error"
+import { validated, validationErrorResponses } from "@/lib/error"
 import { requireFeature } from "@/middlewares"
 
 const joinSchema = z.object({
@@ -14,7 +14,7 @@ const joinSchema = z.object({
     .pipe(z.email().max(MAX_EMAIL_LENGTH))
     .meta({ example: "you@example.com" }),
   // honeypot: humans never see it, bots fill it ("subject" dodges browser autofill)
-  subject: z.string().optional(),
+  subject: z.string().optional().meta({ example: "" }),
 })
 
 // social proof: surface the count only once it's real (>= COUNT_MIN), rounded down in COUNT_STEP; below that return 0 so the client hides the badge (no fabricated numbers).
@@ -90,14 +90,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "
         ...validationErrorResponses,
       },
     }),
-    // validation failures throw so onError shapes the 400 in one place
-    validator("json", joinSchema, (result) => {
-      if (!result.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid email address", {
-          issues: result.error,
-        })
-      }
-    }),
+    validated("json", joinSchema),
     async (c) => {
       const { email, subject } = c.req.valid("json")
       // honeypot filled => silently accept without storing (bot)

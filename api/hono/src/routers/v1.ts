@@ -4,6 +4,7 @@ import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
 import { authErrorResponses } from "@/lib/error"
+import { isoTimestamp } from "@/lib/schema"
 import { authMiddleware } from "@/middlewares"
 import { adminRouter } from "@/routers/admin"
 
@@ -13,9 +14,9 @@ const sessionSchema = z.object({
   ipAddress: z.string().nullable().meta({ example: "202.9.121.21" }),
   token: z.string().meta({ example: "Ds8MdODZSgu57rbR8hzapFlcv6IwoIgD" }),
   userAgent: z.string().nullable().meta({ example: "Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36" }),
-  createdAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
-  expiresAt: z.string().meta({ example: "2026-01-28T13:06:25.712Z", format: "date-time" }),
-  updatedAt: z.string().meta({ example: "2026-01-21T13:06:25.712Z", format: "date-time" }),
+  createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
+  expiresAt: isoTimestamp("2026-01-28T13:06:25.712Z"),
+  updatedAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
 const userSchema = z.object({
@@ -24,8 +25,8 @@ const userSchema = z.object({
   email: z.string().meta({ example: "user@example.com" }),
   emailVerified: z.boolean().meta({ example: true }),
   image: z.string().nullable().meta({ example: "https://example.com/avatar.png" }),
-  createdAt: z.string().meta({ example: "2025-12-17T14:33:40.317Z", format: "date-time" }),
-  updatedAt: z.string().meta({ example: "2025-12-17T14:33:40.317Z", format: "date-time" }),
+  createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
+  updatedAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
 })
 
 export const v1Router = new Hono<{
