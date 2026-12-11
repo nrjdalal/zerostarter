@@ -112,7 +112,7 @@ The api needs a reachable `POSTGRES_URL`; without one, DB-backed routes like `/a
 
 - **Stale values after an env change**: rebuild with `docker compose build --no-cache` (see the callout above).
 - **`docker run --env-file` keeps inline comments**: `HONO_RATE_LIMIT=60 # note` arrives as `"60 # note"` and fails validation. Compose's `env_file` strips comments; for a direct `docker run`, sanitize first: `sed 's/ #.*//' .env > .env.docker`.
-- **Port already in use**: `3000`/`4000` collide with a running `bun run dev` stack. Stop it, or remap the compose ports (e.g. `14000:4000`) in a scratch checkout.
+- **Port already in use**: `3000`/`4000` collide with a `PORTLESS=0 bun run dev` stack (a default portless stack takes a random port in 4000-4999, so it can also hold `4000`). Stop it, or remap the compose ports (e.g. `14000:4000`) in a scratch checkout.
 - **The dashboard waits for the session check again**: `/dashboard` streams its themed document, with its CSS and fonts, before that check finishes, and a reverse proxy that buffers responses (Nginx by default) holds it back until the whole page is ready. Turn buffering off for the web, as [Next's streaming guide](https://nextjs.org/docs/app/guides/streaming#reverse-proxies) shows.
 
 ## Next
