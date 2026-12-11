@@ -5,5 +5,8 @@ const sidebar = await Bun.file(
 ).text()
 
 test("the page behind the open mobile sheet is inert, so a screen reader stays in the sheet", () => {
-  expect(sidebar).toMatch(/<div\s+data-slot="sidebar-wrapper"\s+inert=\{isMobile && openMobile\}/)
+  const wrapper = sidebar.slice(sidebar.indexOf('data-slot="sidebar-wrapper"'))
+  expect(wrapper.slice(0, wrapper.indexOf("{...props}"))).toContain(
+    "inert={isMobile && openMobile}",
+  )
 })

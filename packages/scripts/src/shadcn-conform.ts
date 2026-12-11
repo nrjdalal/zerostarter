@@ -421,6 +421,7 @@ export const patchSpinner = (tree: Tree, path: string) => {
 }
 
 // WHY: sidebar.tsx: SidebarTrigger gains an optional children label.
+// WHY: sidebar.tsx: Base UI hides the page behind the mobile sheet with aria-hidden, which misses nodes React mounts after it opens, so the wrapper goes inert while the sheet is open.
 export const patchSidebar = (tree: Tree, path: string) => {
   const icon = elements(tree, "RiSideBarLine")[0]
   if (!icon) throw shapeChanged("<RiSideBarLine />", path)
@@ -429,7 +430,17 @@ export const patchSidebar = (tree: Tree, path: string) => {
     ?.children?.some(
       (c: Node) => c.type === "JSXExpressionContainer" && c.expression.name === "children",
     )
+  const wrapper = elements(tree, "div").find((el) =>
+    el.openingElement.attributes.some(
+      (a: Node) => a.name?.name === "data-slot" && a.value?.value === "sidebar-wrapper",
+    ),
+  )?.openingElement
+  if (!wrapper) throw shapeChanged('<div data-slot="sidebar-wrapper">', path)
+  const inert = wrapper.attributes.some((a: Node) => a.name?.name === "inert")
+  const spread = wrapper.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
+  if (!inert && !spread) throw shapeChanged("a `{...props}` spread on the sidebar wrapper", path)
   return [
+    ...(inert ? [] : [[spread.start, spread.start, "inert={isMobile && openMobile} "] as Edit]),
     ...addParam(tree, path, "SidebarTrigger", "children"),
     ...(already ? [] : [[icon.end, icon.end, "\n{children}"] as Edit]),
   ]
