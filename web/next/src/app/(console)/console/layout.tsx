@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
-import { SidebarShell } from "@/components/shell/sidebar-shell"
+import { SidebarShell, SidebarShellSkeleton } from "@/components/shell/sidebar-shell"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { SidebarMenu } from "@/components/ui/sidebar"
 import { assertConsoleAccess } from "@/lib/auth/console"
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SidebarShellSkeleton badge="Console" homeHref="/console" />}>
       <Gate>{children}</Gate>
     </Suspense>
   )

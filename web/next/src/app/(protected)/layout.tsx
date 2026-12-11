@@ -3,7 +3,7 @@ import { Suspense } from "react"
 import type { ReactNode } from "react"
 
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
-import { SidebarShell } from "@/components/shell/sidebar-shell"
+import { SidebarShell, SidebarShellSkeleton } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
 // WHY: allowed to block, since the gate streams under its Suspense fallback and gets no instant shell of its own yet.
@@ -11,7 +11,7 @@ export const instant = false
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SidebarShellSkeleton />}>
       <Gate>{children}</Gate>
     </Suspense>
   )
