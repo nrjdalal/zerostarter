@@ -43,6 +43,12 @@ describe(".oxlintrc.jsonc", () => {
     ).toEqual([])
   })
 
+  test("asks for a named export in place of a default one", async () => {
+    const rule = "import(no-default-export)"
+    expect(await lint(`const Header = () => null\nexport default Header\n`, rule)).toHaveLength(1)
+    expect(await lint(`export const Header = () => null\n`, rule)).toEqual([])
+  })
+
   test("object keys read id, the ids it points at, title, name, the rest A to Z, then timestamps", async () => {
     const rule = "perfectionist(sort-objects)"
     expect(await lint(`export const row = { title: "t", id: "1" }\n`, rule)).toHaveLength(1)
