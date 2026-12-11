@@ -27,7 +27,7 @@ describe("navbar session read", () => {
     expect(navbar).not.toContain("getSession")
   })
 
-  test("GateNavbar shows the navbar only where Navbar steps aside, for a gate's error or not-found page", () => {
+  test("GateNavbar shows the navbar only where Navbar steps aside, for a gate's error page", () => {
     expect(source).toContain(
       "export const GateNavbar = () => (inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null)",
     )
