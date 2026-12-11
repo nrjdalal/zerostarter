@@ -285,7 +285,7 @@ const renders = (nodes: Node[], text: string) =>
                       : parseInt(ref.slice(2, -1), 10),
                   ),
                 ),
-            ).replace(/&(?=#?\w+;)/g, "\u0001")
+            ).replace(/&(?=#?\w+;)/g, "\0&")
           if (child.expression?.type === "JSXEmptyExpression") return ""
           if (typeof child.expression?.value === "string") return child.expression.value
           return `\0${child.type}`
