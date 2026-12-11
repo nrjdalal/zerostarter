@@ -23,7 +23,17 @@ describe("web/next/src/app/layout.tsx", () => {
 
   test("a skip link to #main is the body's first child, so it is the first tab stop on every page", () => {
     expect(layout).toMatch(/<body[^>]*>\s*<a\s[^>]*href="#main"/)
-    expect(layout).toContain("fixed top-2 left-2 z-100 not-focus-visible:sr-only")
+  })
+
+  test("the focused skip link sits below the fixed header, in line with the navbar's left padding", async () => {
+    const navbar = await read("components/common/navbar.tsx")
+    expect(navbar).toContain(
+      '<header className="fixed top-0 left-0 z-50 w-full border-b bg-background">',
+    )
+    expect(navbar).toContain(
+      '<div className="flex min-h-14 items-center justify-between pr-5 pl-3.5">',
+    )
+    expect(layout).toContain("fixed top-16 left-3.5 z-100 not-focus-visible:sr-only")
   })
 
   test("every page has one #main target and no layout nests a main inside Fumadocs' own", async () => {
