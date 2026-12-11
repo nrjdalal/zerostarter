@@ -14,7 +14,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 
 - `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
-- `import/no-default-export` asks for a named export, except where Next.js or a tool needs a default: the files under `web/next/src/app/` that Next.js reads a default export from (`page`, `layout`, `error`, `not-found`, `robots`, `sitemap` and the rest of its special names), every `*.config` file, and the API's server entry, `api/hono/src/index.ts`. A component is exported where it is declared (`export const PageHeader = () => ...`); no rule holds that over an `export { }` list at the end of the file, so review does.
+- `import/no-default-export` asks for a named export, except where Next.js or a tool reads a default one. The override matches those files by their names, never by path: Next's file conventions this app uses (`page.tsx`, `layout.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `robots.ts`, `sitemap.ts`) and every `*.config.mjs` and `*.config.ts`. A convention file the app adds later (`loading.tsx`) takes its name in the list. A one-off default a tool needs takes an `// oxlint-disable-next-line import/no-default-export -- <reason>` line, as the API's server entry does. A lazy-loaded component keeps its named export and maps it in the call: `lazy(() => import("...").then((m) => ({ default: m.CreateOrgDialog })))`. A component is exported where it is declared (`export const PageHeader = () => ...`); no rule holds that over an `export { }` list at the end of the file, so review does.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
 - `no-console` across `web/next/src`, so client code reports an error with a toast alone. A line that logs on purpose, in the two server files and the error boundary, takes a `// oxlint-disable-next-line no-console` line right above it.
 - `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows. Under `web/next/src` it also refuses `zod` and `zod/*` with "Import Zod from @/lib/zod": `lib/zod.ts` sets Zod Mini's English messages before any form reads them, so it is the one web file that imports Zod itself. An override's `no-restricted-imports` replaces the root one for its files, so both web overrides repeat the pathe ban.
@@ -31,9 +31,15 @@ The rules hold for every file, shadcn's included. `bun run sync:shadcn` writes t
   "overrides": [
     {
       "files": [
-        "**/*.config.{mjs,ts}",
-        "api/hono/src/index.ts",
-        "web/next/src/app/**/{apple-icon,default,error,forbidden,global-error,global-not-found,icon,layout,loading,manifest,not-found,opengraph-image,page,robots,sitemap,template,twitter-image,unauthorized}.{ts,tsx}",
+        "**/*.config.mjs",
+        "**/*.config.ts",
+        "**/error.tsx",
+        "**/global-error.tsx",
+        "**/layout.tsx",
+        "**/not-found.tsx",
+        "**/page.tsx",
+        "**/robots.ts",
+        "**/sitemap.ts",
       ],
       "rules": { "import/no-default-export": "off" },
     },

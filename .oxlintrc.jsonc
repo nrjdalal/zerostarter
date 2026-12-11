@@ -4,9 +4,15 @@
   "overrides": [
     {
       "files": [
-        "**/*.config.{mjs,ts}",
-        "api/hono/src/index.ts",
-        "web/next/src/app/**/{apple-icon,default,error,forbidden,global-error,global-not-found,icon,layout,loading,manifest,not-found,opengraph-image,page,robots,sitemap,template,twitter-image,unauthorized}.{ts,tsx}",
+        "**/*.config.mjs",
+        "**/*.config.ts",
+        "**/error.tsx",
+        "**/global-error.tsx",
+        "**/layout.tsx",
+        "**/not-found.tsx",
+        "**/page.tsx",
+        "**/robots.ts",
+        "**/sitemap.ts",
       ],
       "rules": { "import/no-default-export": "off" },
     },
