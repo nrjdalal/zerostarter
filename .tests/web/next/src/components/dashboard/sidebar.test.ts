@@ -48,3 +48,10 @@ test("the dialog opens through its own lazy import when the warm never ran", () 
   expect(source).toContain("<Suspense>")
   expect(source).toContain("{createDialogLoaded && (")
 })
+
+test("the org switcher shows a Spinner with a name while it loads, never empty text", () => {
+  const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
+  expect(switcher).not.toContain('isOrgLoading ? ""')
+  expect(switcher).toContain("<Spinner />\n")
+  expect(switcher).toContain('<span className="sr-only">Loading organization</span>')
+})

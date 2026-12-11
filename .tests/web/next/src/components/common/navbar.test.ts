@@ -53,3 +53,20 @@ describe("navbar session read", () => {
     expect(site).toContain("session?.user && !isBanned(session.user) ?")
   })
 })
+
+describe("navbar buttons", () => {
+  test("the mobile menu trigger takes the icon size instead of rebuilding it from sm", () => {
+    const trigger = source.slice(source.indexOf("<SheetTrigger"), source.indexOf("</SheetTrigger>"))
+    expect(trigger).toContain('size="icon"')
+    expect(trigger).not.toContain("size-8")
+    expect(trigger).not.toContain("[&_svg]")
+  })
+
+  test("the Dashboard and Get links are links styled by buttonVariants", () => {
+    expect(source).toContain(
+      'href="/dashboard"\n              className={cn(buttonVariants({ variant: "outline" })',
+    )
+    expect(source).toContain('className={cn(buttonVariants({ size: "sm" })')
+    expect(source).not.toContain("<RiGithubFill className=")
+  })
+})
