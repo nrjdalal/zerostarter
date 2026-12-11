@@ -1,4 +1,5 @@
 import { consoleRole } from "@packages/auth/access"
+import { site } from "@packages/config/site"
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
@@ -14,7 +15,7 @@ import { resolveDocsNav } from "@/lib/docs"
 export const instant = false
 
 export const metadata: Metadata = {
-  title: "Console",
+  title: { default: "Console", template: `%s | Console | ${site.name}` },
   robots: { follow: false, index: false },
 }
 

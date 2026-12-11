@@ -18,6 +18,7 @@ import {
   RiStackLine,
 } from "@remixicon/react"
 import { cn } from "cn"
+import type { Metadata } from "next"
 import { cacheLife } from "next/cache"
 import Image from "next/image"
 import { Fragment } from "react"
@@ -31,6 +32,10 @@ import { MarketingBackdrops } from "@/components/marketing/backdrops"
 import { CodeCard } from "@/components/marketing/code-card"
 import { CodeWindow } from "@/components/marketing/code-window"
 import { Button } from "@/components/ui/button"
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+}
 
 type Tech = { name: string; icon: { light: string; dark: string } }
 

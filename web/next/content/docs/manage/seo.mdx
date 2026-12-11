@@ -1,7 +1,7 @@
 ---
 slug: /docs/manage/seo
 title: SEO & Metadata
-description: "Dynamic OG images, sitemap, and robots: indexable and shareable by default."
+description: "Titles, canonical URLs, dynamic OG images, sitemap, and robots: indexable and shareable by default."
 ---
 
 A fresh ZeroStarter is indexable by search engines and unfurls a rich preview on social the moment you deploy it, no configuration. Three metadata routes, driven by your content and `NEXT_PUBLIC_APP_URL` (the OG routes read `packages/config/src/site.ts` too), do the work:
@@ -17,6 +17,16 @@ The starter ships with **no** `noindex` directive and no `X-Robots-Tag` header, 
 - **Allowed:** `/` (all public content, including the OG images at `/og`).
 - **Disallowed:** `/api/`, `/console/`, `/dashboard/`.
 - **Sitemap:** `${baseUrl}/sitemap.xml`, where `baseUrl` is `NEXT_PUBLIC_APP_URL`.
+
+## Titles and canonical URLs
+
+Every page carries a title of its own and a `<link rel="canonical">` at its own address, so search engines read each page once, and the route announcer reads the new title on every client navigation.
+
+- **`metadataBase`** is set once, in `web/next/src/app/layout.tsx`, to `NEXT_PUBLIC_APP_URL`. A relative URL in any page's metadata resolves against it.
+- **The canonical** is set per page, as `alternates: { canonical: "/<its path>" }` in the page's `metadata`, or `page.url` for docs and blog pages through `generatePageMetadata()` in `web/next/src/lib/fumadocs.tsx`. Next merges metadata shallowly, so a canonical in the root layout would reach every page that sets none and point it at the home page.
+- **The title** follows the nearest layout's `title.template`: `%s | <site name>` from the root layout, `%s | Docs | <site name>` under `/docs`, and `%s | Console | <site name>` under `/console`, so a docs page and an app page of the same name (`Dashboard`) stay apart. A page whose component is a Client Component sets its title in a `layout.tsx` beside it, as `web/next/src/app/waitlist/layout.tsx` does.
+
+A new page takes both: a `title` and its own `alternates.canonical`.
 
 ## Sitemap
 
