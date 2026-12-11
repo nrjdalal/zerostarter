@@ -9,9 +9,13 @@ import { z } from "zod"
 
 import { apiReference } from "@/lib/api-reference"
 import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
-import { securityHeaderMap, securityHeaders } from "@/lib/secure-headers"
 import { createServer, upgradeWebSocket } from "@/lib/server"
-import { rateLimiterMiddleware, requireFeature } from "@/middlewares"
+import {
+  rateLimiterMiddleware,
+  requireFeature,
+  securityHeaderMap,
+  securityHeaders,
+} from "@/middlewares"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()

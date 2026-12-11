@@ -4,7 +4,7 @@ title: Security Headers
 description: The security headers both hosts send, and a Content Security Policy in report-only mode.
 ---
 
-Both hosts send a set of security headers on every response, except an API CORS preflight ([below](#the-api)) and a redirect the web answers from its routes ([below](#the-web)). The API sets them with Hono's [`secureHeaders`](https://hono.dev/docs/middleware/builtin/secure-headers) middleware in `api/hono/src/lib/secure-headers.ts`. The web sets them with [`headers()`](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers) in `web/next/next.config.ts`.
+Both hosts send a set of security headers on every response, except an API CORS preflight ([below](#the-api)) and a redirect the web answers from its routes ([below](#the-web)). The API sets them with Hono's [`secureHeaders`](https://hono.dev/docs/middleware/builtin/secure-headers) middleware in `api/hono/src/middlewares/secure-headers.ts`. The web sets them with [`headers()`](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers) in `web/next/next.config.ts`.
 
 ## The API
 
@@ -66,4 +66,4 @@ Add a source when a report names one you trust. Rename the header to `Content-Se
 
 ## HSTS
 
-Neither host sends `Strict-Transport-Security`. Vercel already sends it on its domains, and a browser ignores it over local http. Hono's default adds `includeSubDomains`, and Next's example adds `preload`. On your domain, either one can break an http-only subdomain, and `preload` is hard to undo. Behind your own TLS, set `strictTransportSecurity` in `api/hono/src/lib/secure-headers.ts` and add the header in `headers()`.
+Neither host sends `Strict-Transport-Security`. Vercel already sends it on its domains, and a browser ignores it over local http. Hono's default adds `includeSubDomains`, and Next's example adds `preload`. On your domain, either one can break an http-only subdomain, and `preload` is hard to undo. Behind your own TLS, set `strictTransportSecurity` in `api/hono/src/middlewares/secure-headers.ts` and add the header in `headers()`.
