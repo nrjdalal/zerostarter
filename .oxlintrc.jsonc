@@ -4,7 +4,44 @@
   "overrides": [
     {
       "files": ["web/next/src/**"],
-      "rules": { "no-console": "error" },
+      "rules": {
+        "no-console": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "message": "use pathe", "name": "node:path" },
+              { "message": "use pathe", "name": "path" },
+              {
+                "message": "Import Zod from @/lib/zod, which sets English messages first.",
+                "name": "zod",
+              },
+            ],
+            "patterns": [
+              { "group": ["node:path/*", "path/*"], "message": "use pathe" },
+              {
+                "group": ["zod/*"],
+                "message": "Import Zod from @/lib/zod, which sets English messages first.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      "files": ["web/next/src/lib/zod.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "message": "use pathe", "name": "node:path" },
+              { "message": "use pathe", "name": "path" },
+            ],
+            "patterns": [{ "group": ["node:path/*", "path/*"], "message": "use pathe" }],
+          },
+        ],
+      },
     },
   ],
   "plugins": ["import", "oxc", "typescript", "unicorn"],

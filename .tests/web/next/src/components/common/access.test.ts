@@ -9,8 +9,8 @@ const HEAVY = [
   "@/components/ui/dialog",
   "@/components/ui/field",
   "@/components/ui/input",
+  "@/lib/zod",
   "@tanstack/react-form",
-  "zod",
 ]
 
 describe("the sign-in shell in the layout", () => {
