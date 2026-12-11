@@ -1,7 +1,7 @@
 # Node API index
 
 Per-file inventory of every Node built-in used in the repo, for the [`runtime-apis`](SKILL.md) skill.
-Snapshot: 2026-09-06. Regenerate with the `rg "node:..."` command in `SKILL.md`.
+Snapshot: 2026-12-11. Regenerate with the `rg "node:..."` command in `SKILL.md`.
 
 The `Runtime` column drives the rule: **Node**, **Both** and **Build** files stay on `node:` (no `Bun.*`);
 **Bun** files may move a call to a `Bun.*` equivalent where one exists. `web/next` is **Both**: `next dev`
@@ -24,7 +24,9 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/scripts/src/shadcn-css.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/skills-manager.ts` | Bun | `node:crypto` (createHash) |
 | `packages/scripts/src/sync-shadcn.ts` | Bun | `node:fs/promises` (rm) |
+| `.tests/api/hono/src/lib/server.test.ts` | Bun | `node:http` (Server, type only) |
 | `.tests/github/workflows/auto-labeler.test.ts` | Bun | `node:module` (createRequire) |
+| `.tests/oxlintrc.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/bin/commands/init.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/bin/commands/reinit.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/bin/commands/sync.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:util` (stripVTControlCharacters) |
@@ -36,12 +38,20 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/cli/src/io.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/src/skills.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/src/vendor/nano-spawn.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/changelog-manager.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/check-comments.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/clean.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/commit-msg.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/deps-manager.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/ensure-remote-branches.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/release-version.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/shadcn-conform.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/shadcn-css.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/sync-config.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-deps.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-ignore.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
+| `.tests/web/next/next.config.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:module` (createRequire); `node:os` (tmpdir) |
 | `web/next/next.config.ts` | Both | `node:fs` (readFileSync) |
 | `web/next/src/app/layout.tsx` | Both | `node:fs` (existsSync) |
 

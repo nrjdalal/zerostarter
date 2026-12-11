@@ -131,4 +131,4 @@ Adding a package touches the map. In the same change, update: the `packages/*` l
 
 - Missing `@packages/config` devDep → `tsconfig extends` fails to resolve. It is a dep, not just a base file.
 - `check-types` fails with `Cannot find name 'Bun'` or `'node:...'` → the package's `types` does not name its runtime, and no dependency brings it in. Set it as the tsconfig section says.
-- Keep `exports`, `entry`, and dependency lists alphabetical so they match their docs (`order-lists-alphabetically`).
+- Keep `exports`, `entry`, and dependency lists alphabetical so they match their docs (the A to Z rule in `AGENTS.md`, which `bun run lint` holds).
