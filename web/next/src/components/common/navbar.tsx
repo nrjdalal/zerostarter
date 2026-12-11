@@ -72,11 +72,11 @@ const SocialLinks = ({ onClick }: { onClick?: () => void }) => {
   )
 }
 
-export const Navbar = () => {
-  const area = useSelectedLayoutSegment()
-  if (area === "(console)" || area === "(protected)") return null
-  return <SiteNavbar />
-}
+const inShell = (area: string | null) => area === "(console)" || area === "(protected)"
+
+export const Navbar = () => (inShell(useSelectedLayoutSegment()) ? null : <SiteNavbar />)
+
+export const ShellErrorNavbar = () => (inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null)
 
 const SiteNavbar = () => {
   const pathname = usePathname()
