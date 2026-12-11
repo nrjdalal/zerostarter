@@ -12,7 +12,6 @@ export const env = createEnv({
     NEXT_PUBLIC_POSTHOG_HOST: z.url().optional(),
     NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: z.string().optional(),
     NEXT_PUBLIC_POSTHOG_PROXY: z.enum(["false", "true"]).optional(),
-    NEXT_PUBLIC_POSTHOG_UI_HOST: z.url().optional(),
     NEXT_PUBLIC_USERJOT_URL: z.url().optional(),
   },
   clientPrefix: "NEXT_PUBLIC_",

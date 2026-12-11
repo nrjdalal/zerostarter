@@ -96,7 +96,6 @@ const nextConfig: NextConfig = {
   ],
   rewrites: async () => ({
     afterFiles: [
-      ...posthog.rewrites,
       {
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
         source: "/api/:path*",
