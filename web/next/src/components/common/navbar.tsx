@@ -74,9 +74,13 @@ const SocialLinks = ({ onClick }: { onClick?: () => void }) => {
 
 const inShell = (area: string | null) => area === "(console)" || area === "(protected)"
 
-export const Navbar = () => (inShell(useSelectedLayoutSegment()) ? null : <SiteNavbar />)
+export const Navbar = () => {
+  return inShell(useSelectedLayoutSegment()) ? null : <SiteNavbar />
+}
 
-export const GateNavbar = () => (inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null)
+export const GateNavbar = () => {
+  return inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null
+}
 
 const SiteNavbar = () => {
   const pathname = usePathname()

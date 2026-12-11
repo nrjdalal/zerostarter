@@ -1,4 +1,5 @@
 import { site } from "@packages/config/site"
+import { cn } from "cn"
 import { cookies } from "next/headers"
 import Link from "next/link"
 import type { ReactNode } from "react"
@@ -83,7 +84,7 @@ export const SidebarShellSkeleton = ({
       nav={
         <div className="flex flex-col gap-2 p-2">
           {["w-1/2", "w-2/3", "w-3/4"].map((width) => (
-            <Skeleton key={width} className={`h-6 ${width}`} />
+            <Skeleton key={width} className={cn("h-6", width)} />
           ))}
         </div>
       }
