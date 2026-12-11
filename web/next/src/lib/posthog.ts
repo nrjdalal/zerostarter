@@ -6,12 +6,14 @@ type PostHogEnv = {
 
 const cloudHost = /^https:\/\/([a-z]+)\.i\.posthog\.com$/
 
-// WHY: EasyPrivacy blocks "/i/v0/e/" on every host, so through the proxy events travel on a path of their own
+// WHY: EasyPrivacy blocks "/i/v0/e/" and PostHog's add-on script names on every host, so through the proxy both travel on paths of their own
 const eventPath = "/i/v0/e/"
 const proxyEventPath = "/ingest/i-v0-e"
+const proxyScript = /^\/ingest\/static\/(.+)\.js$/
 
 const rewriteRequestPath = (url: URL) => {
   if (url.pathname === `/ingest${eventPath}`) url.pathname = proxyEventPath
+  else url.pathname = url.pathname.replace(proxyScript, "/ingest/assets/$1")
   return url
 }
 
@@ -28,6 +30,7 @@ export const posthogHosts = (env: PostHogEnv) => {
     rewrites: proxy
       ? [
           { destination: `${host}${eventPath}`, source: proxyEventPath },
+          { destination: `${assetsHost}/static/:path*.js`, source: "/ingest/assets/:path*" },
           { destination: `${assetsHost}/static/:path*`, source: "/ingest/static/:path*" },
           { destination: `${assetsHost}/array/:path*`, source: "/ingest/array/:path*" },
           { destination: `${host}/:path*`, source: "/ingest/:path*" },
