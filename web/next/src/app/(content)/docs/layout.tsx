@@ -39,7 +39,7 @@ const Layout = ({ children }: { children: ReactNode }) => {
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
-      <main>
+      <div>
         <SidebarFloatingTrigger />
         <RootProvider
           theme={{
@@ -55,7 +55,7 @@ const Layout = ({ children }: { children: ReactNode }) => {
             {children}
           </DocsLayout>
         </RootProvider>
-      </main>
+      </div>
     </SidebarProvider>
   )
 }
