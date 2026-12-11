@@ -543,4 +543,12 @@ describe("the registry's pieces", () => {
       "planned",
     )
   })
+
+  test("reads validated() as shipped once every API route takes it", async () => {
+    const item = (await items()).find((i) => i.name === "api-error") as Item & {
+      description: string
+    }
+    expect(item.description).not.toContain("(planned)")
+    expect(item.meta?.import).toContain("validated")
+  })
 })
