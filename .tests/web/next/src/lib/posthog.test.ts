@@ -1,0 +1,93 @@
+import { describe, expect, test } from "bun:test"
+
+import { posthogHosts } from "../../../../../web/next/src/lib/posthog"
+
+describe("posthogHosts", () => {
+  test("with no setting, sends straight to the EU cloud with no ui host and no rewrites", () => {
+    expect(posthogHosts({})).toEqual({
+      apiHost: "https://eu.i.posthog.com",
+      proxy: false,
+      rewrites: [],
+      uiHost: undefined,
+    })
+  })
+
+  test("with the proxy off, sends straight to the configured host", () => {
+    for (const host of ["https://us.i.posthog.com", "https://analytics.example.com"]) {
+      expect(posthogHosts({ NEXT_PUBLIC_POSTHOG_HOST: host })).toMatchObject({
+        apiHost: host,
+        rewrites: [],
+        uiHost: undefined,
+      })
+    }
+    expect(
+      posthogHosts({
+        NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
+        NEXT_PUBLIC_POSTHOG_PROXY: "false",
+      }),
+    ).toMatchObject({ apiHost: "https://eu.i.posthog.com", proxy: false, rewrites: [] })
+  })
+
+  test("with the proxy on, sends to /ingest and rewrites it to the region's app and assets hosts", () => {
+    for (const region of ["eu", "us"]) {
+      expect(
+        posthogHosts({
+          NEXT_PUBLIC_POSTHOG_HOST: `https://${region}.i.posthog.com/`,
+          NEXT_PUBLIC_POSTHOG_PROXY: "true",
+        }),
+      ).toEqual({
+        apiHost: "/ingest",
+        proxy: true,
+        rewrites: [
+          {
+            destination: `https://${region}-assets.i.posthog.com/static/:path*`,
+            source: "/ingest/static/:path*",
+          },
+          {
+            destination: `https://${region}-assets.i.posthog.com/array/:path*`,
+            source: "/ingest/array/:path*",
+          },
+          { destination: `https://${region}.i.posthog.com/:path*`, source: "/ingest/:path*" },
+        ],
+        uiHost: `https://${region}.posthog.com`,
+      })
+    }
+  })
+
+  test("with the proxy on and a self-hosted host, rewrites both paths to that host", () => {
+    expect(
+      posthogHosts({
+        NEXT_PUBLIC_POSTHOG_HOST: "https://analytics.example.com",
+        NEXT_PUBLIC_POSTHOG_PROXY: "true",
+      }),
+    ).toMatchObject({
+      apiHost: "/ingest",
+      rewrites: [
+        {
+          destination: "https://analytics.example.com/static/:path*",
+          source: "/ingest/static/:path*",
+        },
+        {
+          destination: "https://analytics.example.com/array/:path*",
+          source: "/ingest/array/:path*",
+        },
+        { destination: "https://analytics.example.com/:path*", source: "/ingest/:path*" },
+      ],
+      uiHost: "https://analytics.example.com",
+    })
+  })
+
+  test("a managed proxy domain sends straight to that domain, with the ui host it is given", () => {
+    expect(
+      posthogHosts({
+        NEXT_PUBLIC_POSTHOG_HOST: "https://e.example.com",
+        NEXT_PUBLIC_POSTHOG_UI_HOST: "https://us.posthog.com",
+      }),
+    ).toEqual({
+      apiHost: "https://e.example.com",
+      proxy: false,
+      rewrites: [],
+      uiHost: "https://us.posthog.com",
+    })
+  })
+})

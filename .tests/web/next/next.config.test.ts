@@ -66,3 +66,42 @@ describe("web/next/next.config.ts signed-out rules", () => {
     }
   })
 })
+
+describe("web/next/next.config.ts PostHog proxy", () => {
+  const config = async (proxy: string) => {
+    const script = `const c = (await import(${JSON.stringify(join(import.meta.dir, "../../../web/next/next.config"))})).default
+const { afterFiles } = await c.rewrites()
+console.log(JSON.stringify({ ingest: afterFiles.filter((r) => r.source.startsWith("/ingest")), skip: c.skipTrailingSlashRedirect ?? null }))`
+    const run = Bun.spawnSync(["bun", "-e", script], {
+      env: {
+        ...process.env,
+        NEXT_PUBLIC_POSTHOG_HOST: "https://us.i.posthog.com",
+        NEXT_PUBLIC_POSTHOG_PROXY: proxy,
+        SKIP_ENV_VALIDATION: "true",
+      },
+    })
+    expect(run.stderr.toString()).toBe("")
+    return JSON.parse(run.stdout.toString())
+  }
+
+  test("off by default: no /ingest rewrites and the trailing slash redirect stays", async () => {
+    expect(await config("")).toEqual({ ingest: [], skip: null })
+  })
+
+  test("on: /ingest rewrites to the region's assets and app hosts, with no trailing slash redirect", async () => {
+    expect(await config("true")).toEqual({
+      ingest: [
+        {
+          destination: "https://us-assets.i.posthog.com/static/:path*",
+          source: "/ingest/static/:path*",
+        },
+        {
+          destination: "https://us-assets.i.posthog.com/array/:path*",
+          source: "/ingest/array/:path*",
+        },
+        { destination: "https://us.i.posthog.com/:path*", source: "/ingest/:path*" },
+      ],
+      skip: true,
+    })
+  })
+})

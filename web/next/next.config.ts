@@ -8,6 +8,8 @@ import { createMDX } from "fumadocs-mdx/next"
 import type { NextConfig } from "next"
 import { resolve } from "pathe"
 
+import { posthogHosts } from "./src/lib/posthog"
+
 getSafeEnv(env, "@web/next")
 
 // @packages/scripts/src/generate-env.ts (web target) derives this before next build (next.config cannot read NEXT_PUBLIC_ vars itself): the session cookie prefix for the signed-out rules below, and isPrivate, inlined as NEXT_PUBLIC_IS_PRIVATE so that on a public hosting suffix the client routes auth same-origin. Missing file (e.g. a bare next build) falls back to false and the `better-auth` prefix.
@@ -24,6 +26,8 @@ const webEnv = ((): { cookiePrefix?: string | null; isPrivate?: boolean } => {
 })()
 
 const isPrivate = webEnv.isPrivate === true
+
+const posthog = posthogHosts(env)
 
 const detectLibc = () => {
   if (process.platform !== "linux") return undefined
@@ -92,6 +96,7 @@ const nextConfig: NextConfig = {
   ],
   rewrites: async () => ({
     afterFiles: [
+      ...posthog.rewrites,
       {
         destination: `${env.INTERNAL_API_URL || env.NEXT_PUBLIC_API_URL}/api/:path*`,
         source: "/api/:path*",
@@ -116,6 +121,7 @@ const nextConfig: NextConfig = {
     beforeFiles: [{ destination: "/_404", missing: signedOut, source: "/console/:path*" }],
   }),
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
+  ...(posthog.proxy && { skipTrailingSlashRedirect: true }),
 }
 
 const withMDX = createMDX()
