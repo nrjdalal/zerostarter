@@ -11,7 +11,7 @@ const consoleDocs = contentSource("console")
 const Layout = async ({ children }: { children: ReactNode }) => {
   await assertConsoleAccess()
   return (
-    <main className="console-docs">
+    <div className="console-docs">
       <RootProvider
         theme={{
           enabled: false,
@@ -31,7 +31,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
           {children}
         </DocsLayout>
       </RootProvider>
-    </main>
+    </div>
   )
 }
 

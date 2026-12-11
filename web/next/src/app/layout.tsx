@@ -4,13 +4,14 @@ import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { join } from "pathe"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
 import { InnerProvider, OuterProvider } from "@/app/providers"
 import { Navbar } from "@/components/common/navbar"
+import { buttonVariants } from "@/components/ui/button"
 import { config } from "@/lib/config"
 import { dmSans, jetbrainsMono } from "@/lib/fonts"
 
@@ -59,6 +60,10 @@ export const metadata: Metadata = {
   },
 }
 
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+}
+
 const RootLayout = ({
   children,
 }: Readonly<{
@@ -78,6 +83,15 @@ const RootLayout = ({
         />
       </head>
       <body className="min-h-svh">
+        <a
+          href="#main"
+          className={cn(
+            buttonVariants({ variant: "secondary" }),
+            "fixed top-16 left-3.5 z-100 not-focus-visible:sr-only",
+          )}
+        >
+          Skip to content
+        </a>
         <OuterProvider>
           <InnerProvider>
             <Suspense>

@@ -2,17 +2,16 @@
 
 import { env } from "@packages/env/web-next-client"
 import { RiArrowRightSLine, RiSearchLine } from "@remixicon/react"
-import { cn } from "cn"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
+import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Kbd } from "@/components/ui/kbd"
 import {
   SidebarGroup,
   SidebarGroupLabel,
-  SidebarInput,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -250,22 +249,22 @@ export const DocsSearch = () => {
   }, [handleSearchTrigger])
 
   return (
-    <div className="relative">
-      <RiSearchLine className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
-      <SidebarInput
-        placeholder="Search"
-        onClick={handleClick}
-        readOnly
-        className={cn("cursor-default pl-8", isMobile ? "pr-3" : "pr-20")}
-      />
+    <Button
+      variant="outline"
+      aria-haspopup="dialog"
+      onClick={handleClick}
+      className="w-full justify-start font-normal text-muted-foreground shadow-none"
+    >
+      <RiSearchLine />
+      Search
       {!isMobile && (
-        <div className="pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+        <span className="ml-auto flex items-center gap-1">
           <Kbd>
             <MetaOrControl />
           </Kbd>
           <Kbd>K</Kbd>
-        </div>
+        </span>
       )}
-    </div>
+    </Button>
   )
 }

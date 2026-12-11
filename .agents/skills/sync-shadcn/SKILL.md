@@ -32,7 +32,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 - `button.tsx`, Base UI render wiring (`render`, `nativeButton={!render}`, `render={render}`)
 - `checkbox.tsx`, the indeterminate state: Base UI sets `data-indeterminate` (never `data-checked`), so the registry's check-only indicator paints a partial selection identically to a checked one. Fills the box on `data-indeterminate` and swaps the glyph to a minus. The guard tests for the patch before the target, since the swapped-in ternary still contains the `<RiCheckLine />` it replaced.
 - `spinner.tsx`, `React.ComponentProps<RemixiconComponentType>` typing
-- `sidebar.tsx`, optional `children` label on `SidebarTrigger`
+- `sidebar.tsx`, optional `children` label on `SidebarTrigger`, and `inert={isMobile && openMobile}` on the `sidebar-wrapper` div: the mobile sidebar is a modal sheet, so the page behind it leaves the tab order and the accessibility tree while it is open
 - `toast.tsx`, `aria-hidden={undefined}` on `ToastPrimitive.Close`: Base UI's `Toast.Close` sets `aria-hidden` while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips it. The explicit `undefined` wins Base UI's prop merge and drops the attribute; the icon keeps its own `aria-hidden`.
 - `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)` (PR #566)
 
