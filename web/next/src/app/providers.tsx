@@ -33,8 +33,7 @@ export const InnerProvider = ({ children }: { children: ReactNode }) => {
       enableSystem
       disableTransitionOnChange
     >
-      {children}
-      <Toaster />
+      <Toaster>{children}</Toaster>
     </NextThemesProvider>
   )
 }
