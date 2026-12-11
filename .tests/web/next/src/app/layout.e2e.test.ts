@@ -46,7 +46,7 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
     }
   })
 
-  test("every route carries a title of its own and a canonical at its own path on the app URL", async () => {
+  test("every route carries a title of its own, naming the site, and a canonical at its own path on the app URL", async () => {
     const seen: { title?: string; canonical?: string; path: string }[] = []
     const check = async (client: Client, path: string) => {
       const html = await (await client.fetch(`${WEB}${path}`)).text()
@@ -57,6 +57,9 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
       })
     }
     const visitor = new Client(WEB)
+    const siteName = (await (await visitor.fetch("/")).text()).match(
+      /property="og:site_name" content="([^"]+)"/,
+    )?.[1]
     const post = (await (await visitor.fetch("/blog")).text()).match(/href="(\/blog\/[^"/]+)"/)?.[1]
     for (const path of [
       "/",
@@ -86,7 +89,7 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
     expect(
       seen.map(({ path, canonical, title }) => ({
         canonical,
-        ownTitle: !!title && !shared(title),
+        ownTitle: !!siteName && !!title?.includes(siteName) && !shared(title),
         path,
       })),
     ).toEqual(
