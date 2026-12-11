@@ -276,7 +276,7 @@ const renders = (nodes: Node[], text: string) =>
         .map((child: Node) => {
           if (child.type === "JSXText") {
             const raw = text.slice(child.start, child.end)
-            return (/\t|&#/.test(raw) ? `\0${raw}\0` : renderedText(raw)).replace(
+            return (/[\t\u2028\u2029]|&#/.test(raw) ? `\0${raw}\0` : renderedText(raw)).replace(
               /&(?=#?\w+;)/g,
               "\0&",
             )
