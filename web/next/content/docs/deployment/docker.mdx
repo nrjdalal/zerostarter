@@ -74,6 +74,20 @@ docker run -p 3000:3000 --env-file .env zerostarter-web
 
 `.env` does double duty here: `--secret` supplies it at build, `--env-file` supplies it at runtime.
 
+## Named URLs with portless
+
+The stack can also serve on named `.localhost` URLs off the [portless](https://portless.sh) proxy that `bun run dev` uses, with a cookie domain of its own so signing in on the images never touches your dev session. Point the four URL variables in `.env` at the names before you build (web `http://zerostarter-docker.localhost:1355`, api `http://api.zerostarter-docker.localhost:1355`), then route each name to its compose port:
+
+```bash
+docker compose build --no-cache && docker compose up -d
+export PORTLESS_HTTPS=0 PORTLESS_PORT=1355 PORTLESS_SYNC_HOSTS=0
+bunx portless proxy start
+bunx portless alias zerostarter-docker 3000
+bunx portless alias api.zerostarter-docker 4000
+```
+
+`bunx portless alias --remove <name>` drops a route again.
+
 ## Test the images end to end
 
 `bun run test:e2e` drives a running stack over HTTP, and its defaults are the compose ports, so with `docker compose up` running it tests the images you just built rather than a dev server:
@@ -98,7 +112,7 @@ The api needs a reachable `POSTGRES_URL`; without one, DB-backed routes like `/a
 
 - **Stale values after an env change**: rebuild with `docker compose build --no-cache` (see the callout above).
 - **`docker run --env-file` keeps inline comments**: `HONO_RATE_LIMIT=60 # note` arrives as `"60 # note"` and fails validation. Compose's `env_file` strips comments; for a direct `docker run`, sanitize first: `sed 's/ #.*//' .env > .env.docker`.
-- **Port already in use**: `3000`/`4000` collide with a running `bun run dev` stack. Stop it, or remap the compose ports (e.g. `14000:4000`) in a scratch checkout.
+- **Port already in use**: `3000`/`4000` collide with a `PORTLESS=0 bun run dev` stack (a default portless stack takes a random port in 4000-4999, so it can also hold `4000`). Stop it, or remap the compose ports (e.g. `14000:4000`) in a scratch checkout.
 - **The dashboard waits for the session check again**: `/dashboard` streams its themed document, with its CSS and fonts, before that check finishes, and a reverse proxy that buffers responses (Nginx by default) holds it back until the whole page is ready. Turn buffering off for the web, as [Next's streaming guide](https://nextjs.org/docs/app/guides/streaming#reverse-proxies) shows.
 
 ## Next

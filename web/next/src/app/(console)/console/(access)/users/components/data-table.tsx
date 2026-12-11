@@ -3,6 +3,7 @@
 
 import { CONSOLE_ROLES, grantableRoles, refuseBan } from "@packages/auth/access"
 import type { ConsoleRole } from "@packages/auth/access"
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
 import { useMemo, useRef, useState } from "react"
@@ -39,7 +40,7 @@ const DEFAULT_SORTING = [DEFAULT_SORT]
 // Derived from the ladder rather than restated, so a new rung shows up in the facet instead of quietly missing from it.
 const ROLE_OPTIONS = facetOptions(CONSOLE_ROLES)
 // Mirrors the endpoint's q cap: the toolbar input caps typing and pasting, but a hand-written URL would otherwise 400 the table into an error state whose Retry replays it.
-const Q_MAX = 254
+const Q_MAX = MAX_EMAIL_LENGTH
 
 // Column ids mapped to the endpoint's sort whitelist (status sorts by the backing banned flag); satisfies makes any server-side rename a compile error here.
 type UsersSort = NonNullable<
