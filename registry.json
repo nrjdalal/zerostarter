@@ -756,13 +756,12 @@
     {
       "categories": ["export-placement", "export-style", "file-naming"],
       "description": "Export each thing by name where it is declared. A default export only where Next.js or a tool reads one. An export list only to re-export an imported name.",
-      "docs": "https://oxc.rs/docs/guide/usage/linter/rules/import/no-default-export.html",
+      "docs": "https://nextjs.org/docs/app/api-reference/file-conventions",
       "files": [],
       "meta": {
         "import": null,
         "notes": [
           "A single-component file's basename is the kebab-case of its export.",
-          "No default exports is held by oxlint's import/no-default-export.",
           "Placement is held by a local oxlint JS plugin rule, and shadcn-conform's exportAtDeclaration step keeps synced files in the same form."
         ],
         "replaces": [
