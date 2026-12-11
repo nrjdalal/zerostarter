@@ -33,7 +33,9 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const CreateOrgDialog = lazy(() => import("@/components/dashboard/create-org-dialog"))
+const CreateOrgDialog = lazy(() =>
+  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog })),
+)
 
 export const OrgSwitcher = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()

@@ -45,8 +45,10 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = MAX_EMAIL_LENGTH
 
-const AddRuleDialog = lazy(
-  () => import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog"),
+const AddRuleDialog = lazy(() =>
+  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog").then((m) => ({
+    default: m.AddRuleDialog,
+  })),
 )
 
 const fetchRules = async ({
