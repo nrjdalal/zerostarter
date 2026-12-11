@@ -42,6 +42,13 @@ test("the allowlist rule input refuses an over-long paste with a message, never 
   expect(form).toContain("capLength(MAX_EMAIL_LENGTH)")
 })
 
+test("the sign-in panel sends its email form through submitError, so a thrown request lands in its error line", async () => {
+  const panel = await read("components/common/access-dialog.tsx")
+  expect(panel).toContain("setError(await submitError(form))")
+  expect(panel).not.toContain("form.handleSubmit()")
+  expect(panel).toMatch(/finally \{\s*setLoader\(null\)/)
+})
+
 test("the waitlist and sign-in forms share one email field", async () => {
   for (const path of ["app/waitlist/page.tsx", "components/common/access-dialog.tsx"])
     expect(await read(path)).toContain("email: emailField")
