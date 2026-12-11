@@ -36,7 +36,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   const banSet = (ids: string[]) =>
     agent.send<Batch>("PATCH", "/api/v1/admin/users/status", { banned: true, ids })
 
-  // WHY: the write stays open on the test's own connection until the route waits on its row lock, so the race lands the same way on every run.
+  // WHY: the write stays open on the test's own connection until a session waits on that connection's lock, so the race lands the same way on every run.
   const racing = async <T>(
     sql: Bun.SQL,
     write: (writer: Bun.ReservedSQL) => Promise<unknown>,
@@ -45,13 +45,14 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     const writer = await sql.reserve()
     try {
       await writer`begin`
+      const [{ pid }] = await writer`select pg_backend_pid() as pid`
       await write(writer)
       const answer = request()
       let waiting = 0
       for (let tries = 0; waiting === 0 && tries < 200; tries++) {
         await Bun.sleep(25)
         const [row] =
-          await sql`select count(*)::int as n from pg_locks where not granted and locktype = 'transactionid'`
+          await sql`select count(*)::int as n from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))`
         waiting = row.n
       }
       expect(waiting).toBeGreaterThan(0)
