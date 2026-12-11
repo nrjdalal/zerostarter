@@ -7,7 +7,7 @@ const docs = contentSource("docs")
 
 export const ensureStatic = "navigation"
 
-// WHY: allowed to block, since the whole page body depends on the slug and a Suspense split would show an empty body on each navigation.
+// WHY: allowed to block, since the whole page body depends on the slug and a Suspense split would show an empty body when navigating between its pages.
 export const instant = false
 
 const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
