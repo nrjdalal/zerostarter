@@ -2,7 +2,7 @@
 
 import { grantableRoles } from "@packages/auth/access"
 import type { ConsoleRole } from "@packages/auth/access"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import type { Column } from "@tanstack/react-table"
 import { useState } from "react"
 
@@ -24,16 +24,17 @@ import type { Features } from "@/lib/data-table-features"
 export const UserRoleSelect = ({
   column,
   email,
+  refresh,
   role,
   userId,
 }: {
   column: Column<Features, ConsoleUser, unknown>
   email: string
+  refresh: () => Promise<void> | undefined
   role: string
   userId: string
 }) => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
-  const queryClient = useQueryClient()
   const [pending, setPending] = useState<string | null>(null)
 
   const mutation = useMutation({
@@ -56,7 +57,7 @@ export const UserRoleSelect = ({
       // Says who, like every other line this table raises, so the toast still means something after you have scrolled away from the row.
       toast.add({ title: `Changed ${email} to ${changed}`, type: "success" })
       // Held until the refetch settles: clearing first would snap the trigger back to the stale role for a beat, which reads as the change failing.
-      await queryClient.invalidateQueries({ queryKey: ["console-users"] })
+      await refresh()
       setPending(null)
     },
   })

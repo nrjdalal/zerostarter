@@ -127,6 +127,7 @@ const ToastClose = ({
         "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
         className,
       )}
+      aria-hidden={undefined}
       {...props}
     >
       {children ?? <RiCloseLine aria-hidden="true" />}
