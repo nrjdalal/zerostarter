@@ -51,14 +51,48 @@ const libcExcludes = {
   ],
 }
 
-// Dev-only: Next 16 blocks cross-origin dev requests; behind portless the browser Host is a named .localhost subdomain, so allow the app's base domain and its subdomains. A single `*` (one label) is enough: the web dev server only ever sees its own host, portless-prefixed with the worktree branch as a single leftmost label.
-const appDevHost = (() => {
+const parseUrl = (url: string | undefined) => {
   try {
-    return new URL(env.NEXT_PUBLIC_APP_URL).hostname.split(".").slice(-2).join(".")
+    return url ? new URL(url) : undefined
   } catch {
     return undefined
   }
-})()
+}
+
+// Dev-only: Next 16 blocks cross-origin dev requests; behind portless the browser Host is a named .localhost subdomain, so allow the app's base domain and its subdomains. A single `*` (one label) is enough: the web dev server only ever sees its own host, portless-prefixed with the worktree branch as a single leftmost label.
+const appDevHost = parseUrl(env.NEXT_PUBLIC_APP_URL)?.hostname.split(".").slice(-2).join(".")
+
+const apiOrigin = parseUrl(env.NEXT_PUBLIC_API_URL)?.origin
+const posthogSources = ["https://*.posthog.com", parseUrl(env.NEXT_PUBLIC_POSTHOG_HOST)?.origin]
+
+const contentSecurityPolicy = Object.entries({
+  "base-uri": ["'self'"],
+  "connect-src": ["'self'", apiOrigin, apiOrigin?.replace(/^http/, "ws"), ...posthogSources],
+  "default-src": ["'self'"],
+  "font-src": ["'self'"],
+  "form-action": ["'self'", ...(process.env.NODE_ENV === "production" ? [] : [apiOrigin])],
+  "frame-ancestors": ["'none'"],
+  "img-src": [
+    "'self'",
+    "blob:",
+    "data:",
+    "https://avatars.githubusercontent.com",
+    "https://lh3.googleusercontent.com",
+  ],
+  "object-src": ["'none'"],
+  "script-src": [
+    "'self'",
+    ...(process.env.NODE_ENV === "production" ? [] : ["'unsafe-eval'"]),
+    "'unsafe-inline'",
+    ...posthogSources,
+  ],
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "worker-src": ["'self'", "blob:"],
+})
+  .map(([directive, sources]) =>
+    [directive, ...new Set(sources.filter(Boolean).toSorted())].join(" "),
+  )
+  .join("; ")
 
 const sessionCookie = `(?:__Secure-)?${webEnv.cookiePrefix ?? "better-auth"}\\.session_token`
 
@@ -74,6 +108,22 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },
   // WHY: since 16.5, next dev writes a second managed block into AGENTS.md on every start, off for the same reason as agentRules; this also turns off Next's upgrade and security reminders in next dev and next build.
   experimental: { agentUpgrade: false, turbopackRustReactCompiler: true },
+  headers: async () => [
+    {
+      headers: [
+        { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        {
+          key: "Permissions-Policy",
+          value: "browsing-topics=(), camera=(), geolocation=(), microphone=()",
+        },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+      ],
+      source: "/((?!api/).*)",
+    },
+  ],
   images: { formats: ["image/avif", "image/webp"] },
   // Standalone is the Docker runner's input only. Vercel builds through a Next adapter, and since 16.3.0 an adapter build writes no .nft.json trace files, so the standalone copy step reads next-server.js.nft.json and fails the build with ENOENT.
   ...(!process.env.VERCEL && { output: "standalone" as const }),
@@ -86,6 +136,7 @@ const nextConfig: NextConfig = {
     },
   }),
   partialPrefetching: true,
+  poweredByHeader: false,
   reactCompiler: true,
   redirects: async () => [
     { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },

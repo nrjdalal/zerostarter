@@ -3,6 +3,7 @@ import { RiArrowRightUpLine, RiDownloadLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { Metadata } from "next"
 import Link from "next/link"
+import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { config } from "@/lib/config"
@@ -192,175 +193,188 @@ const skills: { group: string; items: string }[] = [
   },
 ]
 
-const sectionHeading = `${caveat.className} text-muted-foreground text-3xl font-bold tracking-wide`
 const linkClass = "border-border hover:border-ring border-b transition-colors"
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => {
+  const id = title.replaceAll(" ", "-")
+  return (
+    <section aria-labelledby={id} className="space-y-8">
+      <h2
+        id={id}
+        className={cn(caveat.className, "text-3xl font-bold tracking-wide text-muted-foreground")}
+      >
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
 
 const Page = () => {
   return (
-    <main className="min-h-svh space-y-16 bg-background py-24 text-base text-foreground">
-      {/* header */}
-      <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h1 className={cn(caveat.className, "text-3xl font-bold tracking-wide")}>résumé</h1>
-        <p className="text-lg">
-          AI-native product engineer building SaaS, developer tools and agent infrastructure, with
-          6+ years in full-stack TypeScript. At LightWork AI, I help build an AI-powered
-          property-management platform across the full stack: agents, UI and infrastructure. On my
-          own time I build ZeroStarter, production-ready SaaS infrastructure with world-class human
-          and agent DX, and on top of it an agent factory where Claude Code sessions ship software.
-          Author of open-source tools with 1,100+ GitHub stars across 250+ repositories, 13,500+ VS
-          Code installs and 30,000+ weekly npm downloads, used by projects including TanStack, SST,
-          Electric SQL, and Storybook.{" "}
-          <span className={cn(lora.className, "font-medium tracking-wide italic")}>
-            I learn by shipping, and I sweat build performance, type safety, and release automation.
-          </span>
-        </p>
-        <p className="text-sm text-muted-foreground">
-          New Delhi, India (open to relocate) ·{" "}
-          <a href="mailto:nrjdalal.dev@gmail.com" className={linkClass}>
-            nrjdalal.dev@gmail.com
-          </a>{" "}
-          ·{" "}
-          <a
-            href="https://github.com/nrjdalal"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={linkClass}
-          >
-            github.com/nrjdalal
-          </a>{" "}
-          ·{" "}
-          <a
-            href="https://linkedin.com/in/nrjdalal"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={linkClass}
-          >
-            linkedin.com/in/nrjdalal
-          </a>
-        </p>
-        <Button
-          variant="outline"
-          size="sm"
-          className="print:hidden"
-          render={<a href="/neeraj-dalal-resume.pdf" download="Neeraj Dalal - Resume.pdf" />}
-        >
-          <RiDownloadLine />
-          Download PDF
-        </Button>
-      </div>
-
-      {/* core strengths */}
-      <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h2 className={sectionHeading}>core strengths</h2>
-        <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
-          {strengths.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-      </div>
-
-      {/* experience */}
-      <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h2 className={sectionHeading}>experience</h2>
-        {experience.map((job) => (
-          <div key={job.company} className="space-y-2">
-            <p>
-              <b className="font-semibold">{job.role}</b> ·{" "}
-              {job.href ? (
-                <a href={job.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                  {job.company}
-                </a>
-              ) : (
-                job.company
-              )}{" "}
-              <span className="text-muted-foreground">· {job.meta}</span>
-            </p>
-            <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
-              {job.points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      {/* selected projects */}
-      <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h2 className={sectionHeading}>selected projects</h2>
-        <p className="text-muted-foreground">
-          1,100+ GitHub stars,{" "}
-          <a
-            href="https://github.com/nrjdalal"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={linkClass}
-          >
-            250+ repositories
-          </a>
-          , 13,500+ VS Code installs and 30,000+ weekly npm downloads across 40+ packages. The
-          strongest:
-        </p>
-        <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
-          {projects.map((project) => (
-            <li key={project.name}>
-              <a
-                href={project.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="border-b border-border font-semibold text-foreground transition-colors hover:border-ring"
-              >
-                {project.name}
-              </a>
-              <RiArrowRightUpLine className="mb-1 inline size-4 text-muted-foreground" /> -{" "}
-              {project.note}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* skills */}
-      <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h2 className={sectionHeading}>skills</h2>
-        <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
-          {skills.map((skill) => (
-            <li key={skill.group}>
-              <span className="font-medium text-foreground">{skill.group}</span>: {skill.items}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* education */}
-      <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6">
-        <h2 className={sectionHeading}>education</h2>
-        <div className="space-y-2">
-          <p>
-            <b className="font-semibold">B.Tech, Electronics &amp; Communication Engineering</b>
+    <main className="min-h-svh bg-background py-24 text-base text-foreground">
+      <div className="container mx-auto max-w-3xl space-y-16 px-4 md:px-6">
+        {/* header */}
+        <div className="space-y-8">
+          <h1 className={cn(caveat.className, "text-3xl font-bold tracking-wide")}>résumé</h1>
+          <p className="text-lg">
+            AI-native product engineer building SaaS, developer tools and agent infrastructure, with
+            6+ years in full-stack TypeScript. At LightWork AI, I help build an AI-powered
+            property-management platform across the full stack: agents, UI and infrastructure. On my
+            own time I build ZeroStarter, production-ready SaaS infrastructure with world-class
+            human and agent DX, and on top of it an agent factory where Claude Code sessions ship
+            software. Author of open-source tools with 1,100+ GitHub stars across 250+ repositories,
+            13,500+ VS Code installs and 30,000+ weekly npm downloads, used by projects including
+            TanStack, SST, Electric SQL, and Storybook.{" "}
+            <span className={cn(lora.className, "font-medium tracking-wide italic")}>
+              I learn by shipping, and I sweat build performance, type safety, and release
+              automation.
+            </span>
           </p>
-          <p className="text-muted-foreground">
-            <b className="font-semibold text-foreground">Delhi Technical Campus (GGSIPU)</b>, New
-            Delhi · 2016–2020
+          <p className="text-sm text-muted-foreground">
+            New Delhi, India (open to relocate) ·{" "}
+            <a href="mailto:nrjdalal.dev@gmail.com" className={linkClass}>
+              nrjdalal.dev@gmail.com
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://github.com/nrjdalal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={linkClass}
+            >
+              github.com/nrjdalal
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://linkedin.com/in/nrjdalal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={linkClass}
+            >
+              linkedin.com/in/nrjdalal
+            </a>
           </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="print:hidden"
+            render={<a href="/neeraj-dalal-resume.pdf" download="Neeraj Dalal - Resume.pdf" />}
+          >
+            <RiDownloadLine />
+            Download PDF
+          </Button>
         </div>
-      </div>
 
-      {/* the story behind the work: site navigation, kept off the printed page */}
-      <div className="container mx-auto max-w-3xl space-y-8 px-4 md:px-6 print:hidden">
-        <h2 className={sectionHeading}>the story behind the work</h2>
-        <p className="text-muted-foreground">
-          This is the clean version. The real one is messier and more useful: 250 repositories, six
-          years of learning in public, and the path from shell scripts to systems like ZeroStarter,
-          release automation, and AI-agent infrastructure. Read it if you want to understand how I
-          think, not just what I shipped:{" "}
-          <Link href="/blog/a-biography-written-in-code" className={linkClass}>
-            A Biography Written in Code
-          </Link>
-          . Or head{" "}
-          <Link href="/hire" className={linkClass}>
-            back home
-          </Link>
-          .
-        </p>
+        <Section title="core strengths">
+          <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
+            {strengths.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="experience">
+          {experience.map((job) => (
+            <div key={job.company} className="space-y-2">
+              <p>
+                <b className="font-semibold">{job.role}</b> ·{" "}
+                {job.href ? (
+                  <a
+                    href={job.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClass}
+                  >
+                    {job.company}
+                  </a>
+                ) : (
+                  job.company
+                )}{" "}
+                <span className="text-muted-foreground">· {job.meta}</span>
+              </p>
+              <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
+                {job.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </Section>
+
+        <Section title="selected projects">
+          <p className="text-muted-foreground">
+            1,100+ GitHub stars,{" "}
+            <a
+              href="https://github.com/nrjdalal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={linkClass}
+            >
+              250+ repositories
+            </a>
+            , 13,500+ VS Code installs and 30,000+ weekly npm downloads across 40+ packages. The
+            strongest:
+          </p>
+          <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
+            {projects.map((project) => (
+              <li key={project.name}>
+                <a
+                  href={project.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border-b border-border font-semibold text-foreground transition-colors hover:border-ring"
+                >
+                  {project.name}
+                </a>
+                <RiArrowRightUpLine className="mb-1 inline size-4 text-muted-foreground" /> -{" "}
+                {project.note}
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="skills">
+          <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
+            {skills.map((skill) => (
+              <li key={skill.group}>
+                <span className="font-medium text-foreground">{skill.group}</span>: {skill.items}
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="education">
+          <div className="space-y-2">
+            <p>
+              <b className="font-semibold">B.Tech, Electronics &amp; Communication Engineering</b>
+            </p>
+            <p className="text-muted-foreground">
+              <b className="font-semibold text-foreground">Delhi Technical Campus (GGSIPU)</b>, New
+              Delhi · 2016–2020
+            </p>
+          </div>
+        </Section>
+
+        {/* the story behind the work: site navigation, kept off the printed page */}
+        <div className="print:hidden">
+          <Section title="the story behind the work">
+            <p className="text-muted-foreground">
+              This is the clean version. The real one is messier and more useful: 250 repositories,
+              six years of learning in public, and the path from shell scripts to systems like
+              ZeroStarter, release automation, and AI-agent infrastructure. Read it if you want to
+              understand how I think, not just what I shipped:{" "}
+              <Link href="/blog/a-biography-written-in-code" className={linkClass}>
+                A Biography Written in Code
+              </Link>
+              . Or head{" "}
+              <Link href="/hire" className={linkClass}>
+                back home
+              </Link>
+              .
+            </p>
+          </Section>
+        </div>
       </div>
     </main>
   )
