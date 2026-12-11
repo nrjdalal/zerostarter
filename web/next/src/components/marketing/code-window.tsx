@@ -18,7 +18,7 @@ export const CodeWindow = ({
       <div className="flex items-center gap-2 border-b bg-card py-2.5 pr-2 pl-4">
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
         <span className="ml-auto">
-          <CopyButton value={code} label={label} className="-my-1" />
+          <CopyButton value={code} label={label} className="-my-1.5" />
         </span>
       </div>
       <ShikiRegion html={html} label={label} className="[&_pre]:leading-relaxed!" />
