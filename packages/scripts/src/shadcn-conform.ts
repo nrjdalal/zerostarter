@@ -1,11 +1,17 @@
 import { parseSync } from "oxc-parser"
 import { basename, join } from "pathe"
 
-import { commentSpans } from "@/check-comments"
+import { counted } from "@/check-comments"
 
 export type Node = { [key: string]: any; end: number; start: number; type: string }
 export type Edit = [start: number, end: number, text: string]
-export type Tree = { nodes: Node[]; parent: Map<Node, Node>; program: Node; text: string }
+export type Tree = {
+  comments: [start: number, end: number][]
+  nodes: Node[]
+  parent: Map<Node, Node>
+  program: Node
+  text: string
+}
 
 export const shadcnPaths = async (web: string) => {
   const components = join(web, "components.json")
@@ -47,7 +53,9 @@ export const splice = (text: string, edits: Edit[]) => {
 }
 
 export const parse = (path: string, text: string): Tree => {
-  const { errors, program } = parseSync(path, text, { lang: path.endsWith(".tsx") ? "tsx" : "ts" })
+  const { comments, errors, program } = parseSync(path, text, {
+    lang: path.endsWith(".tsx") ? "tsx" : "ts",
+  })
   if (errors.length) throw new Error(`shadcn: ${path} does not parse: ${errors[0]!.message}`)
   const nodes: Node[] = []
   const parent = new Map<Node, Node>()
@@ -65,7 +73,13 @@ export const parse = (path: string, text: string): Tree => {
   }
   visit(program as unknown as Node)
   nodes.sort((a, b) => a.start - b.start)
-  return { nodes, parent, program: program as unknown as Node, text }
+  return {
+    comments: comments.map(({ end, start }) => [start, end]),
+    nodes,
+    parent,
+    program: program as unknown as Node,
+    text,
+  }
 }
 
 export const source = (tree: Tree, node: Node) => tree.text.slice(node.start, node.end)
@@ -239,13 +253,50 @@ export const toArrow = (path: string, text: string) => {
   ])
 }
 
+const renderedText = (raw: string) => {
+  const lines = raw.replaceAll("\t", " ").split(/\r\n|\n|\r/)
+  const last = Math.max(
+    0,
+    lines.findLastIndex((line) => /[^ ]/.test(line)),
+  )
+  let out = ""
+  for (const [i, line] of lines.entries()) {
+    let kept = i ? line.replace(/^ +/, "") : line
+    if (i < lines.length - 1) kept = kept.replace(/ +$/, "")
+    if (kept) out += i === last ? kept : `${kept} `
+  }
+  return out
+}
+
+const renders = (nodes: Node[], text: string) =>
+  nodes
+    .filter((n) => n.type === "JSXElement" || n.type === "JSXFragment")
+    .map((n) =>
+      n.children
+        .map((child: Node) => {
+          if (child.type === "JSXText") {
+            const raw = text.slice(child.start, child.end)
+            return (/[\t\u2028\u2029]|&#/.test(raw) ? `\0${raw}\0` : renderedText(raw)).replace(
+              /&(?=#?\w+;)/g,
+              "\0&",
+            )
+          }
+          if (child.expression?.type === "JSXEmptyExpression") return ""
+          if (typeof child.expression?.value === "string") return child.expression.value
+          return `\0${child.type}`
+        })
+        .join(""),
+    )
+    .join("\n")
+
 export const uncomment = (path: string, text: string): [string, number] => {
-  const blocks = parse(path, text)
-    .nodes.filter(
+  const tree = parse(path, text)
+  const blocks = tree.nodes
+    .filter(
       (n) => n.type === "JSXExpressionContainer" && n.expression.type === "JSXEmptyExpression",
     )
     .map((n) => [n.start, n.end] as const)
-  const comments = commentSpans(text)
+  const comments = tree.comments.filter(([from, to]) => counted(text.slice(from, to)))
   const spans = comments
     .map(
       ([from, to]) =>
@@ -268,8 +319,12 @@ export const uncomment = (path: string, text: string): [string, number] => {
       out = lead + (lead.length < from ? space : "") + out.slice(newline === -1 ? end : newline)
     else if (!before) out = out.slice(0, from) + (rest.length < out.length - to ? space : "") + rest
     else if (space) out = out.slice(0, from) + out.slice(to)
-    else out = `${lead} ${rest}`
+    else out = lead + (/[\n\r\u2028\u2029]/.test(out.slice(from, to)) ? "\n" : " ") + rest
   }
+  if (comments.length && renders(parse(path, out).nodes, out) !== renders(tree.nodes, text))
+    throw new Error(
+      `shadcn-conform: dropping a comment changes what ${basename(path)} renders; shape changed`,
+    )
   return [out, comments.length]
 }
 

@@ -35,6 +35,7 @@
     "NEXT_PUBLIC_USERJOT_URL"
   ],
   "globalPassThroughEnv": [
+    "GIT_SHA",
     "PORTLESS",
     "PORTLESS_HTTPS",
     "PORTLESS_PORT",
