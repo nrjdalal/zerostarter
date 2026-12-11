@@ -31,15 +31,13 @@ const formatSize = (bytes: number): string => {
 
 const distSize = await dirSize("api/hono/dist", "*.d.mts")
 const bundleSize = await dirSize("api/hono/bundle")
+// WHY: the web build copies .next/static and public into standalone, so the folder alone is what the web serves.
 const standaloneSize = await dirSize("web/next/.next/standalone")
-const staticSize = await dirSize("web/next/.next/static")
 
 const rows = [
   ["@api/hono", "dist", formatSize(distSize)],
   ["", "bundle *", formatSize(bundleSize)],
-  ["@web/next", "standalone", formatSize(standaloneSize)],
-  ["", "static", formatSize(staticSize)],
-  ["", "standalone + static *", formatSize(standaloneSize + staticSize)],
+  ["@web/next", "standalone *", formatSize(standaloneSize)],
 ]
 
 const widths = [0, 0, 0]
@@ -81,7 +79,7 @@ const nodeSizes: Record<string, number> = {
   "@packages/config": 0,
   "@packages/db": await dirSize("packages/db/dist", "*.d.mts"),
   "@packages/env": await dirSize("packages/env/dist", "*.d.mts"),
-  "@web/next": standaloneSize + staticSize,
+  "@web/next": standaloneSize,
 }
 
 // turbo 2.x renders --graph=*.svg with its own renderer, so emit DOT and render via viz.js (graphviz compiled to wasm, same engine turbo's --graph=*.html embeds); imported lazily so runs without --graph never load the wasm
