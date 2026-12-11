@@ -172,8 +172,7 @@ const allowlistCreateSchema = z.object({
   value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// How a set route over accounts reads its targets, so every guard weighs the rows its writes replace. The owner set is locked first whenever a target is an owner, since a transaction that writes an owner row without that lock can cross orders with one that takes it ("owner set, then targets ascending" is the one order everything follows); then each target is locked in id order, the order the writes take.
-// A target made an owner between the two reads is outside the locked owner set and outside any count taken from it, so the route answers it as raced rather than weigh it.
+// WHY: every set route over accounts locks the owner set when a target is an owner, then each target in id order, so its guards weigh the rows its writes replace and no two transactions cross lock orders; a target made an owner between the reads is outside that set and any count from it, so `unlocked` answers it as raced.
 const lockTargets = async (tx: Transaction, targets: string[]) => {
   const seen = await tx.select({ role: user.role }).from(user).where(inArray(user.id, targets))
   const owners = seen.some((row) => row.role === "owner")
