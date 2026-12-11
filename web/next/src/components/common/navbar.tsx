@@ -83,7 +83,7 @@ export const GateNavbar = () => {
   return inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null
 }
 
-const SiteNavbar = () => {
+export const SiteNavbar = () => {
   const pathname = usePathname()
   const { data: session, isPending } = useQuery({
     queryFn: async () => {

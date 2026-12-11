@@ -3,7 +3,7 @@
 
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
 import { lazy, Suspense, useDeferredValue, useMemo, useRef, useState } from "react"
 
@@ -78,7 +78,6 @@ const fetchRules = async ({
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const AllowlistDataTable = () => {
   const { canWrite } = useConsoleRole()
-  const queryClient = useQueryClient()
   const [addOpen, setAddOpen] = useState<boolean>()
   const addLoaded = useDeferredValue(addOpen !== undefined)
   const [pendingDelete, setPendingDelete] = useState<{
@@ -90,7 +89,7 @@ export const AllowlistDataTable = () => {
     () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
     [],
   )
-  const { selected, table, tableProps } = useDataTable({
+  const { refresh, selected, table, tableProps } = useDataTable({
     columnConfig: allowlistColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -100,8 +99,6 @@ export const AllowlistDataTable = () => {
     getRowId: (row) => row.id,
     queryKey: "console-allowlist",
   })
-
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["console-allowlist"] })
 
   // One request for the selection, and the reply carries a line per rule, so a rule that was already gone is reported as itself rather than failing the whole removal.
   const remove = useMutation({
