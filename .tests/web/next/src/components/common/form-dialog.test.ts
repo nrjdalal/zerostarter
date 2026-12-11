@@ -49,6 +49,12 @@ test("the sign-in panel sends its email form through submitError, so a thrown re
   expect(panel).toMatch(/finally \{\s*setLoader\(null\)/)
 })
 
+test("the organization name states both length limits in plain words", async () => {
+  expect(await read("components/dashboard/create-org-dialog.tsx")).toContain(
+    "floorLength(MIN_ORG_NAME_LENGTH), capLength(MAX_ORG_NAME_LENGTH)",
+  )
+})
+
 test("the waitlist and sign-in forms share one email field", async () => {
   for (const path of ["app/waitlist/page.tsx", "components/common/access-dialog.tsx"])
     expect(await read(path)).toContain("email: emailField")

@@ -4,6 +4,7 @@ import { MAX_EMAIL_LENGTH } from "../../../../../packages/config/src/limits"
 import {
   capLength,
   emailField,
+  floorLength,
   formValidators,
   submitError,
 } from "../../../../../web/next/src/lib/forms"
@@ -47,6 +48,14 @@ describe("capLength", () => {
       z.refine(() => false, { message: "never shown" }),
     )
     expect(messages(rule.safeParse("abcde"))).toEqual(["Use 4 characters or fewer."])
+  })
+})
+
+describe("floorLength", () => {
+  test("refuses a too-short value with a plain message", () => {
+    expect(messages(z.string().check(floorLength(2)).safeParse("A"))).toEqual([
+      "Use 2 characters or more.",
+    ])
   })
 })
 
