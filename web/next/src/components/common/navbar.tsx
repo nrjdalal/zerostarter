@@ -20,7 +20,7 @@ import { useEffect, useState } from "react"
 import { Access } from "@/components/common/access"
 import { ForesightLink } from "@/components/common/foresight-link"
 import { ModeToggle } from "@/components/common/mode-toggle"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -171,19 +171,17 @@ export const SiteNavbar = () => {
               tabIndex={-1}
             />
           ) : session?.user && !isBanned(session.user) ? (
-            <Button
-              role="link"
-              className="w-24"
-              variant="outline"
+            <Link
+              href="/dashboard"
+              className={cn(buttonVariants({ variant: "outline" }), "w-24")}
               onClick={() => setToDashboard(true)}
-              render={<Link href="/dashboard" />}
             >
               {toDashboard ? (
                 <Spinner />
               ) : (
                 <span className="animate-in duration-1000 fade-in">Dashboard</span>
               )}
-            </Button>
+            </Link>
           ) : (
             <Access labelClassName="animate-in fade-in duration-1000" />
           )}
@@ -254,18 +252,16 @@ export const SiteNavbar = () => {
                   )
                 })}
                 {site.social.github && (
-                  <Button
-                    role="link"
-                    size="sm"
-                    className="mt-2 w-fit"
+                  <a
+                    href={site.social.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(buttonVariants({ size: "sm" }), "mt-2 w-fit")}
                     onClick={() => setOpen(false)}
-                    render={
-                      <a href={site.social.github} target="_blank" rel="noopener noreferrer" />
-                    }
                   >
                     <RiGithubFill className="size-4" />
                     Get {site.name}
-                  </Button>
+                  </a>
                 )}
               </nav>
               {/* Mobile Social Links */}

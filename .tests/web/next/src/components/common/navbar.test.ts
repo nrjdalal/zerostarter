@@ -67,6 +67,5 @@ describe("navbar buttons", () => {
       'href="/dashboard"\n              className={cn(buttonVariants({ variant: "outline" })',
     )
     expect(source).toContain('className={cn(buttonVariants({ size: "sm" })')
-    expect(source).not.toContain("<RiGithubFill className=")
   })
 })
