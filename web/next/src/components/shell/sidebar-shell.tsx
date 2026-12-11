@@ -66,11 +66,3 @@ export const SidebarShell = async ({
     </SidebarProvider>
   )
 }
-
-export const SidebarShellFrame = ({ badge, homeHref }: { badge?: string; homeHref?: string }) => {
-  return (
-    <SidebarShell badge={badge} homeHref={homeHref} footer={null}>
-      {null}
-    </SidebarShell>
-  )
-}

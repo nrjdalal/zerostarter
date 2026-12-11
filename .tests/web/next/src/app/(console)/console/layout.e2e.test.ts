@@ -24,7 +24,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     expect(html).toContain('aria-label="Main navigation"')
   })
 
-  test("a made-up session cookie of this site's own name gets the shell's frame in the themed document, with no placeholder and never the bare fallback", async () => {
+  test("a made-up session cookie of this site's own name gets the themed document with no shell, never the bare fallback", async () => {
     for (const name of ["__Secure-better-auth.session_token", "better-auth.session_token"]) {
       const visitor = new Client(WEB)
       visitor.cookies.set(name, "made-up")
@@ -32,8 +32,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
       expect(response.status).toBe(200)
       const html = await response.text()
       expect(html).not.toContain("__next_error__")
-      expect(html).toContain('data-slot="sidebar"')
-      expect(html).not.toContain('data-slot="skeleton"')
+      expect(html).not.toContain('data-slot="sidebar')
     }
   })
 
