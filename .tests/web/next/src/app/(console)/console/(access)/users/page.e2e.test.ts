@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 import {
   AGENT_EMAIL,
+  directives,
   enabled,
   openDisposable,
   POSTGRES_URL,
@@ -30,7 +31,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
           expect(owner).toContain(AGENT_EMAIL)
           expect(owner).toContain("LocalAgent")
           await sql`update "user" set role = 'user' where email = ${AGENT_EMAIL}`
-          const answers = []
+          const answers: [number, string | null][] = []
           for (const path of ["/console/users", "/console/nothing-here"]) {
             const response = await agent.fetch(`${WEB}${path}`)
             const html = await response.text()
@@ -42,10 +43,8 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
             expect(html).not.toContain("LocalAgent")
             answers.push([response.status, response.headers.get("cache-control")])
           }
-          expect(answers[0]).toEqual([
-            200,
-            "private, no-cache, no-store, max-age=0, must-revalidate",
-          ])
+          expect(answers[0][0]).toBe(200)
+          expect(directives(answers[0][1])).toContain("no-store")
           expect(answers[1]).toEqual(answers[0])
         } finally {
           await sql`update "user" set role = 'owner' where email = ${AGENT_EMAIL}`

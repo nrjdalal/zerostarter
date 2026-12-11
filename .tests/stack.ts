@@ -23,6 +23,12 @@ for (const [name, url] of [
 // Every suite file guards itself with describe.skipIf(!enabled); bun run test:e2e is what names a stack.
 export const enabled = API !== "" && WEB !== ""
 
+// WHY: next dev answers its own source-map route and a production build 404s it, so a check only a build can pass (a prerendered page) skips on a dev stack.
+export const dev = enabled && (await fetch(`${WEB}/__nextjs_source-map`)).status !== 404
+
+export const directives = (header: string | null): string[] =>
+  (header ?? "").split(",").map((directive) => directive.trim())
+
 export const AGENT_EMAIL = "agent@local.host"
 export const SEEDED_EMAIL = "golden.seed@example.com"
 export const SEEDED_ID = "golden-seed-user"
