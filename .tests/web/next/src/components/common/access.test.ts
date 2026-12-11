@@ -26,17 +26,15 @@ describe("the sign-in shell in the layout", () => {
 
 describe("the warm-up", () => {
   test("the shell warms the chunk and the providers query when ForesightJS predicts a click", () => {
-    expect(shell.includes("useForesight")).toBe(true)
+    expect(shell.includes("useForesight<HTMLButtonElement>({")).toBe(true)
+    expect(shell.includes(`name: "login"`)).toBe(true)
     expect(shell.includes("warmAccess")).toBe(true)
+    expect(shell.includes("ForesightManager")).toBe(false)
   })
 
-  test("a touch device warms on a timer after load, not from a ForesightJS touch event", () => {
-    expect(shell.includes("enabled: !touch")).toBe(true)
-    expect(shell.includes("ForesightManager")).toBe(false)
-    expect(shell.includes("(pointer: coarse)")).toBe(true)
-    expect(shell.includes("requestIdleCallback")).toBe(true)
-    expect(shell.includes("timeout: 1000")).toBe(true)
-    expect(shell.includes("setTimeout(warm, 1000)")).toBe(true)
+  test("a touch device warms through ForesightJS's own setting, with no timer of its own", () => {
+    for (const gone of ["matchMedia", "requestIdleCallback", "setTimeout", "enabled:"])
+      expect(shell.includes(gone)).toBe(false)
   })
 
   test("a pointer device keeps its hover and focus warm-up to ForesightJS alone", () => {

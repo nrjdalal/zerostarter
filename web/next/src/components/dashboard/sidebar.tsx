@@ -1,5 +1,6 @@
 "use client"
 
+import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import type { User } from "better-auth/types"
@@ -33,12 +34,17 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const CreateOrgDialog = lazy(() => import("@/components/dashboard/create-org-dialog"))
+const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
+const CreateOrgDialog = lazy(loadCreateOrgDialog)
 
 export const OrgSwitcher = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
   const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
   const [orgTransitioning, setOrgTransitioning] = useState(false)
+  const { elementRef: warmCreateOrg } = useForesight<HTMLButtonElement>({
+    name: "create-org",
+    callback: loadCreateOrgDialog,
+  })
 
   const { data: session } = authClient.useSession()
   const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
@@ -67,6 +73,7 @@ export const OrgSwitcher = () => {
   return (
     <>
       <SidebarDropdownMenu
+        triggerRef={warmCreateOrg}
         align="start"
         mobileSide="bottom"
         trigger={{
