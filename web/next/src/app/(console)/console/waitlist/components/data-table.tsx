@@ -2,7 +2,7 @@
 "use no memo"
 
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
 import { useMemo, useState } from "react"
 
@@ -63,7 +63,6 @@ const fetchSignups = async ({
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const WaitlistDataTable = () => {
   const { canWrite } = useConsoleRole()
-  const queryClient = useQueryClient()
   const [pendingDelete, setPendingDelete] = useState<{
     fromSelection: boolean
     signups: WaitlistSignup[]
@@ -74,7 +73,7 @@ export const WaitlistDataTable = () => {
       waitlistColumns((signup) => setPendingDelete({ fromSelection: false, signups: [signup] })),
     [],
   )
-  const { selected, table, tableProps } = useDataTable({
+  const { refresh, selected, table, tableProps } = useDataTable({
     columnConfig: waitlistColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -97,7 +96,7 @@ export const WaitlistDataTable = () => {
       if (fromSelection) table.resetRowSelection()
       // signups is one row from the menu or the selection, which only renders with something in it, so there is always a first.
       toastBulk(outcome, "removed", `Removed ${signups[0].email}`)
-      queryClient.invalidateQueries({ queryKey: ["console-waitlist"] })
+      refresh()
     },
   })
 
