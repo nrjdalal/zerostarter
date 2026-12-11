@@ -74,6 +74,7 @@ It skips itself when no stack is named, so `bun run test` stays green without on
 | Script                    | What it does                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `bun run build`           | Build every app with Turbo, then print each workspace's size. The same build CI runs on pull requests   |
+| `bun run first-load-js`   | After a build, print each route's first-load JS, raw and gzip (1 KB = 1,000 B)                          |
 | `bun run release:version` | Print the version decision for the current release window as JSON; `--write` moves `package.json` to it |
 | `bun run start`           | Serve the production build                                                                              |
 
