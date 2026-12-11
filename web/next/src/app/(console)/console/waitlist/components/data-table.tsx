@@ -1,6 +1,7 @@
 "use client"
 "use no memo"
 
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
 import { useMemo, useState } from "react"
@@ -34,7 +35,7 @@ const SORT_FIELDS = {
   createdAt: "createdAt",
 } as const satisfies Record<string, WaitlistSort>
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
-const Q_MAX = 254
+const Q_MAX = MAX_EMAIL_LENGTH
 
 const fetchSignups = async ({
   page,
