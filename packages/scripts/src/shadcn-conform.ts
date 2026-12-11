@@ -446,13 +446,13 @@ export const patchToast = (tree: Tree, path: string) => {
 }
 
 // WHY: toast.tsx: ToastStatic shows a notice the page already holds at render (a `?error=` in the address), which `toast.add` would drop, since Base UI's manager reaches only a provider that subscribed in an effect. It reads the Toaster's own classes and close button from hoisted constants, so a sync changes both, and while a real toast shows it sits behind it, one gap up, as Base UI stacks a second toast.
-const TOAST_CLASSES = [
-  ["ToastPrimitive.Viewport", "toastViewportClassName"],
-  ["ToastPrimitive.Root", "toastClassName"],
-  ["ToastPrimitive.Content", "toastContentClassName"],
-  ["ToastPrimitive.Title", "toastTitleClassName"],
-  ["ToastPrimitive.Close", "toastCloseClassName"],
-] as const
+const TOAST_CLASSES = {
+  toastClassName: "ToastPrimitive.Root",
+  toastCloseClassName: "ToastPrimitive.Close",
+  toastContentClassName: "ToastPrimitive.Content",
+  toastTitleClassName: "ToastPrimitive.Title",
+  toastViewportClassName: "ToastPrimitive.Viewport",
+}
 const TOAST_STATIC = `const ToastStatic = ({ onClose, title, type }: { onClose: () => void; title: string; type?: string }) => (
   <div data-slot="toast-static" className={toastViewportClassName}>
     <div data-slot="toast" role="alert" className={cn(toastClassName, "[body:has([data-slot=toast-viewport]_[data-slot=toast])_&]:[transform:translateY(calc(-1*var(--gap)-10%))_scale(0.9)]")}>
@@ -496,7 +496,7 @@ export const patchToastStatic = (tree: Tree, path: string) => {
     hoist(name, source(tree, value), value, value, `{${name}}`)
   }
 
-  for (const [tag, name] of TOAST_CLASSES) {
+  for (const [name, tag] of Object.entries(TOAST_CLASSES)) {
     const call = attribute(element(tag), "className").expression
     const args: Node[] = call?.callee?.name === "cn" ? call.arguments : []
     if (named(args[0], name)) continue
