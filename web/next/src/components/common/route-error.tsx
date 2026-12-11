@@ -6,11 +6,11 @@ import { ErrorState } from "@/components/common/error-state"
 
 export const RouteError = ({
   error,
-  reset,
+  retry,
   className,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
   className?: string
 }) => {
   useEffect(() => {
@@ -23,7 +23,7 @@ export const RouteError = ({
       className={className}
       description="An unexpected error occurred while loading this page."
       level={1}
-      onRetry={reset}
+      onRetry={retry}
     />
   )
 }
