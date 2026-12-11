@@ -29,28 +29,11 @@ export const posthogHosts = (env: PostHogEnv) => {
     if (path.startsWith("/static/") || path.startsWith("/array/")) return `${assetsHost}${path}`
     return `${host}${path}`
   }
-  // WHY: a rewrite to PostHog would carry the browser's cookies for this origin, the session cookie among them, so /ingest forwards each request without them
-  const forward = async (request: Request) => {
-    const url = new URL(request.url)
-    const headers = new Headers(request.headers)
-    for (const name of ["authorization", "connection", "cookie", "host"]) headers.delete(name)
-    const response = await fetch(`${upstream(url.pathname)}${url.search}`, {
-      body: request.body,
-      duplex: "half",
-      headers,
-      method: request.method,
-      redirect: "manual",
-    } as RequestInit)
-    const responseHeaders = new Headers(response.headers)
-    responseHeaders.delete("content-encoding")
-    responseHeaders.delete("content-length")
-    return new Response(response.body, { headers: responseHeaders, status: response.status })
-  }
   return {
     apiHost: proxy ? "/ingest" : host,
-    forward: proxy ? forward : undefined,
     proxy,
     rewriteRequestPath: proxy ? rewriteRequestPath : undefined,
     uiHost: proxy ? (region ? `https://${region}.posthog.com` : host) : undefined,
+    upstream: proxy ? upstream : undefined,
   }
 }

@@ -1,12 +1,13 @@
 import { env } from "@packages/env/web-next"
 
 import { posthogHosts } from "@/lib/posthog"
+import { forwardToPostHog } from "@/lib/posthog-forward"
 
-const { forward } = posthogHosts(env)
+const { upstream } = posthogHosts(env)
 
 const ingest = async (request: Request) => {
-  if (!forward) return new Response(null, { status: 404 })
-  return forward(request)
+  if (!upstream) return new Response(null, { status: 404 })
+  return forwardToPostHog(request, upstream)
 }
 
 export const GET = ingest
