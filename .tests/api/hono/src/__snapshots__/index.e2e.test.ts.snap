@@ -43,6 +43,169 @@ exports[`api/hono/src/index.ts the OpenAPI document is the contract 1`] = `
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/auth/providers": {
+      "get": {
+        "description": "The sign-in methods this deployment has enabled",
+        "operationId": "getApiAuthProviders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "providers": {
+                          "example": [
+                            "github",
+                            "google",
+                          ],
+                          "items": {
+                            "enum": [
+                              "agent",
+                              "github",
+                              "google",
+                              "magic-link",
+                            ],
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                      },
+                      "required": [
+                        "providers",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too Many Requests",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too Many Requests",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Internal Server Error",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Internal Server Error",
+          },
+        },
+        "tags": [
+          "Auth",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.auth.providers.$get())"
+,
+          },
+        ],
+      },
+    },
     "/api/health": {
       "get": {
         "description": "Get the system health",
@@ -353,6 +516,7 @@ socket.addEventListener("message", (event) => {
                 "asc",
                 "desc",
               ],
+              "example": "asc",
               "type": "string",
             },
           },
@@ -361,6 +525,7 @@ socket.addEventListener("message", (event) => {
             "name": "page",
             "schema": {
               "default": 1,
+              "example": 2,
               "maximum": 10000,
               "minimum": 1,
               "type": "integer",
@@ -371,6 +536,7 @@ socket.addEventListener("message", (event) => {
             "name": "perPage",
             "schema": {
               "default": 10,
+              "example": 25,
               "maximum": 100,
               "minimum": 1,
               "type": "integer",
@@ -380,6 +546,7 @@ socket.addEventListener("message", (event) => {
             "in": "query",
             "name": "q",
             "schema": {
+              "example": "ada",
               "maxLength": 254,
               "type": "string",
             },
@@ -797,6 +964,9 @@ const { data, error } = await unwrap(
               "schema": {
                 "properties": {
                   "ids": {
+                    "example": [
+                      "<id>",
+                    ],
                     "items": {
                       "minLength": 1,
                       "type": "string",
@@ -832,10 +1002,12 @@ const { data, error } = await unwrap(
                                 "additionalProperties": false,
                                 "properties": {
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": true,
+                                    "example": true,
                                     "type": "boolean",
                                   },
                                 },
@@ -854,16 +1026,20 @@ const { data, error } = await unwrap(
                                       "FORBIDDEN",
                                       "NOT_FOUND",
                                     ],
+                                    "example": "FORBIDDEN",
                                     "type": "string",
                                   },
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "message": {
+                                    "example": "You cannot ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": false,
+                                    "example": false,
                                     "type": "boolean",
                                   },
                                 },
@@ -1209,6 +1385,7 @@ const { data, error } = await unwrap(
                 "asc",
                 "desc",
               ],
+              "example": "asc",
               "type": "string",
             },
           },
@@ -1217,6 +1394,7 @@ const { data, error } = await unwrap(
             "name": "page",
             "schema": {
               "default": 1,
+              "example": 2,
               "maximum": 10000,
               "minimum": 1,
               "type": "integer",
@@ -1227,6 +1405,7 @@ const { data, error } = await unwrap(
             "name": "perPage",
             "schema": {
               "default": 10,
+              "example": 25,
               "maximum": 100,
               "minimum": 1,
               "type": "integer",
@@ -1236,6 +1415,7 @@ const { data, error } = await unwrap(
             "in": "query",
             "name": "q",
             "schema": {
+              "example": "ada",
               "maxLength": 254,
               "type": "string",
             },
@@ -1260,6 +1440,7 @@ const { data, error } = await unwrap(
                 "kind",
                 "value",
               ],
+              "example": "value",
               "type": "string",
             },
           },
@@ -1672,6 +1853,7 @@ const { data, error } = await unwrap(
               "schema": {
                 "properties": {
                   "value": {
+                    "example": "@example.com",
                     "maxLength": 254,
                     "minLength": 1,
                     "type": "string",
@@ -2127,6 +2309,7 @@ const { data, error } = await unwrap(
                 "asc",
                 "desc",
               ],
+              "example": "asc",
               "type": "string",
             },
           },
@@ -2135,6 +2318,7 @@ const { data, error } = await unwrap(
             "name": "page",
             "schema": {
               "default": 1,
+              "example": 2,
               "maximum": 10000,
               "minimum": 1,
               "type": "integer",
@@ -2145,6 +2329,7 @@ const { data, error } = await unwrap(
             "name": "perPage",
             "schema": {
               "default": 10,
+              "example": 25,
               "maximum": 100,
               "minimum": 1,
               "type": "integer",
@@ -2154,6 +2339,7 @@ const { data, error } = await unwrap(
             "in": "query",
             "name": "q",
             "schema": {
+              "example": "ada",
               "maxLength": 254,
               "type": "string",
             },
@@ -2180,6 +2366,7 @@ const { data, error } = await unwrap(
                 "name",
                 "role",
               ],
+              "example": "email",
               "type": "string",
             },
           },
@@ -2243,11 +2430,15 @@ const { data, error } = await unwrap(
                                 ],
                               },
                               "lastActive": {
-                                "example": "<timestamp>",
-                                "format": "date-time",
-                                "type": [
-                                  "string",
-                                  "null",
+                                "anyOf": [
+                                  {
+                                    "example": "<timestamp>",
+                                    "format": "date-time",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
                                 ],
                               },
                               "name": {
@@ -2611,6 +2802,9 @@ const { data, error } = await unwrap(
               "schema": {
                 "properties": {
                   "ids": {
+                    "example": [
+                      "<id>",
+                    ],
                     "items": {
                       "minLength": 1,
                       "type": "string",
@@ -2626,6 +2820,7 @@ const { data, error } = await unwrap(
                       "member",
                       "user",
                     ],
+                    "example": "member",
                     "type": "string",
                   },
                 },
@@ -2656,10 +2851,12 @@ const { data, error } = await unwrap(
                                 "additionalProperties": false,
                                 "properties": {
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": true,
+                                    "example": true,
                                     "type": "boolean",
                                   },
                                 },
@@ -2678,16 +2875,20 @@ const { data, error } = await unwrap(
                                       "FORBIDDEN",
                                       "NOT_FOUND",
                                     ],
+                                    "example": "FORBIDDEN",
                                     "type": "string",
                                   },
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "message": {
+                                    "example": "You cannot ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": false,
+                                    "example": false,
                                     "type": "boolean",
                                   },
                                 },
@@ -3031,9 +3232,13 @@ const { data, error } = await unwrap(
               "schema": {
                 "properties": {
                   "banned": {
+                    "example": true,
                     "type": "boolean",
                   },
                   "ids": {
+                    "example": [
+                      "<id>",
+                    ],
                     "items": {
                       "minLength": 1,
                       "type": "string",
@@ -3070,10 +3275,12 @@ const { data, error } = await unwrap(
                                 "additionalProperties": false,
                                 "properties": {
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": true,
+                                    "example": true,
                                     "type": "boolean",
                                   },
                                 },
@@ -3092,16 +3299,20 @@ const { data, error } = await unwrap(
                                       "FORBIDDEN",
                                       "NOT_FOUND",
                                     ],
+                                    "example": "FORBIDDEN",
                                     "type": "string",
                                   },
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "message": {
+                                    "example": "You cannot ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": false,
+                                    "example": false,
                                     "type": "boolean",
                                   },
                                 },
@@ -3445,6 +3656,9 @@ const { data, error } = await unwrap(
               "schema": {
                 "properties": {
                   "ids": {
+                    "example": [
+                      "<id>",
+                    ],
                     "items": {
                       "minLength": 1,
                       "type": "string",
@@ -3480,10 +3694,12 @@ const { data, error } = await unwrap(
                                 "additionalProperties": false,
                                 "properties": {
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": true,
+                                    "example": true,
                                     "type": "boolean",
                                   },
                                 },
@@ -3502,16 +3718,20 @@ const { data, error } = await unwrap(
                                       "FORBIDDEN",
                                       "NOT_FOUND",
                                     ],
+                                    "example": "FORBIDDEN",
                                     "type": "string",
                                   },
                                   "id": {
+                                    "example": "<id>",
                                     "type": "string",
                                   },
                                   "message": {
+                                    "example": "You cannot ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
                                     "const": false,
+                                    "example": false,
                                     "type": "boolean",
                                   },
                                 },
@@ -3855,6 +4075,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "asc",
                 "desc",
               ],
+              "example": "asc",
               "type": "string",
             },
           },
@@ -3863,6 +4084,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
             "name": "page",
             "schema": {
               "default": 1,
+              "example": 2,
               "maximum": 10000,
               "minimum": 1,
               "type": "integer",
@@ -3873,6 +4095,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
             "name": "perPage",
             "schema": {
               "default": 10,
+              "example": 25,
               "maximum": 100,
               "minimum": 1,
               "type": "integer",
@@ -3882,6 +4105,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
             "in": "query",
             "name": "q",
             "schema": {
+              "example": "ada",
               "maxLength": 254,
               "type": "string",
             },
@@ -3895,6 +4119,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "createdAt",
                 "email",
               ],
+              "example": "email",
               "type": "string",
             },
           },
@@ -4919,6 +5144,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                     "type": "string",
                   },
                   "subject": {
+                    "example": "",
                     "type": "string",
                   },
                 },

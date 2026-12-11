@@ -34,7 +34,7 @@ exports[`api/hono/src/routers/waitlist.ts a malformed address is refused with th
         "pattern": "<pattern:string>",
       },
     ],
-    "message": "Invalid email address",
+    "message": "Invalid request payload",
   },
 }
 `;

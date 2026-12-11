@@ -36,6 +36,7 @@ export const metadata: Metadata = {
     template: `%s | ${site.name}`,
   },
   description: site.description,
+  metadataBase: new URL(config.app.url),
   openGraph: {
     images: [
       {
@@ -69,6 +70,13 @@ const RootLayout = ({
       lang="en"
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=document.documentElement,t=localStorage.getItem("theme")||"system";if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.classList.add(t);d.style.colorScheme=t}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className="min-h-svh">
         <OuterProvider>
           <InnerProvider>

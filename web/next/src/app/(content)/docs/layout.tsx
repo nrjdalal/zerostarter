@@ -1,5 +1,7 @@
+import { site } from "@packages/config/site"
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { RootProvider } from "fumadocs-ui/provider/next"
+import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
 import { DocsFooter, DocsNav, DocsSearch } from "@/components/docs/sidebar"
@@ -17,6 +19,10 @@ import { resolveDocsNav } from "@/lib/docs"
 import { baseOptions } from "@/lib/fumadocs"
 
 const docs = contentSource("docs")
+
+export const metadata: Metadata = {
+  title: { default: "Docs", template: `%s | Docs | ${site.name}` },
+}
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (

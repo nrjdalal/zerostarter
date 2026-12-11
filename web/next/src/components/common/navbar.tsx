@@ -1,5 +1,7 @@
 "use client"
 
+import type { Session } from "@packages/auth"
+import { isBanned } from "@packages/auth/access"
 import { features, site } from "@packages/config/site"
 import type { Feature } from "@packages/config/site"
 import {
@@ -9,6 +11,7 @@ import {
   RiMenuLine,
   RiTwitterXFill,
 } from "@remixicon/react"
+import { useQuery } from "@tanstack/react-query"
 import { cn } from "cn"
 import Link from "next/link"
 import { usePathname, useSelectedLayoutSegment } from "next/navigation"
@@ -70,15 +73,26 @@ const SocialLinks = ({ onClick }: { onClick?: () => void }) => {
   )
 }
 
+const inShell = (area: string | null) => area === "(console)" || area === "(protected)"
+
 export const Navbar = () => {
-  const area = useSelectedLayoutSegment()
-  if (area === "(console)" || area === "(protected)") return null
-  return <SiteNavbar />
+  return inShell(useSelectedLayoutSegment()) ? null : <SiteNavbar />
+}
+
+export const GateNavbar = () => {
+  return inShell(useSelectedLayoutSegment()) ? <SiteNavbar /> : null
 }
 
 export const SiteNavbar = () => {
   const pathname = usePathname()
-  const { data: session, isPending } = authClient.useSession()
+  const { data: session, isPending } = useQuery({
+    queryFn: async () => {
+      const { data, error } = await authClient.getSession({ query: { disableCookieCache: true } })
+      if (error) throw new Error(error.message)
+      return data as Session | null
+    },
+    queryKey: ["navbar-session"],
+  })
 
   const [toDashboard, setToDashboard] = useState(false)
   const [open, setOpen] = useState(false)
@@ -156,7 +170,7 @@ export const SiteNavbar = () => {
               aria-hidden
               tabIndex={-1}
             />
-          ) : session?.user ? (
+          ) : session?.user && !isBanned(session.user) ? (
             <Button
               role="link"
               className="w-24"

@@ -9,20 +9,23 @@ import { setCookie } from "hono/cookie"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
 import { ApiError } from "@/lib/error"
+import { requireFeature } from "@/middlewares"
 
 const AGENT_EMAIL = site.agent.email
 const AGENT_NAME = site.agent.name
 
 export const agentsRouter = new Hono()
-  .use(async (c, next) => (agentSignInEnabled() ? next() : c.notFound()))
+  .use(requireFeature(agentSignInEnabled))
   .post("/sign-in-as", async (c) => {
     const fail = (message: string): never => {
       throw new ApiError(500, "AGENT_LOGIN_FAILED", message)
     }
 
     const origin = c.req.header("origin")
-    if (!origin) return fail("missing Origin header")
-    if (!env.HONO_TRUSTED_ORIGINS.includes(origin)) return fail("untrusted Origin")
+    if (!origin) throw new ApiError(403, "FORBIDDEN", "missing Origin header")
+    if (!env.HONO_TRUSTED_ORIGINS.includes(origin)) {
+      throw new ApiError(403, "FORBIDDEN", "untrusted Origin")
+    }
     const dashboardUrl = `${origin}/dashboard`
 
     const ctx = await auth.$context

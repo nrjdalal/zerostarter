@@ -26,6 +26,8 @@ export const enabled = API !== "" && WEB !== ""
 export const AGENT_EMAIL = "agent@local.host"
 export const SEEDED_EMAIL = "golden.seed@example.com"
 export const SEEDED_ID = "golden-seed-user"
+export const SEEDED_OWNER_EMAIL = "golden.owner@example.com"
+export const SEEDED_OWNER_ID = "golden-seed-owner"
 
 // A cookie jar just wide enough for one signed-in agent: keeps every cookie the server sets and replays them, dropping the ones it clears. A path is resolved against the base; an absolute URL is fetched as given, which is how the web app is reached with the API's session.
 export class Client {
@@ -135,7 +137,7 @@ export const normalize = (value: unknown, key = ""): unknown => {
   return value
 }
 
-// Seeding writes straight into the database, so it runs only against a disposable one: on this machine, and holding no account but the agent and the seed. A populated database is someone's data, whatever host it answers on.
+// Seeding writes straight into the database, so it runs only against a disposable one: on this machine, and holding no account but the agent and the seeds. A populated database is someone's data, whatever host it answers on.
 export const openDisposable = async (): Promise<Bun.SQL> => {
   const host = new URL(POSTGRES_URL).hostname
   if (!LOCAL_HOSTS.has(host)) {
@@ -145,11 +147,11 @@ export const openDisposable = async (): Promise<Bun.SQL> => {
   }
   const sql = new Bun.SQL(POSTGRES_URL)
   const [other] =
-    await sql`select email from "user" where email not in (${AGENT_EMAIL}, ${SEEDED_EMAIL}) limit 1`
+    await sql`select email from "user" where email not in (${AGENT_EMAIL}, ${SEEDED_EMAIL}, ${SEEDED_OWNER_EMAIL}) limit 1`
   if (other) {
     await sql.end()
     throw new Error(
-      "E2E_POSTGRES_URL holds accounts beyond the agent and the seed; seeding runs only against a fresh disposable database",
+      "E2E_POSTGRES_URL holds accounts beyond the agent and the seeds; seeding runs only against a fresh disposable database",
     )
   }
   return sql
@@ -182,8 +184,24 @@ export const withAgentAs = async (
   }
 }
 
+export const withBannedAgent = async (step: (agent: Client) => Promise<void>): Promise<void> => {
+  const sql = await openDisposable()
+  try {
+    await withAgent(async (agent) => {
+      await sql`update "user" set banned = true where email = ${AGENT_EMAIL}`
+      try {
+        await step(agent)
+      } finally {
+        await sql`update "user" set banned = false where email = ${AGENT_EMAIL}`
+      }
+    })
+  } finally {
+    await sql.end()
+  }
+}
+
 export const removeSeededUser = async (): Promise<void> => {
   const sql = await openDisposable()
-  await sql`delete from "user" where email = ${SEEDED_EMAIL}`
+  await sql`delete from "user" where email in (${SEEDED_EMAIL}, ${SEEDED_OWNER_EMAIL})`
   await sql.end()
 }

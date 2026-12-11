@@ -69,7 +69,12 @@ ${featuresBlock(features)}
 
 // web/next/src/app/page.tsx: a fresh fork home. With the waitlist on it redirects to the capture page; with it off it renders a plain landing. Flip features.waitlist in the config to switch, no regeneration needed.
 export const homeTemplate = (): string => `import { features, site } from "@packages/config/site"
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+}
 
 // Fresh fork: the waitlist capture when the waitlist feature is on, otherwise a plain landing page. Replace this with your real home when ready.
 const Home = () => {

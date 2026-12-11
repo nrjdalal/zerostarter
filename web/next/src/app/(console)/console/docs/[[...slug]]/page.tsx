@@ -1,6 +1,8 @@
+import type { Metadata } from "next"
+
 import { assertConsoleAccess } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
-import { renderPageContent } from "@/lib/fumadocs"
+import { generatePageMetadata, renderPageContent } from "@/lib/fumadocs"
 
 const consoleDocs = contentSource("console")
 
@@ -11,3 +13,12 @@ const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
 }
 
 export default Page
+
+export const generateMetadata = async (props: {
+  params: Promise<{ slug?: string[] }>
+}): Promise<Metadata> => {
+  // WHY: metadata renders beside the page, so it gates too, or a refused viewer would read a doc's title.
+  await assertConsoleAccess()
+  const { slug } = await props.params
+  return generatePageMetadata(consoleDocs, consoleDocs.getPageOr404(slug))
+}

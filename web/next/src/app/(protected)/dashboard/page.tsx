@@ -1,6 +1,13 @@
+import type { Metadata } from "next"
+
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+  alternates: { canonical: "/dashboard" },
+}
 
 const Page = async () => {
   await assertDashboardAccess()

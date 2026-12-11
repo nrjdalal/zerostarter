@@ -205,7 +205,7 @@ const docsConfig = {
         "/docs/manage/seo": {
           title: "SEO & Metadata",
           description:
-            "Dynamic OG images, sitemap, and robots: indexable and shareable by default.",
+            "Titles, canonical URLs, dynamic OG images, sitemap, and robots: indexable and shareable by default.",
         },
       },
       {

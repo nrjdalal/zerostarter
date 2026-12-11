@@ -24,6 +24,7 @@ const ogImageUrl = `${config.app.url}/og?${new URLSearchParams({
 
 export const metadata: Metadata = {
   title: "Neeraj Dalal",
+  alternates: { canonical: "/hire" },
   description:
     "AI-native product engineer building SaaS, developer tools, and agent infrastructure.",
   openGraph: {

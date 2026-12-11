@@ -110,6 +110,7 @@ export const generatePageMetadata = async <K extends ContentKind>(
 
   return {
     title: page.data.title,
+    alternates: { canonical: page.url },
     description: page.data.description,
     openGraph,
     other: {

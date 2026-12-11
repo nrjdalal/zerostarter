@@ -3,7 +3,7 @@
 exports[`api/hono/src/routers/agents.ts an untrusted origin is refused 1`] = `
 {
   "error": {
-    "code": "AGENT_LOGIN_FAILED",
+    "code": "FORBIDDEN",
     "message": "untrusted Origin",
   },
 }
