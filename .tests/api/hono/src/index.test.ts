@@ -124,6 +124,64 @@ test("the OpenAPI spec documents the query params and the body of every validate
   })
 })
 
+const SECURITY_PROBE = `
+import options from "./src/index"
+
+const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
+const ask = async (path: string, method = "GET") => {
+  const res = await fetch(server.url + path, { method })
+  return { status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() }
+}
+const out = {
+  root: await ask(""),
+  health: await ask("api/health"),
+  healthHead: await ask("api/health", "HEAD"),
+  docs: await ask("api/docs"),
+}
+server.stop(true)
+console.log(JSON.stringify(out))
+`
+
+const SECURITY = {
+  "content-security-policy-report-only": "default-src 'none'; frame-ancestors 'none'",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-resource-policy": "same-origin",
+  "origin-agent-cluster": "?1",
+  "permissions-policy": "camera=(), geolocation=(), microphone=()",
+  "referrer-policy": "no-referrer",
+  "x-content-type-options": "nosniff",
+  "x-dns-prefetch-control": "off",
+  "x-download-options": "noopen",
+  "x-frame-options": "DENY",
+  "x-permitted-cross-domain-policies": "none",
+  "x-xss-protection": "0",
+}
+
+const pick = (headers: Record<string, string>) =>
+  Object.fromEntries(Object.keys(SECURITY).map((key) => [key, headers[key]]))
+
+test("every route and the /api/health fast path send the same security headers, and the Scalar page its own policy", async () => {
+  const { root, health, healthHead, docs } = await runProbe(SECURITY_PROBE)
+
+  for (const res of [root, health, healthHead]) {
+    expect(res.status).toBe(200)
+    expect(pick(res.headers)).toEqual(SECURITY)
+    expect(res.headers["strict-transport-security"]).toBeUndefined()
+    expect(res.headers["x-powered-by"]).toBeUndefined()
+  }
+
+  expect(docs.status).toBe(200)
+  const { "content-security-policy-report-only": docsPolicy, ...docsRest } = pick(docs.headers)
+  const { "content-security-policy-report-only": _, ...rest } = SECURITY
+  expect(docsRest).toEqual(rest)
+  const servedModule = docs.body.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1]
+  expect(servedModule).toContain("createApiReference")
+  const servedHash = new Bun.CryptoHasher("sha256").update(servedModule!).digest("base64")
+  expect(docsPolicy).toStartWith("base-uri 'none'; connect-src 'self'; default-src 'none'; ")
+  expect(docsPolicy).toContain(`script-src 'sha256-${servedHash}' https://cdn.jsdelivr.net;`)
+  expect(docsPolicy).toContain("frame-ancestors 'none'")
+})
+
 const ROUTES_PROBE = `
 import options, { routes } from "./src/index"
 
