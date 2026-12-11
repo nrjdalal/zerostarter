@@ -1,9 +1,10 @@
 "use client"
 
 import { useForesight } from "@foresightjs/react"
+import { RiCloseCircleLine, RiCloseLine } from "@remixicon/react"
 import { useQueryClient } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -14,6 +15,9 @@ const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.Acces
 
 export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const pathname = usePathname()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const failed = searchParams.has("error")
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -58,6 +62,13 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
     setOpen(false)
   }, [pathname])
 
+  const clearError = () => {
+    const rest = new URLSearchParams(searchParams)
+    rest.delete("error")
+    rest.delete("error_description")
+    router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false })
+  }
+
   return (
     <>
       <Button
@@ -70,12 +81,31 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
+          if (failed) clearError()
           setLoaded(true)
           setOpen(true)
         }}
       >
         <span className={labelClassName}>Login</span>
       </Button>
+      {failed && (
+        <div
+          role="alert"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg sm:right-4 sm:left-auto sm:mx-0 sm:w-full"
+        >
+          <RiCloseCircleLine className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm font-medium">Sign-in failed. Please try again.</p>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Dismiss"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={clearError}
+          >
+            <RiCloseLine aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       {loaded && <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
     </>
   )
