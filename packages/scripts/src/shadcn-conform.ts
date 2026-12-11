@@ -274,18 +274,13 @@ const renders = (nodes: Node[], text: string) =>
     .map((n) =>
       n.children
         .map((child: Node) => {
-          if (child.type === "JSXText")
-            return renderedText(
-              text
-                .slice(child.start, child.end)
-                .replace(/&#(?:x0*(?:9|a|d|20)|0*(?:9|10|13|32));/gi, (ref) =>
-                  String.fromCharCode(
-                    /x/i.test(ref)
-                      ? parseInt(ref.slice(3, -1), 16)
-                      : parseInt(ref.slice(2, -1), 10),
-                  ),
-                ),
-            ).replace(/&(?=#?\w+;)/g, "\0&")
+          if (child.type === "JSXText") {
+            const raw = text.slice(child.start, child.end)
+            return (/\t|&#/.test(raw) ? `\0${raw}\0` : renderedText(raw)).replace(
+              /&(?=#?\w+;)/g,
+              "\0&",
+            )
+          }
           if (child.expression?.type === "JSXEmptyExpression") return ""
           if (typeof child.expression?.value === "string") return child.expression.value
           return `\0${child.type}`
