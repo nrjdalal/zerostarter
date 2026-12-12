@@ -135,6 +135,8 @@ const readCommits = (): Commit[] => {
 const lastPull = (text: string, pattern: RegExp): string | undefined =>
   [...text.matchAll(pattern)].at(-1)?.[1]
 
+const PULL = /\([ a-z]*#(\d+)\s*\)/g
+
 const lineOf = (
   lines: string[],
   start: number,
@@ -142,7 +144,7 @@ const lineOf = (
   commit: Commit,
   taken: Set<number>,
 ): number => {
-  const pull = lastPull(commit.subject, /\([ a-z]*#(\d+)\s*\)/g)
+  const pull = lastPull(commit.subject, PULL)
   for (let i = start; i < end; i++) {
     if (!lines[i].startsWith("- ") || taken.has(i)) continue
     if (pull) {
@@ -161,25 +163,40 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
   const next = lines.findIndex((line, i) => i > start && line.trim().startsWith("## "))
   const end = next === -1 ? lines.length : next
   const bySha = new Map(commits.map((commit) => [commit.sha, commit]))
+  // WHY: commits run newest first, so a pr number a later revert's subject repeats maps to the oldest commit, the change itself
+  const byPull = new Map(
+    commits.flatMap((commit) => {
+      const pull = lastPull(commit.subject, PULL)
+      return pull ? [[pull, commit] as const] : []
+    }),
+  )
   const reverted = new Set<string>()
   const dropped = new Set<number>()
   for (const commit of commits) {
-    if (!/^revert\b/i.test(commit.subject)) continue
-    const target = bySha.get(commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1] ?? "")
-    if (!target || reverted.has(commit.sha)) continue
-    // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs one with other text
-    const targetLine = lineOf(lines, start, end, target, dropped)
-    if (targetLine === -1) continue
+    if (!/^revert\b/i.test(commit.subject) || reverted.has(commit.sha)) continue
     // WHY: changelogen has no revert type, so a revert-type commit has no line of its own to drop
     const listed = !/^revert(\(.+\))?!?: /i.test(commit.subject)
-    const twins = lines.flatMap((line, i) => (line === lines[targetLine] ? [i] : []))
-    const revertLine = listed
-      ? lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
-      : -1
-    if (listed && revertLine === -1) continue
-    reverted.add(target.sha)
-    dropped.add(targetLine)
-    if (listed) dropped.add(revertLine)
+    const sha = commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1]
+    const own = lastPull(commit.subject, PULL)
+    // WHY: a revert-type squash with no sha names what it reverts by pr number in its subject, beside its own
+    const named = [...commit.subject.matchAll(/#(\d+)/g)].flatMap(([, pull]) =>
+      pull === own ? [] : [byPull.get(pull)],
+    )
+    const targets = sha ? [bySha.get(sha)] : listed ? [] : named
+    for (const target of targets) {
+      if (!target) continue
+      // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs one with other text
+      const targetLine = lineOf(lines, start, end, target, dropped)
+      if (targetLine === -1) continue
+      const twins = lines.flatMap((line, i) => (line === lines[targetLine] ? [i] : []))
+      const revertLine = listed
+        ? lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
+        : -1
+      if (listed && revertLine === -1) continue
+      reverted.add(target.sha)
+      dropped.add(targetLine)
+      if (listed) dropped.add(revertLine)
+    }
   }
   if (dropped.size === 0) return
   // WHY: changelogen writes a breaking change's line again under its breaking changes heading
