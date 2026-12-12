@@ -1,7 +1,7 @@
 import { db, user } from "@packages/db"
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm"
 
-// WHY: the users list sorts on user.last_active_at instead of grouping sessions on every load, so every session write stamps it with the session's own time; a sign-out or a ban deletes sessions and keeps the stamp.
+// WHY: the users list sorts on user.last_active_at instead of grouping sessions on every load, so every session write moves it forward to the session's own time; a sign-out or a ban deletes sessions and keeps the stamp.
 // WHY: best effort, as the allowlist grant is: this sits on the sign-in path, and the next session write repairs a missed stamp.
 export const recordLastActive = async (session: {
   impersonatedBy?: string | null

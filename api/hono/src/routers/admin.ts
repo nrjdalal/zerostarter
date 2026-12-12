@@ -202,7 +202,7 @@ const asUserResponse = (row: {
   ...row,
   banned: row.banned ? true : false,
   createdAt: row.createdAt.toISOString(),
-  // Absent when the caller never asked for it, null only when the account has never had a session.
+  // Absent when the caller never asked for it, null when no session write has stamped it: an account that never signed in, or whose sessions were gone before the backfill.
   ...(row.lastActive === undefined
     ? {}
     : { lastActive: row.lastActive ? row.lastActive.toISOString() : null }),
