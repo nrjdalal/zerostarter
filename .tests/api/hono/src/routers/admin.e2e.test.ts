@@ -16,9 +16,10 @@ import {
   seedUser,
   signInAsAgent,
   signOut,
+  withAgentAs,
 } from "../../../../stack"
 
-// The console routes in api/hono/src/routers/admin.ts on a running stack, as the owner: the agent in the users list, the refusal to change one's own role, a seeded account promoted then banned and unbanned (only when E2E_POSTGRES_URL names the database, since no route creates a user), the activity those writes leave, bans that race another write to the same account, and the allowlist and waitlist as the console sees them. Golden after normalize(). Re-runnable: rows a dead run left are removed first.
+// The console routes in api/hono/src/routers/admin.ts on a running stack, as the owner: the agent in the users list, the refusal to change one's own role, a seeded account promoted then banned and unbanned (only when E2E_POSTGRES_URL names the database, since no route creates a user), the activity those writes leave, bans that race another write to the same account, sets that race each other without a deadlock, and the allowlist and waitlist as the console sees them. Golden after normalize(). Re-runnable: rows a dead run left are removed first.
 
 type Outcome = { id: string; ok: boolean; code?: string; message?: string }
 type Batch = { data: { results: Outcome[] } }
@@ -36,28 +37,34 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   const banSet = (ids: string[]) =>
     agent.send<Batch>("PATCH", "/api/v1/admin/users/status", { banned: true, ids })
 
-  // WHY: the write stays open on the test's own connection until a session waits on that connection's lock, so the race lands the same way on every run.
+  const waitForBlocked = async (sql: Bun.SQL, count: number) => {
+    let waiting = 0
+    for (let tries = 0; waiting < count && tries < 200; tries++) {
+      await Bun.sleep(25)
+      const [row] =
+        await sql`select count(*)::int as n from pg_stat_activity where cardinality(pg_blocking_pids(pid)) > 0`
+      waiting = row.n
+    }
+    expect(waiting).toBe(count)
+  }
+
+  // WHY: the write stays open on the test's own connection until each request in turn waits on a lock, so the race lands the same way on every run.
   const racing = async <T>(
     sql: Bun.SQL,
     write: (writer: Bun.ReservedSQL) => Promise<unknown>,
-    request: () => Promise<T>,
-  ): Promise<T> => {
+    ...requests: (() => Promise<T>)[]
+  ): Promise<T[]> => {
     const writer = await sql.reserve()
     try {
       await writer`begin`
-      const [{ pid }] = await writer`select pg_backend_pid() as pid`
       await write(writer)
-      const answer = request()
-      let waiting = 0
-      for (let tries = 0; waiting === 0 && tries < 200; tries++) {
-        await Bun.sleep(25)
-        const [row] =
-          await sql`select count(*)::int as n from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))`
-        waiting = row.n
+      const answers: Promise<T>[] = []
+      for (const request of requests) {
+        answers.push(request())
+        await waitForBlocked(sql, answers.length)
       }
-      expect(waiting).toBeGreaterThan(0)
       await writer`commit`
-      return await answer
+      return await Promise.all(answers)
     } finally {
       writer.release()
     }
@@ -154,7 +161,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
       const sql = await openDisposable()
       try {
         await sql`update "user" set role = 'owner' where id = ${SEEDED_ID}`
-        const { body } = await racing(
+        const [{ body }] = await racing(
           sql,
           (writer) => writer`update "user" set banned = true where id = ${SEEDED_ID}`,
           () => banSet([SEEDED_ID]),
@@ -167,24 +174,236 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   )
 
   test.skipIf(!POSTGRES_URL)(
-    "a ban answers raced for a target made an owner after the owner lock",
+    "a ban weighs a target made an owner while it waited on that target's lock",
     async () => {
       await seedUser()
       const sql = await openDisposable()
       try {
         await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
-        const { body } = await racing(
+        const [{ body }] = await racing(
           sql,
           (writer) => writer`update "user" set role = 'owner' where id = ${SEEDED_ID}`,
           () => banSet([SEEDED_OWNER_ID, SEEDED_ID]),
         )
         expect(body.data.results).toEqual([
           { id: SEEDED_OWNER_ID, ok: true },
+          { id: SEEDED_ID, ok: true },
+        ])
+      } finally {
+        await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
+        await sql.end()
+      }
+    },
+  )
+
+  // WHY: with the agent an admin and no owner left, the account made an owner mid-race is the only owner, so the race does not hang on where Postgres stores the agent's row.
+  test.skipIf(!POSTGRES_URL)(
+    "two sets racing a promotion between their reads and their locks both answer",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      try {
+        await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"user"})`
+        await withAgentAs("admin", async (admin) => {
+          const answers = await racing(
+            sql,
+            (writer) => writer`select id from "user" where id = ${SEEDED_OWNER_ID} for update`,
+            () =>
+              admin.send<Batch>("PATCH", "/api/v1/admin/users/role", {
+                ids: [SEEDED_OWNER_ID, SEEDED_ID],
+                role: "member",
+              }),
+            async () => {
+              await sql`update "user" set role = 'owner' where id = ${SEEDED_ID}`
+              return admin.send<Batch>("PATCH", "/api/v1/admin/users/status", {
+                banned: true,
+                ids: [SEEDED_OWNER_ID, SEEDED_ID],
+              })
+            },
+          )
+          expect(
+            answers.map(({ body, status }) => ({
+              results: body.data?.results.map(({ id, code, ok }) => ({ id, code, ok })),
+              status,
+            })),
+          ).toEqual([
+            {
+              results: [
+                { id: SEEDED_OWNER_ID, code: undefined, ok: true },
+                { id: SEEDED_ID, code: "FORBIDDEN", ok: false },
+              ],
+              status: 200,
+            },
+            {
+              results: [
+                { id: SEEDED_OWNER_ID, code: undefined, ok: true },
+                { id: SEEDED_ID, code: "FORBIDDEN", ok: false },
+              ],
+              status: 200,
+            },
+          ])
+        })
+      } finally {
+        await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
+        await sql.end()
+      }
+    },
+  )
+
+  // WHY: dead versions of the agent's row are vacuumed so the promoted row reuses an earlier line pointer and an owner scan in table order meets it before the agent's, the layout where locking the owners apart from the targets deadlocked.
+  test.skipIf(!POSTGRES_URL)(
+    "two sets racing a promotion stored ahead of an older owner both answer",
+    async () => {
+      const sql = await openDisposable()
+      try {
+        await sql`delete from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
+        for (let i = 0; i < 3; i++) {
+          await sql`update "user" set updated_at = updated_at where id = ${agentId}`
+        }
+        await sql.unsafe(`vacuum "user"`)
+        await seedUser()
+        await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"user"})`
+        let layout: { id: string }[] = []
+        const answers = await racing(
+          sql,
+          (writer) => writer`select id from "user" where id = ${SEEDED_OWNER_ID} for update`,
+          () =>
+            agent.send<Batch>("PATCH", "/api/v1/admin/users/role", {
+              ids: [SEEDED_OWNER_ID, SEEDED_ID],
+              role: "member",
+            }),
+          async () => {
+            await sql`update "user" set role = 'owner' where id = ${SEEDED_ID}`
+            layout =
+              await sql`select id from "user" where id in (${SEEDED_ID}, ${agentId}) order by ctid`
+            return banSet([SEEDED_OWNER_ID, agentId])
+          },
+        )
+        expect(layout.map((row) => row.id)).toEqual([SEEDED_ID, agentId])
+        expect(
+          answers.map(({ body, status }) => ({
+            results: body.data?.results.map(({ id, code, ok }) => ({ id, code, ok })),
+            status,
+          })),
+        ).toEqual([
           {
-            id: SEEDED_ID,
-            code: "CONFLICT",
-            message: "This account changed while you were acting on it. Try again.",
-            ok: false,
+            results: [
+              { id: SEEDED_OWNER_ID, code: undefined, ok: true },
+              { id: SEEDED_ID, code: undefined, ok: true },
+            ],
+            status: 200,
+          },
+          {
+            results: [
+              { id: SEEDED_OWNER_ID, code: undefined, ok: true },
+              { id: agentId, code: "FORBIDDEN", ok: false },
+            ],
+            status: 200,
+          },
+        ])
+      } finally {
+        await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
+        await sql.end()
+      }
+    },
+  )
+
+  // WHY: the test's own connection stands in for an owner's set on the acting admin, taking the admin's row and then the owner's in id order, while the admin's set records its activity, whose actor_id key-shares the admin's row.
+  test.skipIf(!POSTGRES_URL)(
+    "an owner's set on the acting admin does not deadlock with the admin's set",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      const ownerId = `${agentId}z`
+      try {
+        await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${ownerId}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
+        await withAgentAs("admin", async (admin) => {
+          const writer = await sql.reserve()
+          try {
+            await writer`begin`
+            await writer`select id from "user" where id = ${agentId} for update`
+            const answer = admin.send<Batch>("PATCH", "/api/v1/admin/users/role", {
+              ids: [SEEDED_ID],
+              role: "member",
+            })
+            await waitForBlocked(sql, 1)
+            const owner = await writer`select id from "user" where id = ${ownerId} for update`.then(
+              () => "locked",
+              (error) => error.errno ?? error.code,
+            )
+            await writer`commit`
+            const { body, status } = await answer
+            expect({ owner, results: body.data?.results, status }).toEqual({
+              owner: "locked",
+              results: [{ id: SEEDED_ID, ok: true }],
+              status: 200,
+            })
+          } finally {
+            writer.release()
+          }
+        })
+      } finally {
+        await sql`delete from "user" where id = ${ownerId}`
+        await sql.end()
+      }
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)("two bans on two different owners both answer", async () => {
+    await seedUser()
+    const sql = await openDisposable()
+    try {
+      await sql`update "user" set role = 'owner' where id = ${SEEDED_ID}`
+      await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
+      const answers = await racing(
+        sql,
+        (writer) => writer`select id from "user" where id = ${SEEDED_OWNER_ID} for update`,
+        () => banSet([SEEDED_OWNER_ID]),
+        () => banSet([SEEDED_ID]),
+      )
+      expect(answers.map(({ body, status }) => ({ results: body.data?.results, status }))).toEqual([
+        { results: [{ id: SEEDED_OWNER_ID, ok: true }], status: 200 },
+        { results: [{ id: SEEDED_ID, ok: true }], status: 200 },
+      ])
+    } finally {
+      await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
+      await sql.end()
+    }
+  })
+
+  test.skipIf(!POSTGRES_URL)(
+    "two sets over the same targets asked in opposite orders both answer",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      try {
+        await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"user"})`
+        const answers = await racing(
+          sql,
+          (writer) => writer`select id from "user" where id = ${SEEDED_OWNER_ID} for update`,
+          () =>
+            agent.send<Batch>("PATCH", "/api/v1/admin/users/role", {
+              ids: [SEEDED_ID, SEEDED_OWNER_ID],
+              role: "member",
+            }),
+          () => banSet([SEEDED_OWNER_ID, SEEDED_ID]),
+        )
+        expect(
+          answers.map(({ body, status }) => ({ results: body.data?.results, status })),
+        ).toEqual([
+          {
+            results: [
+              { id: SEEDED_ID, ok: true },
+              { id: SEEDED_OWNER_ID, ok: true },
+            ],
+            status: 200,
+          },
+          {
+            results: [
+              { id: SEEDED_OWNER_ID, ok: true },
+              { id: SEEDED_ID, ok: true },
+            ],
+            status: 200,
           },
         ])
       } finally {

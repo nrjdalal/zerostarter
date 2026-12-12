@@ -31,7 +31,7 @@ import { Hono } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { answerFor, batchInput, batchResponseSchema, raced, refused, uniqueIds } from "@/lib/batch"
+import { answerFor, batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
 import {
   ApiError,
@@ -172,28 +172,17 @@ const allowlistCreateSchema = z.object({
   value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// WHY: every set route over accounts locks the owner set when a target is an owner, then each target in id order, so its guards weigh the rows its writes replace; a target made an owner between the reads is outside that set and any count from it, so `unlocked` answers it as raced.
-const lockTargets = async (tx: Transaction, targets: string[]) => {
-  const seen = await tx.select({ role: user.role }).from(user).where(inArray(user.id, targets))
-  const owners = seen.some((row) => row.role === "owner")
-    ? await tx
-        .select({ id: user.id, banned: user.banned })
-        .from(user)
-        .where(eq(user.role, "owner"))
-        .for("update")
-    : []
+// WHY: every set route over accounts locks the owner set, the actor and its targets in one statement in id order, so its guards weigh the rows its writes replace and every set takes its locks in one global order; owners locked apart from the targets deadlocked two sets when an account was made an owner between their locks, and an actor left out deadlocked on its activity row's key-share of the actor.
+const lockTargets = async (tx: Transaction, actorId: string, targets: string[]) => {
   const rows = await tx
     .select()
     .from(user)
-    .where(inArray(user.id, targets))
+    .where(or(eq(user.role, "owner"), eq(user.id, actorId), inArray(user.id, targets)))
     .orderBy(asc(user.id))
     .for("update")
-  const locked = new Set(owners.map((owner) => owner.id))
   return {
     byId: new Map(rows.map((row) => [row.id, row])),
-    owners,
-    unlocked: (row: { id: string; role: string | null }) =>
-      row.role === "owner" && !locked.has(row.id),
+    owners: rows.filter((row) => row.role === "owner"),
   }
 }
 
@@ -380,7 +369,7 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const locked = await lockTargets(tx, targets)
+        const locked = await lockTargets(tx, actor.id, targets)
         // Counted once under the lock, then kept in step as the loop demotes. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
         let owners = locked.owners.length
 
@@ -391,10 +380,6 @@ const { data, error } = await unwrap(
           const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
-            continue
-          }
-          if (locked.unlocked(target)) {
-            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseRoleChange({
@@ -464,8 +449,7 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        // Locked whenever the set writes an owner row, not only when it bans one: an unban writes owner rows too.
-        const locked = await lockTargets(tx, targets)
+        const locked = await lockTargets(tx, actor.id, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
         let active = locked.owners.filter((owner) => !owner.banned).length
@@ -482,10 +466,6 @@ const { data, error } = await unwrap(
           const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
-            continue
-          }
-          if (locked.unlocked(target)) {
-            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseBan({
