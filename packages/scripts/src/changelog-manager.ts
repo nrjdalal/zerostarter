@@ -166,9 +166,10 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
   for (const commit of commits) {
     const target = bySha.get(commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1] ?? "")
     if (!target || reverted.has(commit.sha)) continue
-    // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs another
+    // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs one with other text
     const targetLine = lineOf(lines, start, end, target, dropped)
-    const revertLine = lineOf(lines, start, end, commit, new Set([...dropped, targetLine]))
+    const twins = lines.flatMap((line, i) => (line === lines[targetLine] ? [i] : []))
+    const revertLine = lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
     if (revertLine === -1 || targetLine === -1) continue
     reverted.add(target.sha)
     dropped.add(revertLine).add(targetLine)
