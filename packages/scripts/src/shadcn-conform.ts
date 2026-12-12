@@ -358,9 +358,9 @@ const addImport = (tree: Tree, path: string, from: string, name: string, typed =
   return [[last.end, last.end, `, ${typed ? "type " : ""}${name}`]]
 }
 
-// WHY: button.tsx: Base UI render wiring (registry ships a plain native button), and the disabled look on a focusableWhenDisabled button, which Base UI marks aria-disabled in place of disabled so it keeps focus.
 const FOCUSABLE_DISABLED = "aria-disabled:pointer-events-none aria-disabled:opacity-50"
 
+// WHY: button.tsx: Base UI render wiring (registry ships a plain native button), and the disabled look on a focusableWhenDisabled button, which Base UI marks aria-disabled in place of disabled so it keeps focus.
 export const patchButton = (tree: Tree, path: string) => {
   const el = elements(tree, "ButtonPrimitive")[0]?.openingElement
   if (!el) throw shapeChanged("<ButtonPrimitive>", path)
