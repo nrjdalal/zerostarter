@@ -1,43 +1,7 @@
 "use client"
 
-import { RiCheckLine, RiFileCopyLine } from "@remixicon/react"
-import { useEffect, useState } from "react"
-
+import { CopyButton } from "@/components/common/copy-button"
 import { ShikiRegion } from "@/components/marketing/shiki-region"
-import { Button } from "@/components/ui/button"
-import { copyToClipboard } from "@/lib/clipboard"
-
-const CopyButton = ({ code, label }: { code: string; label: string }) => {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 2000)
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  const copy = async () => {
-    setCopied(await copyToClipboard(code))
-  }
-
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant="ghost"
-      onClick={copy}
-      aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
-      className="-my-1 text-muted-foreground hover:text-foreground"
-    >
-      {copied ? (
-        <RiCheckLine className="size-3.5 text-success" />
-      ) : (
-        <RiFileCopyLine className="size-3.5" />
-      )}
-      <span aria-hidden>{copied ? "Copied" : "Copy"}</span>
-    </Button>
-  )
-}
 
 // `html` is server-highlighted by shiki; `code` is the same source kept raw so it can be copied.
 export const CodeWindow = ({
@@ -54,7 +18,7 @@ export const CodeWindow = ({
       <div className="flex items-center gap-2 border-b bg-card py-2.5 pr-2 pl-4">
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
         <span className="ml-auto">
-          <CopyButton code={code} label={label} />
+          <CopyButton value={code} label={label} className="-my-1.5" />
         </span>
       </div>
       <ShikiRegion html={html} label={label} className="[&_pre]:leading-relaxed!" />
