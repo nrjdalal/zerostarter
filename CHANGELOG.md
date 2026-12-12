@@ -198,7 +198,6 @@
 ### 🚀 Enhancements
 
 - **web:** Serve optimized images as AVIF, then WebP ([#1024](https://github.com/nrjdalal/zerostarter/pull/1024))
-- **web:** Move the shadcn components from base-nova to ui-sdk-nova ([#1026](https://github.com/nrjdalal/zerostarter/pull/1026))
 
 ### 🔥 Performance
 
@@ -372,7 +371,6 @@
 ### 🚀 Enhancements
 
 - **config:** Type check with bun check in place of tsrs ([#911](https://github.com/nrjdalal/zerostarter/pull/911))
-- **config:** Format with bun fmt in place of oxfmt ([#915](https://github.com/nrjdalal/zerostarter/pull/915))
 - **config:** Format with bun fmt in place of oxfmt ([#917](https://github.com/nrjdalal/zerostarter/pull/917))
 
 ### 🩹 Fixes
@@ -807,10 +805,6 @@
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.20...v0.1.21)
 
-### 🚀 Enhancements
-
-- **web:** Migrate the data table to @tanstack/react-table v9 ([#780](https://github.com/nrjdalal/zerostarter/pull/780))
-
 ### 🩹 Fixes
 
 - **web:** Run the web functions on Node, not Bun ([#784](https://github.com/nrjdalal/zerostarter/pull/784))
@@ -1060,8 +1054,6 @@
 
 ### 🚀 Enhancements
 
-- **auth,dev:** Same-origin host-only auth + portless local URLs ([#702](https://github.com/nrjdalal/zerostarter/pull/702))
-- **auth,dev:** Same-origin host-only auth + portless local URLs ([#712](https://github.com/nrjdalal/zerostarter/pull/712))
 - **dev:** Serve local dev through portless named URLs ([#715](https://github.com/nrjdalal/zerostarter/pull/715))
 
 ### 💅 Refactors
