@@ -227,7 +227,7 @@ const userSortColumns = {
   // status sorts by the backing flag; null means never banned
   banned: sql`coalesce(${user.banned}, false)`,
   email: user.email,
-  // Stamped by every session write (packages/auth/src/last-active.ts), so the default sort reads user_last_active_at_idx instead of grouping sessions. Plenty of people have never signed in, which is why the order is explicit about NULLs.
+  // WHY: every session write stamps it (packages/auth/src/last-active.ts), so the default sort reads user_last_active_at_idx; nulls last, since plenty of people have never signed in.
   lastActive: user.lastActiveAt,
   // By rank, not alphabetically: the whole point of the ladder is that it is an ordering, so owner leads and user trails. Derived from CONSOLE_ROLES, and an unrecognized value scores with the rung it displays as.
   role: sql.raw(
