@@ -263,4 +263,39 @@ describe("processChangelog", () => {
       changelog.filter((line) => !line.includes("/pull/32)") && !line.includes("/pull/33)")),
     )
   })
+
+  test("pairs a revert with no PR of its own, which renders with only the PR its quoted title names", async () => {
+    const shipped = await commit("feat: old thing (#21)")
+    const feat = await commit("feat: add widget (#11)")
+    await commit('Revert "feat: add widget (#11)"', revert(feat))
+    await commit('Revert "feat: old thing (#21)"', revert(shipped))
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- Old thing" (${pull(21)})`,
+      `- Add widget" (${pull(11)})`,
+      `- Add widget (${pull(11)})`,
+      "",
+      "## v0.1.0",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- Old thing (${pull(21)})`,
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
+      changelog.filter((line) => !line.includes("Add widget")),
+    )
+  })
 })
