@@ -178,10 +178,15 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
     const listed = !/^revert(\(.+\))?!?: /i.test(commit.subject)
     const sha = commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1]
     const own = lastPull(commit.subject, PULL)
-    // WHY: a revert-type squash with no sha names what it reverts by pr number in its subject, beside its own
-    const named = [...commit.subject.matchAll(/#(\d+)/g)].flatMap(([, pull]) =>
-      pull === own ? [] : [byPull.get(pull)],
-    )
+    // WHY: a revert-type squash with no full sha names what it reverts by pr number in its subject, beside its own, or by short sha on a "- <sha>" body line
+    const named = [
+      ...[...commit.subject.matchAll(/#(\d+)/g)].flatMap(([, pull]) =>
+        pull === own ? [] : [byPull.get(pull)],
+      ),
+      ...[...commit.body.matchAll(/^- ([\da-f]{7,40}) /gm)].map(([, short]) =>
+        commits.find((each) => each.sha.startsWith(short)),
+      ),
+    ]
     const targets = sha ? [bySha.get(sha)] : listed ? [] : named
     for (const target of targets) {
       if (!target) continue
