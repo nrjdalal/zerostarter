@@ -2,11 +2,13 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-const src = new URL("../../../../../../web/next/src/", import.meta.url).pathname
+import { scan } from "../../../../../glob"
+
+const src = join(import.meta.dir, "../../../../../../web/next/src")
 
 const linkRenders = async () => {
   const hits: string[] = []
-  for await (const rel of new Bun.Glob("**/*.tsx").scan(src)) {
+  for await (const rel of scan("**/*.tsx", src)) {
     if (rel.startsWith("components/ui/")) continue
     const text = await Bun.file(join(src, rel)).text()
     for (const render of text.matchAll(/render=\{\s*<(a|Link|ForesightLink)\b/g)) {
@@ -25,7 +27,7 @@ test("no Button renders a link, so no link carries role=button", async () => {
 
 test("no Button overrides its role back to link", async () => {
   const hits: string[] = []
-  for await (const rel of new Bun.Glob("**/*.tsx").scan(src)) {
+  for await (const rel of scan("**/*.tsx", src)) {
     if (rel.startsWith("components/ui/")) continue
     const text = await Bun.file(join(src, rel)).text()
     if (text.includes('role="link"')) hits.push(rel)
