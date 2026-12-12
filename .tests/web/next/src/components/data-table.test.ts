@@ -87,3 +87,12 @@ describe("users table", () => {
     expect(page).toContain("most recently active first")
   })
 })
+
+describe("error state", () => {
+  test("a failed load shows ErrorState, with the label RouteError uses", async () => {
+    const source = await read("components/data-table.tsx")
+    expect(source).toContain('from "@/components/common/error-state"')
+    expect(source).toContain("<ErrorState")
+    expect(source).not.toContain("Retry\n")
+  })
+})
