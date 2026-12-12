@@ -12,8 +12,6 @@
 - Cli prompts, dev urls, sync:config, standalone start, deploy label and two load flakes ([#1136](https://github.com/nrjdalal/zerostarter/pull/1136))
 - **web:** The dashboard and console pages say they wait for the session, so dev shows no insight ([#1144](https://github.com/nrjdalal/zerostarter/pull/1144))
 - **api:** Lock owners, the actor and the targets in one id-ordered statement in admin set routes ([#1145](https://github.com/nrjdalal/zerostarter/pull/1145))
-- **web:** Links as links, one ErrorState and CopyButton, retry, and the org switcher's loading state ([#1139](https://github.com/nrjdalal/zerostarter/pull/1139))
-- **web:** Links as links, one ErrorState and CopyButton, retry, and t…" ([#1149](https://github.com/nrjdalal/zerostarter/pull/1149))
 
 ### 💅 Refactors
 
