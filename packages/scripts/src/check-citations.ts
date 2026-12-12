@@ -5,24 +5,43 @@ import { commentSpans } from "./check-comments"
 
 export type Citation = { citation: string; line: number; path: string }
 
-const CODE = /\.(?:js|json|jsonc|mjs|ts|tsx)$/
+const CODE = /\.(?:css|js|json|jsonc|mjs|ts|tsx)$/
+const HASH = /(?:^|\/)(?:Dockerfile|\.\w*ignore|\.env\.example)$|\.(?:sh|toml|ya?ml)$/
 const PROSE = /\.mdx?$/
 const NOTES = ".github/notes/"
 const CITATION = /(?:[\w.-]+\/[\w.-]+|(?<![&\w]))#\d+(?![\w-])/g
 const CODE_SPAN = /^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1|`[^`\n]*`/gm
+const HASH_COMMENT = /(?<=^|\s)#.*$/gm
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ")
 
-const proseOf = (path: string, text: string): string => {
-  if (PROSE.test(path)) return text.replace(CODE_SPAN, blank)
-  if (!CODE.test(path)) return ""
+const keepOnly = (text: string, spans: [number, number][]): string => {
   let prose = ""
   let at = 0
-  for (const [from, to] of commentSpans(text, () => true)) {
+  for (const [from, to] of spans) {
     prose += blank(text.slice(at, from)) + text.slice(from, to)
     at = to
   }
   return prose + blank(text.slice(at))
+}
+
+const proseOf = (path: string, text: string): string => {
+  if (PROSE.test(path)) return text.replace(CODE_SPAN, blank)
+  if (HASH.test(path)) {
+    return keepOnly(
+      text,
+      [...text.matchAll(HASH_COMMENT)].map((match): [number, number] => [
+        match.index,
+        match.index + match[0].length,
+      ]),
+    )
+  }
+  if (CODE.test(path))
+    return keepOnly(
+      text,
+      commentSpans(text, () => true),
+    )
+  return ""
 }
 
 export const citationsIn = (path: string, text: string): Citation[] => {
@@ -38,7 +57,7 @@ export const scanFiles = async (root: string, files: string[]): Promise<Citation
   const found: Citation[] = []
   for (const file of files.toSorted()) {
     if (file.startsWith(NOTES) || file === CHANGELOG_PATH) continue
-    if (!CODE.test(file) && !PROSE.test(file)) continue
+    if (![CODE, HASH, PROSE].some((read) => read.test(file))) continue
     if (!(await Bun.file(join(root, file)).exists())) continue
     found.push(...citationsIn(file, await Bun.file(join(root, file)).text()))
   }

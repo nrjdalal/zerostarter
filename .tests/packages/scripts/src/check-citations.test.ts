@@ -52,9 +52,33 @@ describe("citationsIn", () => {
     expect(citationsIn("a.mdx", prose)).toEqual([])
   })
 
+  test("finds a citation in a CSS comment and in each kind of hash comment", () => {
+    expect(citationsIn("a.css", "a { color: #000 }\n/* see #12 */")).toEqual([
+      { citation: "#12", line: 2, path: "a.css" },
+    ])
+    for (const path of [
+      ".env.example",
+      ".github/workflows/a.yml",
+      ".gitignore",
+      "a.sh",
+      "a.toml",
+      "a.yaml",
+      "web/next/Dockerfile",
+    ]) {
+      expect(citationsIn(path, "a: 1\n# fixed in #45\nb: 2 # see #6")).toEqual([
+        { citation: "#45", line: 2, path },
+        { citation: "#6", line: 3, path },
+      ])
+    }
+  })
+
+  test("reads a hash comment only where a line or a space opens it", () => {
+    expect(citationsIn("a.yml", 'color: "#000"\nrun: echo "$#12"')).toEqual([])
+  })
+
   test("reads no other file type", () => {
-    expect(citationsIn("a.css", "/* #12 */ a { color: #000 }")).toEqual([])
-    expect(citationsIn("a.yml", "# #12")).toEqual([])
+    expect(citationsIn("a.tape", "# see #12")).toEqual([])
+    expect(citationsIn("a.svg", "<!-- #12 -->")).toEqual([])
   })
 })
 
