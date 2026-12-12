@@ -430,4 +430,40 @@ describe("processChangelog", () => {
 
     expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
   })
+
+  test("pairs a revert-type commit with no sha by the PR numbers its subject names besides its own", async () => {
+    await commit("feat(config): format with bun fmt (#15)")
+    await commit("feat(auth): host-only auth (#17)")
+    await commit("fix: unrelated (#12)")
+    await commit("revert: format with oxfmt again (#15) (#16)")
+    await commit("revert: back out #17 to re-merge it bundled (#18)")
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- **config:** Format with bun fmt (${pull(15)})`,
+      `- **auth:** Host-only auth (${pull(17)})`,
+      "",
+      "### 🩹 Fixes",
+      "",
+      `- Unrelated (${pull(12)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+      ...changelog.slice(0, 6),
+      ...changelog.slice(11),
+    ])
+  })
 })
