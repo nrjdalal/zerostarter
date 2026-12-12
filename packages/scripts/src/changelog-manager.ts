@@ -113,12 +113,83 @@ const updateCompareLinks = (lines: string[], repoOwner: string, repoName: string
   }
 }
 
+type Commit = { body: string; sha: string; subject: string }
+
+const readCommits = (): Commit[] => {
+  const proc = Bun.spawnSync(["git", "log", "--format=%H%x1f%s%x1f%b%x1e"], {
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  if (proc.exitCode !== 0) throw new Error(`git log failed: ${proc.stderr.toString().trim()}`)
+  return proc.stdout
+    .toString()
+    .split("\x1e")
+    .filter((record) => record.trim())
+    .map((record) => {
+      const [sha, subject, body] = record.trim().split("\x1f")
+      return { body, sha, subject }
+    })
+}
+
+// WHY: CHANGELOGEN LISTS A SQUASH BY THE LAST PR ITS SUBJECT NAMES, SO A REVERT THAT QUOTES THE REVERTED PR STILL READS AS ITS OWN
+const lastPull = (text: string, pattern: RegExp): string | undefined =>
+  [...text.matchAll(pattern)].at(-1)?.[1]
+
+const lineOf = (lines: string[], start: number, end: number, commit: Commit): number => {
+  const pull = lastPull(commit.subject, /\([ a-z]*#(\d+)\s*\)/g)
+  for (let i = start; i < end; i++) {
+    if (!lines[i].startsWith("- ")) continue
+    if (pull) {
+      if (lastPull(lines[i], /\/pull\/(\d+)\)/g) === pull) return i
+      continue
+    }
+    const hash = lines[i].match(/\/commit\/([\da-f]+)\)/)?.[1]
+    if (hash && commit.sha.startsWith(hash)) return i
+  }
+  return -1
+}
+
+const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
+  const start = lines.findIndex((line) => /^## v\d+\.\d+\.\d+/.test(line.trim()))
+  if (start === -1) return
+  const next = lines.findIndex((line, i) => i > start && line.trim().startsWith("## "))
+  const end = next === -1 ? lines.length : next
+  const bySha = new Map(commits.map((commit) => [commit.sha, commit]))
+  const reverted = new Set<string>()
+  const dropped = new Set<number>()
+  for (const commit of commits) {
+    const target = bySha.get(commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1] ?? "")
+    if (!target || reverted.has(commit.sha)) continue
+    const revertLine = lineOf(lines, start, end, commit)
+    const targetLine = lineOf(lines, start, end, target)
+    if (revertLine === -1 || targetLine === -1) continue
+    reverted.add(target.sha)
+    dropped.add(revertLine).add(targetLine)
+  }
+  if (dropped.size === 0) return
+  const kept = lines.slice(start, end).filter((_, i) => !dropped.has(start + i))
+  const filled = kept.filter((line, i) => {
+    if (!line.startsWith("### ")) return true
+    const rest = kept.slice(i + 1)
+    const heading = rest.findIndex((after) => after.startsWith("#"))
+    return rest
+      .slice(0, heading === -1 ? undefined : heading)
+      .some((after) => after.startsWith("- "))
+  })
+  lines.splice(
+    start,
+    end - start,
+    ...filled.filter((line, i) => line.trim() || filled[i - 1]?.trim()),
+  )
+}
+
 export const processChangelog = async () => {
   const [repoOwner, repoName] = process.env.GITHUB_REPOSITORY!.split("/")
 
   const content = await Bun.file(CHANGELOG_PATH).text()
   const lines = content.split("\n")
 
+  dropRevertedPairs(lines, readCommits())
   updateCompareLinks(lines, repoOwner, repoName)
 
   const token = process.env.GITHUB_TOKEN
