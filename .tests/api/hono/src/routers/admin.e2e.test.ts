@@ -147,6 +147,36 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     expect(normalize(fresh)).toMatchSnapshot()
   })
 
+  test.skipIf(!POSTGRES_URL)("the users list sorts by the stored last active", async () => {
+    await seedUser()
+    const sql = await openDisposable()
+    try {
+      await sql`update "user" set last_active_at = now() + interval '1 day' where id = ${SEEDED_ID}`
+    } finally {
+      await sql.end()
+    }
+    const { body } = await agent.json<Users>(
+      "/api/v1/admin/users?sort=lastActive&dir=desc&perPage=2",
+    )
+    expect(body.data.users.map((u) => u.email)).toEqual([SEEDED_EMAIL, AGENT_EMAIL])
+  })
+
+  test.skipIf(!POSTGRES_URL)("the search can use the trigram indexes", async () => {
+    const sql = await openDisposable()
+    try {
+      // WHY: a table this small is cheaper to scan, so the planner is told not to, which leaves the indexes as the only plan when they fit the search's predicate.
+      const plan = await sql.begin(async (tx) => {
+        await tx`set local enable_seqscan = off`
+        return tx`explain select id from "user" where name ilike '%seed%' or email ilike '%seed%'`
+      })
+      const text = plan.map((row: { "QUERY PLAN": string }) => row["QUERY PLAN"]).join("\n")
+      expect(text).toContain("user_name_trgm_idx")
+      expect(text).toContain("user_email_trgm_idx")
+    } finally {
+      await sql.end()
+    }
+  })
+
   test.skipIf(!POSTGRES_URL)(
     "a ban racing another write to the same owner weighs the row it locked",
     async () => {
