@@ -1,6 +1,7 @@
 import { site } from "@packages/config/site"
 import { cookies } from "next/headers"
 import Link from "next/link"
+import { NuqsAdapter } from "nuqs/adapters/next/app"
 import type { ReactNode } from "react"
 
 import { SidebarAdaptive, SidebarAdaptiveTrigger } from "@/components/shell/sidebar-adaptive"
@@ -21,7 +22,6 @@ const savedOpen = async () => {
   return sidebarStateCookie ? sidebarStateCookie === "true" : true
 }
 
-// Shared collapsible sidebar shell used by the dashboard, console and docs layouts. Owns the sidebar chrome (provider, header brand, footer, rail) and, in app mode, the persisted open state; callers supply the badge, nav, and footer.
 export const SidebarShell = async ({
   mode = "app",
   badge,
@@ -84,7 +84,7 @@ export const SidebarShell = async ({
       </SidebarAdaptive>
       <main className="flex min-h-svh min-w-0 flex-1 flex-col">
         <SidebarAdaptiveTrigger />
-        {children}
+        <NuqsAdapter>{children}</NuqsAdapter>
       </main>
     </SidebarProvider>
   )

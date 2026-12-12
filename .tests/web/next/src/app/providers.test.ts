@@ -14,7 +14,7 @@ test("ForesightJS sets no data-* attributes, since SidebarMenuButton styles data
   expect(providers).toContain(`setDataAttributes: false`)
 })
 
-test("the query-state adapter mounts in the console shell, the only area that reads query state", async () => {
+test("the query-state adapter mounts in the app sidebar shell, around the dashboard's and the console's pages", async () => {
   const web = new URL("../../../../../web/next/src/", import.meta.url)
   const importers = async (pattern: RegExp) => {
     const hits: string[] = []
@@ -23,11 +23,11 @@ test("the query-state adapter mounts in the console shell, the only area that re
     return hits.sort()
   }
   expect(await importers(/from "nuqs(\/[^"]*)?"/)).toEqual([
-    "app/(console)/console/layout.tsx",
     "components/data-table.tsx",
+    "components/shell/sidebar-shell.tsx",
   ])
   const tables = await importers(/from "@\/components\/data-table"/)
   expect(tables.length).toBeGreaterThan(0)
-  for (const path of tables) expect(path.startsWith("app/(console)/console/")).toBe(true)
+  for (const path of tables) expect(/^app\/\((console|protected)\)\//.test(path)).toBe(true)
   expect(providers).not.toContain("NuqsAdapter")
 })
