@@ -163,6 +163,7 @@ const WaitlistPage = () => {
               size="lg"
               className="h-12 w-full px-6 text-base sm:w-auto"
               disabled={joinWaitlist.isPending}
+              focusableWhenDisabled
             >
               {joinWaitlist.isPending ? <Spinner /> : "Join the waitlist"}
             </Button>

@@ -144,6 +144,7 @@ export const AccessDialog = ({
                 variant="secondary"
                 className="w-full"
                 disabled={loader === "email"}
+                focusableWhenDisabled
               >
                 {loader === "email" ? <Spinner /> : null}
                 Sign in/up
@@ -187,6 +188,7 @@ export const AccessDialog = ({
                     }
                   }}
                   disabled={loader === "github"}
+                  focusableWhenDisabled
                 >
                   {loader === "github" ? <Spinner /> : <RiGithubFill className="size-5" />}
                   Continue with GitHub
@@ -213,6 +215,7 @@ export const AccessDialog = ({
                     }
                   }}
                   disabled={loader === "google"}
+                  focusableWhenDisabled
                 >
                   {loader === "google" ? <Spinner /> : <RiGoogleFill className="size-5" />}
                   Continue with Google

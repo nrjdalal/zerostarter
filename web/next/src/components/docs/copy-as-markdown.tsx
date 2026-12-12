@@ -47,6 +47,7 @@ export const CopyAsMarkdown = ({ url }: { url: string }) => {
             size="icon-sm"
             onClick={handleCopy}
             disabled={loading}
+            focusableWhenDisabled
             className="ml-1 size-8"
             aria-label="Copy as markdown"
           />
