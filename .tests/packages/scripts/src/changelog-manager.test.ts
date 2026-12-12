@@ -338,4 +338,37 @@ describe("processChangelog", () => {
       ...changelog.slice(20),
     ])
   })
+
+  test("keeps a revert with no PR of its own of a breaking change an earlier version shipped, in both places", async () => {
+    const shipped = await commit("feat!: drop widget v1 (#21)")
+    await commit('Revert "feat!: drop widget v1 (#21)"', revert(shipped))
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- ⚠️  Drop widget v1 " (${pull(21)})`,
+      "",
+      "#### ⚠️ Breaking Changes",
+      "",
+      `- ⚠️  Drop widget v1 " (${pull(21)})`,
+      "",
+      "## v0.1.0",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- ⚠️  Drop widget v1 (${pull(21)})`,
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+  })
 })
