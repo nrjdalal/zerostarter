@@ -141,10 +141,9 @@ export const OrgSwitcher = () => {
       <Suspense>
         {createDialogLoaded && (
           <CreateOrgDialog
-            onCreated={(organizationId) => {
+            onCreated={async (organizationId) => {
               if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-              refetchOrgs()
-              refetchActiveOrg()
+              await Promise.all([refetchOrgs(), refetchActiveOrg()])
             }}
             open={createDialogOpen ?? false}
             setOpen={setCreateDialogOpen}
