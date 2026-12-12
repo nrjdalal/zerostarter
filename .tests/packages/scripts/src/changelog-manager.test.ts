@@ -541,4 +541,59 @@ describe("processChangelog", () => {
       ...changelog.slice(18),
     ])
   })
+
+  test("pairs a revert-type commit by its subject's PR number only when it names exactly one besides its own", async () => {
+    await commit("feat: new menu (#50)")
+    await commit("feat: old menu redesign (#52)")
+    await commit("revert: back out #52, the menu work moves to #50 (#53)")
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- New menu (${pull(50)})`,
+      `- Old menu redesign (${pull(52)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+  })
+
+  test("pairs a revert-type commit by a short sha its body names after reverts", async () => {
+    const feat = await commit("feat(web): migrate the data table (#80)")
+    await commit("revert: back out the data table migration (#82)", `Reverts ${feat.slice(0, 8)}.`)
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- **web:** Migrate the data table (${pull(80)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+      ...changelog.slice(0, 6),
+      ...changelog.slice(10),
+    ])
+  })
 })
