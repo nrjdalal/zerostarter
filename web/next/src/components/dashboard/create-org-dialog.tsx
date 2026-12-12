@@ -60,7 +60,7 @@ const CreateOrgDialog = ({
           onCreated(result.data.id)
           setOpen(false)
           form.reset()
-          toast.add({ title: "Organization created!", type: "success" })
+          toast.add({ title: "Organization created", type: "success" })
         }
       } finally {
         setOrgTransitioning(false)

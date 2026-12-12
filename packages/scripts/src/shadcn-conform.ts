@@ -444,3 +444,124 @@ export const patchToast = (tree: Tree, path: string) => {
   if (!spread) throw shapeChanged("a `{...props}` spread on <ToastPrimitive.Close>", path)
   return [[spread.start, spread.start, "aria-hidden={undefined} "] as Edit]
 }
+
+// WHY: toast.tsx: ToastStatic shows a notice the page already holds at render (a `?error=` in the address), which `toast.add` would drop, since Base UI's manager reaches only a provider that subscribed in an effect. It reads the Toaster's own classes and close button from hoisted constants, so a sync changes both, and while a real toast shows it sits behind it, one gap up, as Base UI stacks a second toast.
+const TOAST_CLASSES = {
+  toastClassName: "ToastPrimitive.Root",
+  toastCloseClassName: "ToastPrimitive.Close",
+  toastContentClassName: "ToastPrimitive.Content",
+  toastTitleClassName: "ToastPrimitive.Title",
+  toastViewportClassName: "ToastPrimitive.Viewport",
+}
+const TOAST_STATIC = `const ToastStatic = ({ onClose, title, type }: { onClose: () => void; title: string; type?: string }) => (
+  <div data-slot="toast-static" className={toastViewportClassName}>
+    <div data-slot="toast" role="alert" className={cn(toastClassName, "[body:has([data-slot=toast-viewport]_[data-slot=toast])_&]:[transform:translateY(calc(-1*var(--gap)-10%))_scale(0.9)]")}>
+      <div data-slot="toast-content" className={toastContentClassName}>
+        <ToastIcon type={type} />
+        <div className={toastTextClassName}>
+          <div data-slot="toast-title" className={toastTitleClassName}>{title}</div>
+        </div>
+        <Button {...toastCloseButton} data-slot="toast-close" aria-label={toastCloseLabel} className={toastCloseClassName} onClick={onClose}>
+          {toastCloseIcon}
+        </Button>
+      </div>
+    </div>
+  </div>
+)
+
+`
+
+export const patchToastStatic = (tree: Tree, path: string) => {
+  const consts: string[] = []
+  const edits: Edit[] = []
+  const hoist = (name: string, value: string, from: Node, to: Node, use = name) => {
+    consts.push(`const ${name} = ${value}`)
+    edits.push([from.start, to.end, use])
+  }
+  const named = (node: Node | undefined, name: string) =>
+    node?.type === "Identifier" && node.name === name
+  const element = (tag: string) => {
+    const found = elements(tree, tag)[0]
+    if (!found) throw shapeChanged(`<${tag}>`, path)
+    return found
+  }
+  const attribute = (el: Node, name: string) => {
+    const value = el.openingElement.attributes.find((a: Node) => a.name?.name === name)?.value
+    if (!value) throw shapeChanged(`${name} on <${tagName(el.openingElement.name)}>`, path)
+    return value
+  }
+  const hoistString = (value: Node, name: string) => {
+    if (named(value.expression, name)) return
+    if (value.type !== "Literal") throw shapeChanged(`${name}'s string`, path)
+    hoist(name, source(tree, value), value, value, `{${name}}`)
+  }
+
+  for (const [name, tag] of Object.entries(TOAST_CLASSES)) {
+    const call = attribute(element(tag), "className").expression
+    const args: Node[] = call?.callee?.name === "cn" ? call.arguments : []
+    if (named(args[0], name)) continue
+    const strings = args.slice(0, -1)
+    if (
+      !strings.length ||
+      !named(args.at(-1), "className") ||
+      strings.some((a) => a.type !== "Literal")
+    )
+      throw shapeChanged(`${tag}'s className as cn("...", className)`, path)
+    const value =
+      strings.length === 1
+        ? source(tree, strings[0]!)
+        : `cn(${strings.map((s) => source(tree, s)).join(", ")})`
+    hoist(name, value, strings[0]!, strings.at(-1)!)
+  }
+
+  const title = elements(tree, "ToastTitle")[0]
+  const text = title && tree.parent.get(title)
+  if (text?.type !== "JSXElement") throw shapeChanged("<ToastTitle /> inside an element", path)
+  hoistString(attribute(text, "className"), "toastTextClassName")
+
+  const close = element("ToastPrimitive.Close")
+  hoistString(attribute(close, "aria-label"), "toastCloseLabel")
+  const fallback = close.children.find((c: Node) => c.expression?.operator === "??")?.expression
+    .right
+  if (!fallback) throw shapeChanged("`children ?? <icon />` in <ToastPrimitive.Close>", path)
+  const icon = fallback.type === "ParenthesizedExpression" ? fallback.expression : fallback
+  if (!named(icon, "toastCloseIcon")) {
+    if (icon.type !== "JSXElement") throw shapeChanged("the close button's icon", path)
+    hoist("toastCloseIcon", source(tree, icon), fallback, fallback)
+  }
+  const render = ancestors(tree, close)
+    .find((a) => SCOPES.has(a.type))
+    ?.params[0]?.properties?.find((p: Node) => p.key?.name === "render")?.value
+  const attrs: Node[] = render?.right?.openingElement?.attributes ?? []
+  if (!(attrs.length === 1 && named(attrs[0]!.argument, "toastCloseButton"))) {
+    if (!attrs.length || attrs.some((a) => a.value?.type !== "Literal"))
+      throw shapeChanged('ToastClose\'s `render = <Button variant="..." />` default', path)
+    const props = attrs.map((a) => `${a.name.name}: ${source(tree, a.value)}`).join(", ")
+    hoist(
+      "toastCloseButton",
+      `{ ${props} } as const`,
+      attrs[0]!,
+      attrs.at(-1)!,
+      "{...toastCloseButton}",
+    )
+  }
+
+  const manager = tree.program.body.find(
+    (n: Node) => n.type === "VariableDeclaration" && named(n.declarations[0]?.id, "toast"),
+  )
+  if (!manager) throw shapeChanged("`const toast = ...`", path)
+  if (consts.length) edits.push([manager.end, manager.end, `\n\n${consts.join("\n")}`])
+
+  if (!tree.nodes.some((n) => n.type === "VariableDeclarator" && named(n.id, "ToastStatic"))) {
+    const list = tree.program.body.find(
+      (n: Node) => n.type === "ExportNamedDeclaration" && !n.declaration,
+    )
+    const provider = list?.specifiers.find((s: Node) => s.local.name === "ToastProvider")
+    if (!provider) throw shapeChanged("ToastProvider in the export list", path)
+    edits.push(
+      [list.start, list.start, TOAST_STATIC],
+      [provider.end, provider.end, ", ToastStatic"],
+    )
+  }
+  return edits
+}
