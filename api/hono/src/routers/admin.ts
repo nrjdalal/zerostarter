@@ -172,16 +172,13 @@ const allowlistCreateSchema = z.object({
   value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// WHY: every set route over accounts locks the owner set when a target is an owner, then each target in id order, so its guards weigh the rows its writes replace; a target made an owner between the reads is outside that set and any count from it, so `unlocked` answers it as raced.
+// WHY: every set route over accounts locks the owner set first, then each target in id order, so its guards weigh the rows its writes replace and two sets take their locks in one order; locking the owner set only when a target looked like an owner deadlocked two sets when a target was made an owner between that look and the locks. A target made an owner after the owner lock is outside that set and any count from it, so `unlocked` answers it as raced.
 const lockTargets = async (tx: Transaction, targets: string[]) => {
-  const seen = await tx.select({ role: user.role }).from(user).where(inArray(user.id, targets))
-  const owners = seen.some((row) => row.role === "owner")
-    ? await tx
-        .select({ id: user.id, banned: user.banned })
-        .from(user)
-        .where(eq(user.role, "owner"))
-        .for("update")
-    : []
+  const owners = await tx
+    .select({ id: user.id, banned: user.banned })
+    .from(user)
+    .where(eq(user.role, "owner"))
+    .for("update")
   const rows = await tx
     .select()
     .from(user)
@@ -464,7 +461,6 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        // Locked whenever the set writes an owner row, not only when it bans one: an unban writes owner rows too.
         const locked = await lockTargets(tx, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
