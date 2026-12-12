@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test"
 
+import { join } from "pathe"
+
+import { scan } from "../../../../glob"
+
 const providers = await Bun.file(
   new URL("../../../../../web/next/src/app/providers.tsx", import.meta.url),
 ).text()
@@ -15,11 +19,11 @@ test("ForesightJS sets no data-* attributes, since SidebarMenuButton styles data
 })
 
 test("the query-state adapter mounts in the app sidebar shell, around the dashboard's and the console's pages", async () => {
-  const web = new URL("../../../../../web/next/src/", import.meta.url)
+  const root = join(import.meta.dir, "../../../../../web/next/src")
   const importers = async (pattern: RegExp) => {
     const hits: string[] = []
-    for await (const path of new Bun.Glob("**/*.{ts,tsx}").scan({ cwd: web.pathname }))
-      if (pattern.test(await Bun.file(new URL(path, web)).text())) hits.push(path)
+    for await (const path of scan("**/*.{ts,tsx}", root))
+      if (pattern.test(await Bun.file(join(root, path)).text())) hits.push(path)
     return hits.sort()
   }
   expect(await importers(/from "nuqs(\/[^"]*)?"/)).toEqual([

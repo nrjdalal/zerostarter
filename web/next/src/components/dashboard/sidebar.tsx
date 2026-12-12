@@ -69,7 +69,8 @@ export const OrgSwitcher = () => {
     enabled: !!session && !session.session.activeOrganizationId,
     queryFn: async () => {
       if (!session || !readLastOrgId(session.user.id)) return false
-      await authClient.getSession({ query: { disableCookieCache: true } })
+      const { error } = await authClient.getSession({ query: { disableCookieCache: true } })
+      if (error) throw new Error(error.message)
       await refetchActiveOrg()
       return true
     },
