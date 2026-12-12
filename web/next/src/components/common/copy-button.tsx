@@ -21,6 +21,7 @@ export const CopyButton = ({
   const [pending, setPending] = useState(false)
 
   const copy = async () => {
+    setCopied(false)
     setPending(true)
     try {
       if (!(await copyToClipboard(typeof value === "string" ? value : await value()))) return
