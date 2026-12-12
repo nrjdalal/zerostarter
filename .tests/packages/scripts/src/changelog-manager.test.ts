@@ -91,14 +91,27 @@ describe("the GitHub reads", () => {
   })
 })
 
+const commit = async (subject: string, body?: string): Promise<string> => {
+  await Bun.$`git commit -q --allow-empty -m ${subject} ${body ? ["-m", body] : []}`
+  return (await Bun.$`git rev-parse HEAD`.text()).trim()
+}
+
+const revert = (sha: string) => `This reverts commit ${sha}.`
+
+const pull = (n: number) => `[#${n}](https://github.com/acme/widgets/pull/${n})`
+
 describe("processChangelog", () => {
   const env = { repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN }
   const cwd = process.cwd()
   let dir = ""
 
-  beforeEach(() => {
+  beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), "changelog-manager-"))
     process.chdir(dir)
+    await Bun.$`git init -q -b canary ${dir}`
+    await Bun.$`git -C ${dir} config user.email probe@example.com`
+    await Bun.$`git -C ${dir} config user.name probe`
+    await commit("chore: scaffold")
     process.env.GITHUB_REPOSITORY = "acme/widgets"
     process.env.GITHUB_TOKEN = "t0ken"
   })
@@ -164,5 +177,90 @@ describe("processChangelog", () => {
     expect(lines[19]).toBe("- Dev Person <dev@example.com>")
     expect(sent).toHaveLength(5)
     expect(maxInFlight).toBe(1)
+  })
+
+  test("drops a change and its revert when both land in the newest section, and an empty heading with them", async () => {
+    const feat = await commit("feat: add widget (#11)")
+    await commit("fix: unrelated (#12)")
+    await commit('Revert "feat: add widget (#11)" (#13)', revert(feat))
+    delete process.env.GITHUB_TOKEN
+    await Bun.write(
+      join(dir, "CHANGELOG.md"),
+      [
+        "# Changelog",
+        "",
+        "## v0.2.0",
+        "",
+        "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+        "",
+        "### 🚀 Enhancements",
+        "",
+        `- Add widget" (${pull(11)}, ${pull(13)})`,
+        `- Add widget (${pull(11)})`,
+        "",
+        "### 🩹 Fixes",
+        "",
+        `- Unrelated (${pull(12)})`,
+        "",
+        "## v0.1.0",
+        "",
+      ].join("\n"),
+    )
+
+    await processChangelog()
+
+    expect(await Bun.file(join(dir, "CHANGELOG.md")).text()).toBe(
+      [
+        "# Changelog",
+        "",
+        "## v0.2.0",
+        "",
+        "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+        "",
+        "### 🩹 Fixes",
+        "",
+        `- Unrelated (${pull(12)})`,
+        "",
+        "## v0.1.0",
+        "",
+      ].join("\n"),
+    )
+  })
+
+  test("keeps the revert of a change an earlier version shipped, and a change whose revert was reverted", async () => {
+    const shipped = await commit("feat: old thing (#21)")
+    const feat = await commit("feat: new thing (#31)")
+    const undo = await commit('Revert "feat: new thing (#31)" (#32)', revert(feat))
+    await commit('Revert "feat: old thing (#21)" (#22)', revert(shipped))
+    await commit('Revert "Revert "feat: new thing (#31)" (#32)" (#33)', revert(undo))
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- New thing"" (${pull(31)}, ${pull(32)}, ${pull(33)})`,
+      `- Old thing" (${pull(21)}, ${pull(22)})`,
+      `- New thing" (${pull(31)}, ${pull(32)})`,
+      `- New thing (${pull(31)})`,
+      "",
+      "## v0.1.0",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- Old thing (${pull(21)})`,
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
+      changelog.filter((line) => !line.includes("/pull/32)") && !line.includes("/pull/33)")),
+    )
   })
 })
