@@ -371,4 +371,63 @@ describe("processChangelog", () => {
 
     expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
   })
+
+  test("drops a change a revert-type commit reverts, since changelogen lists no revert type", async () => {
+    const feat = await commit("feat(web): move the components (#26)")
+    await commit("fix: unrelated (#12)")
+    await commit("revert(web): move the components back (#26) (#35)", revert(feat))
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- **web:** Move the components (${pull(26)})`,
+      "",
+      "### 🩹 Fixes",
+      "",
+      `- Unrelated (${pull(12)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+      ...changelog.slice(0, 6),
+      ...changelog.slice(10),
+    ])
+  })
+
+  test("keeps a squash whose body carries a revert line but whose subject is no revert, and its target", async () => {
+    const old = await commit("feat: old (#40)")
+    await commit("feat: redo old and add new (#41)", `* wip\n\n${revert(old)}`)
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- Old (${pull(40)})`,
+      `- Redo old and add new (${pull(41)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+  })
 })
