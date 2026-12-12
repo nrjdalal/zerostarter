@@ -337,6 +337,9 @@ describe("shadcnPaths", () => {
 const patch = (step: (tree: Tree, path: string) => Edit[], text: string) =>
   splice(text, step(parse(PATH, text), PATH))
 
+const PASSING_LABEL =
+  'function SidebarGroupLabel() { return cn("h-8 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:pointer-events-none") }'
+
 describe("patches", () => {
   test("patchButton wires Base UI's render prop once", () => {
     const raw = [
@@ -392,6 +395,7 @@ describe("patches", () => {
       "function SidebarTrigger({ onClick, ...props }: Props) {",
       "  return <Button {...props}><RiSideBarLine /></Button>",
       "}",
+      PASSING_LABEL,
     ].join("\n")
     const once = patch(patchSidebar, raw)
     expect(once).toBe(
@@ -400,6 +404,7 @@ describe("patches", () => {
         "  return <Button {...props}><RiSideBarLine />",
         "{children}</Button>",
         "}",
+        PASSING_LABEL,
       ].join("\n"),
     )
     expect(patch(patchSidebar, once)).toBe(once)
