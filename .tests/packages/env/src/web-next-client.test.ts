@@ -8,6 +8,7 @@ Object.assign(process.env, {
   NEXT_PUBLIC_APP_URL: "https://example.com",
   NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
   NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: "",
+  NEXT_PUBLIC_POSTHOG_PROXY: "true",
 })
 delete process.env.NEXT_PUBLIC_USERJOT_URL
 
@@ -22,6 +23,7 @@ describe("web-next-client", () => {
       NEXT_PUBLIC_NODE_ENV: process.env.NODE_ENV,
       NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
       NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: undefined,
+      NEXT_PUBLIC_POSTHOG_PROXY: "true",
       NEXT_PUBLIC_USERJOT_URL: undefined,
     })
   })
