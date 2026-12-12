@@ -1,4 +1,4 @@
-const CHANGELOG_PATH = "CHANGELOG.md"
+export const CHANGELOG_PATH = "CHANGELOG.md"
 
 const githubGet = async <T>(token: string, path: string): Promise<T> => {
   const response = await fetch(`https://api.github.com${path}`, {
