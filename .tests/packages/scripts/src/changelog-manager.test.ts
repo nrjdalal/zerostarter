@@ -466,4 +466,30 @@ describe("processChangelog", () => {
       ...changelog.slice(11),
     ])
   })
+
+  test("keeps a change whose revert-type revert was itself reverted, though neither revert has a line", async () => {
+    const feat = await commit("feat(web): add widget (#4)")
+    const undo = await commit("revert(web): undo the widget (#4) (#5)", revert(feat))
+    await commit('Revert "revert(web): undo the widget (#4) (#5)" (#6)', revert(undo))
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- **web:** Add widget (${pull(4)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+  })
 })
