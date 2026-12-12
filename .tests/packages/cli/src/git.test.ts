@@ -13,6 +13,7 @@ import {
   gitIsClean,
   gitResetHard,
   gitRestore,
+  withRollback,
 } from "../../../../packages/cli/src/git"
 
 let dir: string
@@ -28,15 +29,11 @@ afterEach(() => {
   rmSync(dir, { force: true, recursive: true })
 })
 
+// WHY: one git start, gitInit's own; a second one timed this test out at 30 s in a loaded full suite.
 test("gitInit starts a repo on the canary branch", async () => {
   const fresh = mkdtempSync(join(tmpdir(), "zs-git2-"))
   await gitInit(fresh)
-  expect(
-    execFileSync("git", ["symbolic-ref", "--short", "HEAD"], {
-      cwd: fresh,
-      encoding: "utf8",
-    }).trim(),
-  ).toBe("canary")
+  expect(readFileSync(join(fresh, ".git/HEAD"), "utf8")).toBe("ref: refs/heads/canary\n")
   rmSync(fresh, { force: true, recursive: true })
 })
 
@@ -115,4 +112,19 @@ test("gitResetHard restores tracked files, removes untracked, keeps gitignored",
   expect(readFileSync(join(dir, "src.txt"), "utf8")).toBe("orig")
   expect(existsSync(join(dir, "new.txt"))).toBe(false)
   expect(existsSync(join(dir, "ignored/x"))).toBe(true)
+})
+
+test("withRollback returns what its callback returns, and rolls back on a throw", async () => {
+  writeFileSync(join(dir, "a.txt"), "orig")
+  await gitCommitAll(dir, "init")
+  expect(await withRollback(dir, "rolled back", async () => ({ guide: "kept" }))).toEqual({
+    guide: "kept",
+  })
+  await expect(
+    withRollback(dir, "rolled back", () => {
+      writeFileSync(join(dir, "a.txt"), "changed")
+      throw new Error("boom")
+    }),
+  ).rejects.toThrow("boom")
+  expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("orig")
 })

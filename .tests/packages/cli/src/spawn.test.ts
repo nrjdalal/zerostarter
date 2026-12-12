@@ -1,6 +1,20 @@
-import { expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+
+import { delimiter, join } from "pathe"
 
 import { ok, printError, run, runTail } from "../../../../packages/cli/src/spawn"
+
+// WHY: a node on PATH that answers after a minute stands in for a cold binary under load; every spawn here runs process.execPath, so none waits on one.
+const slowBin = mkdtempSync(join(tmpdir(), "zs-slow-node-"))
+writeFileSync(join(slowBin, "node"), "#!/bin/sh\nsleep 60\n", { mode: 0o755 })
+const path = process.env.PATH
+process.env.PATH = `${slowBin}${delimiter}${path}`
+afterAll(() => {
+  process.env.PATH = path
+  rmSync(slowBin, { force: true, recursive: true })
+})
 
 const captureStream = async (
   stream: NodeJS.WriteStream,
@@ -30,14 +44,14 @@ const captureStream = async (
 }
 
 test("ok is true for a command that exits 0, false for a missing binary", async () => {
-  expect(await ok("node", ["--version"])).toBe(true)
+  expect(await ok(process.execPath, ["--version"])).toBe(true)
   expect(await ok("zerostarter-nonexistent-binary-xyz", ["--version"])).toBe(false)
 })
 
 test("run captures stdout and rejects (with stdout/stderr) on a non-zero exit", async () => {
-  expect((await run("node", ["-e", "process.stdout.write('hi')"])).trim()).toBe("hi")
+  expect((await run(process.execPath, ["-e", "process.stdout.write('hi')"])).trim()).toBe("hi")
   try {
-    await run("node", ["-e", "process.stderr.write('boom'); process.exit(3)"])
+    await run(process.execPath, ["-e", "process.stderr.write('boom'); process.exit(3)"])
     throw new Error("expected run to reject")
   } catch (err) {
     const e = err as { exitCode?: number; stderr?: string }
@@ -60,7 +74,7 @@ test("runTail draws a rolling window on a TTY, then collapses to the summary", a
   Object.defineProperty(stdout, "columns", { configurable: true, value: 80 })
   try {
     await runTail(
-      "node",
+      process.execPath,
       [
         "-e",
         "for (let i = 0; i < 8; i++) console.log('pkg ' + i); console.log('42 packages installed')",
@@ -92,7 +106,7 @@ test("runTail draws a rolling window on a TTY, then collapses to the summary", a
 const failWithStderr = async (marker: string): Promise<unknown> => {
   process.env.ZS_TEST_STDERR = marker
   try {
-    await run("node", [
+    await run(process.execPath, [
       "-e",
       "process.stderr.write(process.env.ZS_TEST_STDERR + '\\n'); process.exit(1)",
     ])
@@ -123,7 +137,7 @@ test("printError does not repeat output runTail already dumped", async () => {
     async () => {
       try {
         await runTail(
-          "node",
+          process.execPath,
           ["-e", "process.stderr.write(process.env.ZS_TEST_STDERR + '\\n'); process.exit(1)"],
           { done: "done", label: "Working" },
         )
