@@ -174,9 +174,11 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
     dropped.add(revertLine).add(targetLine)
   }
   if (dropped.size === 0) return
-  const kept = lines.slice(start, end).filter((_, i) => !dropped.has(start + i))
+  // WHY: changelogen writes a breaking change's line again under its breaking changes heading
+  const droppedLines = new Set([...dropped].map((i) => lines[i]))
+  const kept = lines.slice(start, end).filter((line) => !droppedLines.has(line))
   const filled = kept.filter((line, i) => {
-    if (!line.startsWith("### ")) return true
+    if (!/^#{3,4} /.test(line)) return true
     const rest = kept.slice(i + 1)
     const heading = rest.findIndex((after) => after.startsWith("#"))
     return rest
