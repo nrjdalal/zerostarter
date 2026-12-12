@@ -229,12 +229,6 @@
 
 ### 🚀 Enhancements
 
-- **web-start:** Baseline, an exact copy of web/next ([#987](https://github.com/nrjdalal/zerostarter/pull/987))
-- **web-start:** Serve the app with tanstack start, the root and /waitlist first ([#991](https://github.com/nrjdalal/zerostarter/pull/991))
-- **web-start:** The auth gate and the dashboard on tanstack start ([#995](https://github.com/nrjdalal/zerostarter/pull/995))
-- **web-start:** The docs pages and docs search on tanstack start ([#996](https://github.com/nrjdalal/zerostarter/pull/996))
-- **web-start:** The blog on tanstack start's server components ([#997](https://github.com/nrjdalal/zerostarter/pull/997))
-- **web-start:** The console on tanstack start's server components ([#998](https://github.com/nrjdalal/zerostarter/pull/998))
 - **scripts:** The comment ratchet lets a one-line // WHY: marker in ([#974](https://github.com/nrjdalal/zerostarter/pull/974))
 
 ### 🔥 Performance
@@ -245,14 +239,6 @@
 ### 🩹 Fixes
 
 - **web:** Check console access on each console page ([#1020](https://github.com/nrjdalal/zerostarter/pull/1020))
-
-### 📖 Documentation
-
-- **code-quality:** An exact copy keeps its source's comment count ([#993](https://github.com/nrjdalal/zerostarter/pull/993))
-
-### 🏡 Chore
-
-- **lint:** Check-comments skips the generated route tree ([#994](https://github.com/nrjdalal/zerostarter/pull/994))
 
 ### ❤️ Contributors
 
