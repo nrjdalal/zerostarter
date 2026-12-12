@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
 
+import { join } from "pathe"
+
+import { scan } from "../../../../../glob"
+
 mock.module("next/headers", () => ({ headers: async () => new Headers() }))
 mock.module("@/lib/api/client", () => ({
   apiClient: {
@@ -59,4 +63,19 @@ describe("auth.api.getSession", () => {
     await expect(auth.api.getSession()).rejects.toThrow()
     expect(performance.now() - started).toBeLessThan(6000)
   }, 8000)
+})
+
+describe("the pages behind the session gate", () => {
+  test("each is allowed to block on the session read, with its reason on the line above", async () => {
+    const root = join(import.meta.dir, "../../../../../../web/next/src/app")
+    const pages: string[] = []
+    const offenders: string[] = []
+    for await (const file of scan("{(console),(protected)}/**/page.tsx", root)) {
+      pages.push(file)
+      const source = await Bun.file(join(root, file)).text()
+      if (!/\n\/\/ WHY: [^\n]+\nexport const instant = false\n/.test(source)) offenders.push(file)
+    }
+    expect(pages.length).toBeGreaterThan(0)
+    expect(offenders).toEqual([])
+  })
 })
