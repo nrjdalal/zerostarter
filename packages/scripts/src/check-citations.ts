@@ -9,7 +9,7 @@ const CODE = /\.(?:css|js|json|jsonc|mjs|ts|tsx)$/
 const HASH = /(?:^|\/)(?:Dockerfile|\.\w*ignore|\.env\.example)$|\.(?:sh|toml|ya?ml)$/
 const PROSE = /\.mdx?$/
 const NOTES = ".github/notes/"
-const CITATION = /(?:[\w.-]+\/[\w.-]+|(?<![&\w]))#\d+(?![\w-])/g
+const CITATION = /(?:[\w.-]+\/[\w.-]+|(?<!&))#\d+(?![\w-])/g
 const CODE_SPAN = /^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1|`[^`\n]*`/gm
 const HASH_COMMENT = /(?<=^|\s)#.*$/gm
 

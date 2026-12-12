@@ -36,6 +36,13 @@ describe("citationsIn", () => {
     ])
   })
 
+  test("finds a number written right after a word", () => {
+    expect(citationsIn("a.ts", "// PR#5 and Issue#24")).toEqual([
+      { citation: "#5", line: 1, path: "a.ts" },
+      { citation: "#24", line: 1, path: "a.ts" },
+    ])
+  })
+
   test("reads a colour, an entity, a hex word, an anchor, a string and a code span as no citation", () => {
     const code = [
       'const a = { color: "#000", fill: "#101216" }',
