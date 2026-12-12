@@ -14,7 +14,15 @@ test("CopyButton copies through copyToClipboard and clears its copied state from
 
 test("each copy starts with the copied state clear, so a failed retry never shows Copied", async () => {
   const source = await read("components/common/copy-button.tsx")
-  expect(source).toContain("const copy = async () => {\n    setCopied(false)\n")
+  expect(source).toContain(
+    "const copy = async () => {\n    clearTimeout(timer.current)\n    setCopied(false)\n",
+  )
+})
+
+test("each success starts its own 2 s timer, so an earlier copy's timer never cuts a later Copied short", async () => {
+  const source = await read("components/common/copy-button.tsx")
+  expect(source).toContain("const timer = useRef<ReturnType<typeof setTimeout>>(undefined)")
+  expect(source).toContain("timer.current = setTimeout(() => setCopied(false), 2000)")
 })
 
 test("the code window and the docs page copy through CopyButton, with no copy state of their own", async () => {
