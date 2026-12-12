@@ -31,12 +31,16 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
+const readLastOrgId = (userId: string) => {
   const name = `${LAST_ORG_COOKIE}_${userId}`
   const pair = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`))
-  const saved = pair && decodeURIComponent(pair.slice(name.length + 1))
+  return pair && decodeURIComponent(pair.slice(name.length + 1))
+}
+
+const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
+  const saved = readLastOrgId(userId)
   if (!saved || orgs.some((org) => org.id === saved)) return false
-  document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`
+  document.cookie = `${LAST_ORG_COOKIE}_${userId}=; path=/; max-age=0; SameSite=Lax`
   return true
 }
 
@@ -60,6 +64,19 @@ export const OrgSwitcher = () => {
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
 
+  // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
+  const { isFetching: isRefreshingSession } = useQuery({
+    enabled: !!session && !session.session.activeOrganizationId,
+    queryFn: async () => {
+      if (!session || !readLastOrgId(session.user.id)) return false
+      await authClient.getSession({ query: { disableCookieCache: true } })
+      await refetchActiveOrg()
+      return true
+    },
+    queryKey: ["restored-org", session?.user.id],
+    staleTime: Infinity,
+  })
+
   useQuery({
     enabled: !!session?.user.id && !!orgs,
     queryFn: () => !!session && !!orgs && clearStaleLastOrgId(session.user.id, orgs),
@@ -81,7 +98,7 @@ export const OrgSwitcher = () => {
   }
 
   const organizations: Organization[] = orgs ?? []
-  const isOrgLoading = isPendingActiveOrg || orgTransitioning
+  const isOrgLoading = isPendingActiveOrg || orgTransitioning || isRefreshingSession
 
   return (
     <>
