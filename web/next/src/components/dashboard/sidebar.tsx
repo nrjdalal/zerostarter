@@ -99,6 +99,7 @@ export const OrgSwitcher = () => {
           secondary: isOrgLoading ? "" : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
+        tooltip={activeOrg?.name ?? "Select Organization"}
         header={{
           leading: (
             <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
@@ -158,7 +159,7 @@ export const DashboardFooter = ({
     <SidebarMenu className="space-y-1.5">
       {features.docs && (
         <SidebarMenuItem>
-          <SidebarMenuButton render={<Link href="/docs" onClick={close} />}>
+          <SidebarMenuButton tooltip="Documentation" render={<Link href="/docs" onClick={close} />}>
             <RiBookLine />
             <span>Documentation</span>
             <VersionLabel className="ml-auto" />

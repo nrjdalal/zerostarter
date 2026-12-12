@@ -48,7 +48,13 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
 
   return (
     <SidebarMenuItem>
-      <SidebarDropdownMenu trigger={identity} header={identity} align="end" mobileSide="top">
+      <SidebarDropdownMenu
+        trigger={identity}
+        tooltip={user.name}
+        header={identity}
+        align="end"
+        mobileSide="top"
+      >
         {/* The sidebar brand stays inside the app, so this is the one way back to the landing page. */}
         <DropdownMenuItem render={<Link href="/" className="cursor-pointer" />}>
           <RiHome4Line />
