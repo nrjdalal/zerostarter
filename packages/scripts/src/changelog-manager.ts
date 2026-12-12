@@ -162,7 +162,6 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
   if (start === -1) return
   const next = lines.findIndex((line, i) => i > start && line.trim().startsWith("## "))
   const end = next === -1 ? lines.length : next
-  const bySha = new Map(commits.map((commit) => [commit.sha, commit]))
   // WHY: commits run newest first, so a pr number a later revert's subject repeats maps to the oldest commit, the change itself
   const byPull = new Map(
     commits.flatMap((commit) => {
@@ -176,18 +175,16 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
     if (!/^revert\b/i.test(commit.subject) || reverted.has(commit.sha)) continue
     // WHY: changelogen has no revert type, so a revert-type commit has no line of its own to drop
     const listed = !/^revert(\(.+\))?!?: /i.test(commit.subject)
-    const sha = commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1]
+    // WHY: a revert names its targets by sha in its body ("This reverts commit <sha>", "Reverts <sha>" or a "- <sha>" list line), else by the one pr its subject names beside its own
+    const shas = [
+      ...commit.body.matchAll(/(?:\breverts?(?: commit)? |^[-*] )([\da-f]{7,40})\b/gim),
+    ].map(([, short]) => commits.find((each) => each.sha.startsWith(short)))
     const own = lastPull(commit.subject, PULL)
-    // WHY: a revert-type squash with no full sha names what it reverts by pr number in its subject, beside its own, or by short sha on a "- <sha>" body line
-    const named = [
-      ...[...commit.subject.matchAll(/#(\d+)/g)].flatMap(([, pull]) =>
-        pull === own ? [] : [byPull.get(pull)],
-      ),
-      ...[...commit.body.matchAll(/^- ([\da-f]{7,40}) /gm)].map(([, short]) =>
-        commits.find((each) => each.sha.startsWith(short)),
-      ),
-    ]
-    const targets = sha ? [bySha.get(sha)] : listed ? [] : named
+    const named = [...commit.subject.matchAll(/#(\d+)/g)].flatMap(([, pull]) =>
+      pull === own ? [] : [pull],
+    )
+    const targets =
+      shas.length > 0 ? shas : !listed && named.length === 1 ? [byPull.get(named[0])] : []
     for (const target of targets) {
       if (!target) continue
       reverted.add(target.sha)
