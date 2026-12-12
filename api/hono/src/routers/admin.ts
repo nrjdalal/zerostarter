@@ -172,12 +172,12 @@ const allowlistCreateSchema = z.object({
   value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// WHY: every set route over accounts locks the owner set and its targets in one statement in id order, so its guards weigh the rows its writes replace and every set takes its locks in one global order; owners locked apart from the targets deadlocked two sets when an account was made an owner between their locks.
-const lockTargets = async (tx: Transaction, targets: string[]) => {
+// WHY: every set route over accounts locks the owner set, the actor and its targets in one statement in id order, so its guards weigh the rows its writes replace and every set takes its locks in one global order; owners locked apart from the targets deadlocked two sets when an account was made an owner between their locks, and an actor left out deadlocked on its activity row's key-share of the actor.
+const lockTargets = async (tx: Transaction, actorId: string, targets: string[]) => {
   const rows = await tx
     .select()
     .from(user)
-    .where(or(eq(user.role, "owner"), inArray(user.id, targets)))
+    .where(or(eq(user.role, "owner"), eq(user.id, actorId), inArray(user.id, targets)))
     .orderBy(asc(user.id))
     .for("update")
   return {
@@ -369,7 +369,7 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const locked = await lockTargets(tx, targets)
+        const locked = await lockTargets(tx, actor.id, targets)
         // Counted once under the lock, then kept in step as the loop demotes. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
         let owners = locked.owners.length
 
@@ -449,7 +449,7 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const locked = await lockTargets(tx, targets)
+        const locked = await lockTargets(tx, actor.id, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
         let active = locked.owners.filter((owner) => !owner.banned).length
