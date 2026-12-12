@@ -10,7 +10,7 @@ import {
   processChangelog,
 } from "../../../../packages/scripts/src/changelog-manager"
 
-// The two GitHub REST reads go through a stubbed fetch, so each test sees the exact URL and headers sent and answers from a table of routes; the last test runs the whole script on a throwaway CHANGELOG.md.
+// The two GitHub REST reads go through a stubbed fetch, so each test sees the exact URL and headers sent and answers from a table of routes; the processChangelog tests run the whole script on a throwaway CHANGELOG.md in a throwaway git repository.
 
 type Route = { status?: number; body: unknown }
 

@@ -131,14 +131,20 @@ const readCommits = (): Commit[] => {
     })
 }
 
-// WHY: CHANGELOGEN LISTS A SQUASH BY THE LAST PR ITS SUBJECT NAMES, SO A REVERT THAT QUOTES THE REVERTED PR STILL READS AS ITS OWN
+// WHY: changelogen links every PR a subject names, in order, so a squash revert lists the PR its quoted title names first and its own PR last
 const lastPull = (text: string, pattern: RegExp): string | undefined =>
   [...text.matchAll(pattern)].at(-1)?.[1]
 
-const lineOf = (lines: string[], start: number, end: number, commit: Commit): number => {
+const lineOf = (
+  lines: string[],
+  start: number,
+  end: number,
+  commit: Commit,
+  taken: Set<number>,
+): number => {
   const pull = lastPull(commit.subject, /\([ a-z]*#(\d+)\s*\)/g)
   for (let i = start; i < end; i++) {
-    if (!lines[i].startsWith("- ")) continue
+    if (!lines[i].startsWith("- ") || taken.has(i)) continue
     if (pull) {
       if (lastPull(lines[i], /\/pull\/(\d+)\)/g) === pull) return i
       continue
@@ -160,8 +166,9 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
   for (const commit of commits) {
     const target = bySha.get(commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1] ?? "")
     if (!target || reverted.has(commit.sha)) continue
-    const revertLine = lineOf(lines, start, end, commit)
-    const targetLine = lineOf(lines, start, end, target)
+    // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs another
+    const targetLine = lineOf(lines, start, end, target, dropped)
+    const revertLine = lineOf(lines, start, end, commit, new Set([...dropped, targetLine]))
     if (revertLine === -1 || targetLine === -1) continue
     reverted.add(target.sha)
     dropped.add(revertLine).add(targetLine)
