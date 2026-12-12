@@ -115,7 +115,7 @@ const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-
 Two rules the routes depend on and a reader will not guess:
 
 - **Write in sorted id order.** The ids are client-supplied, so two admins acting on overlapping selections in opposite orders would deadlock. Answer in the order asked (`answerFor`), write in sorted order.
-- **Take a guard's lock whenever the set writes a row it covers**, not only when the guard is about to refuse. The owner lock is the live example: an unban writes owner rows too, and a transaction that writes them without holding the lock can cross orders with one that takes it.
+- **Lock the guard's rows, the actor and the targets in one statement, in id order**, on every set. The owner lock is the live example: `lockTargets` locks every owner, the acting admin and every target in one `select ... order by id for update`, so every set takes its locks in one global order. Owners locked in a statement of their own deadlocked two sets when an account was made an owner between their locks, and an actor left out deadlocked when its activity row key-shared the actor's row.
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
 
