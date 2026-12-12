@@ -1,6 +1,7 @@
 import { consoleRole } from "@packages/auth/access"
 import { site } from "@packages/config/site"
 import type { Metadata } from "next"
+import { NuqsAdapter } from "nuqs/adapters/next/app"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
@@ -40,7 +41,7 @@ const Gate = async ({ children }: { children: ReactNode }) => {
         nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}
         footer={<ConsoleFooter user={session.user} />}
       >
-        {children}
+        <NuqsAdapter>{children}</NuqsAdapter>
       </SidebarShell>
     </ConsoleRoleProvider>
   )
