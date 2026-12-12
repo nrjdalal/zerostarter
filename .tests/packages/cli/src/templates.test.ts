@@ -51,6 +51,10 @@ test("homeTemplate branches between the waitlist and a plain landing", () => {
   expect(out).not.toContain("zerostarter")
 })
 
+test("homeTemplate renders the site navbar, since the root layout renders none", () => {
+  expect(homeTemplate()).toContain("<Navbar />")
+})
+
 test("generated docs.config.ts is a valid DocsConfig satisfies block", () => {
   const out = docsConfigTemplate()
   expect(out).toContain("satisfies DocsConfig")

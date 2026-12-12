@@ -6,11 +6,9 @@ import { SpeedInsights } from "@vercel/speed-insights/next"
 import { cn } from "cn"
 import type { Metadata } from "next"
 import { join } from "pathe"
-import { Suspense } from "react"
 import type { ReactNode } from "react"
 
 import { InnerProvider, OuterProvider } from "@/app/providers"
-import { Navbar } from "@/components/common/navbar"
 import { config } from "@/lib/config"
 import { dmSans, jetbrainsMono } from "@/lib/fonts"
 
@@ -79,12 +77,7 @@ const RootLayout = ({
       </head>
       <body className="min-h-svh">
         <OuterProvider>
-          <InnerProvider>
-            <Suspense>
-              <Navbar />
-            </Suspense>
-            {children}
-          </InnerProvider>
+          <InnerProvider>{children}</InnerProvider>
         </OuterProvider>
         {onVercel && <SpeedInsights />}
       </body>

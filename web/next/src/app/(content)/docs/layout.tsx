@@ -2,6 +2,7 @@ import { site } from "@packages/config/site"
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
+import { Navbar } from "@/components/common/navbar"
 import { DocsFooter, DocsSearch } from "@/components/docs/sidebar"
 import { SidebarNav } from "@/components/shell/sidebar-nav"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
@@ -17,14 +18,17 @@ export const metadata: Metadata = {
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (
-    <SidebarShell
-      mode="docs"
-      header={<DocsSearch />}
-      nav={<SidebarNav groups={resolveDocsNav("docs")} />}
-      footer={<DocsFooter />}
-    >
-      <ContentLayout source={docs}>{children}</ContentLayout>
-    </SidebarShell>
+    <>
+      <Navbar active="/docs" />
+      <SidebarShell
+        mode="docs"
+        header={<DocsSearch />}
+        nav={<SidebarNav groups={resolveDocsNav("docs")} />}
+        footer={<DocsFooter />}
+      >
+        <ContentLayout source={docs}>{children}</ContentLayout>
+      </SidebarShell>
+    </>
   )
 }
 
