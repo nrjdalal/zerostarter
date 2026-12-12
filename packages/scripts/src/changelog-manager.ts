@@ -185,6 +185,7 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
     const targets = sha ? [bySha.get(sha)] : listed ? [] : named
     for (const target of targets) {
       if (!target) continue
+      reverted.add(target.sha)
       // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs one with other text
       const targetLine = lineOf(lines, start, end, target, dropped)
       if (targetLine === -1) continue
@@ -193,7 +194,6 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
         ? lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
         : -1
       if (listed && revertLine === -1) continue
-      reverted.add(target.sha)
       dropped.add(targetLine)
       if (listed) dropped.add(revertLine)
     }
