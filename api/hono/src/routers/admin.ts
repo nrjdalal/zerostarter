@@ -31,7 +31,7 @@ import { Hono } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { answerFor, batchInput, batchResponseSchema, raced, refused, uniqueIds } from "@/lib/batch"
+import { answerFor, batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
 import {
   ApiError,
@@ -172,25 +172,17 @@ const allowlistCreateSchema = z.object({
   value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// WHY: every set route over accounts locks the owner set first, then each target in id order, so its guards weigh the rows its writes replace and two sets take their locks in one order; locking the owner set only when a target looked like an owner deadlocked two sets when a target was made an owner between that look and the locks. A target made an owner after the owner lock is outside that set and any count from it, so `unlocked` answers it as raced.
+// WHY: every set route over accounts locks the owner set and its targets in one statement in id order, so its guards weigh the rows its writes replace and every set takes its locks in one global order; owners locked apart from the targets deadlocked two sets when an account was made an owner between their locks.
 const lockTargets = async (tx: Transaction, targets: string[]) => {
-  const owners = await tx
-    .select({ id: user.id, banned: user.banned })
-    .from(user)
-    .where(eq(user.role, "owner"))
-    .for("update")
   const rows = await tx
     .select()
     .from(user)
-    .where(inArray(user.id, targets))
+    .where(or(eq(user.role, "owner"), inArray(user.id, targets)))
     .orderBy(asc(user.id))
     .for("update")
-  const locked = new Set(owners.map((owner) => owner.id))
   return {
     byId: new Map(rows.map((row) => [row.id, row])),
-    owners,
-    unlocked: (row: { id: string; role: string | null }) =>
-      row.role === "owner" && !locked.has(row.id),
+    owners: rows.filter((row) => row.role === "owner"),
   }
 }
 
@@ -390,10 +382,6 @@ const { data, error } = await unwrap(
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
             continue
           }
-          if (locked.unlocked(target)) {
-            outcomes.set(id, raced(id))
-            continue
-          }
           const refusal = refuseRoleChange({
             actorRole: actor.role,
             isSelf: actor.id === target.id,
@@ -478,10 +466,6 @@ const { data, error } = await unwrap(
           const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
-            continue
-          }
-          if (locked.unlocked(target)) {
-            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseBan({
