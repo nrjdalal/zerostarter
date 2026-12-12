@@ -80,7 +80,7 @@ Add the `--ignore` flags the command in `lefthook.yml` carries, so an accepted e
 Fix each advisory on the highest rung that lifts the whole tree; drop a rung only when the one above cannot:
 
 1. **Update the vulnerable dependency** (best): bump its `catalog:` entry in the root `package.json`.
-2. **Update the parent** that pins the vulnerable transitive dependency.
+2. **Update the parent** that pins the vulnerable transitive dependency. First check whether its range already admits a fixed version: `npm view <parent>@'<range>' version` lists the in-range releases, and `npm view <parent>@<newest> dependencies` shows what the newest one pins. When the range admits a fixed version, a lockfile update (`bun update <parent>`) fixes it, with no override.
 3. **Override** (last resort): pin the patched version in root `overrides`:
 
    ```json

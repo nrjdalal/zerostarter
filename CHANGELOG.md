@@ -1,3 +1,32 @@
+## v0.1.56
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.55...v0.1.56)
+
+### 🚀 Enhancements
+
+- **web:** A title for every route, metadataBase and a canonical per page ([#1135](https://github.com/nrjdalal/zerostarter/pull/1135))
+- **api:** One pattern for api routes and zod schemas ([#1131](https://github.com/nrjdalal/zerostarter/pull/1131))
+
+### 🔥 Performance
+
+- **web:** Warm the lazy dialogs on intent ([#1008](https://github.com/nrjdalal/zerostarter/pull/1008))
+
+### 🩹 Fixes
+
+- **web:** Send the app's origin when the dashboard restores the saved organization ([#1129](https://github.com/nrjdalal/zerostarter/pull/1129))
+- **web:** A viewer the console refuses gets the not-found page with the site navbar ([#1124](https://github.com/nrjdalal/zerostarter/pull/1124))
+- **web:** Let the docs and blog pages block on navigation ([#1127](https://github.com/nrjdalal/zerostarter/pull/1127))
+- **auth:** Six auth edge cases: api down or hung, back after log out, stale navbar, bans, stale saved org ([#1106](https://github.com/nrjdalal/zerostarter/pull/1106))
+- **web:** Keep the home tagline on three lines in its fallback font ([#1137](https://github.com/nrjdalal/zerostarter/pull/1137))
+
+### 🏡 Chore
+
+- **web:** Drop babel-plugin-react-compiler, turbopack runs the rust compiler ([#1133](https://github.com/nrjdalal/zerostarter/pull/1133))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.55
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.54...v0.1.55)
