@@ -24,9 +24,10 @@ export const schemaOptions = {
       roles: Object.fromEntries(CONSOLE_ROLES.map((role) => [role, userAc])),
     }),
   ],
-  // The console's own column on user, declared here so the generated schema carries it: stamped by every deliberate rung change, never accepted from a client and never returned to one.
+  // The console's own columns on user, declared here so the generated schema carries them, never accepted from a client and never returned to one: roleSetAt stamped by every deliberate rung change, lastActiveAt by every session write (index.ts) so the users list sorts on a column.
   user: {
     additionalFields: {
+      lastActiveAt: { input: false, required: false, returned: false, type: "date" },
       roleSetAt: { input: false, required: false, returned: false, type: "date" },
     },
   },

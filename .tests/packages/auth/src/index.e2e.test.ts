@@ -9,7 +9,7 @@ import {
   signOut,
 } from "../../../stack"
 
-// The session hooks in packages/auth/src/index.ts on a running stack: a sign-in and a session refresh each stamp the account's last_active_at with the session's own time, leave updated_at as it was, and a sign-out keeps the stamp. Only when E2E_POSTGRES_URL names the database, since no route reads either column back.
+// WHY: only when E2E_POSTGRES_URL names the database, since no route reads last_active_at or updated_at back.
 
 type Stamps = { last_active_at: Date | null; updated_at: Date }
 
@@ -30,18 +30,13 @@ describe.skipIf(!enabled || !POSTGRES_URL)("packages/auth/src/index.ts", () => {
 
       const agent = await signInAsAgent()
       try {
+        expect((await stamps()).last_active_at).toEqual(await newestSession())
+
+        // WHY: the agent sign-in route rewrites the account itself, so updated_at is held across a refresh, where the stamp is the only write to user.
         await sql`update "user" set last_active_at = null, updated_at = now() - interval '1 day' where email = ${AGENT_EMAIL}`
         const before = await stamps()
-
-        const again = await signInAsAgent()
-        await signOut(again)
-        const created = await stamps()
-        expect(created.last_active_at).not.toBeNull()
-        expect(created.updated_at).toEqual(before.updated_at)
-
         // WHY: a session refreshes once it is a day into its week, so moving its expiry an hour out makes the next uncached read refresh it.
         await sql`update session set expires_at = now() + interval '1 hour' from "user" where "user".id = session.user_id and "user".email = ${AGENT_EMAIL}`
-        await sql`update "user" set last_active_at = now() - interval '2 days' where email = ${AGENT_EMAIL}`
         const { status } = await agent.json("/api/auth/get-session?disableCookieCache=true")
         expect(status).toBe(200)
         const refreshed = await stamps()

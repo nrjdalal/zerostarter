@@ -98,17 +98,6 @@ const allowlistSchema = z.object({
   createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
-// Last activity is the newest session touch per person, grouped once and joined rather than correlated per row. A ban deletes their sessions and a sign-out removes one, so plenty of people have none, which is why the list's order is explicit about NULLs.
-// Built at module scope so the sort map below can name the column instead of quoting the alias: renaming it is then a type error rather than a query that sorts by nothing.
-const lastActiveByUser = db
-  .select({
-    userId: session.userId,
-    lastActive: sql<Date | null>`max(${session.updatedAt})`.as("last_active"),
-  })
-  .from(session)
-  .groupBy(session.userId)
-  .as("last_active_by_user")
-
 // One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
 const ALLOWLIST_SORTS = ["actor", "createdAt", "kind", "value"] as const
 
@@ -213,7 +202,7 @@ const asUserResponse = (row: {
   ...row,
   banned: row.banned ? true : false,
   createdAt: row.createdAt.toISOString(),
-  // Absent when the caller never asked for it, null only when the account genuinely has no session.
+  // Absent when the caller never asked for it, null only when the account has never had a session.
   ...(row.lastActive === undefined
     ? {}
     : { lastActive: row.lastActive ? row.lastActive.toISOString() : null }),
@@ -227,7 +216,7 @@ const consoleUserSchema = z.object({
   email: z.string().meta({ example: "user@example.com" }),
   emailVerified: z.boolean().meta({ example: true }),
   image: z.string().nullable().meta({ example: "https://example.com/avatar.png" }),
-  // Optional rather than nullable-and-always-present: only the list joins the sessions subquery for it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
+  // Optional rather than nullable-and-always-present: only the list selects it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
   lastActive: isoTimestamp("2026-01-21T13:06:25.712Z").nullable().optional(),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
   createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
@@ -238,7 +227,8 @@ const userSortColumns = {
   // status sorts by the backing flag; null means never banned
   banned: sql`coalesce(${user.banned}, false)`,
   email: user.email,
-  lastActive: lastActiveByUser.lastActive,
+  // Stamped by every session write (packages/auth/src/last-active.ts), so the default sort reads user_last_active_at_idx instead of grouping sessions. Plenty of people have never signed in, which is why the order is explicit about NULLs.
+  lastActive: user.lastActiveAt,
   // By rank, not alphabetically: the whole point of the ladder is that it is an ordering, so owner leads and user trails. Derived from CONSOLE_ROLES, and an unrecognized value scores with the rung it displays as.
   role: sql.raw(
     `case "user"."role" ${CONSOLE_ROLES.map((role, index) => `when '${role}' then ${index}`).join(" ")} else ${CONSOLE_ROLES.length - 1} end`,
@@ -321,12 +311,11 @@ const { data, error } = await unwrap(
             email: user.email,
             emailVerified: user.emailVerified,
             image: user.image,
-            lastActive: lastActiveByUser.lastActive,
+            lastActive: user.lastActiveAt,
             role: user.role,
             createdAt: user.createdAt,
           })
           .from(user)
-          .leftJoin(lastActiveByUser, eq(lastActiveByUser.userId, user.id))
           .where(where)
           .orderBy(
             sql`${userSortColumns[sort]} ${sql.raw(dir === "asc" ? "asc" : "desc")} nulls last`,

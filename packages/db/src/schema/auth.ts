@@ -12,6 +12,7 @@ export const user = pgTable("user", {
   image: text("image"),
   role: text("role"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  lastActiveAt: timestamp("last_active_at"),
   roleSetAt: timestamp("role_set_at"),
   updatedAt: timestamp("updated_at")
     .defaultNow()
