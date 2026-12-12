@@ -4,8 +4,6 @@ import { RiCodeLine } from "@remixicon/react"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools/production"
 import { useEffect, useState } from "react"
 
-import { Button } from "@/components/ui/button"
-
 export const DevTools = () => {
   const [expandDevtools, setExpandDevtools] = useState(false)
   const [dimensions, setDimensions] = useState({ height: 0, width: 0 })
@@ -47,14 +45,13 @@ export const DevTools = () => {
         </>
       )}
 
-      <Button
-        variant="ghost"
-        size="icon"
+      <button
+        type="button"
         aria-label="Toggle devtools"
         onClick={() => setExpandDevtools(!expandDevtools)}
       >
-        <RiCodeLine />
-      </Button>
+        <RiCodeLine className="size-8 p-1.5" />
+      </button>
     </div>
   )
 }
