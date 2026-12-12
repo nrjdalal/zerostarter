@@ -31,7 +31,7 @@ import { Hono } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { answerFor, batchInput, batchResponseSchema, raced, refused, uniqueIds } from "@/lib/batch"
+import { answerFor, batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
 import {
   ApiError,
@@ -98,17 +98,6 @@ const allowlistSchema = z.object({
   createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
-// Last activity is the newest session touch per person, grouped once and joined rather than correlated per row. A ban deletes their sessions and a sign-out removes one, so plenty of people have none, which is why the list's order is explicit about NULLs.
-// Built at module scope so the sort map below can name the column instead of quoting the alias: renaming it is then a type error rather than a query that sorts by nothing.
-const lastActiveByUser = db
-  .select({
-    userId: session.userId,
-    lastActive: sql<Date | null>`max(${session.updatedAt})`.as("last_active"),
-  })
-  .from(session)
-  .groupBy(session.userId)
-  .as("last_active_by_user")
-
 // One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
 const ALLOWLIST_SORTS = ["actor", "createdAt", "kind", "value"] as const
 
@@ -172,28 +161,17 @@ const allowlistCreateSchema = z.object({
   value: z.string().trim().min(1).max(MAX_EMAIL_LENGTH).meta({ example: "@example.com" }),
 })
 
-// WHY: every set route over accounts locks the owner set when a target is an owner, then each target in id order, so its guards weigh the rows its writes replace; a target made an owner between the reads is outside that set and any count from it, so `unlocked` answers it as raced.
-const lockTargets = async (tx: Transaction, targets: string[]) => {
-  const seen = await tx.select({ role: user.role }).from(user).where(inArray(user.id, targets))
-  const owners = seen.some((row) => row.role === "owner")
-    ? await tx
-        .select({ id: user.id, banned: user.banned })
-        .from(user)
-        .where(eq(user.role, "owner"))
-        .for("update")
-    : []
+// WHY: every set route over accounts locks the owner set, the actor and its targets in one statement in id order, so its guards weigh the rows its writes replace and every set takes its locks in one global order; owners locked apart from the targets deadlocked two sets when an account was made an owner between their locks, and an actor left out deadlocked on its activity row's key-share of the actor.
+const lockTargets = async (tx: Transaction, actorId: string, targets: string[]) => {
   const rows = await tx
     .select()
     .from(user)
-    .where(inArray(user.id, targets))
+    .where(or(eq(user.role, "owner"), eq(user.id, actorId), inArray(user.id, targets)))
     .orderBy(asc(user.id))
     .for("update")
-  const locked = new Set(owners.map((owner) => owner.id))
   return {
     byId: new Map(rows.map((row) => [row.id, row])),
-    owners,
-    unlocked: (row: { id: string; role: string | null }) =>
-      row.role === "owner" && !locked.has(row.id),
+    owners: rows.filter((row) => row.role === "owner"),
   }
 }
 
@@ -213,7 +191,7 @@ const asUserResponse = (row: {
   ...row,
   banned: row.banned ? true : false,
   createdAt: row.createdAt.toISOString(),
-  // Absent when the caller never asked for it, null only when the account genuinely has no session.
+  // Absent when the caller never asked for it, null when no session write has stamped it: an account that never signed in, or whose sessions were gone before the backfill.
   ...(row.lastActive === undefined
     ? {}
     : { lastActive: row.lastActive ? row.lastActive.toISOString() : null }),
@@ -227,7 +205,7 @@ const consoleUserSchema = z.object({
   email: z.string().meta({ example: "user@example.com" }),
   emailVerified: z.boolean().meta({ example: true }),
   image: z.string().nullable().meta({ example: "https://example.com/avatar.png" }),
-  // Optional rather than nullable-and-always-present: only the list joins the sessions subquery for it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
+  // Optional rather than nullable-and-always-present: only the list selects it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
   lastActive: isoTimestamp("2026-01-21T13:06:25.712Z").nullable().optional(),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
   createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
@@ -238,7 +216,8 @@ const userSortColumns = {
   // status sorts by the backing flag; null means never banned
   banned: sql`coalesce(${user.banned}, false)`,
   email: user.email,
-  lastActive: lastActiveByUser.lastActive,
+  // WHY: every session write stamps it (packages/auth/src/last-active.ts), so the default sort reads user_last_active_at_idx; nulls last, since plenty of people have never signed in.
+  lastActive: user.lastActiveAt,
   // By rank, not alphabetically: the whole point of the ladder is that it is an ordering, so owner leads and user trails. Derived from CONSOLE_ROLES, and an unrecognized value scores with the rung it displays as.
   role: sql.raw(
     `case "user"."role" ${CONSOLE_ROLES.map((role, index) => `when '${role}' then ${index}`).join(" ")} else ${CONSOLE_ROLES.length - 1} end`,
@@ -321,12 +300,11 @@ const { data, error } = await unwrap(
             email: user.email,
             emailVerified: user.emailVerified,
             image: user.image,
-            lastActive: lastActiveByUser.lastActive,
+            lastActive: user.lastActiveAt,
             role: user.role,
             createdAt: user.createdAt,
           })
           .from(user)
-          .leftJoin(lastActiveByUser, eq(lastActiveByUser.userId, user.id))
           .where(where)
           .orderBy(
             sql`${userSortColumns[sort]} ${sql.raw(dir === "asc" ? "asc" : "desc")} nulls last`,
@@ -380,7 +358,7 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        const locked = await lockTargets(tx, targets)
+        const locked = await lockTargets(tx, actor.id, targets)
         // Counted once under the lock, then kept in step as the loop demotes. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
         let owners = locked.owners.length
 
@@ -391,10 +369,6 @@ const { data, error } = await unwrap(
           const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
-            continue
-          }
-          if (locked.unlocked(target)) {
-            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseRoleChange({
@@ -464,8 +438,7 @@ const { data, error } = await unwrap(
       const targets = uniqueIds(ids)
 
       const results = await db.transaction(async (tx) => {
-        // Locked whenever the set writes an owner row, not only when it bans one: an unban writes owner rows too.
-        const locked = await lockTargets(tx, targets)
+        const locked = await lockTargets(tx, actor.id, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
         let active = locked.owners.filter((owner) => !owner.banned).length
@@ -482,10 +455,6 @@ const { data, error } = await unwrap(
           const target = locked.byId.get(id)
           if (!target) {
             outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
-            continue
-          }
-          if (locked.unlocked(target)) {
-            outcomes.set(id, raced(id))
             continue
           }
           const refusal = refuseBan({

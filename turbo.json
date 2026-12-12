@@ -44,9 +44,10 @@
     "PORTLESS_SYNC_HOSTS"
   ],
   "tasks": {
-    // the root version is baked into this build (BUILD_VERSION), so a version-only commit must miss its cache; the apps rebuild behind it through their dependency hashes
+    // the root version and a deploy's sha are baked into this build (BUILD_VERSION), so a version-only commit or a new deploy sha must miss its cache; the apps rebuild behind it through their dependency hashes. A plain build reads its sha from git, unhashed, so it keeps its cache across commits (#428, #1118)
     "@packages/env#build": {
       "dependsOn": ["^build"],
+      "env": ["GIT_SHA", "VERCEL_GIT_COMMIT_SHA"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
       "outputs": ["dist/**"]
     },
