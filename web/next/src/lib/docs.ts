@@ -1,4 +1,5 @@
 import docsConfig from "../../docs.config"
+import type { NavGroup, NavNode } from "./nav"
 
 // Single source of truth for docs structure + metadata; the sidebar, meta.json, MDX frontmatter, and existence checks all derive from web/next/docs.config.ts.
 
@@ -21,9 +22,7 @@ export type DocsConfig = {
   console: DocsCollection
 }
 
-export type NavItem = { title: string; url: string }
-export type NavGroup = { label: string; items: NavNode[] }
-export type NavNode = NavItem | NavGroup
+const OUTLINED = "/docs/getting-started/setup"
 
 const resolveItems = (items: DocsItem[]): NavNode[] => {
   const nodes: NavNode[] = []
@@ -35,7 +34,11 @@ const resolveItems = (items: DocsItem[]): NavNode[] => {
       const resolved = resolveItems(value)
       if (resolved.length) nodes.push({ items: resolved, label: key })
     } else {
-      nodes.push({ title: value.label ?? value.title, url: key })
+      nodes.push({
+        title: value.label ?? value.title,
+        url: key,
+        ...(key === OUTLINED && { outline: true }),
+      })
     }
   }
   return nodes

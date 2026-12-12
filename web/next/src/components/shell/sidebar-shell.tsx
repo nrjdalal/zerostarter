@@ -1,12 +1,14 @@
 import { site } from "@packages/config/site"
 import { cookies } from "next/headers"
 import Link from "next/link"
+import { NuqsAdapter } from "nuqs/adapters/next/app"
 import type { ReactNode } from "react"
 
-import { SidebarAdaptive } from "@/components/shell/sidebar-adaptive"
+import { SidebarAdaptive, SidebarAdaptiveTrigger } from "@/components/shell/sidebar-adaptive"
 import { SidebarFloatingTrigger } from "@/components/shell/sidebar-floating-trigger"
 import { Badge } from "@/components/ui/badge"
 import {
+  Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
@@ -15,8 +17,13 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 
-// Shared collapsible sidebar shell used by the dashboard and console layouts. Owns the sidebar chrome (provider, header brand, footer, rail) and the persisted open state; callers supply the badge, nav, and footer.
+const savedOpen = async () => {
+  const sidebarStateCookie = (await cookies()).get("sidebar_state")?.value
+  return sidebarStateCookie ? sidebarStateCookie === "true" : true
+}
+
 export const SidebarShell = async ({
+  mode = "app",
   badge,
   homeHref = "/dashboard",
   header,
@@ -24,6 +31,7 @@ export const SidebarShell = async ({
   footer,
   children,
 }: {
+  mode?: "app" | "docs"
   badge?: string
   homeHref?: string
   header?: ReactNode
@@ -31,9 +39,24 @@ export const SidebarShell = async ({
   footer: ReactNode
   children: ReactNode
 }) => {
-  const cookieStore = await cookies()
-  const sidebarStateCookie = cookieStore.get("sidebar_state")?.value
-  const defaultOpen = sidebarStateCookie ? sidebarStateCookie === "true" : true
+  // WHY: every docs page prerenders whole (ensureStatic), so docs mode opens by default instead of reading the open-state cookie, which would make each page dynamic
+  const defaultOpen = mode === "docs" || (await savedOpen())
+  if (mode === "docs") {
+    return (
+      <SidebarProvider defaultOpen={defaultOpen}>
+        <Sidebar className="md:pt-12" collapsible="offcanvas">
+          <SidebarHeader className="mt-2.5">{header}</SidebarHeader>
+          <SidebarContent>{nav}</SidebarContent>
+          <SidebarFooter className="border-t">{footer}</SidebarFooter>
+          <SidebarRail />
+        </Sidebar>
+        <main>
+          <SidebarFloatingTrigger docs />
+          {children}
+        </main>
+      </SidebarProvider>
+    )
+  }
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
@@ -60,8 +83,8 @@ export const SidebarShell = async ({
         <SidebarRail />
       </SidebarAdaptive>
       <main className="flex min-h-svh min-w-0 flex-1 flex-col">
-        <SidebarFloatingTrigger />
-        {children}
+        <SidebarAdaptiveTrigger />
+        <NuqsAdapter>{children}</NuqsAdapter>
       </main>
     </SidebarProvider>
   )

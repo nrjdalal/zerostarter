@@ -9,17 +9,13 @@ import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
+import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
+import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar"
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { config } from "@/lib/config"
 
 type Organization = {
   id: string
@@ -35,12 +31,16 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
+const readLastOrgId = (userId: string) => {
   const name = `${LAST_ORG_COOKIE}_${userId}`
   const pair = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`))
-  const saved = pair && decodeURIComponent(pair.slice(name.length + 1))
+  return pair && decodeURIComponent(pair.slice(name.length + 1))
+}
+
+const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
+  const saved = readLastOrgId(userId)
   if (!saved || orgs.some((org) => org.id === saved)) return false
-  document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`
+  document.cookie = `${LAST_ORG_COOKIE}_${userId}=; path=/; max-age=0; SameSite=Lax`
   return true
 }
 
@@ -64,6 +64,20 @@ export const OrgSwitcher = () => {
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
 
+  // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
+  const { isFetching: isRefreshingSession } = useQuery({
+    enabled: !!session && !session.session.activeOrganizationId,
+    queryFn: async () => {
+      if (!session || !readLastOrgId(session.user.id)) return false
+      const { error } = await authClient.getSession({ query: { disableCookieCache: true } })
+      if (error) throw new Error(error.message)
+      await refetchActiveOrg()
+      return true
+    },
+    queryKey: ["restored-org", session?.user.id],
+    staleTime: Infinity,
+  })
+
   useQuery({
     enabled: !!session?.user.id && !!orgs,
     queryFn: () => !!session && !!orgs && clearStaleLastOrgId(session.user.id, orgs),
@@ -85,7 +99,7 @@ export const OrgSwitcher = () => {
   }
 
   const organizations: Organization[] = orgs ?? []
-  const isOrgLoading = isPendingActiveOrg || orgTransitioning
+  const isOrgLoading = isPendingActiveOrg || orgTransitioning || isRefreshingSession
 
   return (
     <>
@@ -103,6 +117,7 @@ export const OrgSwitcher = () => {
           secondary: isOrgLoading ? "" : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
+        tooltip={activeOrg?.name ?? "Select Organization"}
         header={{
           leading: (
             <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
@@ -157,18 +172,15 @@ export const DashboardFooter = ({
   user: User
   canAccessConsole: boolean
 }) => {
-  const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
-    if (isMobile) setOpenMobile(false)
-  }
+  const close = useSidebarClose()
   return (
     <SidebarMenu className="space-y-1.5">
       {features.docs && (
         <SidebarMenuItem>
-          <SidebarMenuButton render={<Link href="/docs" onClick={close} />}>
+          <SidebarMenuButton tooltip="Documentation" render={<Link href="/docs" onClick={close} />}>
             <RiBookLine />
             <span>Documentation</span>
-            <span className="ml-auto text-xs text-muted-foreground">v{config.app.version}</span>
+            <VersionLabel className="ml-auto" />
           </SidebarMenuButton>
         </SidebarMenuItem>
       )}

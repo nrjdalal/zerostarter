@@ -11,33 +11,18 @@ import {
   RiMailLine,
   RiShieldKeyholeLine,
 } from "@remixicon/react"
-import type { RemixiconComponentType } from "@remixicon/react"
-import Link from "next/link"
+import type { User } from "better-auth/types"
 import { usePathname } from "next/navigation"
 
 import { useConsoleRole } from "@/components/console/role"
-import { DocsNav, DocsSearch } from "@/components/docs/sidebar"
-import {
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar"
-import type { NavGroup } from "@/lib/docs"
-import { isActive } from "@/lib/utils"
+import { DocsSearch } from "@/components/docs/sidebar"
+import { SidebarNav, SidebarNavMenu } from "@/components/shell/sidebar-nav"
+import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
+import { SidebarMenu } from "@/components/ui/sidebar"
+import { isNavItem } from "@/lib/nav"
+import type { NavGroup } from "@/lib/nav"
 
-type ConsoleNavItem = {
-  // omit for an exact match (isActive's own default); false also matches child paths
-  exact?: boolean
-  feature?: keyof typeof features
-  icon: RemixiconComponentType
-  title: string
-  url: string
-}
-
-const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole }[] = [
+const navGroups: (NavGroup & { minRole?: ConsoleRole })[] = [
   {
     items: [
       {
@@ -101,28 +86,12 @@ const navGroups: { items: ConsoleNavItem[]; label: string; minRole?: ConsoleRole
 
 export const ConsoleHeader = () => {
   const pathname = usePathname()
-  const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
-    if (isMobile) setOpenMobile(false)
-  }
   const isDocs = pathname ? pathname.startsWith("/console/docs") : false
 
   return (
     <>
       {!isDocs && (
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              isActive={isActive(pathname, "/console")}
-              tooltip="Dashboard"
-              className="data-active:font-normal"
-              render={<Link href="/console" onClick={close} />}
-            >
-              <RiDashboardLine />
-              <span>Dashboard</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <SidebarNavMenu items={[{ title: "Dashboard", icon: RiDashboardLine, url: "/console" }]} />
       )}
       {isDocs && (
         <div className="group-data-[collapsible=icon]:hidden">
@@ -137,50 +106,29 @@ export const ConsoleNav = ({ docsGroups }: { docsGroups: NavGroup[] }) => {
   // Read before any early return below: React.use tolerates a conditional call, but this reads as a hook and the first useState added inside it would break a docs -> users navigation.
   const { role } = useConsoleRole()
   const pathname = usePathname()
-  const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
-    if (isMobile) setOpenMobile(false)
-  }
 
   if (pathname?.startsWith("/console/docs")) {
-    return <DocsNav groups={docsGroups} />
+    return <SidebarNav groups={docsGroups} />
   }
 
   const groups = navGroups
     .filter((group) => !group.minRole || roleAtLeast(role, group.minRole))
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.feature || features[item.feature]),
+      items: group.items.filter(
+        (item) => !isNavItem(item) || !item.feature || features[item.feature],
+      ),
     }))
     .filter((group) => group.items.length > 0)
   if (groups.length === 0) return null
 
-  return (
-    <>
-      {groups.map((group) => (
-        <SidebarGroup key={group.label}>
-          <SidebarGroupLabel className="pl-2.5">{group.label}</SidebarGroupLabel>
-          <SidebarMenu className="space-y-0.5">
-            {group.items.map((item) => {
-              const active = isActive(pathname, item.url, { exact: item.exact })
+  return <SidebarNav groups={groups} />
+}
 
-              return (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton
-                    isActive={active}
-                    tooltip={item.title}
-                    className="data-active:font-normal"
-                    render={<Link href={item.url} onClick={close} />}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )
-            })}
-          </SidebarMenu>
-        </SidebarGroup>
-      ))}
-    </>
+export const ConsoleFooter = ({ user }: { user: User }) => {
+  return (
+    <SidebarMenu>
+      <SidebarUserMenu user={user} area="console" />
+    </SidebarMenu>
   )
 }
