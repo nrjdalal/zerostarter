@@ -181,4 +181,26 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
       }
     },
   )
+
+  // WHY: two session writes' hooks can finish out of order, so the later one must not move last active back to its older time.
+  test.skipIf(!POSTGRES_URL)("a session write older than last active leaves it", async () => {
+    const sql = await openDisposable()
+    try {
+      const lastActive = async () =>
+        ((await sql`select last_active_at from "user" where email = ${AGENT_EMAIL}`) as Stamps[])[0]
+          .last_active_at
+      const kept = await lastActive()
+      await sql`update "user" set last_active_at = now() + interval '1 day' where email = ${AGENT_EMAIL}`
+      const newer = await lastActive()
+      try {
+        const signedIn = await signInAsAgent()
+        await signOut(signedIn)
+        expect(await lastActive()).toEqual(newer)
+      } finally {
+        await sql`update "user" set last_active_at = ${kept} where email = ${AGENT_EMAIL}`
+      }
+    } finally {
+      await sql.end()
+    }
+  })
 })
