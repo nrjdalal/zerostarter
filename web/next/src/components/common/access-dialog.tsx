@@ -188,7 +188,7 @@ export const AccessDialog = ({
                   }}
                   disabled={loader === "github"}
                 >
-                  {loader === "github" ? <Spinner /> : <RiGithubFill />}
+                  {loader === "github" ? <Spinner /> : <RiGithubFill className="size-5" />}
                   Continue with GitHub
                 </Button>
               )}
@@ -214,7 +214,7 @@ export const AccessDialog = ({
                   }}
                   disabled={loader === "google"}
                 >
-                  {loader === "google" ? <Spinner /> : <RiGoogleFill />}
+                  {loader === "google" ? <Spinner /> : <RiGoogleFill className="size-5" />}
                   Continue with Google
                 </Button>
               )}
@@ -226,7 +226,7 @@ export const AccessDialog = ({
           {hasNoProviders &&
             (isPending ? (
               <div className="flex justify-center text-muted-foreground">
-                <Spinner />
+                <Spinner className="size-5" />
               </div>
             ) : isError ? (
               <p className="text-center text-sm text-muted-foreground">

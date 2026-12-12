@@ -1,16 +1,24 @@
 "use client"
 
+import { RiRefreshLine } from "@remixicon/react"
 import { useEffect } from "react"
 
-import { ErrorState } from "@/components/common/error-state"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 export const RouteError = ({
   error,
-  retry,
+  reset,
   className,
 }: {
   error: Error & { digest?: string }
-  retry: () => void
+  reset: () => void
   className?: string
 }) => {
   useEffect(() => {
@@ -19,11 +27,17 @@ export const RouteError = ({
   }, [error])
 
   return (
-    <ErrorState
-      className={className}
-      description="An unexpected error occurred while loading this page."
-      level={1}
-      onRetry={retry}
-    />
+    <Empty className={className}>
+      <EmptyHeader>
+        <EmptyTitle>Something went wrong</EmptyTitle>
+        <EmptyDescription>An unexpected error occurred while loading this page.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" onClick={() => reset()}>
+          <RiRefreshLine />
+          Try again
+        </Button>
+      </EmptyContent>
+    </Empty>
   )
 }

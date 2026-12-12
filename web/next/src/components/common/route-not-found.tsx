@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyContent,
@@ -33,9 +33,9 @@ export const RouteNotFound = ({
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link href={href} className={buttonVariants({ variant: "outline" })}>
+        <Button variant="outline" render={<Link href={href} />}>
           {action}
-        </Link>
+        </Button>
       </EmptyContent>
     </Empty>
   )
