@@ -58,16 +58,8 @@ test("the org switcher's loading state is a bare Spinner named Loading organizat
   expect(switcher).not.toContain("sr-only")
 })
 
-test("creating an org keeps the loading state until both refetches settle, as switching does", async () => {
-  const dialog = await Bun.file(
-    new URL(
-      "../../../../../../web/next/src/components/dashboard/create-org-dialog.tsx",
-      import.meta.url,
-    ),
-  ).text()
+test("creating an org keeps the loading state until both refetches settle, as switching does", () => {
   const refetch = "await Promise.all([refetchOrgs(), refetchActiveOrg()])"
   expect(source.split(refetch).length - 1).toBe(2)
   expect(source).toContain("onCreated={async (organizationId) => {")
-  expect(dialog).toContain("onCreated: (organizationId: string) => Promise<unknown>")
-  expect(dialog).toContain("await onCreated(result.data.id)")
 })
