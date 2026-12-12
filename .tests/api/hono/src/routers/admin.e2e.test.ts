@@ -304,6 +304,54 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     },
   )
 
+  // WHY: the test's own connection stands in for an owner's set on the acting admin, taking the admin's row and then the owner's in id order, while the admin's set records its activity, whose actor_id key-shares the admin's row.
+  test.skipIf(!POSTGRES_URL)(
+    "an owner's set on the acting admin does not deadlock with the admin's set",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      const ownerId = `${agentId}z`
+      try {
+        await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${ownerId}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
+        await withAgentAs("admin", async (admin) => {
+          const writer = await sql.reserve()
+          try {
+            await writer`begin`
+            await writer`select id from "user" where id = ${agentId} for update`
+            const answer = admin.send<Batch>("PATCH", "/api/v1/admin/users/role", {
+              ids: [SEEDED_ID],
+              role: "member",
+            })
+            let waiting = 0
+            for (let tries = 0; waiting === 0 && tries < 200; tries++) {
+              await Bun.sleep(25)
+              const [row] =
+                await sql`select count(*)::int as n from pg_stat_activity where cardinality(pg_blocking_pids(pid)) > 0`
+              waiting = row.n
+            }
+            expect(waiting).toBe(1)
+            const owner = await writer`select id from "user" where id = ${ownerId} for update`.then(
+              () => "locked",
+              (error) => error.errno ?? error.code,
+            )
+            await writer`commit`
+            const { body, status } = await answer
+            expect({ owner, results: body.data?.results, status }).toEqual({
+              owner: "locked",
+              results: [{ id: SEEDED_ID, ok: true }],
+              status: 200,
+            })
+          } finally {
+            writer.release()
+          }
+        })
+      } finally {
+        await sql`delete from "user" where id = ${ownerId}`
+        await sql.end()
+      }
+    },
+  )
+
   test.skipIf(!POSTGRES_URL)("two bans on two different owners both answer", async () => {
     await seedUser()
     const sql = await openDisposable()
