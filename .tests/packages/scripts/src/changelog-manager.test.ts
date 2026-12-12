@@ -298,4 +298,44 @@ describe("processChangelog", () => {
       changelog.filter((line) => !line.includes("Add widget")),
     )
   })
+
+  test("drops a breaking change and its revert from the breaking changes list too", async () => {
+    const feat = await commit("feat!: drop widget v1 (#11)")
+    await commit("fix: unrelated (#12)")
+    await commit('Revert "feat!: drop widget v1 (#11)" (#13)', revert(feat))
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- ⚠️  Drop widget v1 (${pull(11)})`,
+      `- ⚠️  Drop widget v1 " (${pull(11)}, ${pull(13)})`,
+      "",
+      "### 🩹 Fixes",
+      "",
+      `- Unrelated (${pull(12)})`,
+      "",
+      "#### ⚠️ Breaking Changes",
+      "",
+      `- ⚠️  Drop widget v1 (${pull(11)})`,
+      `- ⚠️  Drop widget v1 " (${pull(11)}, ${pull(13)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+      ...changelog.slice(0, 6),
+      ...changelog.slice(11, 15),
+      ...changelog.slice(20),
+    ])
+  })
 })
