@@ -185,6 +185,7 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
     )
     const targets =
       shas.length > 0 ? shas : !listed && named.length === 1 ? [byPull.get(named[0])] : []
+    let revertLine = -1
     for (const target of targets) {
       if (!target) continue
       reverted.add(target.sha)
@@ -192,9 +193,8 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
       const targetLine = lineOf(lines, start, end, target, dropped)
       if (targetLine === -1) continue
       const twins = lines.flatMap((line, i) => (line === lines[targetLine] ? [i] : []))
-      const revertLine = listed
-        ? lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
-        : -1
+      if (listed && revertLine === -1)
+        revertLine = lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
       if (listed && revertLine === -1) continue
       dropped.add(targetLine)
       if (listed) dropped.add(revertLine)
