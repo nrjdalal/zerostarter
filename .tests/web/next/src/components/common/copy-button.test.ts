@@ -12,6 +12,11 @@ test("CopyButton copies through copyToClipboard and clears its copied state from
   expect(source).not.toContain("useEffect")
 })
 
+test("each copy starts with the copied state clear, so a failed retry never shows Copied", async () => {
+  const source = await read("components/common/copy-button.tsx")
+  expect(source).toContain("const copy = async () => {\n    setCopied(false)\n")
+})
+
 test("the code window and the docs page copy through CopyButton, with no copy state of their own", async () => {
   for (const path of [
     "components/marketing/code-window.tsx",
