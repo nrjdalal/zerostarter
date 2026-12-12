@@ -6,6 +6,9 @@ import { generatePageMetadata, renderPageContent } from "@/lib/fumadocs"
 
 const consoleDocs = contentSource("console")
 
+// WHY: allowed to block, since the page awaits the session gate, and an authed area holds the current page until the next is ready rather than paint a fallback (design skill, Loading).
+export const instant = false
+
 const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
   await assertConsoleAccess()
   const { slug } = await props.params
