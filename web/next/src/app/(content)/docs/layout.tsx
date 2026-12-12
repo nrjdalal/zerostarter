@@ -4,8 +4,9 @@ import { RootProvider } from "fumadocs-ui/provider/next"
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
-import { DocsFooter, DocsNav, DocsSearch } from "@/components/docs/sidebar"
+import { DocsFooter, DocsSearch } from "@/components/docs/sidebar"
 import { SidebarFloatingTrigger } from "@/components/shell/sidebar-floating-trigger"
+import { SidebarNav } from "@/components/shell/sidebar-nav"
 import {
   Sidebar,
   SidebarContent,
@@ -32,7 +33,7 @@ const Layout = ({ children }: { children: ReactNode }) => {
           <DocsSearch />
         </SidebarHeader>
         <SidebarContent>
-          <DocsNav groups={resolveDocsNav("docs")} />
+          <SidebarNav groups={resolveDocsNav("docs")} />
         </SidebarContent>
         <SidebarFooter className="border-t">
           <DocsFooter />

@@ -9,17 +9,13 @@ import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
+import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
+import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar"
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { config } from "@/lib/config"
 
 type Organization = {
   id: string
@@ -157,10 +153,7 @@ export const DashboardFooter = ({
   user: User
   canAccessConsole: boolean
 }) => {
-  const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
-    if (isMobile) setOpenMobile(false)
-  }
+  const close = useSidebarClose()
   return (
     <SidebarMenu className="space-y-1.5">
       {features.docs && (
@@ -168,7 +161,7 @@ export const DashboardFooter = ({
           <SidebarMenuButton render={<Link href="/docs" onClick={close} />}>
             <RiBookLine />
             <span>Documentation</span>
-            <span className="ml-auto text-xs text-muted-foreground">v{config.app.version}</span>
+            <VersionLabel className="ml-auto" />
           </SidebarMenuButton>
         </SidebarMenuItem>
       )}
