@@ -164,15 +164,22 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
   const reverted = new Set<string>()
   const dropped = new Set<number>()
   for (const commit of commits) {
+    if (!/^revert\b/i.test(commit.subject)) continue
     const target = bySha.get(commit.body.match(/This reverts commit ([\da-f]{40})/)?.[1] ?? "")
     if (!target || reverted.has(commit.sha)) continue
     // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs one with other text
     const targetLine = lineOf(lines, start, end, target, dropped)
+    if (targetLine === -1) continue
+    // WHY: changelogen has no revert type, so a revert-type commit has no line of its own to drop
+    const listed = !/^revert(\(.+\))?!?: /i.test(commit.subject)
     const twins = lines.flatMap((line, i) => (line === lines[targetLine] ? [i] : []))
-    const revertLine = lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
-    if (revertLine === -1 || targetLine === -1) continue
+    const revertLine = listed
+      ? lineOf(lines, start, end, commit, new Set([...dropped, ...twins]))
+      : -1
+    if (listed && revertLine === -1) continue
     reverted.add(target.sha)
-    dropped.add(revertLine).add(targetLine)
+    dropped.add(targetLine)
+    if (listed) dropped.add(revertLine)
   }
   if (dropped.size === 0) return
   // WHY: changelogen writes a breaking change's line again under its breaking changes heading
