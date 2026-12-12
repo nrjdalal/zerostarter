@@ -492,4 +492,53 @@ describe("processChangelog", () => {
 
     expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
   })
+
+  test("pairs a revert-type commit that lists each target by its short sha on a body line", async () => {
+    const baseline = await commit("feat(web-start): baseline, an exact copy (#87)")
+    const lint = await commit("chore(lint): skip the generated route tree (#94)")
+    await commit("fix: unrelated (#12)")
+    await commit(
+      "revert(web-start): take the web/start commits out of canary (#104)",
+      [
+        "* revert(web-start): take the web/start commits out of canary",
+        "",
+        "This reverts, newest first:",
+        "",
+        `- ${lint.slice(0, 8)} skip the generated route tree (#94)`,
+        `- ${baseline.slice(0, 8)} baseline, an exact copy (#87)`,
+      ].join("\n"),
+    )
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- **web-start:** Baseline, an exact copy (${pull(87)})`,
+      "",
+      "### 🩹 Fixes",
+      "",
+      `- Unrelated (${pull(12)})`,
+      "",
+      "### 🏡 Chore",
+      "",
+      `- **lint:** Skip the generated route tree (${pull(94)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+      ...changelog.slice(0, 6),
+      ...changelog.slice(10, 14),
+      ...changelog.slice(18),
+    ])
+  })
 })
