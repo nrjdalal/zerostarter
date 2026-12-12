@@ -13,3 +13,21 @@ test("a touch screen warms each ForesightJS trigger when it comes into view", ()
 test("ForesightJS sets no data-* attributes, since SidebarMenuButton styles data-active", () => {
   expect(providers).toContain(`setDataAttributes: false`)
 })
+
+test("the query-state adapter mounts in the console shell, the only area that reads query state", async () => {
+  const web = new URL("../../../../../web/next/src/", import.meta.url)
+  const importers = async (pattern: RegExp) => {
+    const hits: string[] = []
+    for await (const path of new Bun.Glob("**/*.{ts,tsx}").scan({ cwd: web.pathname }))
+      if (pattern.test(await Bun.file(new URL(path, web)).text())) hits.push(path)
+    return hits.sort()
+  }
+  expect(await importers(/from "nuqs(\/[^"]*)?"/)).toEqual([
+    "app/(console)/console/layout.tsx",
+    "components/data-table.tsx",
+  ])
+  const tables = await importers(/from "@\/components\/data-table"/)
+  expect(tables.length).toBeGreaterThan(0)
+  for (const path of tables) expect(path.startsWith("app/(console)/console/")).toBe(true)
+  expect(providers).not.toContain("NuqsAdapter")
+})
