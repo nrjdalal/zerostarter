@@ -27,7 +27,7 @@ Two reasons this is a hard stop rather than a courtesy. A shape is cheap to argu
 bun run db:generate
 ```
 
-Read the generated `packages/db/drizzle/NNNN_*.sql`. Done when that SQL, its `meta/NNNN_snapshot.json`, and a new `meta/_journal.json` entry all appear and the SQL matches the schema edit.
+Read the generated `packages/db/drizzle/NNNN_*.sql`. A backfill, an extension, or an index the generator cannot write (GIN, an opclass, `DESC NULLS LAST`) goes in that file by hand, after the generated statements, separated by `--> statement-breakpoint` (`0003_console.sql`, `0005_console_list_scale.sql`); a later `db:generate` leaves it alone, since it diffs snapshots (`web/next/content/docs/manage/database.mdx`). Done when that SQL, its `meta/NNNN_snapshot.json`, and a new `meta/_journal.json` entry all appear and the SQL matches the schema edit plus any hand-written statements.
 
 ## 3. Point at a throwaway database first
 

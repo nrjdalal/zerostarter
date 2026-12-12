@@ -1,8 +1,20 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
-import { API, Client, enabled, normalize, signInAsAgent, signOut } from "../../../../stack"
+import {
+  AGENT_EMAIL,
+  API,
+  Client,
+  enabled,
+  normalize,
+  openDisposable,
+  POSTGRES_URL,
+  signInAsAgent,
+  signOut,
+} from "../../../../stack"
 
-// Better Auth as mounted by api/hono/src/routers/auth.ts on a running stack: the router's own providers list and session read, then the organization plugin's own endpoints: an organization is created, made active, and read back whole; a team counts its seats as a member comes and goes (the member_count and membership_key columns 1.7 added); and the organization is deleted with its team. Golden after normalize(). Re-runnable: a golden-org left by a run that died is removed first, and the session is ended at the end.
+// Better Auth as mounted by api/hono/src/routers/auth.ts on a running stack: the router's own providers list and session read, then the organization plugin's own endpoints: an organization is created, made active, and read back whole; a team counts its seats as a member comes and goes (the member_count and membership_key columns 1.7 added); the organization is deleted with its team; and, when E2E_POSTGRES_URL names the database, a sign-in and a refresh stamp the account's last active. Golden after normalize(). Re-runnable: a golden-org left by a run that died is removed first, and the session is ended at the end.
+
+type Stamps = { last_active_at: Date | null; updated_at: Date }
 
 type Organization = {
   id: string
@@ -126,5 +138,69 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
       "/api/auth/organization/list",
     )
     expect(organizations.some((o) => o.slug === ORG_SLUG)).toBe(false)
+  })
+
+  // WHY: only when E2E_POSTGRES_URL names the database, since no route reads last_active_at or updated_at back.
+  test.skipIf(!POSTGRES_URL)(
+    "a sign-in and a refresh stamp last active, and a sign-out keeps it",
+    async () => {
+      const sql = await openDisposable()
+      try {
+        const stamps = async () =>
+          (
+            (await sql`select last_active_at, updated_at from "user" where email = ${AGENT_EMAIL}`) as Stamps[]
+          )[0]
+        const newestSession = async () =>
+          (
+            (await sql`select session.updated_at from session join "user" on "user".id = session.user_id where "user".email = ${AGENT_EMAIL} order by session.updated_at desc limit 1`) as {
+              updated_at: Date
+            }[]
+          )[0].updated_at
+
+        const signedIn = await signInAsAgent()
+        let refreshed: Stamps
+        try {
+          expect((await stamps()).last_active_at).toEqual(await newestSession())
+
+          // WHY: the agent sign-in route rewrites the account itself, so updated_at is held across a refresh, where the stamp is the only write to user.
+          await sql`update "user" set last_active_at = null, updated_at = now() - interval '1 day' where email = ${AGENT_EMAIL}`
+          const before = await stamps()
+          // WHY: a session refreshes once it is a day into its week, so moving its expiry an hour out makes the next uncached read refresh it.
+          await sql`update session set expires_at = now() + interval '1 hour' from "user" where "user".id = session.user_id and "user".email = ${AGENT_EMAIL}`
+          const { status } = await signedIn.json("/api/auth/get-session?disableCookieCache=true")
+          expect(status).toBe(200)
+          refreshed = await stamps()
+          expect(refreshed.last_active_at).toEqual(await newestSession())
+          expect(refreshed.updated_at).toEqual(before.updated_at)
+        } finally {
+          await signOut(signedIn)
+        }
+        expect((await stamps()).last_active_at).toEqual(refreshed.last_active_at)
+      } finally {
+        await sql.end()
+      }
+    },
+  )
+
+  // WHY: two session writes' hooks can finish out of order, so the later one must not move last active back to its older time.
+  test.skipIf(!POSTGRES_URL)("a session write older than last active leaves it", async () => {
+    const sql = await openDisposable()
+    try {
+      const lastActive = async () =>
+        ((await sql`select last_active_at from "user" where email = ${AGENT_EMAIL}`) as Stamps[])[0]
+          .last_active_at
+      const kept = await lastActive()
+      await sql`update "user" set last_active_at = now() + interval '1 day' where email = ${AGENT_EMAIL}`
+      const newer = await lastActive()
+      try {
+        const signedIn = await signInAsAgent()
+        await signOut(signedIn)
+        expect(await lastActive()).toEqual(newer)
+      } finally {
+        await sql`update "user" set last_active_at = ${kept} where email = ${AGENT_EMAIL}`
+      }
+    } finally {
+      await sql.end()
+    }
   })
 })
