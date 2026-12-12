@@ -246,6 +246,64 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     },
   )
 
+  // WHY: dead versions of the agent's row are vacuumed so the promoted row reuses an earlier line pointer and an owner scan in table order meets it before the agent's, the layout where locking the owners apart from the targets deadlocked.
+  test.skipIf(!POSTGRES_URL)(
+    "two sets racing a promotion stored ahead of an older owner both answer",
+    async () => {
+      const sql = await openDisposable()
+      try {
+        await sql`delete from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
+        for (let i = 0; i < 3; i++) {
+          await sql`update "user" set updated_at = updated_at where id = ${agentId}`
+        }
+        await sql.unsafe(`vacuum "user"`)
+        await seedUser()
+        await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"user"})`
+        let layout: { id: string }[] = []
+        const answers = await racing(
+          sql,
+          (writer) => writer`select id from "user" where id = ${SEEDED_OWNER_ID} for update`,
+          () =>
+            agent.send<Batch>("PATCH", "/api/v1/admin/users/role", {
+              ids: [SEEDED_OWNER_ID, SEEDED_ID],
+              role: "member",
+            }),
+          async () => {
+            await sql`update "user" set role = 'owner' where id = ${SEEDED_ID}`
+            layout =
+              await sql`select id from "user" where id in (${SEEDED_ID}, ${agentId}) order by ctid`
+            return banSet([SEEDED_OWNER_ID, agentId])
+          },
+        )
+        expect(layout.map((row) => row.id)).toEqual([SEEDED_ID, agentId])
+        expect(
+          answers.map(({ body, status }) => ({
+            results: body.data?.results.map(({ id, code, ok }) => ({ id, code, ok })),
+            status,
+          })),
+        ).toEqual([
+          {
+            results: [
+              { id: SEEDED_OWNER_ID, code: undefined, ok: true },
+              { id: SEEDED_ID, code: undefined, ok: true },
+            ],
+            status: 200,
+          },
+          {
+            results: [
+              { id: SEEDED_OWNER_ID, code: undefined, ok: true },
+              { id: agentId, code: "FORBIDDEN", ok: false },
+            ],
+            status: 200,
+          },
+        ])
+      } finally {
+        await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
+        await sql.end()
+      }
+    },
+  )
+
   test.skipIf(!POSTGRES_URL)("two bans on two different owners both answer", async () => {
     await seedUser()
     const sql = await openDisposable()
