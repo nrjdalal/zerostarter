@@ -596,4 +596,39 @@ describe("processChangelog", () => {
       ...changelog.slice(10),
     ])
   })
+
+  test("drops both changes a listed revert reverts in one commit, and its own line", async () => {
+    const a = await commit("feat: a (#60)")
+    const b = await commit("feat: b (#61)")
+    await commit('Revert "feat: a and b" (#62)', [revert(b), "", revert(a)].join("\n"))
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- A (${pull(60)})`,
+      `- B (${pull(61)})`,
+      `- A and b " (${pull(62)})`,
+      "",
+      "### 🩹 Fixes",
+      "",
+      `- Unrelated (${pull(12)})`,
+      "",
+      "## v0.1.0",
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+      ...changelog.slice(0, 6),
+      ...changelog.slice(12),
+    ])
+  })
 })
