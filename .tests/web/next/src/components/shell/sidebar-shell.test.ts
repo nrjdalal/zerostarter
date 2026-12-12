@@ -6,7 +6,7 @@ const read = (path: string) => Bun.file(new URL(path, WEB)).text()
 describe("SidebarShell modes", () => {
   test("the docs layout takes the shell in docs mode instead of its own copy of the chrome", async () => {
     const docs = await read("app/(content)/docs/layout.tsx")
-    expect(docs).toContain('<SidebarShell mode="docs"')
+    expect(docs).toMatch(/<SidebarShell\s+mode="docs"/)
     expect(docs).not.toContain("<SidebarProvider")
   })
 
