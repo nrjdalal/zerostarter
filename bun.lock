@@ -170,6 +170,7 @@
         "fumadocs-ui": "catalog:",
         "hono": "catalog:",
         "input-otp": "catalog:",
+        "jotai": "catalog:",
         "js.foresight": "catalog:",
         "nanoid": "catalog:",
         "next": "catalog:",
@@ -268,6 +269,7 @@
     "hono-openapi": "^1.6.0",
     "hono-rate-limiter": "^0.5.4",
     "input-otp": "^1.5.0",
+    "jotai": "^3.1.0",
     "js.foresight": "^4.2.1",
     "lefthook": "^2.3.2",
     "nanoid": "^6.0.2",
@@ -1491,6 +1493,8 @@
     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
 
     "jose": ["jose@6.3.1", "", {}, "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="],
+
+    "jotai": ["jotai@3.1.0", "", { "peerDependencies": { "@types/react": ">=18.0.0", "react": ">=18.0.0" }, "optionalPeers": ["@types/react", "react"] }, "sha512-WF8XycAynX1HqDuJuyG8RVqN/oXhXB6ZAbBXkvFt32zlpdlUMZT7I2jRbDqCOP42QCYmuBUiCfpWGl39o1sTfg=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 
