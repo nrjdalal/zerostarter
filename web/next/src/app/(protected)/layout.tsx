@@ -1,11 +1,11 @@
 import { reachesConsole } from "@packages/auth/access"
+import { assertDashboardAccess } from "@packages/auth/next"
 import { features } from "@packages/config/site"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
-import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
 // WHY: allowed to block, since the gate streams under its Suspense fallback and gets no instant shell of its own yet.
 export const instant = false

@@ -14,6 +14,14 @@
     "./access": {
       "types": "./dist/access.d.mts",
       "default": "./dist/access.mjs"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.mts",
+      "default": "./dist/hono.mjs"
+    },
+    "./next": {
+      "types": "./dist/next.d.mts",
+      "default": "./dist/next.mjs"
     }
   },
   "scripts": {
@@ -31,9 +39,29 @@
     "@packages/scripts": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
     "auth": "catalog:",
+    "hono": "catalog:",
+    "next": "catalog:",
     "pathe": "catalog:",
+    "react": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "hono": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "hono": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
   }
 }

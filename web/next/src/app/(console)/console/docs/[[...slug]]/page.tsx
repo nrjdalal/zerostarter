@@ -1,6 +1,6 @@
+import { assertConsoleAccess } from "@packages/auth/next"
 import type { Metadata } from "next"
 
-import { assertConsoleAccess } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
 import { generatePageMetadata, renderPageContent } from "@/lib/fumadocs"
 

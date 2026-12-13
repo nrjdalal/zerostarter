@@ -4,7 +4,10 @@ import { join } from "pathe"
 
 import { scan } from "../../../glob"
 
-mock.module("next/headers", () => ({ headers: async () => new Headers() }))
+mock.module("next/headers", () => ({
+  cookies: async () => ({}),
+  headers: async () => new Headers(),
+}))
 mock.module("@packages/env/web-next", () => ({
   env: { NEXT_PUBLIC_API_URL: "http://api.test", NEXT_PUBLIC_APP_URL: "http://app.test" },
 }))

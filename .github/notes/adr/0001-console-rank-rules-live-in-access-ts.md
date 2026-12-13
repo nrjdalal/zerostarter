@@ -8,7 +8,7 @@ Better Auth's admin plugin mounts `/api/auth/admin/*` and authorizes on statemen
 
 ## Decision
 
-Every rung holds no statements. The rank rules are pure functions in `packages/auth/src/access.ts`: the ladder, the rank comparison, `refuseRoleChange`, `refuseBan` and the allowlist matching. The console routes (`api/hono/src/routers/admin.ts`) and the console gate (`api/hono/src/middlewares/console.ts`) call them, and so does the web, so a menu never offers what the server refuses. The plugin keeps only the `role`, `banned`, `banReason` and `banExpires` columns and its check that refuses a banned user. Only the database lookups, such as the last-owner count, stay in the routes.
+Every rung holds no statements. The rank rules are pure functions in `packages/auth/src/access.ts`: the ladder, the rank comparison, `refuseRoleChange`, `refuseBan` and the allowlist matching. The console routes (`api/hono/src/routers/admin.ts`) and the console gate (`requireConsoleRole` in `packages/auth/src/hono.ts`) call them, and so does the web, so a menu never offers what the server refuses. The plugin keeps only the `role`, `banned`, `banReason` and `banExpires` columns and its check that refuses a banned user. Only the database lookups, such as the last-owner count, stay in the routes.
 
 ## Consequences
 

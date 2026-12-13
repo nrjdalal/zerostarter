@@ -1,6 +1,6 @@
+import { getConsoleSession } from "@packages/auth/next"
 import { createFromSource } from "fumadocs-core/search/server"
 
-import { getConsoleSession } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
 
 const consoleDocs = contentSource("console")
