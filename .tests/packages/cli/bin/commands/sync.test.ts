@@ -87,7 +87,7 @@ describe("the skills tables", () => {
   test("a fork with no skills-manager is told so, with the path to restore", async () => {
     const { out } = await capture(() => fillSkillTables(dir))
     expect(out).toContain(
-      "Your fork has no packages/scripts/src/skills-manager.ts, so the AGENTS.md skills tables were not updated.",
+      "Your fork has no packages/scripts/src/skills-manager.ts, so the skills tables in .agents/skills/README.md were not updated.",
     )
     expect(out).toContain("bun packages/scripts/src/skills-manager.ts")
   })

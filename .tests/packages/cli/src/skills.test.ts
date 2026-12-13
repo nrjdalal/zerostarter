@@ -7,6 +7,7 @@ import { join } from "pathe"
 import { exists, read, write } from "../../../../packages/cli/src/io"
 import {
   GUIDE,
+  missingSkillTableMarkers,
   reconcileForkGuide,
   reconcileForkGuideFromRoot,
   reconcileForkSkillsFromRoot,
@@ -269,6 +270,28 @@ describe("regenerateSkillTables", () => {
     manager(".github/scripts/skills-manager.ts")
     expect(await regenerateSkillTables(dir)).toBe(false)
     expect(exists(join(dir, "ran.txt"))).toBe(false)
+  })
+})
+
+describe("missingSkillTableMarkers", () => {
+  const markers =
+    "<!-- skills:custom -->\n<!-- /skills:custom -->\n<!-- skills:vendored -->\n<!-- /skills:vendored -->\n"
+
+  test("is false when .agents/skills/README.md holds the markers and AGENTS.md none", () => {
+    write(join(dir, ".agents/skills/README.md"), `# Skills\n\n${markers}`)
+    write(join(dir, GUIDE), "# AGENTS.md\n")
+    expect(missingSkillTableMarkers(dir)).toBe(false)
+  })
+
+  test("is false for an older fork whose AGENTS.md still holds them", () => {
+    write(join(dir, GUIDE), `# AGENTS.md\n\n${markers}`)
+    expect(missingSkillTableMarkers(dir)).toBe(false)
+  })
+
+  test("is true when neither file holds them", () => {
+    write(join(dir, ".agents/skills/README.md"), "# Skills\n")
+    write(join(dir, GUIDE), "# AGENTS.md\n")
+    expect(missingSkillTableMarkers(dir)).toBe(true)
   })
 })
 
