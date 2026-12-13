@@ -430,6 +430,9 @@ describe("patches", () => {
 
   test("patchSidebar lets the pointer through a collapsed group label once", () => {
     const trigger = [
+      "function SidebarProvider({ ...props }: Props) {",
+      '  return <div data-slot="sidebar-wrapper" {...props} />',
+      "}",
       "function SidebarTrigger({ onClick, ...props }: Props) {",
       "  return <Button {...props}><RiSideBarLine /></Button>",
       "}",
