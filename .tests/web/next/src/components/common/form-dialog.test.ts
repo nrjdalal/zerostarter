@@ -13,7 +13,7 @@ const DIALOG_FORMS = [
 describe("FormDialog", () => {
   test("catches a failed submit into its one error line and reads pending from the form", async () => {
     const dialog = await read("components/common/form-dialog.tsx")
-    expect(dialog).toContain("setError(await submitError(form))")
+    expect(dialog).toContain("const failed = await submitError(form)")
     expect(dialog).toContain("{error && <FieldError>{error}</FieldError>}")
     expect(dialog).toContain("useStore(form.store, (state) => state.isSubmitting)")
     expect(dialog).not.toContain("useEffect")
@@ -36,6 +36,15 @@ describe("FormDialog", () => {
   })
 })
 
+test("a submit's error lands only in the opening that sent it", async () => {
+  for (const path of ["components/common/form-dialog.tsx", "components/common/access-dialog.tsx"]) {
+    const source = await read(path)
+    expect(source).toMatch(/if \(next\) return\s*opening\.current \+= 1/)
+    expect(source).toContain("const at = opening.current")
+    expect(source).toContain("if (at === opening.current) setError(failed)")
+  }
+})
+
 test("the allowlist rule input refuses an over-long paste with a message, never a silent cut", async () => {
   const form = await read(DIALOG_FORMS[1]!)
   expect(form).not.toMatch(/maxLength=/)
@@ -44,12 +53,12 @@ test("the allowlist rule input refuses an over-long paste with a message, never 
 
 test("the sign-in panel sends its email form through submitError, so a thrown request lands in its error line", async () => {
   const panel = await read("components/common/access-dialog.tsx")
-  expect(panel).toContain("setError(await submitError(form))")
+  expect(panel).toContain("const failed = await submitError(form)")
   expect(panel).not.toContain("form.handleSubmit()")
   expect(panel).toMatch(/finally \{\s*setLoader\(null\)/)
   expect(panel).toContain('throw new Error(res.error.message || "Provider Not Found")')
   expect(panel).toMatch(
-    /onOpenChangeComplete=\{\(next\) => \{\s*if \(next\) return\s*form\.reset\(\)\s*setError\(null\)/,
+    /onOpenChangeComplete=\{\(next\) => \{\s*if \(next\) return\s*opening\.current \+= 1\s*form\.reset\(\)\s*setError\(null\)/,
   )
 })
 

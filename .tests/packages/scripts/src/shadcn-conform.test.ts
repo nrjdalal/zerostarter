@@ -491,6 +491,13 @@ describe("the registry's rules", () => {
     ).toBe(0)
   })
 
+  test("reads a quoted key as its name, and a computed name as no key at all", async () => {
+    const quoted = 'useForm({ ["validators"]: { ["onBlur"]: schema, "onChange": schema } })'
+    expect(await hits("one-validator-source", quoted)).toBe(1)
+    const computed = "useForm({ validators: { [onBlur]: schema, onChange: schema } })"
+    expect(await hits("one-validator-source", computed)).toBe(0)
+  })
+
   test("refuses a rule whose match uses a key the check does not read", () => {
     expect(() =>
       matchRule(parse(PATH, "const a = 1"), {
