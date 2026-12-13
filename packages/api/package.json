@@ -17,12 +17,12 @@
     "check-types": "bun check"
   },
   "dependencies": {
+    "@packages/config": "workspace:*",
     "hono": "catalog:",
     "hono-openapi": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@packages/config": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
