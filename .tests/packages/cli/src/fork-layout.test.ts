@@ -72,7 +72,7 @@ describe("parseForkLayout", () => {
     expect(excludes).not.toContain("AGENTS.md")
   })
 
-  // gitpick matches an entry with no slash at every depth, so a bare `README.md` would also drop the skills tables a fork needs.
+  // WHY: gitpick matches an entry with no slash at every depth, so a bare `README.md` would also drop the skills tables a fork needs.
   test("the checked-in .gitpickignore lets .agents/skills/README.md through", () => {
     const { excludes } = parseForkLayout(
       readFileSync(join(import.meta.dir, "../../../../.gitpickignore"), "utf8"),

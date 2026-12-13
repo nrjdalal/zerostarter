@@ -16,7 +16,6 @@ const text = (path: string) => Bun.file(join(root, path)).text()
 const manage = (...args: string[]) =>
   Bun.spawnSync(["bun", MANAGER, ...args], { cwd: root, stderr: "pipe", stdout: "pipe" })
 
-// A fork-shaped root holding the real manager, one custom skill and one vendored skill.
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "zs-skills-manager-"))
   symlinkSync(join(REPO, "node_modules"), join(root, "node_modules"))
@@ -50,7 +49,7 @@ describe("skills-manager", () => {
     expect(manage("--check").exitCode).toBe(0)
   })
 
-  // A fork that kept its own AGENTS.md, tables and all, takes the new manager on its next sync; its pre-commit hook must keep passing.
+  // WHY: a fork that kept its own AGENTS.md, tables and all, takes the new manager on its next sync; its pre-commit hook must keep passing.
   test("still fills an older fork's tables in AGENTS.md", async () => {
     await put("AGENTS.md", `# AGENTS.md\n\n${markers}`)
     expect(manage().exitCode).toBe(0)

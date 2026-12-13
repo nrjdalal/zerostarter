@@ -80,7 +80,6 @@ const table = (skills: Skill[], base: string) =>
 const region = (id: string) =>
   new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
 
-// The files that hold both marker pairs; throws when none does, since the tables would have nowhere to go.
 const tableFiles = async (): Promise<string[]> => {
   const files: string[] = []
   for (const file of TABLE_FILES) {
