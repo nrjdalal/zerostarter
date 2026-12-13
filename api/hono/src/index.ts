@@ -1,21 +1,16 @@
+import { apiReference, requireFeature, route, spec } from "@packages/api"
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env"
 import { env } from "@packages/env/api-hono"
 import { Hono } from "hono"
-import { describeRoute, generateSpecs, resolver } from "hono-openapi"
+import { describeRoute } from "hono-openapi"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import { z } from "zod"
 
-import { apiReference } from "@/lib/api-reference"
-import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
+import { ApiError, errorHandler, jsonError } from "@/lib/error"
 import { createServer, upgradeWebSocket } from "@/lib/server"
-import {
-  rateLimiterMiddleware,
-  requireFeature,
-  securityHeaderMap,
-  securityHeadersMiddleware,
-} from "@/middlewares"
+import { rateLimiterMiddleware, securityHeaderMap, securityHeadersMiddleware } from "@/middlewares"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
@@ -42,9 +37,6 @@ app.use(
 app.onError(errorHandler)
 app.notFound((c) => jsonError(c, 404, "NOT_FOUND", "Not Found"))
 
-// The spec is the same for every caller and changes only on deploy, so it is serialized once, on its first request.
-let openApiSpec: string | undefined
-
 export const routes = app
   .get("/", (c) => {
     const data = { environment: env.NODE_ENV, version: BUILD_VERSION }
@@ -60,41 +52,17 @@ export const routes = app
   .basePath("/api")
   .get(
     "/health",
-    describeRoute({
+    route({
       description: "Get the system health",
+      ok: z.object({
+        // KEEP ORDER: environments in promotion order, local to production, as NODE_ENV lists them
+        environment: z
+          .enum(["local", "development", "test", "staging", "production"])
+          .meta({ example: env.NODE_ENV }),
+        message: z.string().meta({ example: "ok" }),
+        version: z.string().meta({ example: BUILD_VERSION }),
+      }),
       tags: ["System"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(apiClient.health.$get())`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({
-                  data: z.object({
-                    // KEEP ORDER: environments in promotion order, local to production, as NODE_ENV lists them
-                    environment: z
-                      .enum(["local", "development", "test", "staging", "production"])
-                      .meta({ example: env.NODE_ENV }),
-                    message: z.string().meta({ example: "ok" }),
-                    version: z.string().meta({ example: BUILD_VERSION }),
-                  }),
-                }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-      },
     }),
     (c) => c.json(health),
   )
@@ -103,24 +71,10 @@ const { data, error } = await unwrap(apiClient.health.$get())`,
     describeRoute({
       description:
         "Live system health over a WebSocket. On connect the server sends a snapshot, then a heartbeat every 5s. Each frame is JSON: { environment, message, timestamp, version }.",
-      tags: ["System"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient } from "@/lib/api/client"
-
-const socket = apiClient.health.ws.$ws()
-socket.addEventListener("message", (event) => {
-  const health = JSON.parse(event.data)
-})`,
-          },
-        ],
-      } as object),
       responses: {
         101: { description: "Switching Protocols: the WebSocket handshake succeeded." },
       },
+      tags: ["System"],
     }),
     upgradeWebSocket(() => {
       let heartbeat: ReturnType<typeof setInterval> | null = null
@@ -149,42 +103,20 @@ socket.addEventListener("message", (event) => {
   .route("/waitlist", waitlistRouter)
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.
   .use("/openapi.json", requireFeature("apiDocs"))
-  .get("/openapi.json", async (c) => {
-    if (!openApiSpec) {
-      const spec = await generateSpecs(
-        app,
-        {
-          // Always-reachable errors (429/500) on every method the API serves; routes add 400/401 in their own responses. Add a method here the day a route starts using it, or its responses ship undocumented.
-          defaultOptions: {
-            DELETE: { responses: globalErrorResponses },
-            GET: { responses: globalErrorResponses },
-            PATCH: { responses: globalErrorResponses },
-            POST: { responses: globalErrorResponses },
-            PUT: { responses: globalErrorResponses },
-          },
-          documentation: {
-            info: {
-              title: site.name,
-              description: site.apiReferenceDescription,
-              version: BUILD_VERSION,
-            },
-          },
-        },
-        c,
-      )
-      // WHY: a WebSocket client reads a failed upgrade as a closed socket, never a JSON body, so the upgrade documents its 101 alone
-      for (const code of ["429", "500"])
-        delete spec.paths?.["/api/health/ws"]?.get?.responses?.[code]
-      openApiSpec = JSON.stringify(spec)
-    }
-    return c.body(openApiSpec, 200, { "Content-Type": "application/json" })
-  })
+  .get(
+    "/openapi.json",
+    spec(app, {
+      title: site.name,
+      description: site.apiReferenceDescription,
+      version: BUILD_VERSION,
+    }),
+  )
   .use("/docs", requireFeature("apiDocs"))
   .get("/docs", apiReference)
 
 export type AppType = typeof routes
 export type { BatchAnswer, BatchOutcome, BatchRefusalCode } from "@/lib/batch"
-export type { ErrorCode } from "@/lib/error"
+export type { ErrorCode } from "@packages/api"
 
 // Bun answers GET and HEAD /api/health before Hono runs, skipping the log line and the rate limiter, from a body and headers built once at start; it answers a trusted Origin as cors() does, and OPTIONS and other methods still reach Hono.
 const healthJson = JSON.stringify(health)

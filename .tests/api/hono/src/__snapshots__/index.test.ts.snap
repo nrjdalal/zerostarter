@@ -367,7 +367,7 @@ const { data, error } = await unwrap(apiClient.health.$get())"
 
 const socket = apiClient.health.ws.$ws()
 socket.addEventListener("message", (event) => {
-  const health = JSON.parse(event.data)
+  const message = JSON.parse(event.data)
 })"
 ,
           },
@@ -818,9 +818,7 @@ socket.addEventListener("message", (event) => {
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.activity.$get({ query: { page: "1", perPage: "25" } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.activity.$get({ query }))"
 ,
           },
         ],
@@ -1237,9 +1235,7 @@ const { data, error } = await unwrap(
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.allowlist.$delete({ json: { ids } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.allowlist.$delete({ json }))"
 ,
           },
         ],
@@ -1709,9 +1705,7 @@ const { data, error } = await unwrap(
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.allowlist.$get({ query: { page: "1", perPage: "10" } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.allowlist.$get({ query }))"
 ,
           },
         ],
@@ -2159,9 +2153,7 @@ const { data, error } = await unwrap(
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.allowlist.$post({ json: { value: "@example.com" } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.allowlist.$post({ json }))"
 ,
           },
         ],
@@ -2656,9 +2648,7 @@ const { data, error } = await unwrap(
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.users.$get({ query: { page: "1", perPage: "10" } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.users.$get({ query }))"
 ,
           },
         ],
@@ -3086,9 +3076,7 @@ const { data, error } = await unwrap(
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.users.role.$patch({ json: { ids, role: "member" } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.users.role.$patch({ json }))"
 ,
           },
         ],
@@ -3510,9 +3498,7 @@ const { data, error } = await unwrap(
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.users.status.$patch({ json: { banned: true, ids } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.users.status.$patch({ json }))"
 ,
           },
         ],
@@ -3929,7 +3915,7 @@ const { data, error } = await unwrap(
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } }))"
+const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json }))"
 ,
           },
         ],
@@ -4364,9 +4350,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(
-  apiClient.v1.admin.waitlist.$get({ query: { page: "1", perPage: "25" } }),
-)"
+const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$get({ query }))"
 ,
           },
         ],
@@ -5253,7 +5237,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
             "source": 
 "import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "you@example.com" } }))"
+const { data, error } = await unwrap(apiClient.waitlist.$post({ json }))"
 ,
           },
         ],

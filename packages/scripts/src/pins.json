@@ -50,7 +50,7 @@
     "version": "0.0.84"
   },
   {
-    "file": "api/hono/src/lib/api-reference.ts",
+    "file": "packages/api/src/api-reference.ts",
     "id": "scalar-api-reference",
     "marker": "@scalar/api-reference@1.87.1",
     "package": "@scalar/api-reference",
@@ -58,7 +58,7 @@
     "version": "1.87.1"
   },
   {
-    "file": "api/hono/src/lib/api-reference.ts",
+    "file": "packages/api/src/api-reference.ts",
     "id": "scalar-dark-theme",
     "marker": "@scalar/hono-api-reference 0.12.30",
     "package": "@scalar/hono-api-reference",

@@ -1,3 +1,4 @@
+import { requireFeature, route } from "@packages/api"
 import type { Session } from "@packages/auth"
 import type { BanRefusal, RoleChangeRefusal } from "@packages/auth/access"
 import {
@@ -28,23 +29,15 @@ import {
 import type { ActivityEvent, Transaction } from "@packages/db"
 import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { answerFor, batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
+import { answerFor, batchInput, batchResultsSchema, refused, uniqueIds } from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
-import {
-  ApiError,
-  authErrorResponses,
-  conflictErrorResponses,
-  forbiddenErrorResponses,
-  validated,
-  validationErrorResponses,
-} from "@/lib/error"
+import { ApiError, validated } from "@/lib/error"
 import { countedTotal, paging, pagingFields } from "@/lib/paging"
 import { isoTimestamp } from "@/lib/schema"
 import { escapeLike, isUniqueViolation } from "@/lib/sql"
-import { consoleAdminMiddleware, requireFeature } from "@/middlewares"
+import { consoleAdminMiddleware } from "@/middlewares"
 
 // What every list endpoint here takes, so a cap stated once cannot drift between two routes. Each route adds its own sort enum and facets.
 const listQueryShape = {
@@ -232,43 +225,15 @@ export const adminRouter = new Hono<{
   .use("/*", consoleAdminMiddleware)
   .get(
     "/users",
-    describeRoute({
+    route({
       description:
         "List users with server-driven pagination, sorting, search (name or email), and role filtering (admin only)",
+      errors: [400, 401, 403],
+      ok: z.object({
+        users: z.array(consoleUserSchema),
+        ...pagingFields,
+      }),
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.users.$get({ query: { page: "1", perPage: "10" } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({
-                  data: z.object({
-                    users: z.array(consoleUserSchema),
-                    ...pagingFields,
-                  }),
-                }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("query", usersQuerySchema),
     async (c) => {
@@ -324,32 +289,12 @@ const { data, error } = await unwrap(
   )
   .patch(
     "/users/role",
-    describeRoute({
+    route({
       description:
         "Set the role on a set of accounts. Guards run per account, so some can change while others are refused; every id comes back with its own outcome.",
+      errors: [400, 401, 403],
+      ok: batchResultsSchema,
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.users.role.$patch({ json: { ids, role: "member" } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: { "application/json": { schema: resolver(batchResponseSchema) } },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("json", roleBatchSchema),
     async (c) => {
@@ -404,32 +349,12 @@ const { data, error } = await unwrap(
   )
   .patch(
     "/users/status",
-    describeRoute({
+    route({
       description:
         "Ban or unban a set of accounts. Guards run per account, so some can change while others are refused; every id comes back with its own outcome. A ban ends that person's sessions.",
+      errors: [400, 401, 403],
+      ok: batchResultsSchema,
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.users.status.$patch({ json: { banned: true, ids } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: { "application/json": { schema: resolver(batchResponseSchema) } },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("json", statusBatchSchema),
     async (c) => {
@@ -506,40 +431,12 @@ const { data, error } = await unwrap(
   )
   .get(
     "/activity",
-    describeRoute({
+    route({
       description:
         "What the console did and who did it, newest first. Append only, so the list never shows an edited row.",
+      errors: [400, 401, 403],
+      ok: z.object({ events: z.array(activitySchema), ...pagingFields }),
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.activity.$get({ query: { page: "1", perPage: "25" } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({
-                  data: z.object({ events: z.array(activitySchema), ...pagingFields }),
-                }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("query", activityQuerySchema),
     async (c) => {
@@ -600,43 +497,15 @@ const { data, error } = await unwrap(
   .use("/allowlist/*", requireFeature("allowlist"))
   .get(
     "/allowlist",
-    describeRoute({
+    route({
       description:
         "List the rules granting console access. Admin and above; an empty list grants nothing.",
+      errors: [400, 401, 403],
+      ok: z.object({
+        rules: z.array(allowlistSchema),
+        ...pagingFields,
+      }),
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.allowlist.$get({ query: { page: "1", perPage: "10" } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({
-                  data: z.object({
-                    rules: z.array(allowlistSchema),
-                    ...pagingFields,
-                  }),
-                }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("query", allowlistQuerySchema),
     async (c) => {
@@ -691,37 +560,12 @@ const { data, error } = await unwrap(
   )
   .post(
     "/allowlist",
-    describeRoute({
+    route({
       description:
         "Add a rule granting console access. A leading @ makes it a domain rule, anything else must parse as an address; both are normalized lowercase.",
+      errors: [400, 401, 403, 409],
+      ok: z.object({ rule: allowlistSchema }),
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.allowlist.$post({ json: { value: "@example.com" } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(z.object({ data: z.object({ rule: allowlistSchema }) })),
-            },
-          },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-        ...conflictErrorResponses,
-      },
     }),
     validated("json", allowlistCreateSchema),
     async (c) => {
@@ -786,32 +630,12 @@ const { data, error } = await unwrap(
   )
   .delete(
     "/allowlist",
-    describeRoute({
+    route({
       description:
         "Remove a set of rules in one transaction. A rule that is already gone comes back as its own not-found outcome rather than failing the request.",
+      errors: [400, 401, 403],
+      ok: batchResultsSchema,
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.allowlist.$delete({ json: { ids } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: { "application/json": { schema: resolver(batchResponseSchema) } },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("json", allowlistBatchSchema),
     async (c) => {
@@ -846,42 +670,14 @@ const { data, error } = await unwrap(
   .use("/waitlist/*", requireFeature("waitlist"))
   .get(
     "/waitlist",
-    describeRoute({
+    route({
       description: "Who has asked to be told when this launches, newest first.",
+      errors: [400, 401, 403],
+      ok: z.object({
+        signups: z.array(waitlistSchema),
+        ...pagingFields,
+      }),
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(
-  apiClient.v1.admin.waitlist.$get({ query: { page: "1", perPage: "25" } }),
-)`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({
-                  data: z.object({
-                    signups: z.array(waitlistSchema),
-                    ...pagingFields,
-                  }),
-                }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("query", waitlistQuerySchema),
     async (c) => {
@@ -918,30 +714,12 @@ const { data, error } = await unwrap(
   )
   .delete(
     "/waitlist",
-    describeRoute({
+    route({
       description:
         "Remove a set of signups in one transaction. A signup that is already gone comes back as its own not-found outcome rather than failing the request.",
+      errors: [400, 401, 403],
+      ok: batchResultsSchema,
       tags: ["Admin"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } }))`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: { "application/json": { schema: resolver(batchResponseSchema) } },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-        ...authErrorResponses,
-        ...forbiddenErrorResponses,
-      },
     }),
     validated("json", waitlistBatchSchema),
     async (c) => {

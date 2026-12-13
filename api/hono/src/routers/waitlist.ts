@@ -1,11 +1,10 @@
+import { requireFeature, route } from "@packages/api"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { db, waitlist } from "@packages/db"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { validated, validationErrorResponses } from "@/lib/error"
-import { requireFeature } from "@/middlewares"
+import { validated } from "@/lib/error"
 
 const joinSchema = z.object({
   email: z
@@ -26,33 +25,11 @@ export const waitlistRouter = new Hono()
   .use("*", requireFeature("waitlist"))
   .get(
     "/",
-    describeRoute({
+    route({
       description:
         "Approximate waitlist count once it passes a display threshold (0 below it), rounded down in steps of 5",
+      ok: z.object({ count: z.number().meta({ example: 40 }) }),
       tags: ["Waitlist"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(apiClient.waitlist.$get())`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({ data: z.object({ count: z.number().meta({ example: 40 }) }) }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-      },
     }),
     async (c) => {
       const exact = await db.$count(waitlist)
@@ -62,33 +39,11 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())`,
   )
   .post(
     "/",
-    describeRoute({
+    route({
       description: "Join the waitlist",
+      errors: [400],
+      ok: z.object({ message: z.string().meta({ example: "ok" }) }),
       tags: ["Waitlist"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(apiClient.waitlist.$post({ json: { email: "you@example.com" } }))`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({ data: z.object({ message: z.string().meta({ example: "ok" }) }) }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-        ...validationErrorResponses,
-      },
     }),
     validated("json", joinSchema),
     async (c) => {

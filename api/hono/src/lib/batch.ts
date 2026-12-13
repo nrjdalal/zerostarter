@@ -1,8 +1,6 @@
+import type { ErrorCode } from "@packages/api"
 import { MAX_BATCH } from "@packages/config/console"
 import { z } from "zod"
-
-// WHY: relative, since the web's tests import this file and their @/ resolves to web/next/src.
-import type { ErrorCode } from "./error"
 
 // A batch acts on rows the caller picked, and every guard in this API runs per target, so three changing and two refusing is the designed answer rather than a partial failure to paper over.
 // That is why a batch keeps the ordinary envelope instead of reaching for 207. The request either was not allowed at all, which is the usual { error } from the gate, or it ran and every row carries its own outcome inside { data }. 207 is still 2xx, so unwrap() on the web would treat it identically to 200 while the error map, the response sets and the docs all gained a status nothing else uses.
@@ -45,9 +43,7 @@ export const batchOutcomeSchema = z.discriminatedUnion("ok", [
   }),
 ])
 
-export const batchResponseSchema = z.object({
-  data: z.object({ results: z.array(batchOutcomeSchema) }),
-})
+export const batchResultsSchema = z.object({ results: z.array(batchOutcomeSchema) })
 
 // The ids to act on, in the order asked and without repeats, so a result lines up with the request and a duplicated id cannot be acted on twice.
 export const uniqueIds = (ids: string[]) => [...new Set(ids)]
