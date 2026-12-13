@@ -40,8 +40,8 @@ test("siteTemplate honors an explicit feature set", () => {
     waitlist: true,
   })
   expect(out).toContain("apiDocs: false")
-  expect(out).toContain("organizations: true")
   expect(out).toContain("blog: false")
+  expect(out).toContain("organizations: true")
   expect(out).toContain("waitlist: true")
 })
 
