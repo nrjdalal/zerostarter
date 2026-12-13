@@ -70,7 +70,7 @@ Turborepo starts both apps together through [portless](https://portless.sh), whi
 - **OAuth.** Providers reject `.localhost` redirect URIs, so callbacks expect the fixed ports (see [Authentication](/docs/manage/authentication#callback-urls)).
 - **`*.localhost` does not resolve server-side.** macOS and most Linux resolve it to loopback; some containers and corporate DNS setups do not. There the web server can't reach `api.<name>.localhost` to render authenticated pages, and they redirect to the home page.
 
-Both dev servers listen on `127.0.0.1` alone, so no other device on your network can reach them. To open them to the network, set `HOST=0.0.0.0` with `PORTLESS=0` (`HOST=0.0.0.0 PORTLESS=0 bun run dev`): portless always hands its apps `127.0.0.1`, and reaches other devices through its own [LAN mode](https://portless.sh/commands#lan-mode) instead. A production build and the Docker images listen as before.
+Both dev servers listen on `127.0.0.1` alone, so no other device on your network can reach them. To open them to the network, set `HOST=0.0.0.0` with `PORTLESS=0` (`HOST=0.0.0.0 PORTLESS=0 bun run dev`): portless always hands its apps `127.0.0.1`, and reaches other devices through its own [LAN mode](https://portless.sh/commands#lan-mode) instead. A production build and the Docker images listen as before, unless you set `HOST` where the api runs.
 
 ## Sign in
 
