@@ -39,6 +39,11 @@ describe("commentLines", () => {
     expect(() => commentLines("const a = (\n// one", "a.ts")).toThrow("a.ts does not parse")
   })
 
+  test("reads an empty and a comment-only JSONC file, as a file new to the base reads", () => {
+    expect(commentLines("", "a.jsonc")).toBe(0)
+    expect(commentLines("// one\n/* two */", "a.jsonc")).toBe(2)
+  })
+
   test("leaves directives and a licence block out", () => {
     const text = [
       "// oxlint-disable-next-line no-control-regex",
