@@ -341,8 +341,9 @@ const PASSING_LABEL =
   'function SidebarGroupLabel() { return cn("h-8 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:pointer-events-none") }'
 
 describe("patches", () => {
-  test("patchButton wires Base UI's render prop once", () => {
+  test("patchButton wires Base UI's render prop and the aria-disabled look once", () => {
     const raw = [
+      'const buttonVariants = cva("inline-flex disabled:opacity-50")',
       "function Button({ className, ...props }: Props) {",
       '  return <ButtonPrimitive data-slot="button" {...props} />',
       "}",
@@ -350,6 +351,7 @@ describe("patches", () => {
     const once = patch(patchButton, raw)
     expect(once).toBe(
       [
+        'const buttonVariants = cva("inline-flex disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50")',
         "function Button({ className, render, ...props }: Props) {",
         '  return <ButtonPrimitive data-slot="button" nativeButton={!render} render={render} {...props} />',
         "}",
@@ -357,6 +359,7 @@ describe("patches", () => {
     )
     expect(patch(patchButton, once)).toBe(once)
     expect(() => patch(patchButton, "function Button() {}")).toThrow("shape changed")
+    expect(() => patch(patchButton, raw.split("\n").slice(1).join("\n"))).toThrow("shape changed")
   })
 
   test("patchCheckbox fills the box and swaps the glyph for the indeterminate state once", () => {

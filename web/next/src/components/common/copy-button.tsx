@@ -47,6 +47,7 @@ export const CopyButton = ({
             size="icon"
             onClick={copy}
             disabled={pending}
+            focusableWhenDisabled
             className={className}
             aria-label={name}
           />

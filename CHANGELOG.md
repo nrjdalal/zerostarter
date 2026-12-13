@@ -1,3 +1,20 @@
+## v0.1.58
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.57...v0.1.58)
+
+### 🩹 Fixes
+
+- **scripts:** Leave a change and its revert out of the changelog when both land in one window ([#1151](https://github.com/nrjdalal/zerostarter/pull/1151))
+- **web:** Links as links, one ErrorState and CopyButton, retry, and the org switcher's loading state ([#1150](https://github.com/nrjdalal/zerostarter/pull/1150))
+
+### 🏡 Chore
+
+- State the fact in place of issue and pr numbers, and lint for new ones ([#1152](https://github.com/nrjdalal/zerostarter/pull/1152))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.57
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.56...v0.1.57)
