@@ -59,6 +59,15 @@ describe("citationsIn", () => {
     expect(citationsIn("a.mdx", prose)).toEqual([])
   })
 
+  test("reads a regex literal holding a hash number, and an apostrophe in JSX text, as code", () => {
+    expect(citationsIn("a.ts", "const re = /[//]#12/\n// fixed in #3")).toEqual([
+      { citation: "#3", line: 2, path: "a.ts" },
+    ])
+    expect(citationsIn("a.tsx", "const b = <p>don't</p> // fixed in #4")).toEqual([
+      { citation: "#4", line: 1, path: "a.tsx" },
+    ])
+  })
+
   test("finds a citation in a CSS comment and in each kind of hash comment", () => {
     expect(citationsIn("a.css", "a { color: #000 }\n/* see #12 */")).toEqual([
       { citation: "#12", line: 2, path: "a.css" },

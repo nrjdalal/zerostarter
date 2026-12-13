@@ -29,6 +29,11 @@ describe("commentLines", () => {
     expect(commentLines(text)).toBe(0)
   })
 
+  test("reads a regex literal holding two slashes and an apostrophe in JSX text as code", () => {
+    expect(commentLines("const re = /[//]+/\nconst a = 1")).toBe(0)
+    expect(commentLines("const b = <p>don't</p> // one")).toBe(1)
+  })
+
   test("leaves directives and a licence block out", () => {
     const text = [
       "// oxlint-disable-next-line no-control-regex",
