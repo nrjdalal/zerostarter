@@ -1,3 +1,4 @@
+import { features } from "@packages/config/site"
 import { join, resolve } from "pathe"
 
 import { fixDangling, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/convert"
@@ -10,7 +11,7 @@ import {
   requireCleanRepo,
   withRollback,
 } from "@/git"
-import { exists, findPackageJsons, readJson, remove, writeJson } from "@/io"
+import { exists, findPackageJsons, read, readJson, remove, write, writeJson } from "@/io"
 import { mergePkg } from "@/pkg"
 import type { Pkg } from "@/pkg"
 import {
@@ -58,6 +59,24 @@ export const fillSkillTables = async (target: string): Promise<void> => {
       ],
     )
   }
+}
+
+export const addMissingFeatures = (target: string): string[] => {
+  const path = join(target, "packages/config/src/site.ts")
+  if (!exists(path)) return []
+  const src = read(path)
+  const block = src.match(/export const features = \{[^}]*\}/)?.[0]
+  if (!block) return []
+  const missing = Object.entries(features).filter(
+    ([key]) => !new RegExp(`\\b${key}\\s*:`).test(block),
+  )
+  if (missing.length === 0) return []
+  const lines = missing.map(([key, value]) => `\n  ${key}: ${value},`).join("")
+  write(
+    path,
+    src.replace("export const features = {", (open) => open + lines),
+  )
+  return missing.map(([key]) => key)
 }
 
 // Name what the reconcile left alone or took on a guess, so the sync lands as a reviewable diff rather than a silent overwrite.
@@ -162,6 +181,9 @@ export const sync = async (argv: string[]) => {
       // The guide the overlay just supplied, read now because the restore below puts the fork's own back: AGENTS.md is a PRESERVE_ON_SYNC path so that a CLI older than this one never overwrites a fork's guide.
       const guideUpstream = readGuide(target)
       await gitRestore(target, preserve)
+      const added = addMissingFeatures(target)
+      if (added.length > 0)
+        logStep(`Added new feature flags to packages/config/src/site.ts: ${added.join(", ")}`)
       return {
         guide: reconcileForkGuideFromRoot(target, { before: guideBefore, upstream: guideUpstream }),
         skills,
