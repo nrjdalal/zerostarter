@@ -32,7 +32,7 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
     ),
   ).text()
   expect(source).toContain(
-    `const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")`,
+    `const loadCreateOrgDialog = () =>\n  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))`,
   )
   expect(source).toContain(`from "@foresightjs/react"`)
   expect(source).toContain(

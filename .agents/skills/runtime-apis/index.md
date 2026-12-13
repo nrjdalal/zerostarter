@@ -39,6 +39,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/cli/src/skills.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/src/vendor/nano-spawn.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/changelog-manager.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/check-citations.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/check-comments.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/clean.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/commit-msg.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |

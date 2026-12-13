@@ -22,7 +22,7 @@ const formSchema = z.object({
   name: z.string().check(z.minLength(2), z.maxLength(32)),
 })
 
-const CreateOrgDialog = ({
+export const CreateOrgDialog = ({
   onCreated,
   open,
   setOpen,
@@ -133,5 +133,3 @@ const CreateOrgDialog = ({
     </Dialog>
   )
 }
-
-export default CreateOrgDialog

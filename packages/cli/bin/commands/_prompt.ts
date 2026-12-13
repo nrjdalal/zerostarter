@@ -1,3 +1,4 @@
+import { emitKeypressEvents } from "node:readline"
 import { createInterface } from "node:readline/promises"
 
 import { cyan, dim, gray, green, PAD as P, pulseLabel, red, S, yellow } from "@/style"
@@ -94,6 +95,8 @@ export const withSpinner = async <T>(
   }
 }
 
+type Key = { ctrl?: boolean; name?: string }
+
 const renderOptions = (value: boolean): string => {
   const yes = value ? `${green(S.radioOn)} Yes` : dim(`${S.radioOff} Yes`)
   const no = value ? dim(`${S.radioOff} No`) : `${green(S.radioOn)} No`
@@ -114,13 +117,14 @@ export const promptConfirm = async (question: string, def = true): Promise<boole
     const qRows = Math.max(1, Math.ceil((5 + noteVisibleLen(question)) / (out.columns || 80)))
     out.write(`${P}${cyan(S.submit)}  ${question}\n`)
     out.write(renderOptions(value))
+    emitKeypressEvents(stdin)
     stdin.setRawMode(true)
     stdin.resume()
     stdin.setEncoding("utf8")
     const cleanup = (): void => {
       stdin.setRawMode(false)
       stdin.pause()
-      stdin.removeListener("data", onData)
+      stdin.removeListener("keypress", onKey)
     }
     // clear the options line, then the (possibly wrapped) question line and everything below
     const clearPrompt = (): void => {
@@ -131,34 +135,27 @@ export const promptConfirm = async (question: string, def = true): Promise<boole
       clearPrompt()
       resolve(value)
     }
-    const onData = (key: string): void => {
-      if (key === "\x03") {
+    const onKey = (str: string | undefined, key: Key = {}): void => {
+      if (key.ctrl && key.name === "c") {
         cleanup()
         clearPrompt()
         out.write(`${P}${cyan(S.submit)}  ${dim(question)}\n`)
         cancel()
         process.exit(130)
-      } else if (key === "\r" || key === "\n") {
+      } else if (key.name === "return" || key.name === "enter") {
         submit()
-      } else if (key === "y" || key === "Y") {
+      } else if (str === "y" || str === "Y") {
         value = true
         submit()
-      } else if (key === "n" || key === "N") {
+      } else if (str === "n" || str === "N") {
         value = false
         submit()
-      } else if (
-        key === "\x1b[C" ||
-        key === "\x1b[D" ||
-        key === "\x1b[A" ||
-        key === "\x1b[B" ||
-        key === "h" ||
-        key === "l"
-      ) {
+      } else if (["down", "h", "l", "left", "right", "up"].includes(key.name ?? "")) {
         value = !value
         out.write(`\r\x1b[K${renderOptions(value)}`)
       }
     }
-    stdin.on("data", onData)
+    stdin.on("keypress", onKey)
   })
 }
 
@@ -201,6 +198,7 @@ export const promptMultiselect = async (
 
     out.write(`${P}${cyan(S.submit)}  ${question}\n`)
     draw(true)
+    emitKeypressEvents(stdin)
     stdin.setRawMode(true)
     stdin.resume()
     stdin.setEncoding("utf8")
@@ -208,35 +206,35 @@ export const promptMultiselect = async (
     const cleanup = (): void => {
       stdin.setRawMode(false)
       stdin.pause()
-      stdin.removeListener("data", onData)
+      stdin.removeListener("keypress", onKey)
     }
 
-    const onData = (key: string): void => {
-      if (key === "\x03") {
+    const onKey = (str: string | undefined, key: Key = {}): void => {
+      if (key.ctrl && key.name === "c") {
         cleanup()
         out.write(`\x1b[${options.length + 1}A\r\x1b[0J${P}${cyan(S.submit)}  ${dim(question)}\n`)
         cancel()
         process.exit(130)
-      } else if (key === "\r" || key === "\n") {
+      } else if (key.name === "return" || key.name === "enter") {
         cleanup()
         out.write(
           `\x1b[${options.length + 1}A\r\x1b[0J${P}${cyan(S.submit)}  ${question}  ${dim(summary())}\n`,
         )
         resolve([...selected])
-      } else if (key === "\x1b[A" || key === "k") {
+      } else if (key.name === "up" || str === "k") {
         cursor = (cursor - 1 + options.length) % options.length
         draw(false)
-      } else if (key === "\x1b[B" || key === "j") {
+      } else if (key.name === "down" || str === "j") {
         cursor = (cursor + 1) % options.length
         draw(false)
-      } else if (key === " ") {
+      } else if (key.name === "space") {
         const value = options[cursor].value
         if (selected.has(value)) selected.delete(value)
         else selected.add(value)
         draw(false)
       }
     }
-    stdin.on("data", onData)
+    stdin.on("keypress", onKey)
   })
 }
 

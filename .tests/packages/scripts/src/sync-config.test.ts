@@ -124,6 +124,23 @@ describe("sync:config --check", () => {
     }))
 })
 
+describe("sync:config on a patch that does not parse", () => {
+  for (const args of [["--check"], []])
+    test(`${["sync:config", ...args].join(" ")} exits 1 naming the patch and writes nothing`, () =>
+      withCopy(async (dir) => {
+        await Bun.write(
+          join(dir, "packages/scripts/src/sync-config/web-next.json"),
+          '{ "tsconfig": {}, }',
+        )
+        const file = join(dir, "web/next/tsconfig.json")
+        const before = await Bun.file(file).text()
+        const { code, stderr } = run(dir, ...args)
+        expect(code).toBe(1)
+        expect(stderr).toContain("packages/scripts/src/sync-config/web-next.json")
+        expect(await Bun.file(file).text()).toBe(before)
+      }))
+})
+
 describe("sync:config", () => {
   test("rewrites a drifted file from the template and its patch, null removing a key", () =>
     withCopy(async (dir) => {

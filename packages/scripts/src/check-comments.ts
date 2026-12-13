@@ -41,7 +41,10 @@ export const counted = (comment: string): boolean => {
   return !LICENCE.test(comment) && !(skip && (skip[1] || !comment.includes("\n")))
 }
 
-export const commentSpans = (text: string): [number, number][] => {
+export const commentSpans = (
+  text: string,
+  keep: (comment: string) => boolean = counted,
+): [number, number][] => {
   const spans: [number, number][] = []
   let at = 0
   while (at < text.length) {
@@ -50,12 +53,12 @@ export const commentSpans = (text: string): [number, number][] => {
     if (char === "/" && next === "/") {
       const end = text.indexOf("\n", at)
       const stop = end === -1 ? text.length : end
-      if (counted(text.slice(at, stop))) spans.push([at, stop])
+      if (keep(text.slice(at, stop))) spans.push([at, stop])
       at = stop
     } else if (char === "/" && next === "*") {
       const close = text.indexOf("*/", at + 2)
       const stop = close === -1 ? text.length : close + 2
-      if (counted(text.slice(at, stop))) spans.push([at, stop])
+      if (keep(text.slice(at, stop))) spans.push([at, stop])
       at = stop
     } else if (char === '"' || char === "'") at = skipString(text, at)
     else if (char === "`") at = skipTemplate(text, at)

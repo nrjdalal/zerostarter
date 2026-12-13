@@ -4,7 +4,10 @@ import { defineConfig } from "tsdown"
 
 import pkg from "../../package.json" with { type: "json" }
 
+// WHY: a deploy's sha wins over git's, as getBuildVersion() reads it; turbo.json hashes both, so a new deploy sha misses the cache.
 const getGitSha = () => {
+  const deploy = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? process.env.GIT_SHA
+  if (deploy) return deploy
   try {
     return execSync("git rev-parse --short HEAD", { encoding: "utf-8" }).trim()
   } catch {
