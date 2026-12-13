@@ -68,6 +68,15 @@ describe("citationsIn", () => {
     ])
   })
 
+  test("reads JSX in a .js file, and a JSONC file ending in a comment with no last newline", () => {
+    expect(citationsIn("a.js", "const b = <p>x</p>\n// see #9")).toEqual([
+      { citation: "#9", line: 2, path: "a.js" },
+    ])
+    expect(citationsIn("a.jsonc", '{ "a": 1 }\n// PR #7')).toEqual([
+      { citation: "#7", line: 2, path: "a.jsonc" },
+    ])
+  })
+
   test("finds a citation in a CSS comment and in each kind of hash comment", () => {
     expect(citationsIn("a.css", "a { color: #000 }\n/* see #12 */")).toEqual([
       { citation: "#12", line: 2, path: "a.css" },

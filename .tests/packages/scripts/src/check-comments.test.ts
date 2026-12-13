@@ -34,6 +34,11 @@ describe("commentLines", () => {
     expect(commentLines("const b = <p>don't</p> // one")).toBe(1)
   })
 
+  test("reads JSX in a .js file, and throws on a file that does not parse", () => {
+    expect(commentLines("const b = <p>x</p>\n// one\n// two", "a.js")).toBe(2)
+    expect(() => commentLines("const a = (\n// one", "a.ts")).toThrow("a.ts does not parse")
+  })
+
   test("leaves directives and a licence block out", () => {
     const text = [
       "// oxlint-disable-next-line no-control-regex",
