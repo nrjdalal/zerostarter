@@ -36,7 +36,7 @@ Exceeding a limit returns `429` in the standard [error envelope](/docs/manage/ap
 { "error": { "code": "TOO_MANY_REQUESTS", "message": "Too Many Requests" } }
 ```
 
-Every response the limiter sees also carries the `draft-6` standard headers (`RateLimit-Limit`, `RateLimit-Policy`, `RateLimit-Remaining`, and `RateLimit-Reset`), the limiter's default, and a throttled one adds `Retry-After`, so a client can back off without guessing. The `429` is documented on every route in the OpenAPI spec, so it shows up in the [Scalar reference](/docs/getting-started/type-safe-api) too.
+Every response the limiter sees also carries the `draft-6` standard headers (`RateLimit-Limit`, `RateLimit-Policy`, `RateLimit-Remaining`, and `RateLimit-Reset`), the limiter's default, and a throttled one adds `Retry-After`, so a client can back off without guessing. The `429` is documented on every route in the OpenAPI spec, so it shows up in the [Scalar reference](/docs/getting-started/type-safe-api) too. The WebSocket upgrade is the one exception, since its client sees a refused upgrade as a closed socket.
 
 <Callout type="info" title="Arcjet here is just IP detection">
 

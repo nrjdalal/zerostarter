@@ -37,6 +37,7 @@
   ],
   "globalPassThroughEnv": [
     "GIT_SHA",
+    "HOST",
     "PORTLESS",
     "PORTLESS_HTTPS",
     "PORTLESS_PORT",
