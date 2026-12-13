@@ -5,6 +5,7 @@ import { Hono } from "hono"
 import { z } from "zod"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
+import { requireFeature } from "@/middlewares"
 
 // WHY: keyed by every provider, so one added to AuthProvider fails the type check until the spec lists it.
 const SIGN_IN_PROVIDERS = {
@@ -32,4 +33,5 @@ export const authRouter = new Hono()
         },
       }),
   )
+  .use("/organization/*", requireFeature("organizations"))
   .on(["GET", "POST"], "/*", (c) => auth.handler(c.req.raw))

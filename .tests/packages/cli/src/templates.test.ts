@@ -20,9 +20,10 @@ test("siteTemplate capitalizes the brand and leaks no upstream identity", () => 
   expect(out).not.toContain("nrjdalal")
 })
 
-test("siteTemplate emits the fork feature defaults (waitlist off)", () => {
+test("siteTemplate emits the fork feature defaults (organizations and waitlist off)", () => {
   const out = siteTemplate(brand)
   expect(out).toContain("export const features")
+  expect(out).toContain("organizations: false")
   expect(out).toContain("waitlist: false")
   expect(out).toContain("docs: true")
   expect(out).toContain("export type Feature = keyof typeof features")
@@ -35,10 +36,12 @@ test("siteTemplate honors an explicit feature set", () => {
     blog: false,
     docs: true,
     internalDocs: false,
+    organizations: true,
     waitlist: true,
   })
   expect(out).toContain("apiDocs: false")
   expect(out).toContain("blog: false")
+  expect(out).toContain("organizations: true")
   expect(out).toContain("waitlist: true")
 })
 

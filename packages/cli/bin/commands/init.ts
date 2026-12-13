@@ -46,6 +46,12 @@ export const FEATURE_DEFS = [
     value: "internalDocs",
   },
   {
+    flag: "organizations",
+    help: "Organizations and teams, with the dashboard org switcher",
+    label: "Organizations (and teams)",
+    value: "organizations",
+  },
+  {
     flag: "waitlist",
     help: "The /waitlist (off leaves a plain landing home)",
     label: "Waitlist (else a plain landing home)",
@@ -82,7 +88,7 @@ Options:
       --dry-run  Print the plan without writing anything
   -h, --help     Display help
 
-Features (on by default, except ${offByDefault.join(" and ")}; pass any flag to skip the interactive picker):
+Features (on by default, except ${new Intl.ListFormat("en-GB").format(offByDefault)}; pass any flag to skip the interactive picker):
 ${featureHelp}`
 
 const isEmptyDir = (dir: string): boolean =>
