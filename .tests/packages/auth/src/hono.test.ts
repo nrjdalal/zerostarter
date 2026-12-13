@@ -64,7 +64,7 @@ test("the hono entry's import graph reaches neither next nor react, so the API b
   expect(imports.filter((path) => /^(next|react)(\/|$)/.test(path))).toEqual([])
 })
 
-test("each entry imports the workspace packages that hold state, so the app shares one copy", async () => {
+test("each entry imports the workspace packages that hold state or config, so the app shares one copy", async () => {
   expect(await externalImports("hono.mjs")).toContain("@packages/rate-limit")
   expect(await externalImports("next.mjs")).toContain("@packages/env/web-next")
 })
