@@ -1,10 +1,24 @@
-import { findIp } from "@arcjet/ip"
+import { platform } from "@arcjet/env"
+import { cloudflare, findIp } from "@arcjet/ip"
+import { getConnInfo } from "@hono/bun"
 import { env } from "@packages/env/api-hono"
-import { hash, randomUUIDv7 } from "bun"
+import { hash } from "bun"
 import type { Context } from "hono"
 import { rateLimiter } from "hono-rate-limiter"
 
 import { jsonError } from "@/lib/error"
+
+const ipOptions = { platform: platform(process.env), proxies: [cloudflare()] }
+
+// The address Bun accepted the connection from, or undefined where no Bun server is in the context (Vercel's Node adapter, a test). A dual-stack listener reports an IPv4 client as ::ffff:a.b.c.d, which the IP library rejects, so it is unwrapped.
+const peerAddress = (c: Context): string | undefined => {
+  try {
+    const address = getConnInfo(c).remote.address
+    return address?.startsWith("::ffff:") ? address.slice("::ffff:".length) : address
+  } catch {
+    return undefined
+  }
+}
 
 const generateRateLimitKey = (
   c: Context,
@@ -17,7 +31,8 @@ const generateRateLimitKey = (
   const apiKey = getApiKey?.(c)
   if (apiKey) return `apikey:${hash(apiKey).toString(16)}`
 
-  return `ip:${findIp(c.req.raw) || randomUUIDv7()}`
+  // A request with no attributable address keys on "ip:", one bucket shared by all such requests.
+  return `ip:${findIp({ headers: c.req.raw.headers, ip: peerAddress(c) }, ipOptions)}`
 }
 
 type RateLimiterConfig = {

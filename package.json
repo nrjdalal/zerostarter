@@ -60,6 +60,7 @@
   },
   "packageManager": "bun@1.4.5",
   "catalog": {
+    "@arcjet/env": "^1.17.0",
     "@arcjet/ip": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "@foresightjs/react": "^1.0.0",

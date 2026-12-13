@@ -21,6 +21,7 @@
       "name": "@api/hono",
       "version": "0.0.0",
       "dependencies": {
+        "@arcjet/env": "catalog:",
         "@arcjet/ip": "catalog:",
         "@hono/bun": "catalog:",
         "@hono/node-server": "catalog:",
@@ -218,6 +219,7 @@
     "hono-openapi@1.6.0": ".github/patches/hono-openapi@1.6.0.patch",
   },
   "catalog": {
+    "@arcjet/env": "^1.17.0",
     "@arcjet/ip": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "@foresightjs/react": "^1.0.0",
@@ -303,6 +305,8 @@
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 
     "@api/hono": ["@api/hono@workspace:api/hono"],
+
+    "@arcjet/env": ["@arcjet/env@1.17.0", "", {}, "sha512-jFtPo6PMIRAxRQ7pVB+0FyPtBgKODT7goLtDYGSmdN8piNa5/Kf9Sth+jTi27OgPHNGqxGlwHOrJswOycGuyLg=="],
 
     "@arcjet/ip": ["@arcjet/ip@1.17.0", "", {}, "sha512-uI8/kzERr8Kfs6XWYq2xUbbcGmc1jnuDMLNc4jNDmg15eKTaBCVGQnjZRqN5XX3dFUD/i2geDxHsKp6gQImCdw=="],
 

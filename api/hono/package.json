@@ -19,6 +19,7 @@
     "start": "bun --no-install bundle/index.mjs"
   },
   "dependencies": {
+    "@arcjet/env": "catalog:",
     "@arcjet/ip": "catalog:",
     "@hono/bun": "catalog:",
     "@hono/node-server": "catalog:",
