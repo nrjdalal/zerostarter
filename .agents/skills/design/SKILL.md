@@ -66,6 +66,7 @@ When a change establishes or alters a convention, update this file in the same c
 - **Dialogs:** bare `<DialogContent>` is centered at `sm:max-w-sm`. The auth dialog (`components/common/access-dialog.tsx`) uses `max-w-md`.
 - **Icons:** `@remixicon/react` only. `size-4` inside buttons by default. An icon-only button takes `size="icon"` (or `icon-sm`), never a `size-*` class over another size.
 - **Menu item marks:** a trailing chevron belongs to `DropdownMenuSubTrigger` alone, which draws its own, since it opens a submenu. An item that opens a new tab (`target="_blank"`) trails `RiExternalLinkLine` (`ml-auto size-4 text-muted-foreground`). Any other item adds no trailing icon of its own; the marks a primitive draws itself (a checkbox or radio item's check) and a `DropdownMenuShortcut` stay as they are.
+- **Menu link items:** a link item that leaves its layout sits in a menu that unmounts its popup at once on that press, as `SidebarDropdownMenu` does through Base UI's `actionsRef.unmount()`, since Next keeps the page you leave hidden with its state, and a popup hidden mid-close plays its close again when you come back.
 - **shadcn (`components/ui/*`):** customize only via `packages/scripts/src/shadcn-customize.ts` (the sync wipes and re-scaffolds `ui/`). Extend the primitive in place; do not fork a copy.
 
 ## Data tables
