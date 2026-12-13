@@ -37,6 +37,7 @@ const SidebarIdentity = ({ primary, secondary, secondaryClassName }: Omit<Identi
 export const SidebarDropdownMenu = ({
   trigger,
   triggerRef,
+  tooltip,
   header,
   align,
   mobileSide,
@@ -44,6 +45,7 @@ export const SidebarDropdownMenu = ({
 }: {
   trigger: Identity
   triggerRef?: Ref<HTMLButtonElement>
+  tooltip: string
   header: Identity
   align: "start" | "end"
   mobileSide: "top" | "bottom"
@@ -71,6 +73,7 @@ export const SidebarDropdownMenu = ({
         render={
           <SidebarMenuButton
             size="lg"
+            tooltip={tooltip}
             className="border data-[popup-open]:bg-sidebar-accent data-[popup-open]:text-sidebar-accent-foreground"
           />
         }

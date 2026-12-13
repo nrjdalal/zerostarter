@@ -1,6 +1,6 @@
 {
   "name": "zerostarter",
-  "version": "0.1.58",
+  "version": "0.1.59",
   "private": true,
   "homepage": "https://github.com/nrjdalal/zerostarter#readme",
   "bugs": "https://github.com/nrjdalal/zerostarter/issues",
@@ -143,6 +143,7 @@
   },
   "patchedDependencies": {
     "@standard-community/standard-json@0.4.1": ".github/patches/@standard-community%2Fstandard-json@0.4.1.patch",
-    "hono-openapi@1.6.0": ".github/patches/hono-openapi@1.6.0.patch"
+    "hono-openapi@1.6.0": ".github/patches/hono-openapi@1.6.0.patch",
+    "next@16.5.1": ".github/patches/next@16.5.1.patch"
   }
 }

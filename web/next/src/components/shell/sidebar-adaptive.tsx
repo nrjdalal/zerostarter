@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
 
+import { SidebarFloatingTrigger } from "@/components/shell/sidebar-floating-trigger"
 import { Sidebar } from "@/components/ui/sidebar"
 import { isDocsPath } from "@/lib/docs"
 
@@ -11,4 +12,9 @@ export const SidebarAdaptive = ({ children }: { children: ReactNode }) => {
   const collapsible = isDocsPath(usePathname()) ? "offcanvas" : "icon"
 
   return <Sidebar collapsible={collapsible}>{children}</Sidebar>
+}
+
+// WHY: the console's docs share the console's shell, so in app mode only the path tells the docs placement apart
+export const SidebarAdaptiveTrigger = () => {
+  return <SidebarFloatingTrigger docs={isDocsPath(usePathname())} />
 }
