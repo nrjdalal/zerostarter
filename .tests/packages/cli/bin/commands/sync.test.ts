@@ -119,6 +119,36 @@ describe("the fork's feature flags", () => {
     )
   })
 
+  test("a custom key that ends in a starter key does not stand in for it", () => {
+    const own = Object.keys(features)
+      .filter((key) => key !== "organizations")
+      .map((key) => `  ${key}: true,`)
+    const before = forkSite(['  "legacy-organizations": false,', ...own].join("\n"))
+    expect(addMissingFeatures(dir)).toEqual(["organizations"])
+    expect(readSite()).toBe(
+      before.replace(
+        "features = {\n",
+        `features = {\n  organizations: ${features.organizations},\n`,
+      ),
+    )
+  })
+
+  test("an example declaration inside a branding string is left alone", () => {
+    const own = Object.keys(features)
+      .filter((key) => key !== "organizations")
+      .map((key) => `  ${key}: true,`)
+      .join("\n")
+    const example =
+      "export const site = {\n  llmsFullPreamble: `\nexport const features = {}\n`,\n}\n\n"
+    const before = `${example}export const features = {\n${own}\n}\n`
+    mkdirSync(join(dir, "packages/config/src"), { recursive: true })
+    writeFileSync(join(dir, "packages/config/src/site.ts"), before)
+    expect(addMissingFeatures(dir)).toEqual(["organizations"])
+    expect(readSite()).toBe(
+      `${example}export const features = {\n  organizations: ${features.organizations},\n${own}\n}\n`,
+    )
+  })
+
   test("a fork with every key, quoted or not, is left as it is", () => {
     const before = forkSite(
       Object.keys(features)
