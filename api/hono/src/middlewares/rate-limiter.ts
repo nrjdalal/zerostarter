@@ -1,10 +1,9 @@
 import { findIp } from "@arcjet/ip"
+import { jsonError } from "@packages/api"
 import { env } from "@packages/env/api-hono"
 import { hash, randomUUIDv7 } from "bun"
 import type { Context } from "hono"
 import { rateLimiter } from "hono-rate-limiter"
-
-import { jsonError } from "@/lib/error"
 
 const generateRateLimitKey = (
   c: Context,

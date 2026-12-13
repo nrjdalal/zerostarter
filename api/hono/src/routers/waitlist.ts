@@ -1,10 +1,8 @@
-import { requireFeature, route } from "@packages/api"
+import { requireFeature, route, validated } from "@packages/api"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { db, waitlist } from "@packages/db"
 import { Hono } from "hono"
 import { z } from "zod"
-
-import { validated } from "@/lib/error"
 
 const joinSchema = z.object({
   email: z

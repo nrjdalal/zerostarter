@@ -1,3 +1,4 @@
+import { ApiError } from "@packages/api"
 import type { Session } from "@packages/auth"
 import { auth } from "@packages/auth"
 import { isBanned } from "@packages/auth/access"
@@ -5,7 +6,6 @@ import { env } from "@packages/env/api-hono"
 import type { Context, Next } from "hono"
 import { createMiddleware } from "hono/factory"
 
-import { ApiError } from "@/lib/error"
 import { createRateLimiter } from "@/middlewares/rate-limiter"
 
 const userRateLimiter = createRateLimiter({

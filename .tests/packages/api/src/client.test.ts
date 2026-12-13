@@ -84,7 +84,10 @@ describe("listFetcher", () => {
     })
     await fetchPage({ ...input, filters: { role: ["bogus"] }, sorting: [] })
     await fetchPage({ ...input, sorting: [{ id: "unknown", desc: true }] })
+    // WHY: the URL accepts any sort id, and "constructor" in {} is true, so a lookup through the prototype chain would send Object as the sort and 400 the table
+    await fetchPage({ ...input, sorting: [{ id: "constructor", desc: true }] })
     expect(calls).toEqual([
+      { dir: "desc", page: "2", perPage: "25", q: undefined, role: undefined, sort: "createdAt" },
       { dir: "desc", page: "2", perPage: "25", q: undefined, role: undefined, sort: "createdAt" },
       { dir: "desc", page: "2", perPage: "25", q: undefined, role: undefined, sort: "createdAt" },
     ])

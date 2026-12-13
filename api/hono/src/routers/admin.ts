@@ -1,4 +1,4 @@
-import { requireFeature, route } from "@packages/api"
+import { ApiError, requireFeature, route, validated } from "@packages/api"
 import type { Session } from "@packages/auth"
 import type { BanRefusal, RoleChangeRefusal } from "@packages/auth/access"
 import {
@@ -33,7 +33,6 @@ import { z } from "zod"
 
 import { answerFor, batchInput, batchResultsSchema, refused, uniqueIds } from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
-import { ApiError, validated } from "@/lib/error"
 import { countedTotal, paging, pagingFields } from "@/lib/paging"
 import { isoTimestamp } from "@/lib/schema"
 import { escapeLike, isUniqueViolation } from "@/lib/sql"
