@@ -4,11 +4,41 @@ import { createRequire } from "node:module"
 import { join } from "pathe"
 
 import { Button } from "../../../../../../web/next/src/components/ui/button"
+import { scan } from "../../../../../glob"
 
-const root = join(import.meta.dir, "../../../../../..")
-const web = createRequire(join(root, "web/next/package.json"))
+const src = join(import.meta.dir, "../../../../../../web/next/src")
+const web = createRequire(join(src, "../package.json"))
 const { createElement: h } = await import(web.resolve("react"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
+
+const linkRenders = async () => {
+  const hits: string[] = []
+  for await (const rel of scan("**/*.tsx", src)) {
+    if (rel.startsWith("components/ui/")) continue
+    const text = await Bun.file(join(src, rel)).text()
+    for (const render of text.matchAll(/render=\{\s*<(a|Link|ForesightLink)\b/g)) {
+      const before = text.slice(0, render.index)
+      const owner = [...before.matchAll(/^\s*<([A-Za-z.]+)\b/gm)].at(-1)?.[1]
+      if (owner === "Button") hits.push(`${rel}:${before.split("\n").length}`)
+    }
+  }
+  return hits
+}
+
+// WHY: components/ui is shadcn's, rewritten on every sync; its one such file, pagination.tsx, is imported nowhere. Base UI's Button sets role="button" on any element it renders but a native button, which overrides a link's own role; its docs and shadcn's both style the link with buttonVariants instead.
+test("no Button renders a link, so no link carries role=button", async () => {
+  expect(await linkRenders()).toEqual([])
+})
+
+test("no Button overrides its role back to link", async () => {
+  const hits: string[] = []
+  for await (const rel of scan("**/*.tsx", src)) {
+    if (rel.startsWith("components/ui/")) continue
+    const text = await Bun.file(join(src, rel)).text()
+    if (text.includes('role="link"')) hits.push(rel)
+  }
+  expect(hits).toEqual([])
+})
 
 type Pressable = { onClick: (event: { preventDefault: () => void }) => void }
 
@@ -62,17 +92,14 @@ describe("a button that disables itself while it fetches", () => {
   })
 
   test("every Button the app disables also stays focusable", async () => {
-    const files = new TextDecoder()
-      .decode(Bun.spawnSync(["git", "-C", root, "ls-files", "web/next/src/*.tsx"]).stdout)
-      .split("\n")
-      .filter((file) => file && !file.startsWith("web/next/src/components/ui/"))
     const unfocusable: string[] = []
-    for (const file of files) {
-      const source = await Bun.file(join(root, file)).text()
+    for await (const rel of scan("**/*.tsx", src)) {
+      if (rel.startsWith("components/ui/")) continue
+      const source = await Bun.file(join(src, rel)).text()
       for (const name of ["AlertDialogAction", "Button"]) {
         for (const tag of openingTags(source, name)) {
           if (tag.includes("disabled={") && !tag.includes("focusableWhenDisabled")) {
-            unfocusable.push(`${file}: ${tag.split("\n")[0]}`)
+            unfocusable.push(`${rel}: ${tag.split("\n")[0]}`)
           }
         }
       }

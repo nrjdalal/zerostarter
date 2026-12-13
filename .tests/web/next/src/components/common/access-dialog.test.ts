@@ -15,3 +15,9 @@ describe("social sign-in", () => {
     }
   })
 })
+
+test("the sign-in dialog's spinners and icons sit at their defaults", () => {
+  expect(dialog).not.toContain("<Spinner className")
+  expect(dialog).not.toContain('<RiGithubFill className="size-5"')
+  expect(dialog).not.toContain('<RiGoogleFill className="size-5"')
+})
