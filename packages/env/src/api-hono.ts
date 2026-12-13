@@ -12,6 +12,7 @@ export const env = createEnv({
     HONO_APP_URL: polyfillServer(process.env.HONO_APP_URL, "https://polyfill.url"),
     HONO_PORT: process.env.HONO_PORT,
     HONO_TRUSTED_ORIGINS: polyfillServer(process.env.HONO_TRUSTED_ORIGINS, "https://polyfill.url"),
+    HOST: process.env.HOST,
     NODE_ENV: process.env.NODE_ENV,
   },
   server: {
@@ -22,6 +23,7 @@ export const env = createEnv({
       .string()
       .transform((s) => s.split(",").map((v) => v.trim().replace(/\/$/, "")))
       .pipe(z.array(z.url())),
+    HOST: z.string().optional(),
     NODE_ENV,
   },
 })

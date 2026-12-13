@@ -22,6 +22,13 @@ describe("org switcher's saved org", () => {
     expect(switcher).toContain("enabled: !!session?.user.id && !!orgs")
     expect(source).not.toContain("useEffect")
   })
+
+  test("refreshes a session cache older than the server's restore, holding the switcher in its loading state", () => {
+    const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
+    expect(switcher).toContain("enabled: !!session && !session.session.activeOrganizationId")
+    expect(switcher).toContain("authClient.getSession({ query: { disableCookieCache: true } })")
+    expect(switcher).toMatch(/const isOrgLoading = [^\n]*isRefreshingSession/)
+  })
 })
 
 test("the org switcher warms the dialog's chunk on intent, never on render", async () => {

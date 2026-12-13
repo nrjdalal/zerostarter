@@ -26,6 +26,7 @@ export const createServer = (
       })
     : {
         fetch: app.fetch,
+        hostname: env.HOST,
         port,
         routes,
         websocket,

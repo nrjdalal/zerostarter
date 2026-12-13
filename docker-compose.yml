@@ -8,6 +8,7 @@ services:
     env_file:
       - .env
     environment:
+      - HOST=0.0.0.0
       - INTERNAL_API_URL=http://api:4000
     ports:
       - "4000:4000"
