@@ -16,7 +16,7 @@ api/hono routers → export type AppType → hc<AppType>(url) → apiClient.<rou
 ```
 
 - `api/hono/src/index.ts` composes the routers and exports `export type AppType = typeof routes`.
-- `web/next/src/lib/api/client.ts` builds `hc<AppType>(url)` on top of [Hono RPC](https://hono.dev/docs/guides/rpc) and exports `apiClient`.
+- `web/next/src/lib/api/client.ts` builds `hc<AppType>(url)` on top of [Hono RPC](https://hono.dev/docs/guides/rpc) and exports `apiClient`, plus `unwrap` from `@packages/api/client`, the entry that imports nothing server-only.
 
 There is no code generation and no schema to keep in sync: the client reads the backend's exported `AppType` directly. Rename a route or change its response, and every call to it stops compiling.
 

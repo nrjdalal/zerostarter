@@ -1,6 +1,14 @@
-import { apiReference, requireFeature, route, spec } from "@packages/api"
+import {
+  ApiError,
+  apiReference,
+  errorHandler,
+  jsonError,
+  requireFeature,
+  route,
+  spec,
+} from "@packages/api"
 import { site } from "@packages/config/site"
-import { getBuildVersion } from "@packages/env"
+import { getBuildVersion, isLocal } from "@packages/env"
 import { env } from "@packages/env/api-hono"
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
@@ -8,7 +16,6 @@ import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import { z } from "zod"
 
-import { ApiError, errorHandler, jsonError } from "@/lib/error"
 import { createServer, upgradeWebSocket } from "@/lib/server"
 import { rateLimiterMiddleware, securityHeaderMap, securityHeadersMiddleware } from "@/middlewares"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
@@ -34,7 +41,7 @@ app.use(
   rateLimiterMiddleware,
 )
 
-app.onError(errorHandler)
+app.onError(errorHandler(isLocal(env.NODE_ENV)))
 app.notFound((c) => jsonError(c, 404, "NOT_FOUND", "Not Found"))
 
 export const routes = app
@@ -116,7 +123,6 @@ export const routes = app
 
 export type AppType = typeof routes
 export type { BatchAnswer, BatchOutcome, BatchRefusalCode } from "@/lib/batch"
-export type { ErrorCode } from "@packages/api"
 
 // Bun answers GET and HEAD /api/health before Hono runs, skipping the log line and the rate limiter, from a body and headers built once at start; it answers a trusted Origin as cors() does, and OPTIONS and other methods still reach Hono.
 const healthJson = JSON.stringify(health)

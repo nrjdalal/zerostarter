@@ -33,7 +33,7 @@ What a fork does and does not take is one file, the root `.gitpickignore`; see [
 
 ## `api/hono`
 
-The entry point is `src/index.ts`, which exports the `AppType` the frontend infers from. Routes live in `src/routers/` (auth, the local-only `agents` sign-in, protected `v1` with the console-only `admin` mounted under it, public `waitlist`), middleware in `src/middlewares/` (auth, console access, rate limiting), and `src/lib/error.ts` holds the `onError` switchboard that shapes every failure into the `{ error: { code, message } }` envelope.
+The entry point is `src/index.ts`, which exports the `AppType` the frontend infers from. Routes live in `src/routers/` (auth, the local-only `agents` sign-in, protected `v1` with the console-only `admin` mounted under it, public `waitlist`), middleware in `src/middlewares/` (auth, console access, rate limiting). The `onError` switchboard that shapes every failure into the `{ error: { code, message } }` envelope comes from `@packages/api`.
 
 ## `web/next`
 
@@ -55,15 +55,15 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 
 ## The packages
 
-| Package   | Holds                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `api`     | `route()` for each route's OpenAPI doc, `spec()` for `/api/openapi.json`, the Scalar page, and `requireFeature`          |
-| `auth`    | The Better Auth config and the console's access rules. Exports session types                                             |
-| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                        |
-| `config`  | The TypeScript base every package extends, the `tsdown` factory, and `src/site.ts`, the one file a fork edits to rebrand |
-| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                     |
-| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                  |
-| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                              |
+| Package   | Holds                                                                                                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `api`     | `route()` for each route's OpenAPI doc, `spec()` for `/api/openapi.json`, the Scalar page, `requireFeature`, and the `{ data, error }` envelope (`ApiError`, `errorHandler`, `validated`). Its `./client` entry holds `unwrap` and `listFetcher` |
+| `auth`    | The Better Auth config and the console's access rules. Exports session types                                                                                                                                                                     |
+| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                                                                                                                                                |
+| `config`  | The TypeScript base every package extends, the `tsdown` factory, and `src/site.ts`, the one file a fork edits to rebrand                                                                                                                         |
+| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                                                                                                                                             |
+| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                                                                                                                                          |
+| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                                                                                                                                                      |
 
 Some have a detail worth knowing before you edit:
 

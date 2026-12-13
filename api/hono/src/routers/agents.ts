@@ -1,4 +1,4 @@
-import { requireFeature } from "@packages/api"
+import { ApiError, requireFeature } from "@packages/api"
 import { auth } from "@packages/auth"
 import { site } from "@packages/config/site"
 import { db, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
@@ -9,7 +9,6 @@ import { Hono } from "hono"
 import { setCookie } from "hono/cookie"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
-import { ApiError } from "@/lib/error"
 
 const AGENT_EMAIL = site.agent.email
 const AGENT_NAME = site.agent.name

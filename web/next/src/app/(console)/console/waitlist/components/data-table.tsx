@@ -1,9 +1,9 @@
 "use client"
 "use no memo"
 
+import { listFetcher } from "@packages/api/client"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation } from "@tanstack/react-query"
-import type { InferRequestType } from "hono/client"
 import { useMemo, useState } from "react"
 
 import {
@@ -14,51 +14,25 @@ import type { WaitlistSignup } from "@/app/(console)/console/waitlist/components
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import { DataTable, DataTableToolbar, useDataTable } from "@/components/data-table"
-import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
-import { resolveSort } from "@/lib/data-table-layout"
 import { waitlistEmails } from "@/lib/waitlist"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 
-// Column ids mapped to the endpoint's sort whitelist; satisfies makes a server-side rename a compile error here.
-type WaitlistSort = NonNullable<
-  InferRequestType<typeof apiClient.v1.admin.waitlist.$get>["query"]["sort"]
->
-const SORT_FIELDS = {
-  email: "email",
-  createdAt: "createdAt",
-} as const satisfies Record<string, WaitlistSort>
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
 const Q_MAX = MAX_EMAIL_LENGTH
 
-const fetchSignups = async ({
-  page,
-  perPage,
-  search,
-  sorting,
-}: DataTablePageInput): Promise<DataTablePage<WaitlistSignup>> => {
-  const sort = sorting.length ? sorting[0] : DEFAULT_SORT
-  const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
-  const { data, error } = await unwrap(
-    apiClient.v1.admin.waitlist.$get({
-      query: {
-        dir: sort.desc ? "desc" : "asc",
-        page: `${page}`,
-        perPage: `${perPage}`,
-        q: search ? search.slice(0, Q_MAX) : undefined,
-        sort: sortId,
-      },
-    }),
-  )
-  if (error) throw new Error(error.message)
-  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.signups, total: data.total }
-}
+const fetchSignups = listFetcher(apiClient.v1.admin.waitlist.$get, {
+  fallback: "createdAt",
+  qMax: Q_MAX,
+  rows: "signups",
+  sorts: { email: "email", createdAt: "createdAt" },
+})
 
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const WaitlistDataTable = () => {

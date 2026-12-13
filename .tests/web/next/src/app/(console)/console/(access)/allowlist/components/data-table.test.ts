@@ -11,8 +11,8 @@ const TABLE = join(
 
 const sortFieldKeysFromSource = async () => {
   const source = await Bun.file(TABLE).text()
-  const block = source.match(/const SORT_FIELDS = \{([^}]*)\}/)?.[1] ?? ""
-  return [...block.matchAll(/^\s*(\w+):/gm)].map((match) => match[1])
+  const block = source.match(/sorts: \{([^}]*)\}/)?.[1] ?? ""
+  return [...block.matchAll(/(\w+):/g)].map((match) => match[1])
 }
 
 describe("allowlist table sorting", () => {

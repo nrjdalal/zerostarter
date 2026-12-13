@@ -167,6 +167,7 @@
         "@api/hono": "workspace:*",
         "@base-ui/react": "catalog:",
         "@foresightjs/react": "catalog:",
+        "@packages/api": "workspace:*",
         "@packages/auth": "workspace:*",
         "@packages/config": "workspace:*",
         "@packages/env": "workspace:*",

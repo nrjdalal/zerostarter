@@ -6,6 +6,7 @@ import type { ResponsesWithResolver } from "hono-openapi"
 import { z } from "zod"
 
 export { apiReference } from "@/api-reference"
+export { ApiError, errorHandler, jsonError, validated } from "@/error"
 
 // WHY: every code the { error } envelope can carry, so the TS union, the OpenAPI schema and the web client all derive from one list; "ERROR" is the catch-all for an unmapped HTTPException
 export const ERROR_CODES = [

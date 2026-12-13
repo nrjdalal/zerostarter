@@ -1,11 +1,11 @@
 "use client"
 "use no memo"
 
+import { listFetcher } from "@packages/api/client"
 import { CONSOLE_ROLES, grantableRoles, refuseBan } from "@packages/auth/access"
 import type { ConsoleRole } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation } from "@tanstack/react-query"
-import type { InferRequestType } from "hono/client"
 import { useMemo, useRef, useState } from "react"
 
 import {
@@ -21,7 +21,6 @@ import {
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
-import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -32,7 +31,7 @@ import {
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
+import { facetOptions } from "@/lib/data-table-layout"
 
 // Who has been around lately, rather than who signed up lately: the console is usually opened to find someone active.
 const DEFAULT_SORT = { id: "lastActive", desc: true }
@@ -43,45 +42,21 @@ const ROLE_OPTIONS = facetOptions(CONSOLE_ROLES)
 // Mirrors the endpoint's q cap: the toolbar input caps typing and pasting, but a hand-written URL would otherwise 400 the table into an error state whose Retry replays it.
 const Q_MAX = MAX_EMAIL_LENGTH
 
-// Column ids mapped to the endpoint's sort whitelist (status sorts by the backing banned flag); satisfies makes any server-side rename a compile error here.
-type UsersSort = NonNullable<
-  InferRequestType<typeof apiClient.v1.admin.users.$get>["query"]["sort"]
->
-const SORT_FIELDS = {
-  name: "name",
-  email: "email",
-  lastActive: "lastActive",
-  role: "role",
-  status: "banned",
-  createdAt: "createdAt",
-} as const satisfies Record<string, UsersSort>
-
-const fetchUsers = async ({
-  filters,
-  page,
-  perPage,
-  search,
-  sorting,
-}: DataTablePageInput): Promise<DataTablePage<ConsoleUser>> => {
-  const sort = sorting.length ? sorting[0] : DEFAULT_SORT
-  const sortId = resolveSort(SORT_FIELDS, sort.id, "lastActive")
-  // Drop values the API's enum would reject, so a hand-written ?role=bogus degrades to an unfiltered list (which is what the facet UI shows, since it cannot select an unknown value) instead of 400ing the table into its error state.
-  const roles = acceptedFacet(filters.role, CONSOLE_ROLES)
-  const { data, error } = await unwrap(
-    apiClient.v1.admin.users.$get({
-      query: {
-        dir: sort.desc ? "desc" : "asc",
-        page: `${page}`,
-        perPage: `${perPage}`,
-        q: search ? search.slice(0, Q_MAX) : undefined,
-        role: roles.length ? roles.join(",") : undefined,
-        sort: sortId,
-      },
-    }),
-  )
-  if (error) throw new Error(error.message)
-  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.users, total: data.total }
-}
+// WHY: the status column sorts by the backing banned flag
+const fetchUsers = listFetcher(apiClient.v1.admin.users.$get, {
+  facets: { role: CONSOLE_ROLES },
+  fallback: "lastActive",
+  qMax: Q_MAX,
+  rows: "users",
+  sorts: {
+    name: "name",
+    email: "email",
+    lastActive: "lastActive",
+    role: "role",
+    status: "banned",
+    createdAt: "createdAt",
+  },
+})
 
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
 export const UsersDataTable = () => {

@@ -2,15 +2,15 @@ import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import { scan } from "../../../../glob"
+import { scan } from "../../../glob"
 
-const root = join(import.meta.dir, "../../../../..")
+const root = join(import.meta.dir, "../../../..")
 const src = "api/hono/src"
 
 const sources = async () => {
   const found: Record<string, string> = {}
   for await (const path of scan(`${src}/**/*.ts`, root)) {
-    if (path !== `${src}/lib/error.ts`) found[path] = await Bun.file(join(root, path)).text()
+    found[path] = await Bun.file(join(root, path)).text()
   }
   return found
 }
@@ -19,7 +19,7 @@ const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 
 
 const NON_ERROR_PROBE = `
 import { Hono } from "hono"
-import { errorHandler } from "./src/lib/error"
+import { errorHandler } from "./src/error"
 
 const app = new Hono()
   .get("/object", () => {
@@ -28,7 +28,7 @@ const app = new Hono()
   .get("/string", () => {
     throw "boom"
   })
-app.onError(errorHandler)
+app.onError(errorHandler(false))
 const out: Record<string, unknown> = {}
 for (const path of ["/object", "/string"]) {
   try {
@@ -56,13 +56,7 @@ describe("API errors are thrown as ApiError and shaped by errorHandler", () => {
 
   test("a thrown value that is not an Error still gets the 500 envelope", async () => {
     const proc = Bun.spawn([process.execPath, "-e", NON_ERROR_PROBE], {
-      cwd: join(root, "api/hono"),
-      env: {
-        ...process.env,
-        BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-        NODE_ENV: "test",
-        SKIP_ENV_VALIDATION: "true",
-      },
+      cwd: join(root, "packages/api"),
       stderr: "pipe",
       stdout: "pipe",
     })
@@ -80,7 +74,7 @@ describe("API errors are thrown as ApiError and shaped by errorHandler", () => {
     expect(JSON.parse(out)).toEqual({ "/object": envelope, "/string": envelope })
   })
 
-  test("no file outside lib/error.ts throws a bare HTTPException", async () => {
+  test("no api file throws a bare HTTPException", async () => {
     const throws = Object.entries(await sources())
       .filter(([, text]) => /new HTTPException\(/.test(text))
       .map(([path]) => path)
