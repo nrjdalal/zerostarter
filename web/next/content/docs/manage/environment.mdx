@@ -18,7 +18,7 @@ import { env } from "@packages/env/api-hono"
 env.HONO_PORT // number, validated, defaults to 4000
 ```
 
-At runtime the api binds `process.env.PORT` when the host injects one (portless assigns it in dev; platforms like Cloud Run or Railway set it in production), falling back to `HONO_PORT` otherwise. It listens on the host `HOST` names, else on every interface; `bun run dev` sets `127.0.0.1` unless your shell sets `HOST` ([Setup](/docs/getting-started/setup#bun-run-dev)).
+At runtime the api binds `process.env.PORT` when the host injects one (portless assigns it in dev; platforms like Cloud Run or Railway set it in production), falling back to `HONO_PORT` otherwise. It listens on the host `HOST` names, else on every interface; `bun run dev` sets `127.0.0.1`, and takes your shell's `HOST` only with `PORTLESS=0` ([Setup](/docs/getting-started/setup#bun-run-dev)).
 
 The four slices, each a Zod schema that validates only what that consumer needs:
 
@@ -48,7 +48,7 @@ A variable that is missing or malformed at startup fails validation with a messa
 | `HONO_RATE_LIMIT_WINDOW_MS`         | `api-hono`          | `60000`  | The window, in milliseconds                                                                                       |
 | `HONO_TRUSTED_ORIGINS`              | `api-hono`, `auth`  | required | Comma-separated origins CORS and Better Auth accept                                                               |
 | `HONO_WEB_URL`                      | `auth`              | inferred | Names the web origin on a [public hosting suffix](/docs/deployment/vercel) when it cannot be inferred             |
-| `HOST`                              | `api-hono`          | optional | The interface the api listens on, all when unset; `bun run dev` sets `127.0.0.1` unless your shell sets it        |
+| `HOST`                              | `api-hono`          | optional | The interface the api listens on, all if unset; `bun run dev` sets `127.0.0.1`, or with `PORTLESS=0` your shell's |
 | `INTERNAL_API_URL`                  | `web-next` (server) | optional | Where the web server reaches the api; [Docker](/docs/deployment/docker) sets it to `http://api:4000`              |
 | `NEXT_PUBLIC_API_URL`               | `web-next` (client) | required | The api origin the browser calls                                                                                  |
 | `NEXT_PUBLIC_APP_URL`               | `web-next` (client) | required | The web origin: canonical URLs, the sitemap, OG images                                                            |
