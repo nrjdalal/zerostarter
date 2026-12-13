@@ -6,10 +6,8 @@ import { Suspense } from "react"
 import type { ReactNode } from "react"
 
 import { ConsoleRoleProvider } from "@/components/console/role"
-import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
+import { ConsoleFooter, ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
-import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
-import { SidebarMenu } from "@/components/ui/sidebar"
 import { resolveDocsNav } from "@/lib/docs"
 
 // Allowed to block: the access check reads the session on every request and gets no shell of its own yet.
@@ -40,11 +38,7 @@ const Gate = async ({ children }: { children: ReactNode }) => {
         homeHref="/console"
         header={<ConsoleHeader />}
         nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}
-        footer={
-          <SidebarMenu>
-            <SidebarUserMenu user={session.user} area="console" />
-          </SidebarMenu>
-        }
+        footer={<ConsoleFooter user={session.user} />}
       >
         {children}
       </SidebarShell>

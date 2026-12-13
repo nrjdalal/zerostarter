@@ -26,6 +26,7 @@ import type { ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
 import { ForesightLink } from "@/components/common/foresight-link"
+import { Navbar } from "@/components/common/navbar"
 import { ApiStatus } from "@/components/marketing/api-status"
 import { AppShellDiagram } from "@/components/marketing/app-shell-diagram"
 import { MarketingBackdrops } from "@/components/marketing/backdrops"
@@ -117,7 +118,7 @@ const featureCards = [
   {
     title: "Rate-limited API",
     description:
-      "Production-ready limits by IP, user, or API key, with Arcjet IP detection and environment-driven defaults.",
+      "Production-ready limits by user or client address, with trusted proxies and environment-driven defaults.",
     icon: RiSpeedLine,
   },
   {
@@ -244,6 +245,7 @@ docker compose up --build`
 
   return (
     <>
+      <Navbar />
       <main className="relative isolate flex flex-col">
         <MarketingBackdrops />
         {/* Hero */}

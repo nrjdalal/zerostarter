@@ -48,6 +48,7 @@
       "name": "@packages/auth",
       "version": "0.0.0",
       "dependencies": {
+        "@packages/config": "workspace:*",
         "@packages/db": "workspace:*",
         "@packages/env": "workspace:*",
         "@packages/rate-limit": "workspace:*",
@@ -55,7 +56,6 @@
         "drizzle-orm": "catalog:",
       },
       "devDependencies": {
-        "@packages/config": "workspace:*",
         "@packages/scripts": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",

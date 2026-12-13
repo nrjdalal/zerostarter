@@ -37,7 +37,6 @@ This is the internal, fork-excluded backlog. It is separate from the published `
 
 Candidate refactors that turn a scattered cluster into one deep module, ordered by strength.
 
-- [One nav model and a deep SidebarShell](sidebar-nav-model.md) - collapse close/active/item-shape across the three sidebars; delete `sidebar-adaptive.tsx`.
 - [One typed API envelope and a defineRoute helper](api-envelope-typed-endpoint.md) - shared `Envelope<T>` + boilerplate collapse.
 - [Consolidate OG rendering behind one seam](og-render-consolidation.md) - #485; broadened to own size + URL scheme + defaults.
 - [Consolidate env into one schema with callable validation](env-schema-consolidation.md) - speculative; collapses shared-key duplication and import-time coupling.
@@ -46,7 +45,6 @@ Candidate refactors that turn a scattered cluster into one deep module, ordered 
 
 Raised but undecided: real concerns with no agreed next action and no confident verdict. They sit here rather than in the backlog (which implies a plan) or closed (which loses the context), and leave only by being decided. Mirrored as checkboxes on the standing Icebox issue (#707).
 
-- [The rate limiter's client-IP resolution](rate-limit-ip-resolution.md) - **top priority**: on any deploy where Bun owns the socket a forged `x-forwarded-for` names its own bucket and a header-less client gets a fresh random key, so anonymous limiting is off; `@arcjet/ip` is already the resolver but is called bare, so use it as its adapters do, with `platform`, `proxies` and the socket peer (deepsec audit 2026-09-06, built and reverted on #819).
 - [Gating who may create an account](signup-gating.md) - the Access spec's other half, retired when the allowlist became a console grant; a second list, a fork-edited predicate, or nothing at all (#758).
 - [RSS feed](rss-feed.md) - built and removed on #744; ship by default, feature-flag it, or leave it to forks.
 - [A shared contracts package](shared-contracts-package.md) - validation schemas live inside their router, so numbers are stated twice and cannot be unit tested; a types package would fix both and add a second home for a contract (#754 review).

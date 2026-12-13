@@ -79,7 +79,7 @@ const docsConfig = {
         "/docs/manage/rate-limiting": {
           title: "Rate Limiting",
           description:
-            "Layered rate limits keyed by user, API key, or IP, with a higher tier for authenticated requests.",
+            "Layered rate limits keyed by user or client address, with a higher tier for authenticated requests.",
         },
       },
       {
@@ -198,7 +198,7 @@ const docsConfig = {
         "/docs/manage/features": {
           title: "Features",
           description:
-            "Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, waitlist) from one config, chosen at init and flippable anytime.",
+            "Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, organizations, waitlist) from one config, chosen at init and flippable anytime.",
         },
       },
       {

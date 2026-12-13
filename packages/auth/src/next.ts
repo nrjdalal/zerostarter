@@ -1,3 +1,4 @@
+import { features } from "@packages/config/site"
 import { env } from "@packages/env/web-next"
 import { cookies, headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
@@ -44,7 +45,7 @@ export const assertDashboardAccess = cache(async () => {
 
   if (!session?.user || isBanned(session.user)) redirect("/")
 
-  if (!session.session.activeOrganizationId) {
+  if (features.organizations && !session.session.activeOrganizationId) {
     const cookieStore = await cookies()
     const lastOrgId = cookieStore.get(`last-active-org_${session.user.id}`)?.value
     if (lastOrgId) {

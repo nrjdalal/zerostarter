@@ -13,9 +13,12 @@ describe.skipIf(!enabled)("packages/rate-limit/src/index.ts", () => {
     const hit = (forwarded: string) =>
       anonymous.fetch("/", { headers: { "x-forwarded-for": forwarded } })
 
-    let sent = 0
+    const first = await hit(client)
+    expect(first.status).toBe(200)
+    const limit = Number(first.headers.get("ratelimit-limit"))
+    let sent = 1
     let limited: Response | undefined
-    while (sent < 1000 && !limited) {
+    while (sent <= limit && !limited) {
       const response = await hit(client)
       sent++
       if (response.status === 429) limited = response
@@ -23,7 +26,7 @@ describe.skipIf(!enabled)("packages/rate-limit/src/index.ts", () => {
     }
 
     expect(limited?.status).toBe(429)
-    expect(sent).toBeGreaterThan(1)
+    expect(sent).toBe(limit + 1)
     expect(await limited?.json()).toEqual({
       error: { code: "TOO_MANY_REQUESTS", message: "Too Many Requests" },
     })

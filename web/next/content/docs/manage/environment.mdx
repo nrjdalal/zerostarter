@@ -18,13 +18,14 @@ import { env } from "@packages/env/api-hono"
 env.HONO_PORT // number, validated, defaults to 4000
 ```
 
-At runtime the api binds `process.env.PORT` when the host injects one (portless assigns it in dev; platforms like Cloud Run or Railway set it in production), falling back to `HONO_PORT` otherwise.
+At runtime the api binds `process.env.PORT` when the host injects one (portless assigns it in dev; platforms like Cloud Run or Railway set it in production), falling back to `HONO_PORT` otherwise. It listens on the host `HOST` names, else on every interface; `bun run dev` sets `127.0.0.1`, and takes your shell's `HOST` only with `PORTLESS=0` ([Setup](/docs/getting-started/setup#bun-run-dev)).
 
-The four slices, each a Zod schema that validates only what that consumer needs:
+The five slices, each a Zod schema that validates only what that consumer needs:
 
-- **`@packages/env/api-hono`**: `HONO_APP_URL`, `HONO_PORT`, the rate-limit knobs, `HONO_TRUSTED_ORIGINS`, and the optional `AGENT_SIGNIN_ENABLED` (gates the local agent sign-in)
+- **`@packages/env/api-hono`**: `HONO_APP_URL`, `HONO_PORT`, `HONO_TRUSTED_ORIGINS`, the optional `HOST` (the interface it listens on), and the optional `AGENT_SIGNIN_ENABLED` (gates the local agent sign-in)
 - **`@packages/env/auth`**: `BETTER_AUTH_SECRET`, `HONO_APP_URL`, `HONO_TRUSTED_ORIGINS`, the optional OAuth pairs, and the optional `HONO_WEB_URL` (names the web origin on a public hosting suffix when `HONO_TRUSTED_ORIGINS` holds more than one; otherwise inferred)
 - **`@packages/env/db`**: `POSTGRES_URL`
+- **`@packages/env/rate-limit`**: `HONO_RATE_LIMIT`, `HONO_RATE_LIMIT_WINDOW_MS` and the optional `TRUSTED_PROXIES` (the proxies whose `x-forwarded-for` the [rate limiter](/docs/manage/rate-limiting) reads)
 - **`@packages/env/web-next`**: the server-only `INTERNAL_API_URL` plus the client `NEXT_PUBLIC_*` vars
 
 Code the browser loads imports **`@packages/env/web-next-client`** instead: the same `NEXT_PUBLIC_*` values read from `process.env` with no Zod, so no page ships Zod to check values Next inlines at build time. `web-next` spreads them into its schema, and `next.config.ts` imports it, so `next build` and `next start` still check each one. The browser does not.
@@ -33,29 +34,31 @@ A variable that is missing or malformed at startup fails validation with a messa
 
 ## Every variable
 
-`.env.example` holds the ones you are expected to set. The Default column reads `required` where there is none and the app will not boot without a value. `HONO_PORT`, `HONO_WEB_URL` and `INTERNAL_API_URL` are valid but left out of it on purpose: each has a working default or is wired for you.
+`.env.example` holds the ones you are expected to set. The Default column reads `required` where there is none and the app will not boot without a value. `HONO_PORT`, `HONO_WEB_URL`, `HOST` and `INTERNAL_API_URL` are valid but left out of it on purpose: each has a working default or is wired for you.
 
-| Variable                            | Slice               | Default  | What it does                                                                                                      |
-| ----------------------------------- | ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `AGENT_SIGNIN_ENABLED`              | `api-hono`          | `false`  | Mounts the local [agent sign-in](/docs/getting-started/working-with-agents), and only while `NODE_ENV` is `local` |
-| `BETTER_AUTH_SECRET`                | `auth`              | required | Signs sessions; `init` generates one                                                                              |
-| `GIT_SHA`                           | none                | optional | The short commit sha `/api/health` and OG URLs report; `VERCEL_GIT_COMMIT_SHA` wins on Vercel                     |
-| `GITHUB_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on GitHub sign-in when both are set                                                                         |
-| `GOOGLE_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on Google sign-in when both are set                                                                         |
-| `HONO_APP_URL`                      | `api-hono`, `auth`  | required | The api's public origin; the cookie scope and Better Auth's `baseURL` derive from it                              |
-| `HONO_PORT`                         | `api-hono`          | `4000`   | The port the api binds when the host injects no `PORT`                                                            |
-| `HONO_RATE_LIMIT`                   | `api-hono`          | `60`     | [Requests per window](/docs/manage/rate-limiting); signed-in users get twice this                                 |
-| `HONO_RATE_LIMIT_WINDOW_MS`         | `api-hono`          | `60000`  | The window, in milliseconds                                                                                       |
-| `HONO_TRUSTED_ORIGINS`              | `api-hono`, `auth`  | required | Comma-separated origins CORS and Better Auth accept                                                               |
-| `HONO_WEB_URL`                      | `auth`              | inferred | Names the web origin on a [public hosting suffix](/docs/deployment/vercel) when it cannot be inferred             |
-| `INTERNAL_API_URL`                  | `web-next` (server) | optional | Where the web server reaches the api; [Docker](/docs/deployment/docker) sets it to `http://api:4000`              |
-| `NEXT_PUBLIC_API_URL`               | `web-next` (client) | required | The api origin the browser calls                                                                                  |
-| `NEXT_PUBLIC_APP_URL`               | `web-next` (client) | required | The web origin: canonical URLs, the sitemap, OG images                                                            |
-| `NEXT_PUBLIC_POSTHOG_HOST`          | `web-next` (client) | EU cloud | [PostHog](/docs/manage/analytics) region or self-hosted URL                                                       |
-| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | `web-next` (client) | optional | Turns PostHog on                                                                                                  |
-| `NEXT_PUBLIC_USERJOT_URL`           | `web-next` (client) | optional | Shows the [feedback link](/docs/manage/analytics#user-feedback)                                                   |
-| `NODE_ENV`                          | every slice         | required | The [stage](#stages); the web also exposes it to the client as `NEXT_PUBLIC_NODE_ENV`, which you never set        |
-| `POSTGRES_URL`                      | `db`                | required | The [database](/docs/manage/database); `init` fills it when it provisions one                                     |
+| Variable                            | Slice               | Default  | What it does                                                                                                                         |
+| ----------------------------------- | ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `AGENT_SIGNIN_ENABLED`              | `api-hono`          | `false`  | Mounts the local [agent sign-in](/docs/getting-started/working-with-agents), and only while `NODE_ENV` is `local`                    |
+| `BETTER_AUTH_SECRET`                | `auth`              | required | Signs sessions; `init` generates one                                                                                                 |
+| `GIT_SHA`                           | none                | optional | The short commit sha `/api/health` and OG URLs report; `VERCEL_GIT_COMMIT_SHA` wins on Vercel                                        |
+| `GITHUB_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on GitHub sign-in when both are set                                                                                            |
+| `GOOGLE_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on Google sign-in when both are set                                                                                            |
+| `HONO_APP_URL`                      | `api-hono`, `auth`  | required | The api's public origin; the cookie scope and Better Auth's `baseURL` derive from it                                                 |
+| `HONO_PORT`                         | `api-hono`          | `4000`   | The port the api binds when the host injects no `PORT`                                                                               |
+| `HONO_RATE_LIMIT`                   | `rate-limit`        | `60`     | [Requests per window](/docs/manage/rate-limiting); signed-in users get twice this                                                    |
+| `HONO_RATE_LIMIT_WINDOW_MS`         | `rate-limit`        | `60000`  | The window, in milliseconds                                                                                                          |
+| `HONO_TRUSTED_ORIGINS`              | `api-hono`, `auth`  | required | Comma-separated origins CORS and Better Auth accept                                                                                  |
+| `HONO_WEB_URL`                      | `auth`              | inferred | Names the web origin on a [public hosting suffix](/docs/deployment/vercel) when it cannot be inferred                                |
+| `HOST`                              | `api-hono`          | optional | The interface the api listens on, all if unset; `bun run dev` sets `127.0.0.1`, or with `PORTLESS=0` your shell's                    |
+| `INTERNAL_API_URL`                  | `web-next` (server) | optional | Where the web server reaches the api; [Docker](/docs/deployment/docker) sets it to `http://api:4000`                                 |
+| `NEXT_PUBLIC_API_URL`               | `web-next` (client) | required | The api origin the browser calls                                                                                                     |
+| `NEXT_PUBLIC_APP_URL`               | `web-next` (client) | required | The web origin: canonical URLs, the sitemap, OG images                                                                               |
+| `NEXT_PUBLIC_POSTHOG_HOST`          | `web-next` (client) | EU cloud | [PostHog](/docs/manage/analytics) region or self-hosted URL                                                                          |
+| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | `web-next` (client) | optional | Turns PostHog on                                                                                                                     |
+| `NEXT_PUBLIC_USERJOT_URL`           | `web-next` (client) | optional | Shows the [feedback link](/docs/manage/analytics#user-feedback)                                                                      |
+| `NODE_ENV`                          | every slice         | required | The [stage](#stages); the web also exposes it to the client as `NEXT_PUBLIC_NODE_ENV`, which you never set                           |
+| `POSTGRES_URL`                      | `db`                | required | The [database](/docs/manage/database); `init` fills it when it provisions one                                                        |
+| `TRUSTED_PROXIES`                   | `rate-limit`        | optional | The [proxies in front of the api](/docs/manage/rate-limiting#behind-a-proxy), IPs or CIDRs, whose `x-forwarded-for` names the client |
 
 ## Server and client
 

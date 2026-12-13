@@ -170,6 +170,15 @@ describe("clientIp resolves the client address once, from the socket peer and li
     ).toEqual({ "the e2e suite on loopback": "1.2.3.4" })
   })
 
+  test("with a proxy listed, resolves no address without a socket peer", async () => {
+    expect(
+      await resolve(
+        { "no socket peer": { headers: { "x-forwarded-for": "1.2.3.4" } } },
+        { TRUSTED_PROXIES: "172.16.0.0/12" },
+      ),
+    ).toEqual({ "no socket peer": "" })
+  })
+
   test("on Vercel, x-real-ip names the client", async () => {
     expect(
       await resolve(

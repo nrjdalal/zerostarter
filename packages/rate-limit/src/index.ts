@@ -25,7 +25,7 @@ const resolve = (c: Context) => {
   const chain =
     process.env.VERCEL === "1"
       ? headers.get("x-real-ip")
-      : env.TRUSTED_PROXIES.length
+      : env.TRUSTED_PROXIES.length && peer
         ? [headers.get("x-forwarded-for"), peer].filter(Boolean).join(", ")
         : peer
   return getIP(new Headers({ "x-forwarded-for": chain ?? "" }), {
