@@ -488,6 +488,13 @@ const component = (tree: Tree, node: Node) => {
   return top?.id?.name as string | undefined
 }
 
+// WHY: a computed key's value is unknown until the code runs, so it reads as no key rather than as its variable's spelling.
+const keyName = (property: Node): string | undefined => {
+  const key = property.key
+  if (key?.type === "Literal" && typeof key.value === "string") return key.value
+  return !property.computed && key?.type === "Identifier" ? key.name : undefined
+}
+
 export const matchRule = (tree: Tree, rule: Pick<RegistryRule, "exempt" | "id" | "match">) => {
   const { match } = rule
   const unread = Object.keys(match).filter((key) => !READS[match.kind]?.includes(key))
@@ -517,9 +524,11 @@ export const matchRule = (tree: Tree, rule: Pick<RegistryRule, "exempt" | "id" |
       const arg = n.arguments[0]
       if (arg?.type !== "ObjectExpression") return false
       return Object.entries(match.objectKeys).some(([key, { atMostOneOf }]) => {
-        const value = arg.properties.find((p: Node) => p.key?.name === key)?.value
+        const value = arg.properties.find((p: Node) => keyName(p) === key)?.value
         if (value?.type !== "ObjectExpression") return false
-        return value.properties.filter((p: Node) => atMostOneOf.includes(p.key?.name)).length > 1
+        return (
+          value.properties.filter((p: Node) => atMostOneOf.includes(keyName(p) ?? "")).length > 1
+        )
       })
     })
   return hits.filter((hit) => !rule.exempt?.includes(component(tree, hit) ?? ""))
