@@ -6,19 +6,17 @@ source: local
 
 # API Endpoint
 
-Every response is an envelope: `{ data }` on success, `{ error: { code, message } }` on failure. Never hand-build the failure envelope, throw `ApiError` and let `errorHandler` (`api/hono/src/lib/error.ts`) shape it in ONE place. OpenAPI comes from `route()` and `spec()` in `@packages/api` over `hono-openapi`, end-to-end types from Hono RPC. The reference routers are `api/hono/src/routers/waitlist.ts` (public, body-validated POST) and `api/hono/src/routers/v1.ts` (auth-gated).
+Every response is an envelope: `{ data }` on success, `{ error: { code, message } }` on failure. Never hand-build the failure envelope, throw `ApiError` and let `errorHandler` (`packages/api/src/error.ts`) shape it in ONE place. OpenAPI comes from `route()` and `spec()` in `@packages/api` over `hono-openapi`, end-to-end types from Hono RPC. The reference routers are `api/hono/src/routers/waitlist.ts` (public, body-validated POST) and `api/hono/src/routers/v1.ts` (auth-gated).
 
 ## 1. Create the router
 
 `api/hono/src/routers/<name>.ts`:
 
 ```ts
-import { route } from "@packages/api"
+import { route, validated } from "@packages/api"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { Hono } from "hono"
 import { z } from "zod"
-
-import { validated } from "@/lib/error"
 
 const bodySchema = z.object({
   // z.string().trim().pipe(...) for user-supplied strings
@@ -41,7 +39,7 @@ export const exampleRouter = new Hono().post(
 )
 ```
 
-- Validate with `validated(target, schema)` from `@/lib/error`, never `hono-openapi`'s `validator` with a hook of its own: it wraps that `validator`, which also writes the route's query params and body into the OpenAPI spec, and throws the one 400 `VALIDATION_ERROR` ("Invalid request payload", with the failing fields in `issues`). An email field caps at the shared `MAX_EMAIL_LENGTH`.
+- Validate with `validated(target, schema)` from `@packages/api`, never `hono-openapi`'s `validator` with a hook of its own: it wraps that `validator`, which also writes the route's query params and body into the OpenAPI spec, and throws the one 400 `VALIDATION_ERROR` ("Invalid request payload", with the failing fields in `issues`). An email field caps at the shared `MAX_EMAIL_LENGTH`.
 - Give every request and response field a `.meta({ example })`, and a timestamp `isoTimestamp(example)` from `@/lib/schema`. `.tests/api/hono/src/index.test.ts` checks that every validated route shows its params and body in the spec, that every route under `/api` has a spec entry (or a reason on its short list), and that every field carries an example. It also snapshots the whole document, so a new or changed route doc updates `.tests/api/hono/src/__snapshots__/index.test.ts.snap` with `bun test ./.tests/api/hono/src/index.test.ts --update-snapshots`, and the end-to-end golden with `bun run test:e2e --update-snapshots`.
 - `route()` builds the doc alone: `ok` is the payload inside `{ data }`, which it wraps, and the validator stays its own `validated(...)` argument so the RPC client keeps the route's input type.
 - Gate a route on a feature flag, or on a check read per request, with `.use(requireFeature(...))` from `@packages/api`: it answers 404 while the gate is off and keeps the route mounted.
