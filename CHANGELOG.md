@@ -1,3 +1,36 @@
+## v0.1.57
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.56...v0.1.57)
+
+### 🔥 Performance
+
+- **console:** Sort users by a stored last active and index the search ([#1147](https://github.com/nrjdalal/zerostarter/pull/1147))
+
+### 🩹 Fixes
+
+- Check every text file out with LF, so source-reading tests pass on Windows ([#1141](https://github.com/nrjdalal/zerostarter/pull/1141))
+- Cli prompts, dev urls, sync:config, standalone start, deploy label and two load flakes ([#1136](https://github.com/nrjdalal/zerostarter/pull/1136))
+- **web:** The dashboard and console pages say they wait for the session, so dev shows no insight ([#1144](https://github.com/nrjdalal/zerostarter/pull/1144))
+- **api:** Lock owners, the actor and the targets in one id-ordered statement in admin set routes ([#1145](https://github.com/nrjdalal/zerostarter/pull/1145))
+- **web:** Links as links, one ErrorState and CopyButton, retry, and the org switcher's loading state ([#1139](https://github.com/nrjdalal/zerostarter/pull/1139))
+- **web:** Links as links, one ErrorState and CopyButton, retry, and t…" ([#1149](https://github.com/nrjdalal/zerostarter/pull/1149))
+
+### 💅 Refactors
+
+- **web:** Export components by name ([#1063](https://github.com/nrjdalal/zerostarter/pull/1063))
+
+### 📖 Documentation
+
+- **docker-test:** A --no-cache build never tests a turbo replay ([#1143](https://github.com/nrjdalal/zerostarter/pull/1143))
+
+### ✅ Tests
+
+- **web:** The e2e suite passes on a dev stack too ([#1140](https://github.com/nrjdalal/zerostarter/pull/1140))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.56
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.55...v0.1.56)

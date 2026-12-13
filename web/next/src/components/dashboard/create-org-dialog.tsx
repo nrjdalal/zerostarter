@@ -16,7 +16,7 @@ const formSchema = z.object({
   name: z.string().check(floorLength(MIN_ORG_NAME_LENGTH), capLength(MAX_ORG_NAME_LENGTH)),
 })
 
-const CreateOrgDialog = ({
+export const CreateOrgDialog = ({
   onCreated,
   open,
   setOpen,
@@ -81,5 +81,3 @@ const CreateOrgDialog = ({
     </FormDialog>
   )
 }
-
-export default CreateOrgDialog

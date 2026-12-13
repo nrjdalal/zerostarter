@@ -48,7 +48,9 @@ const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 const Q_MAX = MAX_EMAIL_LENGTH
 
 const loadAddRuleDialog = () =>
-  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
+  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog").then((m) => ({
+    default: m.AddRuleDialog,
+  }))
 const AddRuleDialog = lazy(withChunkReload(loadAddRuleDialog))
 
 const fetchRules = async ({

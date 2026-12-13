@@ -45,7 +45,8 @@ const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
   return true
 }
 
-const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
+const loadCreateOrgDialog = () =>
+  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))
 const CreateOrgDialog = lazy(withChunkReload(loadCreateOrgDialog))
 
 export const OrgSwitcher = () => {
