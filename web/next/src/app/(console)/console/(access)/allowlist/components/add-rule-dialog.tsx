@@ -39,7 +39,7 @@ const describeRule = (rule: AllowlistRule) => {
     : `${rule.value} gets console access`
 }
 
-const AddRuleDialog = ({
+export const AddRuleDialog = ({
   onAdded,
   open,
   setOpen,
@@ -143,5 +143,3 @@ const AddRuleDialog = ({
     </Dialog>
   )
 }
-
-export default AddRuleDialog

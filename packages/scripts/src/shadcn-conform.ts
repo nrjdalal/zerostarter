@@ -439,7 +439,7 @@ export const patchSidebar = (tree: Tree, path: string) => {
 const LABEL_HIDDEN = "group-data-[collapsible=icon]:opacity-0"
 const LABEL_PASSES = "group-data-[collapsible=icon]:pointer-events-none"
 
-// WHY: sidebar.tsx: a collapsed rail hides each group label by opacity and pulls it up over the group's first icon, where it still takes the pointer and that icon's tooltip never opens (#1036)
+// WHY: sidebar.tsx: a collapsed rail hides each group label by opacity and pulls it up over the group's first icon, where it still takes the pointer and that icon's tooltip never opens
 const passLabelPointer = (tree: Tree, path: string): Edit[] => {
   const fn = tree.nodes.find(
     (n) => n.type === "FunctionDeclaration" && n.id?.name === "SidebarGroupLabel",

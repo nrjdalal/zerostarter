@@ -22,13 +22,13 @@ const formSchema = z.object({
   name: z.string().check(z.minLength(2), z.maxLength(32)),
 })
 
-const CreateOrgDialog = ({
+export const CreateOrgDialog = ({
   onCreated,
   open,
   setOpen,
   setOrgTransitioning,
 }: {
-  onCreated: (organizationId: string) => void
+  onCreated: (organizationId: string) => Promise<unknown>
   open: boolean
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
@@ -57,10 +57,10 @@ const CreateOrgDialog = ({
 
         if (result.data) {
           await authClient.organization.setActive({ organizationId: result.data.id })
-          onCreated(result.data.id)
           setOpen(false)
           form.reset()
           toast.add({ title: "Organization created!", type: "success" })
+          await onCreated(result.data.id)
         }
       } finally {
         setOrgTransitioning(false)
@@ -133,5 +133,3 @@ const CreateOrgDialog = ({
     </Dialog>
   )
 }
-
-export default CreateOrgDialog

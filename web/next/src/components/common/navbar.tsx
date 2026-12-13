@@ -19,7 +19,7 @@ import { useState } from "react"
 import { Access } from "@/components/common/access"
 import { ForesightLink } from "@/components/common/foresight-link"
 import { ModeToggle } from "@/components/common/mode-toggle"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -166,14 +166,9 @@ export const Navbar = ({ active }: { active?: string }) => {
               tabIndex={-1}
             />
           ) : session?.user && !isBanned(session.user) ? (
-            <Button
-              role="link"
-              className="w-24"
-              variant="outline"
-              render={<Link href="/dashboard" />}
-            >
+            <Link href="/dashboard" className={cn(buttonVariants({ variant: "outline" }), "w-24")}>
               <DashboardLabel />
-            </Button>
+            </Link>
           ) : (
             <Access labelClassName="animate-in fade-in duration-1000" />
           )}
@@ -187,9 +182,9 @@ export const Navbar = ({ active }: { active?: string }) => {
             <SheetTrigger
               render={
                 <Button
-                  className="-mr-2.5 size-8 lg:hidden [&_svg]:size-4!"
+                  className="-mr-2.5 lg:hidden"
                   aria-label="Open menu"
-                  size="sm"
+                  size="icon"
                   variant="outline"
                 />
               }
@@ -213,18 +208,16 @@ export const Navbar = ({ active }: { active?: string }) => {
               <nav className="ml-4 flex flex-col gap-5">
                 <NavLinks active={active} onNavigate={() => setOpen(false)} />
                 {site.social.github && (
-                  <Button
-                    role="link"
-                    size="sm"
-                    className="mt-2 w-fit"
+                  <a
+                    href={site.social.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(buttonVariants({ size: "sm" }), "mt-2 w-fit")}
                     onClick={() => setOpen(false)}
-                    render={
-                      <a href={site.social.github} target="_blank" rel="noopener noreferrer" />
-                    }
                   >
                     <RiGithubFill className="size-4" />
                     Get {site.name}
-                  </Button>
+                  </a>
                 )}
               </nav>
               {/* Mobile Social Links */}

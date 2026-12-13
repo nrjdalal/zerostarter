@@ -15,6 +15,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
+import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
 import { adapterConfig, schemaOptions } from "@/schema"
@@ -81,7 +82,10 @@ export const auth = betterAuth({
     },
   }),
   databaseHooks: {
-    session: { create: { before: grantConsoleAccessOnSignIn } },
+    session: {
+      create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
+      update: { after: recordLastActive },
+    },
   },
   onAPIError: {
     throw: true,
