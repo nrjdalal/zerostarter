@@ -1,3 +1,4 @@
+import { parseSync } from "oxc-parser"
 import { join } from "pathe"
 
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
@@ -6,32 +7,6 @@ const SKIP =
   /^(?:\s*(oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
 
 const LICENCE = /Apache License/
-
-const skipString = (text: string, from: number): number => {
-  const quote = text[from]
-  let at = from + 1
-  while (at < text.length && text[at] !== quote && text[at] !== "\n")
-    at += text[at] === "\\" ? 2 : 1
-  return at + 1
-}
-
-const skipTemplate = (text: string, from: number): number => {
-  let at = from + 1
-  let depth = 0
-  while (at < text.length) {
-    const char = text[at]
-    if (char === "\\") at += 2
-    else if (char === "$" && text[at + 1] === "{") {
-      depth++
-      at += 2
-    } else if (char === "}" && depth > 0) {
-      depth--
-      at++
-    } else if (char === "`" && depth === 0) return at + 1
-    else at++
-  }
-  return at
-}
 
 const lineAt = (text: string, to: number): number => text.slice(0, to).split("\n").length - 1
 
@@ -44,32 +19,21 @@ export const counted = (comment: string): boolean => {
 export const commentSpans = (
   text: string,
   keep: (comment: string) => boolean = counted,
+  path = "a.tsx",
 ): [number, number][] => {
-  const spans: [number, number][] = []
-  let at = 0
-  while (at < text.length) {
-    const char = text[at]
-    const next = text[at + 1]
-    if (char === "/" && next === "/") {
-      const end = text.indexOf("\n", at)
-      const stop = end === -1 ? text.length : end
-      if (keep(text.slice(at, stop))) spans.push([at, stop])
-      at = stop
-    } else if (char === "/" && next === "*") {
-      const close = text.indexOf("*/", at + 2)
-      const stop = close === -1 ? text.length : close + 2
-      if (keep(text.slice(at, stop))) spans.push([at, stop])
-      at = stop
-    } else if (char === '"' || char === "'") at = skipString(text, at)
-    else if (char === "`") at = skipTemplate(text, at)
-    else at += char === "\\" ? 2 : 1
-  }
-  return spans
+  const json = /\.jsonc?$/.test(path)
+  const { comments, errors } = parseSync(json ? "a.js" : path, json ? `[${text}\n]` : text, {
+    lang: /\.m?js$/.test(path) ? "jsx" : undefined,
+  })
+  if (errors.length) throw new Error(`${path} does not parse: ${errors[0]!.message}`)
+  return comments
+    .map(({ end, start }): [number, number] => (json ? [start - 1, end - 1] : [start, end]))
+    .filter(([from, to]) => !text.startsWith("#!", from) && keep(text.slice(from, to)))
 }
 
-export const commentLines = (text: string): number => {
+export const commentLines = (text: string, path?: string): number => {
   const lines = new Set<number>()
-  for (const [from, to] of commentSpans(text)) {
+  for (const [from, to] of commentSpans(text, counted, path)) {
     const first = lineAt(text, from)
     for (let line = first; line <= lineAt(text, to); line++) lines.add(line)
   }
@@ -81,7 +45,7 @@ export const scanFiles = async (root: string, files: string[]): Promise<Record<s
   for (const file of files.toSorted()) {
     if (!SCANNED.test(file)) continue
     if (!(await Bun.file(join(root, file)).exists())) continue
-    const count = commentLines(await Bun.file(join(root, file)).text())
+    const count = commentLines(await Bun.file(join(root, file)).text(), file)
     if (count > 0) found[file] = count
   }
   return found
@@ -141,7 +105,7 @@ export const baseCounts = async (
   for (const file of files) {
     const from = renames[file] ?? file
     if (!(from in known)) {
-      known[from] = commentLines(git(root, ["show", `${sha}:${from}`]) ?? "")
+      known[from] = commentLines(git(root, ["show", `${sha}:${from}`]) ?? "", from)
       added = true
     }
     counts[file] = known[from] ?? 0

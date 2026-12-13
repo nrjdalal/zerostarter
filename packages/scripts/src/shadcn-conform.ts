@@ -429,8 +429,7 @@ export const patchSpinner = (tree: Tree, path: string) => {
   ]
 }
 
-// WHY: sidebar.tsx: SidebarTrigger gains an optional children label.
-// WHY: sidebar.tsx: Base UI hides the page behind the mobile sheet with aria-hidden, which misses nodes React mounts after it opens, so the wrapper goes inert while the sheet is open.
+// WHY: sidebar.tsx: SidebarTrigger gains an optional children label, and the wrapper goes inert while the mobile sheet is open, since Base UI hides the page behind it with aria-hidden, which misses nodes React mounts after it opens.
 export const patchSidebar = (tree: Tree, path: string) => {
   const icon = elements(tree, "RiSideBarLine")[0]
   if (!icon) throw shapeChanged("<RiSideBarLine />", path)
@@ -452,7 +451,31 @@ export const patchSidebar = (tree: Tree, path: string) => {
     ...(inert ? [] : [[spread.start, spread.start, "inert={isMobile && openMobile} "] as Edit]),
     ...addParam(tree, path, "SidebarTrigger", "children"),
     ...(already ? [] : [[icon.end, icon.end, "\n{children}"] as Edit]),
+    ...passLabelPointer(tree, path),
   ]
+}
+
+const LABEL_HIDDEN = "group-data-[collapsible=icon]:opacity-0"
+const LABEL_PASSES = "group-data-[collapsible=icon]:pointer-events-none"
+
+// WHY: sidebar.tsx: a collapsed rail hides each group label by opacity and pulls it up over the group's first icon, where it still takes the pointer and that icon's tooltip never opens
+const passLabelPointer = (tree: Tree, path: string): Edit[] => {
+  const fn = tree.nodes.find(
+    (n) => n.type === "FunctionDeclaration" && n.id?.name === "SidebarGroupLabel",
+  )
+  const classes = fn
+    ? tree.nodes.find(
+        (n) =>
+          n.type === "Literal" &&
+          n.start > fn.start &&
+          n.end < fn.end &&
+          typeof n.value === "string" &&
+          n.value.includes(LABEL_HIDDEN),
+      )
+    : undefined
+  if (!classes) throw shapeChanged(`SidebarGroupLabel's "${LABEL_HIDDEN}" class`, path)
+  if (classes.value.includes(LABEL_PASSES)) return []
+  return [[classes.start, classes.end, JSON.stringify(`${classes.value} ${LABEL_PASSES}`)]]
 }
 
 // WHY: toast.tsx: Base UI's Toast.Close sets aria-hidden while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips the close button; an explicit undefined wins Base UI's prop merge and drops the attribute, and the icon keeps its own aria-hidden.

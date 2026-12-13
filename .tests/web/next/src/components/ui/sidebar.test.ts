@@ -10,3 +10,10 @@ test("the page behind the open mobile sheet is inert, so a screen reader stays i
     "inert={isMobile && openMobile}",
   )
 })
+
+test("a collapsed group label lets the pointer through to the icon it sits over", () => {
+  const label = sidebar.slice(sidebar.indexOf("const SidebarGroupLabel"))
+  const classes = label.match(/"flex h-8 shrink-0[^"]*"/)?.[0] ?? ""
+  expect(classes).toContain("group-data-[collapsible=icon]:opacity-0")
+  expect(classes).toContain("group-data-[collapsible=icon]:pointer-events-none")
+})
