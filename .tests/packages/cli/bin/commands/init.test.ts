@@ -62,6 +62,11 @@ describe("init --dry-run plan", () => {
     expect(out).not.toContain("waitlist")
   })
 
+  test("--organizations adds organizations to the plan", async () => {
+    const out = await planFor(["--organizations"])
+    expect(out).toContain("features: apiDocs, blog, docs, internalDocs, organizations")
+  })
+
   test("--waitlist adds the waitlist to the plan", async () => {
     const out = await planFor(["--waitlist"])
     expect(out).toContain("features: apiDocs, blog, docs, internalDocs, waitlist")
@@ -94,7 +99,7 @@ describe("init --dry-run plan", () => {
       expect(help).toContain(`--${flag},`)
       expect(help).toContain(`--no-${flag}`)
     }
-    expect(help).toContain("except allowlist and waitlist")
+    expect(help).toContain("except allowlist, organizations and waitlist")
   })
 
   test("--no-blog wins over --blog (--no- takes precedence)", async () => {

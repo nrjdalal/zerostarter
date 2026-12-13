@@ -314,6 +314,7 @@ describe("convertRepo (in-place)", () => {
         blog: false,
         docs: true,
         internalDocs: true,
+        organizations: false,
         waitlist: true,
       },
     )
