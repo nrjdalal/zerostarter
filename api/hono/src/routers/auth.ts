@@ -1,11 +1,10 @@
-import { route } from "@packages/api"
+import { requireFeature, route } from "@packages/api"
 import { auth, enabledProviders } from "@packages/auth"
 import type { AuthProvider } from "@packages/auth"
 import { Hono } from "hono"
 import { z } from "zod"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
-import { requireFeature } from "@/middlewares"
 
 // WHY: keyed by every provider, so one added to AuthProvider fails the type check until the spec lists it.
 const SIGN_IN_PROVIDERS = {
