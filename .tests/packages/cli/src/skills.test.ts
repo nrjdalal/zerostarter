@@ -55,7 +55,7 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
     expect(read(join(dir, ".agents/skills/dev/SKILL.md"))).toContain("ZeroStarter")
   })
 
-  // #750: a sync overlay rewrote every skill regardless of provenance, deleting fork customizations and stamping local and vendored skills as synced from upstream.
+  // A sync overlay once rewrote every skill regardless of provenance, deleting fork customizations and stamping local and vendored skills as synced from upstream.
   describe("preserves what the fork owns", () => {
     const forkPkg = () => write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
 
@@ -83,7 +83,7 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
       expect(JSON.parse(read(join(dir, SKILL_LEDGER))).vendor).toBeUndefined()
     })
 
-    // #750 asks sync to skip any skill whose source is not this repo. A tool name is not this repo, so a vendored skill is the fork's to re-vendor: its body must survive, not only its source line.
+    // Sync skips any skill whose source is not this repo. A tool name is not this repo, so a vendored skill is the fork's to re-vendor: its body must survive, not only its source line.
     test("leaves a tool-vendored skill alone, body and all", () => {
       forkPkg()
       const file = join(dir, ".agents/skills/portless/SKILL.md")
@@ -224,7 +224,7 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
   })
 })
 
-// #751's other half: the CLI syncs a fork from main, but this repo's default branch is canary, so comparing --outdated against canary would report every skill canary is ahead on as drifted.
+// The CLI syncs a fork from main, but this repo's default branch is canary, so comparing --outdated against canary would report every skill canary is ahead on as drifted.
 describe("the sync ledger", () => {
   const overlaid = (name: string, source: string, body: string) =>
     write(

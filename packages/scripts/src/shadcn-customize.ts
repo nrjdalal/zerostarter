@@ -71,7 +71,7 @@ const edit = async (path: string, change: (tree: Tree, path: string) => Edit[]) 
   log(`patched: ${path}`)
 }
 
-// globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background (PR #566).
+// globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background.
 const patchGlobals = async () => {
   let css = await Bun.file(GLOBALS).text()
 

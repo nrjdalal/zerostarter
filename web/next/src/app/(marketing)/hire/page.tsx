@@ -12,7 +12,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
 
@@ -220,50 +220,44 @@ const Page = () => {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Button
-              size="lg"
-              variant="secondary"
-              render={
-                <a href="https://github.com/nrjdalal" target="_blank" rel="noopener noreferrer" />
-              }
+            <a
+              href="https://github.com/nrjdalal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "lg", variant: "secondary" })}
             >
               <RiGithubFill />
               GitHub
-            </Button>
-            <Button
-              size="lg"
-              variant="secondary"
-              render={<a href="https://x.com/nrjdalal" target="_blank" rel="noopener noreferrer" />}
+            </a>
+            <a
+              href="https://x.com/nrjdalal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "lg", variant: "secondary" })}
             >
               <RiTwitterXFill />
               @nrjdalal
-            </Button>
-            <Button
-              size="lg"
-              variant="secondary"
-              render={
-                <a
-                  href="https://linkedin.com/in/nrjdalal"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              }
+            </a>
+            <a
+              href="https://linkedin.com/in/nrjdalal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "lg", variant: "secondary" })}
             >
               <RiLinkedinFill />
               LinkedIn
-            </Button>
-            <Button
-              size="lg"
-              variant="secondary"
-              render={<a href="mailto:nrjdalal.dev@gmail.com" />}
+            </a>
+            <a
+              href="mailto:nrjdalal.dev@gmail.com"
+              className={buttonVariants({ size: "lg", variant: "secondary" })}
             >
               <RiMailLine />
               nrjdalal.dev@gmail.com
-            </Button>
-            <Button size="lg" variant="secondary" render={<Link href="/resume" />}>
+            </a>
+            <Link href="/resume" className={buttonVariants({ size: "lg", variant: "secondary" })}>
               <RiFileTextLine />
               Resume
-            </Button>
+            </Link>
           </div>
         </div>
 
