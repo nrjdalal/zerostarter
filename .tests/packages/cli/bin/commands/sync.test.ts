@@ -119,10 +119,10 @@ describe("the fork's feature flags", () => {
     )
   })
 
-  test("a fork with every key is left as it is", () => {
+  test("a fork with every key, quoted or not, is left as it is", () => {
     const before = forkSite(
       Object.keys(features)
-        .map((key) => `  ${key}: false,`)
+        .map((key, i) => (i % 2 ? `  "${key}": false,` : `  ${key}: false,`))
         .join("\n"),
     )
     expect(addMissingFeatures(dir)).toEqual([])
