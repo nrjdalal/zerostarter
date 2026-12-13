@@ -1,7 +1,7 @@
 "use client"
 
 import { useStore } from "@tanstack/react-form"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -38,6 +38,8 @@ export const FormDialog = ({
 }) => {
   const pending = useStore(form.store, (state) => state.isSubmitting)
   const [error, setError] = useState<string | null>(null)
+  // WHY: a request that ends after the dialog closed belongs to that opening, so its error stays out of the next one.
+  const opening = useRef(0)
 
   return (
     <Dialog
@@ -45,6 +47,7 @@ export const FormDialog = ({
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(next) => {
         if (next) return
+        opening.current += 1
         form.reset()
         setError(null)
       }}
@@ -55,8 +58,10 @@ export const FormDialog = ({
             noValidate
             onSubmit={async (event) => {
               event.preventDefault()
+              const at = opening.current
               setError(null)
-              setError(await submitError(form))
+              const failed = await submitError(form)
+              if (at === opening.current) setError(failed)
             }}
           />
         }

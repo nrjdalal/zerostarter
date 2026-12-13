@@ -7,7 +7,7 @@ import { useForm } from "@tanstack/react-form"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { RefObject } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -50,6 +50,8 @@ export const AccessDialog = ({
   const pathname = usePathname()
   const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // WHY: a request that ends after the panel closed belongs to that opening, so its error stays out of the next one.
+  const opening = useRef(0)
   const isDev = isDevelopment(env.NEXT_PUBLIC_NODE_ENV)
 
   const { data, isError, isPending } = useQuery(providersQuery)
@@ -91,6 +93,7 @@ export const AccessDialog = ({
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(next) => {
         if (next) return
+        opening.current += 1
         form.reset()
         setError(null)
       }}
@@ -113,8 +116,10 @@ export const AccessDialog = ({
               noValidate
               onSubmit={async (e) => {
                 e.preventDefault()
+                const at = opening.current
                 setError(null)
-                setError(await submitError(form))
+                const failed = await submitError(form)
+                if (at === opening.current) setError(failed)
               }}
             >
               <FieldGroup>
