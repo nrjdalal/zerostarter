@@ -39,6 +39,11 @@ describe("commentLines", () => {
     expect(() => commentLines("const a = (\n// one", "a.ts")).toThrow("a.ts does not parse")
   })
 
+  test("leaves a hashbang out, in a .js, .mjs and .ts file", () => {
+    for (const path of ["a.js", "a.mjs", "a.ts"])
+      expect(commentLines("#!/usr/bin/env bun\nconst a = 1", path)).toBe(0)
+  })
+
   test("reads an empty and a comment-only JSONC file, as a file new to the base reads", () => {
     expect(commentLines("", "a.jsonc")).toBe(0)
     expect(commentLines("// one\n/* two */", "a.jsonc")).toBe(2)
