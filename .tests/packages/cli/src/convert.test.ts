@@ -215,16 +215,27 @@ describe("convertRepo (in-place)", () => {
     expect(exists(join(dir, "LICENSE.md"))).toBe(true)
   })
 
-  test("refuses an absolute exclude, outside or inside the root", () => {
+  // gitpick anchors a leading slash to the root (`/README.md` is the root README alone), so the converter reads it the same way, and an absolute path can never reach outside.
+  test("reads a leading slash as the root, the way gitpick does", () => {
     scaffold()
+    write(join(dir, ".agents/skills/README.md"), "# Skills\n")
+    const ignore = join(dir, ".gitpickignore")
     withVictimOutside((outside) => {
-      write(join(dir, ".gitpickignore"), `${join(outside, "victim.txt")}\n`)
-      expect(() => convertRepo(dir, { name: "acme" })).toThrow(/not inside the project/)
+      write(
+        ignore,
+        `${read(ignore).replace("LICENSE.md", "/LICENSE.md")}\n/README.md\n${join(outside, "victim.txt")}\n`,
+      )
+      convertRepo(dir, { name: "acme" })
     })
-    // An absolute entry never comes from gitpick, so one that happens to point inside is refused too.
-    write(join(dir, ".gitpickignore"), `${join(dir, "LICENSE.md")}\n`)
+    expect(exists(join(dir, "LICENSE.md"))).toBe(false)
+    expect(exists(join(dir, ".agents/skills/README.md"))).toBe(true)
+  })
+
+  test("refuses a bare slash, which names the root itself", () => {
+    scaffold()
+    write(join(dir, ".gitpickignore"), "/\n")
     expect(() => convertRepo(dir, { name: "acme" })).toThrow(/not inside the project/)
-    expect(exists(join(dir, "LICENSE.md"))).toBe(true)
+    expect(exists(join(dir, "package.json"))).toBe(true)
   })
 
   test("refuses an exclude that names the root itself", () => {
