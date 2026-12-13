@@ -28,7 +28,7 @@ export const commentSpans = (
   if (errors.length) throw new Error(`${path} does not parse: ${errors[0]!.message}`)
   return comments
     .map(({ end, start }): [number, number] => (json ? [start - 1, end - 1] : [start, end]))
-    .filter(([from, to]) => keep(text.slice(from, to)))
+    .filter(([from, to]) => !text.startsWith("#!", from) && keep(text.slice(from, to)))
 }
 
 export const commentLines = (text: string, path?: string): number => {
