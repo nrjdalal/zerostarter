@@ -2,10 +2,10 @@
 "use no memo"
 
 import { useForesight } from "@foresightjs/react"
+import { listFetcher } from "@packages/api/client"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useMutation } from "@tanstack/react-query"
-import type { InferRequestType } from "hono/client"
 import { lazy, Suspense, useDeferredValue, useMemo, useRef, useState } from "react"
 
 import {
@@ -21,26 +21,15 @@ import {
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
-import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
+import { facetOptions } from "@/lib/data-table-layout"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 
-// Column ids mapped to the endpoint's sort whitelist; satisfies makes a server-side rename a compile error here.
-type AllowlistSort = NonNullable<
-  InferRequestType<typeof apiClient.v1.admin.allowlist.$get>["query"]["sort"]
->
-const SORT_FIELDS = {
-  actor: "actor",
-  kind: "kind",
-  rule: "value",
-  createdAt: "createdAt",
-} as const satisfies Record<string, AllowlistSort>
 // Derived from the shared list rather than restated, the same argument the users table makes for its role facet.
 const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 // Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
@@ -52,31 +41,13 @@ const loadAddRuleDialog = () =>
   }))
 const AddRuleDialog = lazy(loadAddRuleDialog)
 
-const fetchRules = async ({
-  filters,
-  page,
-  perPage,
-  search,
-  sorting,
-}: DataTablePageInput): Promise<DataTablePage<AllowlistRuleRow>> => {
-  const kinds = acceptedFacet(filters.kind, ALLOWLIST_KINDS)
-  const sort = sorting.length ? sorting[0] : DEFAULT_SORT
-  const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
-  const { data, error } = await unwrap(
-    apiClient.v1.admin.allowlist.$get({
-      query: {
-        dir: sort.desc ? "desc" : "asc",
-        kind: kinds.length ? kinds.join(",") : undefined,
-        page: `${page}`,
-        perPage: `${perPage}`,
-        q: search ? search.slice(0, Q_MAX) : undefined,
-        sort: sortId,
-      },
-    }),
-  )
-  if (error) throw new Error(error.message)
-  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.rules, total: data.total }
-}
+const fetchRules = listFetcher(apiClient.v1.admin.allowlist.$get, {
+  facets: { kind: ALLOWLIST_KINDS },
+  fallback: "createdAt",
+  qMax: Q_MAX,
+  rows: "rules",
+  sorts: { actor: "actor", kind: "kind", rule: "value", createdAt: "createdAt" },
+})
 
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const AllowlistDataTable = () => {
