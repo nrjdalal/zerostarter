@@ -25,7 +25,7 @@ export const PageForm = ({
   return (
     <form
       noValidate
-      className="flex w-full flex-col gap-2"
+      className="relative flex w-full flex-col gap-2"
       onSubmit={async (event) => {
         event.preventDefault()
         setError(null)
@@ -47,7 +47,9 @@ export const PageForm = ({
           {submit}
         </Button>
       </div>
-      {error && <FieldError>{error}</FieldError>}
+      {error && (
+        <FieldError className="sm:absolute sm:top-full sm:left-0 sm:mt-1">{error}</FieldError>
+      )}
     </form>
   )
 }

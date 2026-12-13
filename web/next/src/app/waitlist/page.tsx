@@ -106,7 +106,8 @@ const WaitlistPage = () => {
               {(field) => {
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                 return (
-                  <Field data-invalid={isInvalid} className="sm:flex-1">
+                  // WHY: from sm up the error hangs below the row, out of its height, so the centred page never moves; on mobile it stays in flow above the stacked button.
+                  <Field data-invalid={isInvalid} className="relative sm:flex-1">
                     <FieldLabel htmlFor={field.name} className="sr-only">
                       Email
                     </FieldLabel>
@@ -124,7 +125,7 @@ const WaitlistPage = () => {
                     />
                     {isInvalid && (
                       <FieldError
-                        className="text-center sm:text-left"
+                        className="mt-1 text-center sm:absolute sm:top-full sm:left-0 sm:text-left"
                         errors={field.state.meta.errors}
                       />
                     )}
