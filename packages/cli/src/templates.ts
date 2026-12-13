@@ -72,6 +72,8 @@ export const homeTemplate = (): string => `import { features, site } from "@pack
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
+import { Navbar } from "@/components/common/navbar"
+
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 }
@@ -81,12 +83,15 @@ const Home = () => {
   if (features.waitlist) redirect("/waitlist")
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center p-8 text-center">
-      <div className="mx-auto flex w-full max-w-xl flex-col items-center">
-        <h1 className="mb-4 text-5xl font-bold tracking-tight sm:text-6xl">{site.name}</h1>
-        <p className="text-muted-foreground max-w-md text-lg">{site.tagline}</p>
-      </div>
-    </main>
+    <>
+      <Navbar />
+      <main className="flex min-h-svh flex-col items-center justify-center p-8 text-center">
+        <div className="mx-auto flex w-full max-w-xl flex-col items-center">
+          <h1 className="mb-4 text-5xl font-bold tracking-tight sm:text-6xl">{site.name}</h1>
+          <p className="text-muted-foreground max-w-md text-lg">{site.tagline}</p>
+        </div>
+      </main>
+    </>
   )
 }
 

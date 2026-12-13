@@ -5,12 +5,14 @@ import { commentSpans } from "./check-comments"
 
 export type Citation = { citation: string; line: number; path: string }
 
-const CODE = /\.(?:css|js|json|jsonc|mjs|ts|tsx)$/
+const CODE = /\.(?:js|json|jsonc|mjs|ts|tsx)$/
+const CSS = /\.css$/
 const HASH = /(?:^|\/)(?:Dockerfile|\.\w*ignore|\.env\.example)$|\.(?:sh|toml|ya?ml)$/
 const PROSE = /\.mdx?$/
 const NOTES = ".github/notes/"
 const CITATION = /(?:[\w.-]+\/[\w.-]+|(?<!&))#\d+(?![\w-])/g
 const CODE_SPAN = /^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1|`[^`\n]*`/gm
+const CSS_COMMENT = /\/\*[\s\S]*?\*\//g
 const HASH_COMMENT = /(?<=^|\s)#.*$/gm
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ")
@@ -25,21 +27,20 @@ const keepOnly = (text: string, spans: [number, number][]): string => {
   return prose + blank(text.slice(at))
 }
 
+const matched = (text: string, pattern: RegExp) =>
+  [...text.matchAll(pattern)].map((match): [number, number] => [
+    match.index,
+    match.index + match[0].length,
+  ])
+
 const proseOf = (path: string, text: string): string => {
   if (PROSE.test(path)) return text.replace(CODE_SPAN, blank)
-  if (HASH.test(path)) {
-    return keepOnly(
-      text,
-      [...text.matchAll(HASH_COMMENT)].map((match): [number, number] => [
-        match.index,
-        match.index + match[0].length,
-      ]),
-    )
-  }
+  if (HASH.test(path)) return keepOnly(text, matched(text, HASH_COMMENT))
+  if (CSS.test(path)) return keepOnly(text, matched(text, CSS_COMMENT))
   if (CODE.test(path))
     return keepOnly(
       text,
-      commentSpans(text, () => true),
+      commentSpans(text, () => true, path),
     )
   return ""
 }
@@ -57,7 +58,7 @@ export const scanFiles = async (root: string, files: string[]): Promise<Citation
   const found: Citation[] = []
   for (const file of files.toSorted()) {
     if (file.startsWith(NOTES) || file === CHANGELOG_PATH) continue
-    if (![CODE, HASH, PROSE].some((read) => read.test(file))) continue
+    if (![CODE, CSS, HASH, PROSE].some((read) => read.test(file))) continue
     if (!(await Bun.file(join(root, file)).exists())) continue
     found.push(...citationsIn(file, await Bun.file(join(root, file)).text()))
   }

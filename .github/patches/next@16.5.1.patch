@@ -1,0 +1,15 @@
+diff --git a/dist/server/dynamic-rendering-utils.js b/dist/server/dynamic-rendering-utils.js
+index d1eb284dd35e7b4357f0a5267861932e354eb944..7bda476973b347098a0c40c314ad7721dc25169d 100644
+--- a/dist/server/dynamic-rendering-utils.js
++++ b/dist/server/dynamic-rendering-utils.js
+@@ -412,7 +412,9 @@ function makeClientHookHangingPromise(signal, error) {
+ }
+ function makeHangingPromiseWithError(signal, error) {
+     if (signal.aborted) {
+-        return Promise.reject(error);
++        const rejectedPromise = Promise.reject(error);
++        rejectedPromise.catch(ignoreReject);
++        return rejectedPromise;
+     } else {
+         const hangingPromise = new Promise((_, reject)=>{
+             const boundRejection = reject.bind(null, error);

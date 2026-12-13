@@ -284,6 +284,11 @@ test("every route the API exposes under /api has a spec entry, but the ones list
   ).toEqual([])
 })
 
+test("the WebSocket upgrade route lists its 101 alone, with no JSON error response", async () => {
+  const { spec } = (await runProbe(ROUTES_PROBE)) as { spec: Spec }
+  expect(Object.keys(spec.paths["/api/health/ws"]?.get?.responses ?? {})).toEqual(["101"])
+})
+
 test("every request and response field in the spec carries an example", async () => {
   const { spec } = (await runProbe(ROUTES_PROBE)) as { spec: Spec }
   expect(unexampled(spec)).toEqual([])
