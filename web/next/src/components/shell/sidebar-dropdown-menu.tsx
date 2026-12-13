@@ -1,8 +1,10 @@
 "use client"
 
+import type { Menu } from "@base-ui/react/menu"
 import { RiExpandUpDownLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { ReactNode, Ref } from "react"
+import { useRef } from "react"
 
 import {
   DropdownMenu,
@@ -50,9 +52,22 @@ export const SidebarDropdownMenu = ({
   children: ReactNode
 }) => {
   const { isMobile } = useSidebar()
+  const actionsRef = useRef<Menu.Root.Actions>(null)
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      actionsRef={actionsRef}
+      onOpenChange={(open, { event, reason }) => {
+        // WHY: a link can hide this layout mid-close, and the hidden popup would replay its close on return.
+        if (
+          !open &&
+          reason === "item-press" &&
+          event.target instanceof Element &&
+          event.target.closest("a")
+        )
+          actionsRef.current?.unmount()
+      }}
+    >
       <DropdownMenuTrigger
         ref={triggerRef}
         render={
