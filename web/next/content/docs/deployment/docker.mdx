@@ -23,6 +23,17 @@ Inside the Compose network the web container can't reach the api at `localhost`:
 
 External clients still use the mapped ports (`localhost:3000`, `localhost:4000`). You don't set `INTERNAL_API_URL` by hand for Compose: it's already wired.
 
+## The client address behind your proxy
+
+The api [resolves each client's address](/docs/manage/rate-limiting#behind-a-proxy) from the socket peer and the proxies `TRUSTED_PROXIES` lists. In Compose, the web's server-side reads (the session check on every `/dashboard` and `/console` load) reach the api from the web container. So for a deploy, run your own reverse proxy in front of the web, which sets `x-forwarded-for` from the visitor's connection, and list the compose network's subnet in `TRUSTED_PROXIES`, which holds the web container and a proxy you run as a compose service. The api then resolves the client address from the proxy you run, on the web's server-side reads too:
+
+```bash
+docker network inspect "$(basename "$PWD")_default" --format '{{(index .IPAM.Config 0).Subnet}}'
+# then in .env: TRUSTED_PROXIES=<that subnet>
+```
+
+A compose deploy with no proxy in front keys signed-in page loads on the web container, so its visitors share one budget.
+
 ## The images
 
 Both Dockerfiles share one shape, on `oven/bun:1.4.5-alpine`:

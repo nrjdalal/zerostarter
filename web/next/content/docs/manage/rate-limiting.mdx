@@ -12,6 +12,7 @@ Every request to the API passes a rate limiter, except `GET` and `HEAD /api/heal
 
 - **On Vercel** (`VERCEL=1`), the platform's `x-real-ip` names the client.
 - **Elsewhere**, the socket peer Bun reports names the client. An IPv4-mapped peer (`::ffff:a.b.c.d`) reads as its IPv4 address.
+- **An IPv6 client** keys on its /64 prefix, Better Auth's default, so one network's addresses share a bucket.
 - **Behind a proxy you list** in `TRUSTED_PROXIES`, the limiter reads `x-forwarded-for` from the right, skipping each listed proxy, and keys on the first address past them.
 
 Each limiter then buckets a request by the first of these it can resolve:
@@ -32,7 +33,7 @@ TRUSTED_PROXIES=172.16.0.0/12
 TRUSTED_PROXIES=173.245.48.0/20,103.21.244.0/22
 ```
 
-Leave it blank when clients reach the API directly, and on Vercel, where `x-real-ip` already names the client.
+Leave it blank when clients reach the API directly, and on Vercel, where `x-real-ip` already names the client. On Docker Compose, the web's server-side reads reach the API from the web container: list the compose network's subnet and run your own proxy in front of the web ([Docker](/docs/deployment/docker#the-client-address-behind-your-proxy)).
 
 ## Limits and window
 
