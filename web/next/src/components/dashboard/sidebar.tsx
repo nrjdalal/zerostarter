@@ -14,6 +14,7 @@ import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 
@@ -114,8 +115,12 @@ export const OrgSwitcher = () => {
               <RiBuildingLine className="size-4" />
             </div>
           ),
-          primary: isOrgLoading ? "" : (activeOrg?.name ?? "Select Organization"),
-          secondary: isOrgLoading ? "" : (activeOrg?.slug ?? "No organization selected"),
+          primary: isOrgLoading ? (
+            <Spinner aria-label="Loading organization" />
+          ) : (
+            (activeOrg?.name ?? "Select Organization")
+          ),
+          secondary: isOrgLoading ? null : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
         tooltip={activeOrg?.name ?? "Select Organization"}
@@ -151,10 +156,9 @@ export const OrgSwitcher = () => {
       <Suspense>
         {createDialogLoaded && (
           <CreateOrgDialog
-            onCreated={(organizationId) => {
+            onCreated={async (organizationId) => {
               if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-              refetchOrgs()
-              refetchActiveOrg()
+              await Promise.all([refetchOrgs(), refetchActiveOrg()])
             }}
             open={createDialogOpen ?? false}
             setOpen={setCreateDialogOpen}

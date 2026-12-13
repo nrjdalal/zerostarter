@@ -23,7 +23,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 
 **Restore from HEAD**, derived from `git status` after the CLI runs: every tracked file it changed outside the `hooks`, `lib` and `ui` alias folders (bar `components.json` and the Tailwind CSS file), plus the `utils` alias file. Today that is:
 
-- `bun.lock` + `web/next/package.json` + root `package.json`: `add -a` rewrites deps off `catalog:` to pinned ranges, and adds every dependency a registry item declares to the root catalog even when no component imports it (`calendar` declares `date-fns`; `react-day-picker` 10 needs no such peer). The root `catalog` is the source of truth, so reset all three to HEAD. A dependency a component really needs still surfaces: step 3's type-check fails, and the catalog is bumped by hand, as #796 did for `@shadcn/react`.
+- `bun.lock` + `web/next/package.json` + root `package.json`: `add -a` rewrites deps off `catalog:` to pinned ranges, and adds every dependency a registry item declares to the root catalog even when no component imports it (`calendar` declares `date-fns`; `react-day-picker` 10 needs no such peer). The root `catalog` is the source of truth, so reset all three to HEAD. A dependency a component really needs still surfaces: step 3's type-check fails, and the catalog is bumped by hand, as it once was for `@shadcn/react`.
 - `web/next/src/app/layout.tsx`: `init` injects `next/font/google`; we self-host instead (see the `fonts` skill).
 - `web/next/src/lib/utils.ts`: `init` drops the repo helpers `slugify` and `isActive` (and internal `generateId`).
 
@@ -34,7 +34,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 - `spinner.tsx`, `React.ComponentProps<RemixiconComponentType>` typing
 - `sidebar.tsx`, optional `children` label on `SidebarTrigger`, and `group-data-[collapsible=icon]:pointer-events-none` on `SidebarGroupLabel`: a collapsed rail hides each group label by opacity over the group's first icon, where it still takes the pointer and that icon's tooltip never opens (#1036)
 - `toast.tsx`, `aria-hidden={undefined}` on `ToastPrimitive.Close`: Base UI's `Toast.Close` sets `aria-hidden` while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips it. The explicit `undefined` wins Base UI's prop merge and drops the attribute; the icon keeps its own `aria-hidden`.
-- `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)` (PR #566)
+- `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)`
 
 **Vendor**, `shadcn.css` beside the Tailwind CSS file `components.json` names, `web/next/src/app/shadcn.css` today (`packages/scripts/src/shadcn-css.ts`): the app's own copy of `shadcn/tailwind.css`, so the app has no `shadcn` dependency. Each run rewrites it from the shadcn package `init` installed, with that version, licence and copyright in its header. It points the `@import "shadcn/tailwind.css"` that `init` re-adds at `./shadcn.css`, or drops it when that import is already there, so one copy stays. Then it removes the package from `node_modules`. It throws when the package no longer exports `tailwind.css` or is no longer MIT. Its usual diff is the header's version line.
 
