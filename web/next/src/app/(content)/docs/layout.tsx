@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 const Layout = ({ children }: { children: ReactNode }) => {
   return (
     <SidebarProvider>
-      <Sidebar className="md:pt-12" collapsible="offcanvas">
+      <Sidebar className="md:pt-12" collapsible="offcanvas" role="navigation" aria-label="Docs">
         <SidebarHeader className="mt-2.5">
           <DocsSearch />
         </SidebarHeader>
