@@ -68,7 +68,7 @@ export const addMissingFeatures = (target: string): string[] => {
   const block = src.match(/export const features = \{[^}]*\}/)?.[0]
   if (!block) return []
   const missing = Object.entries(features).filter(
-    ([key]) => !new RegExp(`\\b${key}\\s*:`).test(block),
+    ([key]) => !new RegExp(`\\b${key}["']?\\s*:`).test(block),
   )
   if (missing.length === 0) return []
   const lines = missing.map(([key, value]) => `\n  ${key}: ${value},`).join("")
