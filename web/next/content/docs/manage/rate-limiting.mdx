@@ -27,8 +27,8 @@ Better Auth's own limiter reads the same `x-client-ip` header (`advanced.ipAddre
 When a load balancer, a reverse proxy or a CDN sits in front of the API, the socket peer is that proxy, so every client would share its bucket. List the proxy in `TRUSTED_PROXIES` (IPs or CIDRs, comma-separated) and the limiter reads the client from the `x-forwarded-for` it appends:
 
 ```bash
-# a proxy on the Docker network
-TRUSTED_PROXIES=172.16.0.0/12
+# your proxy and the web container, at their pinned compose addresses (below)
+TRUSTED_PROXIES=172.30.238.5,172.30.238.6
 # Cloudflare in front: its published ranges, from https://www.cloudflare.com/ips/
 TRUSTED_PROXIES=173.245.48.0/20,103.21.244.0/22
 ```
