@@ -21,7 +21,7 @@ describe("web code reaches the api through lib/api/client", () => {
   })
 })
 
-// WHY: never called; check-types:tests compiles it, so a route that loses its input or output type on the RPC client fails the type check
+// WHY: never called; check-types:tests compiles it, so a route whose input type goes any on the RPC client, or a client that loses AppType, fails the type check
 export const rpcTypes = async (api: typeof apiClient) => {
   const body = <T>(res: Promise<{ json(): Promise<T> }>) => res.then((r) => r.json())
 

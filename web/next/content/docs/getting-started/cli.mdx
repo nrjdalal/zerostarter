@@ -25,7 +25,7 @@ When the terminal is interactive it can ask up to four things: a project name (o
 | `--<feature>` / `--no-<feature>` | see below | Turn an optional surface on or off instead of the picker.                                              |
 | `--help`, `-h`                   | -         | Print usage.                                                                                           |
 
-The feature flags are `--allowlist`, `--api-docs`, `--blog`, `--docs`, `--internal-docs`, and `--waitlist`. All are on by default except `allowlist` and `waitlist`; each gates a surface that a fork can drop (see [Features](/docs/manage/features)). Passing any feature flag skips the interactive picker.
+The feature flags are `--allowlist`, `--api-docs`, `--blog`, `--docs`, `--internal-docs`, `--organizations`, and `--waitlist`. All are on by default except `allowlist`, `organizations`, and `waitlist`; each gates a surface that a fork can drop (see [Features](/docs/manage/features)). Passing any feature flag skips the interactive picker.
 
 <Callout type="info" title="The directory name becomes the project name">
 
@@ -93,6 +93,10 @@ A fork scaffolded before the guide shipped has the short stub older CLIs wrote. 
 ### Your own tests move to `.tests/`
 
 The starter's suite moved from `tests/` to `.tests/`. A fork never takes the starter's suite, so a sync leaves no old copy behind. A suite of your own needs a move: sync takes the starter's root `package.json` scripts, and their `test`, `test:e2e` and `check-types:tests` look in `.tests/` alone. Until you move it, a `tests/` folder of yours stops running and type-checking, with no error. Move it with `git mv tests .tests` and commit that with the sync.
+
+### New feature flags in `site.ts`
+
+Your `packages/config/src/site.ts` is yours, so sync keeps it and adds no new key to its `features`. A fork made before the `organizations` flag adds `organizations: true` there on this sync (or `false` to turn organizations off); until it does, the type check fails on the missing key.
 
 ## The fork boundary
 

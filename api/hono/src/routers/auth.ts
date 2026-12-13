@@ -1,4 +1,4 @@
-import { route } from "@packages/api"
+import { requireFeature, route } from "@packages/api"
 import { auth, enabledProviders } from "@packages/auth"
 import type { AuthProvider } from "@packages/auth"
 import { Hono } from "hono"
@@ -32,4 +32,5 @@ export const authRouter = new Hono()
         },
       }),
   )
+  .use("/organization/*", requireFeature("organizations"))
   .on(["GET", "POST"], "/*", (c) => auth.handler(c.req.raw))

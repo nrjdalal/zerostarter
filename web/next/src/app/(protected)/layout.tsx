@@ -1,4 +1,5 @@
 import { reachesConsole } from "@packages/auth/access"
+import { features } from "@packages/config/site"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
@@ -22,7 +23,7 @@ const Gate = async ({ children }: { children: ReactNode }) => {
 
   return (
     <SidebarShell
-      header={<OrgSwitcher />}
+      header={features.organizations ? <OrgSwitcher /> : undefined}
       footer={
         <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
       }

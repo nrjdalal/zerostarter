@@ -1,4 +1,5 @@
 import { isBanned } from "@packages/auth/access"
+import { features } from "@packages/config/site"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
@@ -12,7 +13,7 @@ export const assertDashboardAccess = cache(async () => {
 
   if (!session?.user || isBanned(session.user)) redirect("/")
 
-  if (!session.session.activeOrganizationId) {
+  if (features.organizations && !session.session.activeOrganizationId) {
     const cookieStore = await cookies()
     const lastOrgId = cookieStore.get(`last-active-org_${session.user.id}`)?.value
     if (lastOrgId) {
