@@ -1,6 +1,6 @@
 import { join } from "pathe"
 
-// Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command; a transparent pass-through when PORTLESS_URL is unset (PORTLESS=0, CI). Each host is its app's declared portless.name, so the worktree prefix is whatever comes before the running app's own name.
+// Derives each app's public URLs from portless's PORTLESS_URL (worktree branch included) and injects them before spawning the real dev command, and injects none when PORTLESS_URL is unset (PORTLESS=0, CI). Either way it binds dev to 127.0.0.1 unless HOST names another host: the API reads HOST, and next dev, which reads no env for it, takes -H. Each host is its app's declared portless.name, so the worktree prefix is whatever comes before the running app's own name.
 
 type Names = { api: string; web: string }
 
@@ -19,6 +19,11 @@ export const deriveUrls = (portlessUrl: string, own: string, names: Names): Name
   return { api: toOrigin(names.api), web: toOrigin(names.web) }
 }
 
+export const devHost = (cmd: string[], host = "127.0.0.1") => ({
+  cmd: cmd[0] === "next" && cmd[1] === "dev" ? [...cmd, "-H", host] : cmd,
+  host,
+})
+
 const portlessName = async (path: string): Promise<string> =>
   ((await Bun.file(path).json()) as { portless: { name: string } }).portless.name
 
@@ -29,7 +34,8 @@ if (import.meta.main) {
     process.exit(1)
   }
 
-  const overrides: Record<string, string> = {}
+  const { cmd: command, host } = devHost(cmd, process.env.HOST || undefined)
+  const overrides: Record<string, string> = { HOST: host }
   const portlessUrl = process.env.PORTLESS_URL
   if (portlessUrl) {
     const root = join(import.meta.dir, "../../..")
@@ -43,7 +49,7 @@ if (import.meta.main) {
     overrides.HONO_TRUSTED_ORIGINS = web
   }
 
-  const proc = Bun.spawn(cmd, {
+  const proc = Bun.spawn(command, {
     env: { ...process.env, ...overrides },
     stdio: ["inherit", "inherit", "inherit"],
   })
