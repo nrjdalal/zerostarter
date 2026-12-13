@@ -63,6 +63,7 @@ test("every wildcard route matches its prefix itself, a one-segment path and a d
   const tails = ["", "/a", "/a/b/c"]
   expect(JSON.parse(out)).toEqual({
     "ALL /api/agents/*": tails,
+    "ALL /api/auth/organization/*": tails,
     "ALL /api/v1/*": tails,
     "ALL /api/v1/admin/*": tails,
     "ALL /api/v1/admin/allowlist/*": tails,
