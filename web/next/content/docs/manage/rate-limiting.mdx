@@ -33,7 +33,7 @@ TRUSTED_PROXIES=172.16.0.0/12
 TRUSTED_PROXIES=173.245.48.0/20,103.21.244.0/22
 ```
 
-Leave it blank when clients reach the API directly, and on Vercel, where `x-real-ip` already names the client. On Docker Compose, the web's server-side reads reach the API from the web container: list the compose network's subnet and run your own proxy in front of the web ([Docker](/docs/deployment/docker#the-client-address-behind-your-proxy)).
+Leave it blank when clients reach the API directly, and on Vercel, where `x-real-ip` already names the client. On Docker Compose, the web's server-side reads reach the API from the web container: run your own proxy in front of the web and the API, publish only its ports, and list the compose network's subnet ([Docker](/docs/deployment/docker#the-client-address-behind-your-proxy)).
 
 ## Limits and window
 
