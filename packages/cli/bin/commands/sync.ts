@@ -65,17 +65,14 @@ export const addMissingFeatures = (target: string): string[] => {
   const path = join(target, "packages/config/src/site.ts")
   if (!exists(path)) return []
   const src = read(path)
-  const block = src.match(/export const features = \{[^}]*\}/)?.[0]
-  if (!block) return []
+  const decl = [...src.matchAll(/^export const features = \{[^}]*\}/gm)].at(-1)
+  if (!decl) return []
   const missing = Object.entries(features).filter(
-    ([key]) => !new RegExp(`\\b${key}["']?\\s*:`).test(block),
+    ([key]) => !new RegExp(`(?<![\\w-])${key}["']?\\s*:`).test(decl[0]),
   )
   if (missing.length === 0) return []
   const lines = missing.map(([key, value]) => `\n  ${key}: ${value},`).join("")
-  write(
-    path,
-    src.replace("export const features = {", (open) => open + lines),
-  )
+  write(path, src.slice(0, decl.index) + src.slice(decl.index).replace("{", (open) => open + lines))
   return missing.map(([key]) => key)
 }
 
