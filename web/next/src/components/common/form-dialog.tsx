@@ -78,7 +78,7 @@ export const FormDialog = ({
           <DialogClose disabled={pending} render={<Button variant="outline" type="button" />}>
             Cancel
           </DialogClose>
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending} focusableWhenDisabled>
             {pending && <Spinner />}
             {submit}
           </Button>

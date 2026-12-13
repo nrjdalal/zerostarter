@@ -51,6 +51,7 @@ export const ConfirmDialog = ({
           <AlertDialogAction
             variant={labels.variant}
             disabled={pending}
+            focusableWhenDisabled
             onClick={(event) => {
               // The dialog would close on click and take the pending state with it, so the mutation would lose what it was acting on.
               event.preventDefault()

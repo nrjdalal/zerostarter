@@ -32,13 +32,21 @@ export const PageForm = ({
         setError(await submitError(form))
       }}
     >
-      <FieldSet disabled={pending} className="gap-2 sm:flex-row sm:items-start">
-        {children}
-        <Button type="submit" size="lg" className="h-12 px-6 text-base">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <FieldSet disabled={pending} className="contents">
+          {children}
+        </FieldSet>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12 px-6 text-base"
+          disabled={pending}
+          focusableWhenDisabled
+        >
           {pending && <Spinner />}
           {submit}
         </Button>
-      </FieldSet>
+      </div>
       {error && <FieldError>{error}</FieldError>}
     </form>
   )
