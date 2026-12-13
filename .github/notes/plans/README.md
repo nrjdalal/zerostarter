@@ -61,4 +61,4 @@ Raised but undecided: real concerns with no agreed next action and no confident 
 
 Settled questions kept so the next audit finds the answer.
 
-- [Actions on mutable major tags in token-bearing workflows](action-sha-pinning.md) - the two privileged workflows pin each action to a commit SHA with Dependabot moving them; the other workflows keep major tags on purpose.
+- [Actions on mutable major tags in token-bearing workflows](action-sha-pinning.md) - the two privileged workflows pin each action to a commit SHA; the other workflows keep major tags on purpose.

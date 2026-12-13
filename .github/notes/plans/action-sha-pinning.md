@@ -9,10 +9,10 @@
 
 ## Decision
 
-Pin only the two privileged workflows. Every action in `auto-labeler.yml` and `cli-release.yml` names its full commit SHA with the version as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`), and Dependabot for the `github-actions` ecosystem (`.github/dependabot.yml`) opens a pull request when one moves.
+Pin only the two privileged workflows. Every action in `auto-labeler.yml` and `cli-release.yml` names its full commit SHA with the version as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`), and a pin moves by hand, as the `sync-deps` skill says.
 
 The other workflows (`auto-canary-into-main.yml`, `auto-check-build.yml`, `auto-release.yml`) keep major tags on purpose: official actions on major tags is the repo's convention and most of the ecosystem's, it keeps each `uses:` line readable, and the pins cover the two workflows the audit named, the one that labels every pull request with a write token and the one that holds the npm publish credential. An audit that raises major tags in the other workflows is answered by this note.
 
 ## Context
 
-GitHub's hardening guide recommends full commit SHAs with Dependabot for Actions keeping them fresh; the cost is a Dependabot pull request per action release and a less readable `uses:` line, which the split above pays only where the token is. The [tooling plan](workflow-tooling-consistency.md) tracks pinning the bunx tools these same workflows shell out to.
+GitHub's hardening guide recommends full commit SHAs; the cost is a less readable `uses:` line and a move by hand on each action release, which the split above pays only where the token is. The [tooling plan](workflow-tooling-consistency.md) tracks pinning the bunx tools these same workflows shell out to.
