@@ -1,7 +1,6 @@
 import { site } from "@packages/config/site"
 import { cookies } from "next/headers"
 import Link from "next/link"
-import { NuqsAdapter } from "nuqs/adapters/next/app"
 import type { ReactNode } from "react"
 
 import { SidebarAdaptive, SidebarAdaptiveTrigger } from "@/components/shell/sidebar-adaptive"
@@ -84,7 +83,7 @@ export const SidebarShell = async ({
       </SidebarAdaptive>
       <main className="flex min-h-svh min-w-0 flex-1 flex-col">
         <SidebarAdaptiveTrigger />
-        <NuqsAdapter>{children}</NuqsAdapter>
+        {children}
       </main>
     </SidebarProvider>
   )
