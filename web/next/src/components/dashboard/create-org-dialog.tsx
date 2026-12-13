@@ -22,7 +22,7 @@ export const CreateOrgDialog = ({
   setOpen,
   setOrgTransitioning,
 }: {
-  onCreated: (organizationId: string) => void
+  onCreated: (organizationId: string) => Promise<unknown>
   open: boolean
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
@@ -38,9 +38,9 @@ export const CreateOrgDialog = ({
         const result = await authClient.organization.create({ name, slug: slugify(name, 4) })
         if (result.error) throw new Error(result.error.message || "Failed to create organization")
         await authClient.organization.setActive({ organizationId: result.data.id })
-        onCreated(result.data.id)
         setOpen(false)
         toast.add({ title: "Organization created!", type: "success" })
+        await onCreated(result.data.id)
       } finally {
         setOrgTransitioning(false)
       }
