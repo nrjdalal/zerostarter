@@ -1,18 +1,13 @@
 import type { Session } from "@packages/auth"
 import { auth } from "@packages/auth"
 import { isBanned } from "@packages/auth/access"
-import { env } from "@packages/env/api-hono"
+import { rateLimit } from "@packages/rate-limit"
 import type { Context, Next } from "hono"
 import { createMiddleware } from "hono/factory"
 
 import { ApiError } from "@/lib/error"
-import { createRateLimiter } from "@/middlewares/rate-limiter"
 
-const userRateLimiter = createRateLimiter({
-  getUserId: (c) => c.get("session")?.userId,
-  limit: env.HONO_RATE_LIMIT * 2,
-  windowMs: env.HONO_RATE_LIMIT_WINDOW_MS,
-})
+const userRateLimit = rateLimit({ by: (c) => c.get("session")?.userId, factor: 2 })
 
 export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c, next) => {
   const { headers, response: session } = await auth.api.getSession({
@@ -32,5 +27,5 @@ export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c,
   c.set("session", session.session)
   c.set("user", session.user)
 
-  return userRateLimiter(c as Context, next as Next)
+  return userRateLimit(c as Context, next as Next)
 })

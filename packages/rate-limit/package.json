@@ -1,0 +1,29 @@
+{
+  "name": "@packages/rate-limit",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "types": "./dist/index.d.mts",
+  "exports": "./dist/index.mjs",
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "bun check"
+  },
+  "dependencies": {
+    "@hono/bun": "catalog:",
+    "@packages/env": "workspace:*",
+    "better-auth": "catalog:",
+    "hono": "catalog:",
+    "hono-rate-limiter": "catalog:"
+  },
+  "devDependencies": {
+    "@packages/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

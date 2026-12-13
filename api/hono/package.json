@@ -19,18 +19,17 @@
     "start": "bun --no-install bundle/index.mjs"
   },
   "dependencies": {
-    "@arcjet/ip": "catalog:",
     "@hono/bun": "catalog:",
     "@hono/node-server": "catalog:",
     "@packages/auth": "workspace:*",
     "@packages/config": "workspace:*",
     "@packages/db": "workspace:*",
     "@packages/env": "workspace:*",
+    "@packages/rate-limit": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "hono-openapi": "catalog:",
-    "hono-rate-limiter": "catalog:",
     "ws": "catalog:",
     "zod": "catalog:"
   },

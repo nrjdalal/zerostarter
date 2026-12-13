@@ -27,6 +27,10 @@
       "types": "./dist/load-dotenv.d.mts",
       "default": "./dist/load-dotenv.mjs"
     },
+    "./rate-limit": {
+      "types": "./dist/rate-limit.d.mts",
+      "default": "./dist/rate-limit.mjs"
+    },
     "./web-next": {
       "types": "./dist/web-next.d.mts",
       "default": "./dist/web-next.mjs"

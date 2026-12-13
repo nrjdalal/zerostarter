@@ -7,13 +7,12 @@ const API = join(import.meta.dir, "../../../../api/hono")
 const ENV = {
   BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
   HONO_RATE_LIMIT: "1",
-  NODE_ENV: "test",
+  NODE_ENV: "production",
   SKIP_ENV_VALIDATION: "true",
   TRUSTED_PROXIES: "",
   VERCEL: "",
 }
 
-// Each request goes through clientIp with the peer address Bun would report, and the route answers with the address it resolved.
 const RESOLVE = `
 import { Hono } from "hono"
 import { clientIp } from "@packages/rate-limit"
@@ -29,7 +28,6 @@ for (const [name, { peer, headers = {} }] of Object.entries(rows))
 console.log(JSON.stringify(out))
 `
 
-// Each row sends its requests through a fresh rateLimit of 1 per window (HONO_RATE_LIMIT=1) and reports every status, plus the 429's headers.
 const LIMIT = `
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
@@ -61,7 +59,7 @@ for (const [name, { factor, hits }] of Object.entries(rows)) {
 console.log(JSON.stringify(out))
 `
 
-// On Vercel the API runs on the Node adapter, so clientIp writes its header into a Node request there.
+// WHY: Vercel runs the API on Bun through the Node adapter (api/hono/vercel.json bunVersion, lib/server.ts).
 const NODE_ADAPTER = `
 import { createAdaptorServer } from "@hono/node-server"
 import { Hono } from "hono"
@@ -186,9 +184,7 @@ describe("clientIp resolves the client address once, from the socket peer and li
   })
 
   test("on the Node adapter Vercel runs, the resolved address replaces a client-sent x-client-ip", async () => {
-    expect(await run(["node", "--input-type=module", "-e", NODE_ADAPTER], { VERCEL: "1" })).toBe(
-      "8.8.8.8",
-    )
+    expect(await run([process.execPath, "-e", NODE_ADAPTER], { VERCEL: "1" })).toBe("8.8.8.8")
   })
 })
 

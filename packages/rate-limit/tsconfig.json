@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "types": ["bun"]
+  },
+  "exclude": ["node_modules"],
+  "extends": "@packages/config/tsconfig.json",
+  "include": ["**/*.ts"]
+}

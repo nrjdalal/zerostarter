@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 import { API, Client, enabled } from "../../../stack"
 
-// The e2e stack lists the suite's own peer in TRUSTED_PROXIES, so the address the suite forwards names the client. A fresh public address per run keeps this test's bucket apart from the rest of the suite and from an earlier run inside the same window.
+// WHY: the e2e stack lists the suite's peer in TRUSTED_PROXIES, so the forwarded address names the client, and a fresh one per run keeps this bucket apart.
 const address = () => `1.${[0, 0, 0].map(() => Math.floor(Math.random() * 254) + 1).join(".")}`
 
 describe.skipIf(!enabled)("packages/rate-limit/src/index.ts", () => {

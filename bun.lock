@@ -21,18 +21,17 @@
       "name": "@api/hono",
       "version": "0.0.0",
       "dependencies": {
-        "@arcjet/ip": "catalog:",
         "@hono/bun": "catalog:",
         "@hono/node-server": "catalog:",
         "@packages/auth": "workspace:*",
         "@packages/config": "workspace:*",
         "@packages/db": "workspace:*",
         "@packages/env": "workspace:*",
+        "@packages/rate-limit": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "hono": "catalog:",
         "hono-openapi": "catalog:",
-        "hono-rate-limiter": "catalog:",
         "ws": "catalog:",
         "zod": "catalog:",
       },
@@ -51,6 +50,7 @@
       "dependencies": {
         "@packages/db": "workspace:*",
         "@packages/env": "workspace:*",
+        "@packages/rate-limit": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
       },
@@ -113,6 +113,24 @@
         "dotenv": "catalog:",
         "pathe": "catalog:",
         "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@packages/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/rate-limit": {
+      "name": "@packages/rate-limit",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hono/bun": "catalog:",
+        "@packages/env": "workspace:*",
+        "better-auth": "catalog:",
+        "hono": "catalog:",
+        "hono-rate-limiter": "catalog:",
       },
       "devDependencies": {
         "@packages/config": "workspace:*",
@@ -219,7 +237,6 @@
     "next@16.5.1": ".github/patches/next@16.5.1.patch",
   },
   "catalog": {
-    "@arcjet/ip": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "@foresightjs/react": "^1.0.0",
     "@hono/bun": "^1.0.1",
@@ -304,8 +321,6 @@
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 
     "@api/hono": ["@api/hono@workspace:api/hono"],
-
-    "@arcjet/ip": ["@arcjet/ip@1.17.0", "", {}, "sha512-uI8/kzERr8Kfs6XWYq2xUbbcGmc1jnuDMLNc4jNDmg15eKTaBCVGQnjZRqN5XX3dFUD/i2geDxHsKp6gQImCdw=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.17", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.17", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA=="],
 
@@ -738,6 +753,8 @@
     "@packages/db": ["@packages/db@workspace:packages/db"],
 
     "@packages/env": ["@packages/env@workspace:packages/env"],
+
+    "@packages/rate-limit": ["@packages/rate-limit@workspace:packages/rate-limit"],
 
     "@packages/scripts": ["@packages/scripts@workspace:packages/scripts"],
 

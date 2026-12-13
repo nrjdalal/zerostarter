@@ -23,6 +23,7 @@
   "dependencies": {
     "@packages/db": "workspace:*",
     "@packages/env": "workspace:*",
+    "@packages/rate-limit": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:"
   },
