@@ -1,14 +1,15 @@
 import type { ErrorCode } from "@/index"
 
-export type ErrorBody = { [key: string]: unknown; code: ErrorCode; message: string }
+export type ErrorBody<C extends string = ErrorCode> = {
+  [key: string]: unknown
+  code: C
+  message: string
+}
 
 export type Envelope<T> = { data: T } | { error: ErrorBody }
 
 // WHY: unwrap adds two transport codes of its own to the API's ErrorCode union, so a failed fetch still reads as a closed set
-type ClientError = {
-  code: ErrorCode | "NETWORK_ERROR" | "UNKNOWN_ERROR"
-  message: string
-} & Record<string, unknown>
+type ClientError = ErrorBody<ErrorCode | "NETWORK_ERROR" | "UNKNOWN_ERROR">
 
 type SuccessData<B> = B extends { data: infer D } ? D : never
 

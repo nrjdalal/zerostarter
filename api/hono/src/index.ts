@@ -123,7 +123,6 @@ export const routes = app
 
 export type AppType = typeof routes
 export type { BatchAnswer, BatchOutcome, BatchRefusalCode } from "@/lib/batch"
-export type { ErrorCode } from "@packages/api"
 
 // Bun answers GET and HEAD /api/health before Hono runs, skipping the log line and the rate limiter, from a body and headers built once at start; it answers a trusted Origin as cors() does, and OPTIONS and other methods still reach Hono.
 const healthJson = JSON.stringify(health)

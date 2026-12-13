@@ -113,7 +113,7 @@ A 500's real message is surfaced only when `NODE_ENV === "local"`: the app passe
 
 ### Error codes
 
-The codes are the `ErrorCode` union in `packages/api/src/index.ts`: the single source of truth, re-exported to the web client so both ends share one closed set. Adding a code means extending that union, which keeps the throw site, the client type, and this table in sync.
+The codes are the `ErrorCode` union in `packages/api/src/index.ts`: the single source of truth, which `unwrap` in `@packages/api/client` reads too, so both ends share one closed set. Adding a code means extending that union, which keeps the throw site, the client type, and this table in sync.
 
 | Code                    | Status   | When                                                         |
 | ----------------------- | -------- | ------------------------------------------------------------ |
