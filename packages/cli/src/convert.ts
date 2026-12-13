@@ -34,9 +34,11 @@ const removeForkExcludes = (root: string): void => {
     if (/[*?![\]]/.test(path)) {
       refuse(path, "is not a literal path (a glob or negation would diverge from gitpick's fetch)")
     }
-    const inside = relative(base, resolve(base, path))
+    // gitpick anchors a leading slash to the root, so `/README.md` is the root README alone.
+    const anchored = path.replace(/^\//, "")
+    const inside = relative(base, resolve(base, anchored))
     if (
-      isAbsolute(path) ||
+      isAbsolute(anchored) ||
       !inside ||
       inside === ".." ||
       inside.startsWith(`..${sep}`) ||
