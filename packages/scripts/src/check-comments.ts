@@ -22,7 +22,7 @@ export const commentSpans = (
   path = "a.tsx",
 ): [number, number][] => {
   const json = /\.jsonc?$/.test(path)
-  const { comments, errors } = parseSync(json ? "a.js" : path, json ? `(${text}\n)` : text, {
+  const { comments, errors } = parseSync(json ? "a.js" : path, json ? `[${text}\n]` : text, {
     lang: /\.m?js$/.test(path) ? "jsx" : undefined,
   })
   if (errors.length) throw new Error(`${path} does not parse: ${errors[0]!.message}`)
