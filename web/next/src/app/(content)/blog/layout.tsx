@@ -12,25 +12,23 @@ const Layout = async ({ children }: { children: ReactNode }) => {
   "use cache"
   cacheLife("blog")
   return (
-    <div id="main">
-      <RootProvider
-        theme={{
-          enabled: false,
-        }}
-        search={{
-          enabled: false,
-        }}
+    <RootProvider
+      theme={{
+        enabled: false,
+      }}
+      search={{
+        enabled: false,
+      }}
+    >
+      <DocsLayout
+        {...baseOptions()}
+        nav={{ enabled: false }}
+        sidebar={{ enabled: false }}
+        tree={blog.tree()}
       >
-        <DocsLayout
-          {...baseOptions()}
-          nav={{ enabled: false }}
-          sidebar={{ enabled: false }}
-          tree={blog.tree()}
-        >
-          {children}
-        </DocsLayout>
-      </RootProvider>
-    </div>
+        {children}
+      </DocsLayout>
+    </RootProvider>
   )
 }
 

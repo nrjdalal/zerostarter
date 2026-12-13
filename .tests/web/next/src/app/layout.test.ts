@@ -21,33 +21,19 @@ describe("web/next/src/app/layout.tsx", () => {
     expect(layout).toMatch(/export const viewport: Viewport = \{\s*colorScheme: "light dark"/)
   })
 
-  test("a skip link to #main is the body's first child, so it is the first tab stop on every page", () => {
-    expect(layout).toMatch(/<body[^>]*>\s*<a\s[^>]*href="#main"/)
+  test("the root layout renders no main, so each page's own main is its one main landmark", () => {
+    expect(layout).not.toContain("<main")
   })
 
-  test("the focused skip link sits below the fixed header, in line with the navbar's left padding", async () => {
-    const navbar = await read("components/common/navbar.tsx")
-    expect(navbar).toContain(
-      '<header className="fixed top-0 left-0 z-50 w-full border-b bg-background">',
-    )
-    expect(navbar).toContain(
-      '<div className="flex min-h-14 items-center justify-between pr-5 pl-3.5">',
-    )
-    expect(layout).toContain("fixed top-16 left-3.5 z-100 not-focus-visible:sr-only")
-  })
-
-  test("every page has one #main target and no layout nests a main inside Fumadocs' own", async () => {
+  test("no file renders two mains, and no layout wraps Fumadocs' own main in another", async () => {
     const files = (await Array.fromAsync(scan("**/*.tsx", app))).filter(
       (file) => !file.startsWith("components/ui/"),
     )
     const sources = await Promise.all(files.map(async (file) => [file, await read(file)] as const))
     for (const [file, text] of sources) {
-      for (const main of text.match(/<main\b[^>]*>/g) ?? [])
-        expect(`${file} ${main}`).toContain('id="main"')
-      if (text.includes("<DocsLayout"))
-        expect(`${file} ${text.includes("<main")}`).toBe(`${file} false`)
+      const mains = text.match(/<main\b/g)?.length ?? 0
+      expect(`${file} ${mains <= 1}`).toBe(`${file} true`)
+      if (text.includes("<DocsLayout")) expect(`${file} ${mains}`).toBe(`${file} 0`)
     }
-    for (const content of ["(content)/docs", "(content)/blog"])
-      expect(await read(`app/${content}/layout.tsx`)).toContain('id="main"')
   })
 })
