@@ -1,7 +1,7 @@
 ---
 slug: /docs/manage/features
 title: Features
-description: Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, waitlist) from one config, chosen at init and flippable anytime.
+description: Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, organizations, waitlist) from one config, chosen at init and flippable anytime.
 ---
 
 Not every product wants a public blog, a docs site, or a waitlist. ZeroStarter makes each optional surface a **feature flag**: one boolean in config that turns the whole surface on or off. The starter ships with every feature on (it demos them all); a fork picks its set at `init` and can change it at any time.
@@ -17,18 +17,20 @@ export const features = {
   blog: true,
   docs: true,
   internalDocs: true,
+  organizations: true,
   waitlist: true,
 }
 ```
 
-| Flag           | Surface                                                                                       | Off means                                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `allowlist`    | Console > Access > Allowlist, `/api/v1/admin/allowlist*`, and the console grant it drives     | the API 404s, the console page renders the not-found, the nav drops it, and console access is granted per person only                               |
-| `apiDocs`      | `/api/docs` Scalar reference UI + the `/api/openapi.json` spec                                | both 404 and the navbar "API Docs" link is hidden                                                                                                   |
-| `blog`         | `/blog` and its posts                                                                         | `/blog` 404s, the navbar link, `/og/blog`, sitemap, and `llms.txt` blog entries all drop                                                            |
-| `docs`         | `/docs`                                                                                       | `/docs` 404s, the navbar link, `/og/docs`, search (`/api/search`), sitemap, and `llms.txt` docs entries all drop                                    |
-| `internalDocs` | `/console/docs` (internal docs, member and above)                                             | the console docs render the not-found page and their search (`/api/console/search`) 404s                                                            |
-| `waitlist`     | `/waitlist` page and its API, plus Console > Waitlist > Signups and `/api/v1/admin/waitlist*` | `/waitlist` and `/api/waitlist` 404, the console page renders the not-found, the nav drops it, and a fresh fork's home becomes a plain landing page |
+| Flag            | Surface                                                                                          | Off means                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `allowlist`     | Console > Access > Allowlist, `/api/v1/admin/allowlist*`, and the console grant it drives        | the API 404s, the console page renders the not-found, the nav drops it, and console access is granted per person only                                               |
+| `apiDocs`       | `/api/docs` Scalar reference UI + the `/api/openapi.json` spec                                   | both 404 and the navbar "API Docs" link is hidden                                                                                                                   |
+| `blog`          | `/blog` and its posts                                                                            | `/blog` 404s, the navbar link, `/og/blog`, sitemap, and `llms.txt` blog entries all drop                                                                            |
+| `docs`          | `/docs`                                                                                          | `/docs` 404s, the navbar link, `/og/docs`, search (`/api/search`), sitemap, and `llms.txt` docs entries all drop                                                    |
+| `internalDocs`  | `/console/docs` (internal docs, member and above)                                                | the console docs render the not-found page and their search (`/api/console/search`) 404s                                                                            |
+| `organizations` | Organizations and teams: the dashboard org switcher and Better Auth's `/api/auth/organization/*` | those routes 404, and the dashboard drops the switcher and stops restoring the last active org; the plugin and its tables stay, so turning it on needs no migration |
+| `waitlist`      | `/waitlist` page and its API, plus Console > Waitlist > Signups and `/api/v1/admin/waitlist*`    | `/waitlist` and `/api/waitlist` 404, the console page renders the not-found, the nav drops it, and a fresh fork's home becomes a plain landing page                 |
 
 "Off" is not a stub: the route 404s, the links and navigation entries disappear, and the surface is dropped from the sitemap, `llms.txt`, and search, so nothing points at a page that no longer exists.
 
@@ -61,7 +63,7 @@ bunx zerostarter init my-app --no-blog --waitlist
 bunx zerostarter init my-app
 ```
 
-The fork defaults are **the API reference, blog, docs, and internal docs on; the allowlist and the waitlist off** (so a fresh fork lands on a plain home). Skipping the picker keeps those defaults. `--yes` takes them without prompting.
+The fork defaults are **the API reference, blog, docs, and internal docs on; the allowlist, organizations, and the waitlist off** (so a fresh fork lands on a plain home). Skipping the picker keeps those defaults. `--yes` takes them without prompting.
 
 ## Enable anytime
 
