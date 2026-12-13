@@ -76,20 +76,20 @@ test("a wildcard, a dist-tag and a compound range are reported, not rewritten", 
 
 test("a dependency every workspace pins the same way is promoted to the catalog", () => {
   const used = new Map([
-    ["nanoid", new Set(["^5.1.9"])],
     ["local", new Set(["workspace:*"])],
-    ["mixed", new Set(["workspace:*", "^2.0.0"])],
+    ["mixed", new Set(["^2.0.0", "workspace:*"])],
+    ["nanoid", new Set(["^5.1.9"])],
   ])
   const { safeToMove, unsafeMissing } = pickSafeMoves(new Set(), used)
   expect([...safeToMove]).toEqual([
-    ["nanoid", "^5.1.9"],
     ["mixed", "^2.0.0"],
+    ["nanoid", "^5.1.9"],
   ])
   expect(unsafeMissing).toEqual([])
 })
 
 test("a dependency pinned at two versions across workspaces is reported, not promoted", () => {
-  const used = new Map([["zod", new Set(["^4.4.3", "^3.25.0"])]])
+  const used = new Map([["zod", new Set(["^3.25.0", "^4.4.3"])]])
   const { safeToMove, unsafeMissing } = pickSafeMoves(new Set(), used)
   expect(safeToMove.size).toBe(0)
   expect(unsafeMissing).toEqual(["zod"])

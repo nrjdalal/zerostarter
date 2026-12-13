@@ -21,12 +21,12 @@ import {
 
 // The console routes in api/hono/src/routers/admin.ts on a running stack, as the owner: the agent in the users list, the refusal to change one's own role, a seeded account promoted then banned and unbanned (only when E2E_POSTGRES_URL names the database, since no route creates a user), the activity those writes leave, bans that race another write to the same account, sets that race each other without a deadlock, and the allowlist and waitlist as the console sees them. Golden after normalize(). Re-runnable: rows a dead run left are removed first.
 
-type Outcome = { id: string; ok: boolean; code?: string; message?: string }
-type Batch = { data: { results: Outcome[] } }
-type Users = { data: { users: { banned: boolean; email: string; id: string; role: string }[] } }
 type Activity = { data: { events: unknown[]; total: number } }
+type Batch = { data: { results: Outcome[] } }
+type Outcome = { code?: string; id: string; message?: string; ok: boolean }
 type Rules = { data: { rules: { id: string; value: string }[] } }
 type Signups = { data: { signups: { email: string; id: string }[] } }
+type Users = { data: { users: { banned: boolean; email: string; id: string; role: string }[] } }
 
 const ALLOWLIST_VALUE = "golden.allow@example.com"
 const WAITLIST_EMAIL = "golden.wait@example.com"

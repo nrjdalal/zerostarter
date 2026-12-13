@@ -36,7 +36,7 @@ describe("row actions", () => {
   test("DataTableRowActions keeps the one trigger, its screen-reader name and the Actions label", async () => {
     const family = await read("components/data-table.tsx")
     const piece = family.slice(family.indexOf("export const DataTableRowActions"))
-    expect(piece).toContain('<Button variant="ghost" size="icon-sm" />')
+    expect(piece).toContain('<Button size="icon-sm" variant="ghost" />')
     expect(piece).toContain('<span className="sr-only">Open menu</span>')
     expect(piece).toContain("<DropdownMenuLabel>Actions</DropdownMenuLabel>")
   })
@@ -75,7 +75,7 @@ describe("users table", () => {
 
   test("the selection bar puts the destructive Ban last, and Unban is not the bar's ghost Cancel look", async () => {
     const source = await read(`${TABLES.users}/data-table.tsx`)
-    const bar = source.slice(source.indexOf("selectionActions={"), source.indexOf("empty={"))
+    const bar = source.slice(source.indexOf("selectionActions={"), source.indexOf("<ConfirmDialog"))
     const order = [...bar.matchAll(/>\s*(Ban|Unban|Set role)\s*</g)].map((match) => match[1])
     expect(order).toEqual(["Set role", "Unban", "Ban"])
     expect(bar).not.toContain('variant="ghost"')

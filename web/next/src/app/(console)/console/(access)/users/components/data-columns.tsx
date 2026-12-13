@@ -45,7 +45,7 @@ export const usersColumns = (
   {
     accessorKey: "name",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
+      <DataTableCellText className="font-medium" column={column}>
         {row.original.name}
       </DataTableCellText>
     ),
@@ -55,7 +55,7 @@ export const usersColumns = (
   {
     accessorKey: "email",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
+      <DataTableCellText className="text-muted-foreground" column={column}>
         {row.original.email}
       </DataTableCellText>
     ),
@@ -103,7 +103,7 @@ export const usersColumns = (
     accessorKey: "lastActive",
     // Never signed in, or signed out, or banned: all three leave no session, and a dash says so rather than inventing a time.
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
+      <DataTableCellText className="text-muted-foreground" column={column}>
         {row.original.lastActive ? relativeTime(row.original.lastActive, new Date()) : "-"}
       </DataTableCellText>
     ),
@@ -139,8 +139,8 @@ export const usersColumns = (
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem
-                variant="destructive"
                 onClick={() => onSetStatus([row.original], true)}
+                variant="destructive"
               >
                 Ban
               </DropdownMenuItem>

@@ -68,9 +68,9 @@ export const ActivityDataTable = () => {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DataTableToolbar
-        table={table}
         searchMaxLength={Q_MAX}
         searchPlaceholder="Search activity..."
+        table={table}
       >
         <DataTableFacetedFilter
           column={table.getColumn("action")}
@@ -81,20 +81,6 @@ export const ActivityDataTable = () => {
       <DataTable
         {...tableProps}
         aria-label="Activity"
-        selectionActions={
-          <Button
-            variant="outline"
-            onClick={() => {
-              copyToClipboard(
-                activityJson(selected),
-                selected.length === 1 ? "Event copied" : `${selected.length} events copied`,
-              )
-              table.resetRowSelection()
-            }}
-          >
-            Copy
-          </Button>
-        }
         empty={
           <Empty>
             <EmptyHeader>
@@ -105,6 +91,20 @@ export const ActivityDataTable = () => {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
+        }
+        selectionActions={
+          <Button
+            onClick={() => {
+              copyToClipboard(
+                activityJson(selected),
+                selected.length === 1 ? "Event copied" : `${selected.length} events copied`,
+              )
+              table.resetRowSelection()
+            }}
+            variant="outline"
+          >
+            Copy
+          </Button>
         }
       />
     </div>

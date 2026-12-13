@@ -64,7 +64,7 @@ describe("navbar buttons", () => {
 
   test("the Dashboard and Get links are links styled by buttonVariants", () => {
     expect(source).toContain(
-      'href="/dashboard"\n              className={cn(buttonVariants({ variant: "outline" })',
+      'className={cn(buttonVariants({ variant: "outline" }), "w-24")}\n              href="/dashboard"',
     )
     expect(source).toContain('className={cn(buttonVariants({ size: "sm" })')
   })

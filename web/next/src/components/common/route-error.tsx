@@ -9,9 +9,9 @@ export const RouteError = ({
   retry,
   className,
 }: {
-  error: Error & { digest?: string }
-  retry: () => void
   className?: string
+  error: { digest?: string } & Error
+  retry: () => void
 }) => {
   useEffect(() => {
     // oxlint-disable-next-line no-console

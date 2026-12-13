@@ -50,11 +50,11 @@ export const DocsNav = ({ groups }: { groups: NavGroup[] }) => {
           >
             {group.items.map((node) => (
               <NavTreeNode
+                close={close}
+                isActive={isActive}
                 key={isPage(node) ? node.url : node.label}
                 node={node}
                 sub={false}
-                isActive={isActive}
-                close={close}
               />
             ))}
           </SidebarMenu>
@@ -70,13 +70,13 @@ const NavTreeNode = ({
   isActive,
   close,
 }: {
+  close: () => void
+  isActive: (url: string) => boolean
   node: NavNode
   sub: boolean
-  isActive: (url: string) => boolean
-  close: () => void
 }) => {
   if (!isPage(node)) {
-    return <NavTreeGroup group={node} sub={sub} isActive={isActive} close={close} />
+    return <NavTreeGroup close={close} group={node} isActive={isActive} sub={sub} />
   }
 
   const active = isActive(node.url)
@@ -95,8 +95,8 @@ const NavTreeNode = ({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        isActive={active}
         className={isSetupItem ? "border data-active:font-normal" : "data-active:font-normal"}
+        isActive={active}
         render={<Link href={node.url} onClick={close} />}
       >
         <span>{node.title}</span>
@@ -111,10 +111,10 @@ const NavTreeGroup = ({
   isActive,
   close,
 }: {
-  group: NavGroup
-  sub: boolean
-  isActive: (url: string) => boolean
   close: () => void
+  group: NavGroup
+  isActive: (url: string) => boolean
+  sub: boolean
 }) => {
   const active = collectUrls(group.items).some((url) => isActive(url))
   const [open, setOpen] = useState(active)
@@ -128,10 +128,10 @@ const NavTreeGroup = ({
 
   return (
     <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      defaultOpen={active}
       className="group"
+      defaultOpen={active}
+      onOpenChange={setOpen}
+      open={open}
       render={<Item />}
     >
       <CollapsibleTrigger render={<Trigger {...(sub ? {} : { tooltip: group.label })} />}>
@@ -142,11 +142,11 @@ const NavTreeGroup = ({
         <SidebarMenuSub className="mr-0 gap-y-0.5 pr-0 pl-2">
           {group.items.map((node) => (
             <NavTreeNode
+              close={close}
+              isActive={isActive}
               key={isPage(node) ? node.url : node.label}
               node={node}
               sub={true}
-              isActive={isActive}
-              close={close}
             />
           ))}
         </SidebarMenuSub>
@@ -162,7 +162,7 @@ export const DocsFooter = () => {
         <SidebarMenuItem>
           <SidebarMenuButton
             render={
-              <Link href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
+              <Link href={env.NEXT_PUBLIC_USERJOT_URL} rel="noopener noreferrer" target="_blank" />
             }
           >
             <span>Feedback</span>
@@ -187,7 +187,7 @@ const isMacPlatform = (): boolean => {
 }
 
 const MetaOrControl = () => {
-  const [key, setKey] = useState<string | null>(null)
+  const [key, setKey] = useState<null | string>(null)
   useEffect(() => {
     setKey(isMacPlatform() ? "⌘" : "Ctrl")
   }, [])
@@ -253,10 +253,10 @@ export const DocsSearch = () => {
     <div className="relative">
       <RiSearchLine className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
       <SidebarInput
-        placeholder="Search"
-        onClick={handleClick}
-        readOnly
         className={cn("cursor-default pl-8", isMobile ? "pr-3" : "pr-20")}
+        onClick={handleClick}
+        placeholder="Search"
+        readOnly
       />
       {!isMobile && (
         <div className="pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">

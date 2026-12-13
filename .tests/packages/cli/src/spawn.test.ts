@@ -18,7 +18,7 @@ afterAll(() => {
 
 const captureStream = async (
   stream: NodeJS.WriteStream,
-  fn: () => void | Promise<void>,
+  fn: () => Promise<void> | void,
   tty?: { columns: number },
 ): Promise<string> => {
   const writes: string[] = []

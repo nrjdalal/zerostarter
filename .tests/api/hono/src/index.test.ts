@@ -194,9 +194,17 @@ const exposed = routes.routes
 console.log(JSON.stringify({ exposed: [...new Set(exposed)], spec }))
 `
 
-type Spec = {
-  components?: { schemas?: Record<string, SchemaNode> }
-  paths: Record<string, Record<string, Operation>>
+type Media = { example?: unknown; examples?: unknown; schema?: SchemaNode }
+type Operation = {
+  parameters?: {
+    example?: unknown
+    examples?: unknown
+    in: string
+    name: string
+    schema?: SchemaNode
+  }[]
+  requestBody?: { content?: Record<string, Media> }
+  responses?: Record<string, { content?: Record<string, Media> }>
 }
 type SchemaNode = {
   $ref?: string
@@ -209,17 +217,9 @@ type SchemaNode = {
   properties?: Record<string, SchemaNode>
   type?: string | string[]
 }
-type Media = { example?: unknown; examples?: unknown; schema?: SchemaNode }
-type Operation = {
-  parameters?: {
-    example?: unknown
-    examples?: unknown
-    in: string
-    name: string
-    schema?: SchemaNode
-  }[]
-  requestBody?: { content?: Record<string, Media> }
-  responses?: Record<string, { content?: Record<string, Media> }>
+type Spec = {
+  components?: { schemas?: Record<string, SchemaNode> }
+  paths: Record<string, Record<string, Operation>>
 }
 
 // WHY: the routes with no spec entry on purpose, each with its reason; a route that gains one leaves this list.

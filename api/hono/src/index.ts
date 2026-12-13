@@ -123,7 +123,7 @@ socket.addEventListener("message", (event) => {
       },
     }),
     upgradeWebSocket(() => {
-      let heartbeat: ReturnType<typeof setInterval> | null = null
+      let heartbeat: null | ReturnType<typeof setInterval> = null
       const snapshot = () =>
         JSON.stringify({
           environment: env.NODE_ENV,

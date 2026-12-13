@@ -20,24 +20,24 @@ const REGISTRY = {
   docs: { baseUrl: "/docs", feature: "docs", og: true, source: docsSource },
 } as const
 
+export type PageOf<K extends ContentKind> = NonNullable<ReturnType<SourceOf<K>["getPage"]>>
 type Registry = typeof REGISTRY
 type SourceOf<K extends ContentKind> = Registry[K]["source"]
-export type PageOf<K extends ContentKind> = NonNullable<ReturnType<SourceOf<K>["getPage"]>>
 
 const EMPTY_TREE: Root = { name: "", children: [] }
 
 export type ContentSource<K extends ContentKind> = {
-  kind: K
   baseUrl: string
   enabled: boolean
+  getPageOr404: (slug: string[] | undefined) => PageOf<K>
+  kind: K
   // Whether this kind has an /og${baseUrl} route; false for console, so metadata omits the OG image rather than pointing at a route that does not exist.
   og: boolean
-  source: SourceOf<K>
-  getPageOr404: (slug: string[] | undefined) => PageOf<K>
   pages: () => PageOf<K>[]
   params: () => { slug: string[] }[]
-  tree: () => Root
   relativeLink: (page: PageOf<K>) => ReturnType<typeof createRelativeLink>
+  source: SourceOf<K>
+  tree: () => Root
 }
 
 // A handle to one content kind. When the kind's feature is off, every accessor behaves as if the collection were empty: getPageOr404 404s, pages returns [], params returns the bare index alone (Cache Components refuses an empty generateStaticParams, and the index prerenders as a 404), and tree is empty, so routes, static params, sitemap, llms, and search all drop the surface with no per-caller checks. The blog handle also applies the publish gate (index plus published posts).

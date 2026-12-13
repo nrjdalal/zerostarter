@@ -12,7 +12,7 @@ import {
 
 export const RetryButton = ({ onRetry }: { onRetry: () => void }) => {
   return (
-    <Button variant="outline" onClick={() => onRetry()}>
+    <Button onClick={() => onRetry()} variant="outline">
       <RiRefreshLine />
       Try again
     </Button>
@@ -34,7 +34,7 @@ export const ErrorState = ({
   return (
     <Empty className={className}>
       <EmptyHeader>
-        <EmptyTitle role={level && "heading"} aria-level={level}>
+        <EmptyTitle aria-level={level} role={level && "heading"}>
           Something went wrong
         </EmptyTitle>
         {description && <EmptyDescription>{description}</EmptyDescription>}

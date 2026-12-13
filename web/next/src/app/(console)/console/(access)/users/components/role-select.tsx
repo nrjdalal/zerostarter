@@ -35,7 +35,7 @@ export const UserRoleSelect = ({
   userId: string
 }) => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
-  const [pending, setPending] = useState<string | null>(null)
+  const [pending, setPending] = useState<null | string>(null)
 
   const mutation = useMutation({
     mutationFn: async (next: ConsoleRole) => {
@@ -70,7 +70,7 @@ export const UserRoleSelect = ({
   // Your own row, and anyone you do not outrank, can only ever produce a refusal, so it reads as what it is rather than as a control. Still a table cell, so it keeps the family's truncation and tooltip.
   if (!canWrite || options.length === 0) {
     return (
-      <DataTableCellText column={column} className="capitalize">
+      <DataTableCellText className="capitalize" column={column}>
         {role}
       </DataTableCellText>
     )
@@ -78,7 +78,6 @@ export const UserRoleSelect = ({
 
   return (
     <Select
-      value={pending ? pending : role}
       onValueChange={(next) => {
         // Matched against what this viewer was offered rather than cast: the value arrives as a string, and coercing an unrecognized one would send a rung nobody picked.
         const picked = options.find((option) => option === next)
@@ -86,18 +85,19 @@ export const UserRoleSelect = ({
         setPending(picked)
         mutation.mutate(picked)
       }}
+      value={pending ? pending : role}
     >
       <SelectTrigger
-        size="sm"
         aria-label={`Role for ${email}`}
         className="capitalize"
         disabled={mutation.isPending}
+        size="sm"
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {options.map((value) => (
-          <SelectItem key={value} value={value} className="capitalize">
+          <SelectItem className="capitalize" key={value} value={value}>
             {value}
           </SelectItem>
         ))}

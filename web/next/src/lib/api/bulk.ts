@@ -6,7 +6,7 @@ import { toast } from "@/components/ui/toast"
 export type BulkOutcome = {
   done: number
   failed: number
-  firstMessage: string | null
+  firstMessage: null | string
   refused: number
 }
 

@@ -116,14 +116,14 @@ const WaitlistPage = () => {
             <form.Field name="subject">
               {(field) => (
                 <input
-                  type="text"
-                  name={field.name}
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  className="absolute -left-[9999px] h-px w-px opacity-0"
-                  tabIndex={-1}
-                  autoComplete="off"
                   aria-hidden="true"
+                  autoComplete="off"
+                  className="absolute -left-[9999px] h-px w-px opacity-0"
+                  name={field.name}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  tabIndex={-1}
+                  type="text"
+                  value={field.state.value}
                 />
               )}
             </form.Field>
@@ -132,21 +132,21 @@ const WaitlistPage = () => {
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                 return (
                   // relative anchors the absolute (sm+) error; on mobile it stays in-flow so it never overlaps the stacked button
-                  <Field data-invalid={isInvalid} className="relative w-full sm:flex-1">
-                    <FieldLabel htmlFor={field.name} className="sr-only">
+                  <Field className="relative w-full sm:flex-1" data-invalid={isInvalid}>
+                    <FieldLabel className="sr-only" htmlFor={field.name}>
                       Email
                     </FieldLabel>
                     <Input
-                      id={field.name}
-                      type="email"
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
-                      placeholder="you@example.com"
                       className="h-12 px-4 text-center text-base sm:text-left"
                       disabled={joinWaitlist.isPending}
+                      id={field.name}
+                      name={field.name}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="you@example.com"
+                      type="email"
+                      value={field.state.value}
                     />
                     {isInvalid && (
                       <FieldError
@@ -159,11 +159,11 @@ const WaitlistPage = () => {
               }}
             </form.Field>
             <Button
-              type="submit"
-              size="lg"
               className="h-12 w-full px-6 text-base sm:w-auto"
               disabled={joinWaitlist.isPending}
               focusableWhenDisabled
+              size="lg"
+              type="submit"
             >
               {joinWaitlist.isPending ? <Spinner /> : "Join the waitlist"}
             </Button>

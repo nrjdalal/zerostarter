@@ -15,7 +15,7 @@ export const CopyButton = ({
 }: {
   className?: string
   label: string
-  value: string | (() => Promise<string>)
+  value: (() => Promise<string>) | string
 }) => {
   const [copied, setCopied] = useState(false)
   const [pending, setPending] = useState(false)
@@ -43,13 +43,13 @@ export const CopyButton = ({
       <TooltipTrigger
         render={
           <Button
-            variant="ghost"
-            size="icon"
-            onClick={copy}
+            aria-label={name}
+            className={className}
             disabled={pending}
             focusableWhenDisabled
-            className={className}
-            aria-label={name}
+            onClick={copy}
+            size="icon"
+            variant="ghost"
           />
         }
       >

@@ -31,17 +31,17 @@ const Attachment = ({
   size = "default",
   orientation = "horizontal",
   ...props
-}: ComponentProps<"div"> &
-  VariantProps<typeof attachmentVariants> & {
-    state?: "idle" | "uploading" | "processing" | "error" | "done"
-  }) => {
+}: {
+  state?: "done" | "error" | "idle" | "processing" | "uploading"
+} & ComponentProps<"div"> &
+  VariantProps<typeof attachmentVariants>) => {
   return (
     <div
+      className={cn(attachmentVariants({ orientation, size }), className)}
+      data-orientation={orientation}
+      data-size={size}
       data-slot="attachment"
       data-state={state}
-      data-size={size}
-      data-orientation={orientation}
-      className={cn(attachmentVariants({ orientation, size }), className)}
       {...props}
     />
   )
@@ -70,9 +70,9 @@ const AttachmentMedia = ({
 }: ComponentProps<"div"> & VariantProps<typeof attachmentMediaVariants>) => {
   return (
     <div
+      className={cn(attachmentMediaVariants({ variant }), className)}
       data-slot="attachment-media"
       data-variant={variant}
-      className={cn(attachmentMediaVariants({ variant }), className)}
       {...props}
     />
   )
@@ -81,11 +81,11 @@ const AttachmentMedia = ({
 const AttachmentContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="attachment-content"
       className={cn(
         "max-w-full min-w-0 flex-1 leading-tight group-data-[orientation=vertical]/attachment:px-1",
         className,
       )}
+      data-slot="attachment-content"
       {...props}
     />
   )
@@ -94,11 +94,11 @@ const AttachmentContent = ({ className, ...props }: ComponentProps<"div">) => {
 const AttachmentTitle = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
-      data-slot="attachment-title"
       className={cn(
         "block max-w-full min-w-0 truncate font-medium group-data-[state=processing]/attachment:shimmer group-data-[state=uploading]/attachment:shimmer",
         className,
       )}
+      data-slot="attachment-title"
       {...props}
     />
   )
@@ -107,12 +107,12 @@ const AttachmentTitle = ({ className, ...props }: ComponentProps<"span">) => {
 const AttachmentDescription = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
-      data-slot="attachment-description"
       className={cn(
         "mt-0.5 block min-w-0 truncate text-xs text-muted-foreground group-data-[state=error]/attachment:text-destructive/80",
         "max-w-full",
         className,
       )}
+      data-slot="attachment-description"
       {...props}
     />
   )
@@ -121,11 +121,11 @@ const AttachmentDescription = ({ className, ...props }: ComponentProps<"span">) 
 const AttachmentActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="attachment-actions"
       className={cn(
         "relative z-20 flex shrink-0 items-center group-data-[orientation=vertical]/attachment:absolute group-data-[orientation=vertical]/attachment:top-3 group-data-[orientation=vertical]/attachment:right-3 group-data-[orientation=vertical]/attachment:gap-1",
         className,
       )}
+      data-slot="attachment-actions"
       {...props}
     />
   )
@@ -139,10 +139,10 @@ const AttachmentAction = ({
 }: ComponentProps<typeof Button>) => {
   return (
     <Button
-      data-slot="attachment-action"
-      variant={variant ?? "ghost"}
-      size={size}
       className={cn(className)}
+      data-slot="attachment-action"
+      size={size}
+      variant={variant ?? "ghost"}
       {...props}
     />
   )
@@ -173,11 +173,11 @@ const AttachmentTrigger = ({
 const AttachmentGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="attachment-group"
       className={cn(
         "flex min-w-0 scroll-fade-x snap-x snap-mandatory scroll-px-1 scrollbar-none gap-3 overflow-x-auto overscroll-x-contain py-1 *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start",
         className,
       )}
+      data-slot="attachment-group"
       {...props}
     />
   )
@@ -185,12 +185,12 @@ const AttachmentGroup = ({ className, ...props }: ComponentProps<"div">) => {
 
 export {
   Attachment,
+  AttachmentAction,
+  AttachmentActions,
+  AttachmentContent,
+  AttachmentDescription,
   AttachmentGroup,
   AttachmentMedia,
-  AttachmentContent,
   AttachmentTitle,
-  AttachmentDescription,
-  AttachmentActions,
-  AttachmentAction,
   AttachmentTrigger,
 }

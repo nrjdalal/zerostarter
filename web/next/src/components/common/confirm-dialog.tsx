@@ -34,7 +34,7 @@ export const ConfirmDialog = ({
   variant?: "default" | "destructive"
 }) => {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog onOpenChange={onOpenChange} open={open}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -43,7 +43,6 @@ export const ConfirmDialog = ({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            variant={variant}
             disabled={pending}
             focusableWhenDisabled
             onClick={(event) => {
@@ -51,6 +50,7 @@ export const ConfirmDialog = ({
               event.preventDefault()
               onConfirm()
             }}
+            variant={variant}
           >
             {action}
           </AlertDialogAction>

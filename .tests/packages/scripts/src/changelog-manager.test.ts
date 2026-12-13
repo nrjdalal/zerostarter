@@ -12,9 +12,9 @@ import {
 
 // The two GitHub REST reads go through a stubbed fetch, so each test sees the exact URL and headers sent and answers from a table of routes; the processChangelog tests run the whole script on a throwaway CHANGELOG.md in a throwaway git repository.
 
-type Route = { status?: number; body: unknown }
+type Route = { body: unknown; status?: number }
 
-const sent: { url: string; headers: Headers }[] = []
+const sent: { headers: Headers; url: string }[] = []
 let inFlight = 0
 let maxInFlight = 0
 let fetchSpy: { mockRestore: () => void } | undefined

@@ -5,11 +5,11 @@ import { cn } from "cn"
 const Empty = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
-      data-slot="empty"
       className={cn(
         "flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border-dashed p-6 text-center text-balance",
         className,
       )}
+      data-slot="empty"
       {...props}
     />
   )
@@ -18,8 +18,8 @@ const Empty = ({ className, ...props }: React.ComponentProps<"div">) => {
 const EmptyHeader = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
-      data-slot="empty-header"
       className={cn("flex max-w-sm flex-col items-center gap-2", className)}
+      data-slot="empty-header"
       {...props}
     />
   )
@@ -47,9 +47,9 @@ const EmptyMedia = ({
 }: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>) => {
   return (
     <div
+      className={cn(emptyMediaVariants({ className, variant }))}
       data-slot="empty-icon"
       data-variant={variant}
-      className={cn(emptyMediaVariants({ className, variant }))}
       {...props}
     />
   )
@@ -58,8 +58,8 @@ const EmptyMedia = ({
 const EmptyTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
-      data-slot="empty-title"
       className={cn("font-heading text-sm font-medium tracking-tight", className)}
+      data-slot="empty-title"
       {...props}
     />
   )
@@ -68,11 +68,11 @@ const EmptyTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
 const EmptyDescription = ({ className, ...props }: React.ComponentProps<"p">) => {
   return (
     <div
-      data-slot="empty-description"
       className={cn(
         "text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className,
       )}
+      data-slot="empty-description"
       {...props}
     />
   )
@@ -81,14 +81,14 @@ const EmptyDescription = ({ className, ...props }: React.ComponentProps<"p">) =>
 const EmptyContent = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
-      data-slot="empty-content"
       className={cn(
         "flex w-full max-w-sm min-w-0 flex-col items-center gap-2.5 text-sm text-balance",
         className,
       )}
+      data-slot="empty-content"
       {...props}
     />
   )
 }
 
-export { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent, EmptyMedia }
+export { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle }

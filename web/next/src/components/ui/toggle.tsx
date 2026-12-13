@@ -35,8 +35,8 @@ const Toggle = ({
 }: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) => {
   return (
     <TogglePrimitive
-      data-slot="toggle"
       className={cn(toggleVariants({ className, size, variant }))}
+      data-slot="toggle"
       {...props}
     />
   )

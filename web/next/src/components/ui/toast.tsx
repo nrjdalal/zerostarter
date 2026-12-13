@@ -2,11 +2,11 @@
 
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import {
-  RiCloseLine,
   RiCheckboxCircleLine,
-  RiInformationLine,
-  RiErrorWarningLine,
   RiCloseCircleLine,
+  RiCloseLine,
+  RiErrorWarningLine,
+  RiInformationLine,
   RiLoaderLine,
 } from "@remixicon/react"
 import { cn } from "cn"
@@ -27,11 +27,11 @@ const ToastPortal = ({ ...props }: ToastPrimitive.Portal.Props) => {
 const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.Props) => {
   return (
     <ToastPrimitive.Viewport
-      data-slot="toast-viewport"
       className={cn(
         "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
         className,
       )}
+      data-slot="toast-viewport"
       {...props}
     />
   )
@@ -40,7 +40,6 @@ const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.Props) =
 const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
   return (
     <ToastPrimitive.Root
-      data-slot="toast"
       className={cn(
         "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-2xl border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
@@ -59,6 +58,7 @@ const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
         "data-expanded:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
         className,
       )}
+      data-slot="toast"
       {...props}
     />
   )
@@ -67,11 +67,11 @@ const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
 const ToastContent = ({ className, ...props }: ToastPrimitive.Content.Props) => {
   return (
     <ToastPrimitive.Content
-      data-slot="toast-content"
       className={cn(
         "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
         className,
       )}
+      data-slot="toast-content"
       {...props}
     />
   )
@@ -80,8 +80,8 @@ const ToastContent = ({ className, ...props }: ToastPrimitive.Content.Props) => 
 const ToastTitle = ({ className, ...props }: ToastPrimitive.Title.Props) => {
   return (
     <ToastPrimitive.Title
-      data-slot="toast-title"
       className={cn("text-sm font-medium", className)}
+      data-slot="toast-title"
       {...props}
     />
   )
@@ -90,8 +90,8 @@ const ToastTitle = ({ className, ...props }: ToastPrimitive.Title.Props) => {
 const ToastDescription = ({ className, ...props }: ToastPrimitive.Description.Props) => {
   return (
     <ToastPrimitive.Description
-      data-slot="toast-description"
       className={cn("text-sm text-muted-foreground", className)}
+      data-slot="toast-description"
       {...props}
     />
   )
@@ -99,14 +99,14 @@ const ToastDescription = ({ className, ...props }: ToastPrimitive.Description.Pr
 
 const ToastAction = ({
   className,
-  render = <Button variant="outline" size="sm" />,
+  render = <Button size="sm" variant="outline" />,
   ...props
 }: ToastPrimitive.Action.Props) => {
   return (
     <ToastPrimitive.Action
+      className={cn("shrink-0", className)}
       data-slot="toast-action"
       render={render}
-      className={cn("shrink-0", className)}
       {...props}
     />
   )
@@ -115,19 +115,19 @@ const ToastAction = ({
 const ToastClose = ({
   className,
   children,
-  render = <Button variant="ghost" size="icon-sm" />,
+  render = <Button size="icon-sm" variant="ghost" />,
   ...props
 }: ToastPrimitive.Close.Props) => {
   return (
     <ToastPrimitive.Close
-      data-slot="toast-close"
+      aria-hidden={undefined}
       aria-label="Close toast"
-      render={render}
       className={cn(
         "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
         className,
       )}
-      aria-hidden={undefined}
+      data-slot="toast-close"
+      render={render}
       {...props}
     >
       {children ?? <RiCloseLine aria-hidden="true" />}
@@ -151,11 +151,11 @@ const ToastIcon = ({ type }: { type: string | undefined }) => {
   }
 
   if (type === "error") {
-    icon = <RiCloseCircleLine className="text-destructive" aria-hidden="true" />
+    icon = <RiCloseCircleLine aria-hidden="true" className="text-destructive" />
   }
 
   if (type === "loading") {
-    icon = <RiLoaderLine className="animate-spin" aria-hidden="true" />
+    icon = <RiLoaderLine aria-hidden="true" className="animate-spin" />
   }
 
   if (!icon) {
@@ -164,8 +164,8 @@ const ToastIcon = ({ type }: { type: string | undefined }) => {
 
   return (
     <span
-      data-slot="toast-icon"
       className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+      data-slot="toast-icon"
     >
       {icon}
     </span>
@@ -207,17 +207,17 @@ const createToastManager = ToastPrimitive.createToastManager
 const useToastManager = ToastPrimitive.useToastManager
 
 export {
-  Toaster,
+  createToastManager,
   Toast,
+  toast,
   ToastAction,
   ToastClose,
   ToastContent,
   ToastDescription,
+  Toaster,
   ToastPortal,
   ToastProvider,
   ToastTitle,
   ToastViewport,
-  createToastManager,
-  toast,
   useToastManager,
 }

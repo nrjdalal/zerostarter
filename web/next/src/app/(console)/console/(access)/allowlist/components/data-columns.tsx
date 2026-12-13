@@ -41,7 +41,7 @@ export const allowlistColumns = (
     id: "rule",
     accessorKey: "value",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
+      <DataTableCellText className="font-medium" column={column}>
         {row.original.value}
       </DataTableCellText>
     ),
@@ -51,7 +51,7 @@ export const allowlistColumns = (
   {
     accessorKey: "actor",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
+      <DataTableCellText className="text-muted-foreground" column={column}>
         {row.original.actor ?? "Seeded"}
       </DataTableCellText>
     ),
@@ -61,7 +61,7 @@ export const allowlistColumns = (
   {
     accessorKey: "kind",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="capitalize">
+      <DataTableCellText className="capitalize" column={column}>
         {row.original.kind}
       </DataTableCellText>
     ),
@@ -89,7 +89,7 @@ export const allowlistColumns = (
           <DropdownMenuItem onClick={() => copyToClipboard(row.original.value, "Rule copied")}>
             Copy rule
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
+          <DropdownMenuItem onClick={() => onDelete(row.original)} variant="destructive">
             Remove
           </DropdownMenuItem>
         </DataTableRowActions>

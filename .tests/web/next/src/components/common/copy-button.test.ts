@@ -6,7 +6,7 @@ const read = (path: string) =>
 test("CopyButton copies through copyToClipboard and clears its copied state from the click, with no effect", async () => {
   const source = await read("components/common/copy-button.tsx")
   expect(source).toContain("export const CopyButton = ({")
-  expect(source).toContain("value: string | (() => Promise<string>)")
+  expect(source).toContain("value: (() => Promise<string>) | string")
   expect(source).toContain("copyToClipboard(")
   expect(source).toContain("setTimeout(() => setCopied(false), 2000)")
   expect(source).not.toContain("useEffect")

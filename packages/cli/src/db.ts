@@ -56,7 +56,7 @@ export const hasPostgresUrl = (dir: string): boolean => {
   return exists(envPath) && getEnvVar(envPath, "POSTGRES_URL") !== ""
 }
 
-type Launch = { url: string; container: string }
+type Launch = { container: string; url: string }
 
 // Pull the connection URL and container name out of pglaunch's output. pglaunch prints both whether it just started a container (`... name "<name> :<port>" started ...`) or, on a name collision, reports an already-running one (`... similar name "<name>" running ...`); the URL line may be ANSI-colored. Returns null when no URL is present.
 export const parseLaunch = (out: string): Launch | null => {
@@ -77,7 +77,7 @@ const runPglaunch = async (
   try {
     out = await run("bunx", args, dir)
   } catch (err) {
-    const e = err as { stdout?: string; stderr?: string }
+    const e = err as { stderr?: string; stdout?: string }
     out = [e.stdout, e.stderr].filter(Boolean).join("\n")
   }
   return { launch: parseLaunch(out), out }

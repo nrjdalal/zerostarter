@@ -364,7 +364,7 @@ void main() {
   fragColor = vec4(color, opacity);
 }`
 
-const compile = (gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null => {
+const compile = (gl: WebGL2RenderingContext, type: number, src: string): null | WebGLShader => {
   const shader = gl.createShader(type)
   if (!shader) return null
   gl.shaderSource(shader, src)
@@ -377,7 +377,7 @@ const compile = (gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
 }
 
 // A software renderer draws each grain frame on the CPU, which blocks the main thread; a hidden renderer string (null) keeps the grain on.
-export const skipsGrain = (renderer: string | null) =>
+export const skipsGrain = (renderer: null | string) =>
   renderer !== null && /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer)
 
 const setupGrainGL = (off: HTMLCanvasElement) => {
@@ -590,13 +590,13 @@ export const BackgroundGradient = ({ className }: { className?: string }) => {
 
   return (
     <canvas
-      ref={canvasRef}
       aria-hidden
       className={cn(
         "pointer-events-none fixed inset-0 h-full w-full",
         "motion-safe:transition-opacity motion-safe:duration-1000 motion-safe:ease-in-out",
         className,
       )}
+      ref={canvasRef}
       style={{ zIndex: -1 }}
     />
   )

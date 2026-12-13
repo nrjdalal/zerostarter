@@ -87,9 +87,9 @@ export const loadHighlighter = async (language: string) => {
         lines: tokens.map((line) =>
           line.map((token, index) => (
             <span
+              className="text-(--shiki-light) dark:text-(--shiki-dark)"
               key={index}
               style={token.htmlStyle as CSSProperties}
-              className="text-(--shiki-light) dark:text-(--shiki-dark)"
             >
               {token.content}
             </span>

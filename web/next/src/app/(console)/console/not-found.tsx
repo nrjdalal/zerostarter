@@ -5,7 +5,7 @@ import { PageShell } from "@/components/shell/page-shell"
 // No main landmark here: SidebarShell already renders one around this.
 const NotFound = () => {
   return (
-    <PageShell size="lg" className="flex flex-1 flex-col justify-center">
+    <PageShell className="flex flex-1 flex-col justify-center" size="lg">
       <RouteNotFound
         action="Back to the console"
         description="This page does not exist, or your role does not reach it. Ask an owner or admin if you think it should."

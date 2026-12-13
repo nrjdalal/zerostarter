@@ -12,7 +12,7 @@ const SIGN_IN_PROVIDERS = {
   github: "github",
   google: "google",
   "magic-link": "magic-link",
-} as const satisfies { [P in AuthProvider | "agent"]: P }
+} as const satisfies { [P in "agent" | AuthProvider]: P }
 
 export const authRouter = new Hono()
   .get("/get-session", (c) => auth.handler(c.req.raw))

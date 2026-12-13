@@ -1,11 +1,11 @@
 import { config } from "@/lib/config"
 
 type LLMPage = {
-  url: string
   data: {
-    title?: string
     getText: (type: "processed" | "raw") => Promise<string>
+    title?: string
   }
+  url: string
 }
 
 export const llmTextHeaders = {

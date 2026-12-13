@@ -21,10 +21,10 @@ const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   if (!features.allowlist) notFound()
   return (
-    <PageShell size="lg" className="flex h-svh flex-col">
+    <PageShell className="flex h-svh flex-col" size="lg">
       <PageHeader
-        title="Allowlist"
         description="Who gets into the console. Anyone can sign up and use the dashboard; a rule here lifts matching people to member on their next sign-in."
+        title="Allowlist"
       />
       <AllowlistDataTable />
     </PageShell>

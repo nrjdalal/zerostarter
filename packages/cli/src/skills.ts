@@ -15,8 +15,8 @@ export const SKILL_LEDGER = ".agents/skills/.sync.json"
 
 export const SKILL_REF = "main"
 
-export type SkillLedgerEntry = { ref: string; upstream: string; written: string }
 export type SkillLedger = Record<string, SkillLedgerEntry>
+export type SkillLedgerEntry = { ref: string; upstream: string; written: string }
 
 // The agent guide a fork inherits whole (CLAUDE.md is a symlink to it). It is tracked in the same ledger as the skills, under its own path, which no skill directory can take.
 export const GUIDE = "AGENTS.md"

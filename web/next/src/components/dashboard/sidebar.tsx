@@ -24,9 +24,9 @@ import { config } from "@/lib/config"
 
 type Organization = {
   id: string
+  logo?: null | string
   name: string
   slug: string
-  logo?: string | null
 }
 
 const LAST_ORG_COOKIE = "last-active-org"
@@ -92,8 +92,17 @@ export const OrgSwitcher = () => {
   return (
     <>
       <SidebarDropdownMenu
-        triggerRef={warmCreateOrg}
         align="start"
+        header={{
+          leading: (
+            <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
+              <RiBuildingLine className="size-4" />
+            </div>
+          ),
+          primary: activeOrg?.name ?? "No organization",
+          secondary: activeOrg?.slug ?? "Create one to get started",
+          secondaryClassName: "text-muted-foreground",
+        }}
         mobileSide="bottom"
         trigger={{
           leading: (
@@ -109,23 +118,14 @@ export const OrgSwitcher = () => {
           secondary: isOrgLoading ? null : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
-        header={{
-          leading: (
-            <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
-              <RiBuildingLine className="size-4" />
-            </div>
-          ),
-          primary: activeOrg?.name ?? "No organization",
-          secondary: activeOrg?.slug ?? "Create one to get started",
-          secondaryClassName: "text-muted-foreground",
-        }}
+        triggerRef={warmCreateOrg}
       >
         {organizations
           .filter((org) => org.id !== activeOrg?.id)
           .map((org) => (
             <DropdownMenuItem
-              key={org.id}
               disabled={orgTransitioning}
+              key={org.id}
               onClick={() => handleSetActive(org.id)}
             >
               <RiBuildingLine />
@@ -159,8 +159,8 @@ export const DashboardFooter = ({
   user,
   canAccessConsole,
 }: {
-  user: User
   canAccessConsole: boolean
+  user: User
 }) => {
   const { isMobile, setOpenMobile } = useSidebar()
   const close = () => {
@@ -177,7 +177,7 @@ export const DashboardFooter = ({
           </SidebarMenuButton>
         </SidebarMenuItem>
       )}
-      <SidebarUserMenu user={user} area={canAccessConsole ? "dashboard" : undefined} />
+      <SidebarUserMenu area={canAccessConsole ? "dashboard" : undefined} user={user} />
     </SidebarMenu>
   )
 }

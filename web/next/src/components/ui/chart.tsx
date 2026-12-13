@@ -2,33 +2,33 @@
 
 import { cn } from "cn"
 import { createContext, useContext, useId, useMemo } from "react"
-import type { CSSProperties, ComponentProps, ComponentType, ReactNode } from "react"
+import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from "react"
 import { Legend, ResponsiveContainer, Tooltip } from "recharts"
 import type {
-  TooltipValueType,
   DefaultLegendContentProps,
   DefaultTooltipContentProps,
+  TooltipValueType,
 } from "recharts"
 
 const THEMES = { dark: ".dark", light: "" } as const
 
 const INITIAL_DIMENSION = { height: 200, width: 320 } as const
-type TooltipNameType = number | string
-
 export type ChartConfig = Record<
   string,
-  {
-    label?: ReactNode
-    icon?: ComponentType
-  } & (
-    | { color?: string; theme?: never }
+  (
     | { color?: never; theme: Record<keyof typeof THEMES, string> }
-  )
+    | { color?: string; theme?: never }
+  ) & {
+    icon?: ComponentType
+    label?: ReactNode
+  }
 >
 
 type ChartContextProps = {
   config: ChartConfig
 }
+
+type TooltipNameType = number | string
 
 const ChartContext = createContext<ChartContextProps | null>(null)
 
@@ -49,36 +49,36 @@ const ChartContainer = ({
   config,
   initialDimension = INITIAL_DIMENSION,
   ...props
-}: ComponentProps<"div"> & {
-  config: ChartConfig
+}: {
   children: ComponentProps<typeof ResponsiveContainer>["children"]
+  config: ChartConfig
   initialDimension?: {
-    width: number
     height: number
+    width: number
   }
-}) => {
+} & ComponentProps<"div">) => {
   const uniqueId = useId()
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
 
   return (
     <ChartContext.Provider value={{ config }}>
       <div
-        data-slot="chart"
-        data-chart={chartId}
         className={cn(
           "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
           className,
         )}
+        data-chart={chartId}
+        data-slot="chart"
         {...props}
       >
-        <ChartStyle id={chartId} config={config} />
+        <ChartStyle config={config} id={chartId} />
         <ResponsiveContainer initialDimension={initialDimension}>{children}</ResponsiveContainer>
       </div>
     </ChartContext.Provider>
   )
 }
 
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+const ChartStyle = ({ id, config }: { config: ChartConfig; id: string }) => {
   const colorConfig = Object.entries(config).filter(([, config]) => config.theme ?? config.color)
 
   if (!colorConfig.length) {
@@ -123,17 +123,15 @@ const ChartTooltipContent = ({
   color,
   nameKey,
   labelKey,
-}: ComponentProps<typeof Tooltip> &
-  ComponentProps<"div"> & {
-    hideLabel?: boolean
-    hideIndicator?: boolean
-    indicator?: "line" | "dot" | "dashed"
-    nameKey?: string
-    labelKey?: string
-  } & Omit<
-    DefaultTooltipContentProps<TooltipValueType, TooltipNameType>,
-    "accessibilityLayer"
-  >) => {
+}: {
+  hideIndicator?: boolean
+  hideLabel?: boolean
+  indicator?: "dashed" | "dot" | "line"
+  labelKey?: string
+  nameKey?: string
+} & ComponentProps<"div"> &
+  ComponentProps<typeof Tooltip> &
+  Omit<DefaultTooltipContentProps<TooltipValueType, TooltipNameType>, "accessibilityLayer">) => {
   const { config } = useChart()
 
   const tooltipLabel = useMemo(() => {
@@ -184,11 +182,11 @@ const ChartTooltipContent = ({
 
             return (
               <div
-                key={index}
                 className={cn(
                   "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
                   indicator === "dot" && "items-center",
                 )}
+                key={index}
               >
                 {formatter && item?.value !== undefined && item.name ? (
                   formatter(item.value, item.name, item, index, item.payload)
@@ -256,10 +254,11 @@ const ChartLegendContent = ({
   payload,
   verticalAlign = "bottom",
   nameKey,
-}: ComponentProps<"div"> & {
+}: {
   hideIcon?: boolean
   nameKey?: string
-} & DefaultLegendContentProps) => {
+} & ComponentProps<"div"> &
+  DefaultLegendContentProps) => {
   const { config } = useChart()
 
   if (!payload?.length) {
@@ -282,10 +281,10 @@ const ChartLegendContent = ({
 
           return (
             <div
-              key={index}
               className={cn(
                 "flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground",
               )}
+              key={index}
             >
               {itemConfig?.icon && !hideIcon ? (
                 <itemConfig.icon />
@@ -332,9 +331,9 @@ const getPayloadConfigFromPayload = (config: ChartConfig, payload: unknown, key:
 
 export {
   ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
+  ChartTooltip,
+  ChartTooltipContent,
 }

@@ -10,18 +10,18 @@ const InputOTP = ({
   className,
   containerClassName,
   ...props
-}: ComponentProps<typeof OTPInput> & {
+}: {
   containerClassName?: string
-}) => {
+} & ComponentProps<typeof OTPInput>) => {
   return (
     <OTPInput
-      data-slot="input-otp"
+      className={cn("disabled:cursor-not-allowed", className)}
       containerClassName={cn(
         "cn-input-otp flex items-center has-disabled:opacity-50",
         containerClassName,
       )}
+      data-slot="input-otp"
       spellCheck={false}
-      className={cn("disabled:cursor-not-allowed", className)}
       {...props}
     />
   )
@@ -30,11 +30,11 @@ const InputOTP = ({
 const InputOTPGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="input-otp-group"
       className={cn(
         "flex items-center rounded-lg has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40",
         className,
       )}
+      data-slot="input-otp-group"
       {...props}
     />
   )
@@ -44,20 +44,20 @@ const InputOTPSlot = ({
   index,
   className,
   ...props
-}: ComponentProps<"div"> & {
+}: {
   index: number
-}) => {
+} & ComponentProps<"div">) => {
   const inputOTPContext = useContext(OTPInputContext)
   const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {}
 
   return (
     <div
-      data-slot="input-otp-slot"
-      data-active={isActive}
       className={cn(
         "relative flex size-8 items-center justify-center border-y border-r border-input text-sm transition-all outline-none first:rounded-l-lg first:border-l last:rounded-r-lg aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-3 data-[active=true]:ring-ring/50 data-[active=true]:aria-invalid:border-destructive data-[active=true]:aria-invalid:ring-destructive/20 dark:bg-input/30 dark:data-[active=true]:aria-invalid:ring-destructive/40",
         className,
       )}
+      data-active={isActive}
+      data-slot="input-otp-slot"
       {...props}
     >
       {char}
@@ -73,8 +73,8 @@ const InputOTPSlot = ({
 const InputOTPSeparator = ({ ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="input-otp-separator"
       className="flex items-center [&_svg:not([class*='size-'])]:size-4"
+      data-slot="input-otp-separator"
       role="separator"
       {...props}
     >
@@ -83,4 +83,4 @@ const InputOTPSeparator = ({ ...props }: ComponentProps<"div">) => {
   )
 }
 
-export { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator }
+export { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot }

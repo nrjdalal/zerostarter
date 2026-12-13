@@ -21,10 +21,10 @@ export const BlogPostList = () => {
     <div className="not-prose flex flex-col gap-6">
       {posts.map((post) => {
         return (
-          <article key={post.url} className="flex flex-col gap-1">
+          <article className="flex flex-col gap-1" key={post.url}>
             <Link
-              href={post.url}
               className="text-lg font-medium text-foreground no-underline hover:underline"
+              href={post.url}
             >
               {post.data.title}
             </Link>

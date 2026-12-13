@@ -10,11 +10,11 @@ const RANK = Object.fromEntries(
 ) as Record<ConsoleRole, number>
 
 // hasOwn, not `in`: a crafted "constructor" would otherwise resolve through the prototype chain. Anything unrecognized (null, a legacy value) reads as the lowest rung, so an unknown role can never grant access.
-export const consoleRole = (role: string | null | undefined): ConsoleRole => {
+export const consoleRole = (role: null | string | undefined): ConsoleRole => {
   return role && Object.hasOwn(RANK, role) ? (role as ConsoleRole) : "user"
 }
 
-export const roleAtLeast = (role: string | null | undefined, minimum: ConsoleRole): boolean => {
+export const roleAtLeast = (role: null | string | undefined, minimum: ConsoleRole): boolean => {
   return RANK[consoleRole(role)] >= RANK[minimum]
 }
 
@@ -24,7 +24,7 @@ export const isBanned = (user: { banned?: boolean | null }): boolean => {
 
 // The rung and the ban together. A ban written straight to the database leaves the rung intact, so anything asking the rung alone opens a door the gates refuse.
 export const reachesConsole = (
-  user: { banned?: boolean | null; role?: string | null },
+  user: { banned?: boolean | null; role?: null | string },
   minimum: ConsoleRole = "member",
 ): boolean => {
   return roleAtLeast(user.role, minimum) && !isBanned(user)
@@ -38,9 +38,9 @@ const outranks = (actor: ConsoleRole, target: ConsoleRole): boolean => {
 }
 
 export type ActorTarget = {
-  actorRole: string | null | undefined
+  actorRole: null | string | undefined
   isSelf: boolean
-  targetRole: string | null | undefined
+  targetRole: null | string | undefined
 }
 
 // Why a ban or unban was refused. No last-owner case: banning yourself is already refused, so an owner can only ban an owner while another owner (the actor) remains.
@@ -74,8 +74,8 @@ export type RoleChangeRefusal = "last-owner" | "outranked" | "owner-only" | "sel
 
 // The rules that keep an install from locking itself out. Whether the target is the last owner is decided by the caller, which is the only part that needs the database, so this stays pure.
 export const refuseRoleChange = (
-  input: ActorTarget & { nextRole: string; targetIsLastOwner: boolean },
-): RoleChangeRefusal | null => {
+  input: { nextRole: string; targetIsLastOwner: boolean } & ActorTarget,
+): null | RoleChangeRefusal => {
   const actor = consoleRole(input.actorRole)
   const target = consoleRole(input.targetRole)
   if (!Object.hasOwn(RANK, input.nextRole)) return "unknown-role"

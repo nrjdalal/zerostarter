@@ -21,10 +21,10 @@ const generateRateLimitKey = (
 }
 
 type RateLimiterConfig = {
+  getApiKey?: (c: Context) => string | undefined
+  getUserId?: (c: Context) => string | undefined
   limit?: number
   windowMs?: number
-  getUserId?: (c: Context) => string | undefined
-  getApiKey?: (c: Context) => string | undefined
 }
 
 export const createRateLimiter = (config: RateLimiterConfig = {}) => {

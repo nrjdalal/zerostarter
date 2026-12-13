@@ -189,7 +189,7 @@ export const UsersDataTable = () => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <DataTableToolbar table={table} searchMaxLength={Q_MAX} searchPlaceholder="Search users...">
+      <DataTableToolbar searchMaxLength={Q_MAX} searchPlaceholder="Search users..." table={table}>
         <DataTableFacetedFilter
           column={table.getColumn("role")}
           options={ROLE_OPTIONS}
@@ -199,58 +199,6 @@ export const UsersDataTable = () => {
       <DataTable
         {...tableProps}
         aria-label="Users"
-        selectionActions={
-          canWrite ? (
-            <>
-              {changeable.length > 0 && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button variant="outline" />}>
-                    Set role
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="center">
-                    {grantable.map((role) => (
-                      <DropdownMenuItem
-                        key={role}
-                        className="capitalize"
-                        onClick={() => setPendingRole(role)}
-                      >
-                        {role}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              {bannable.some((row) => row.banned) && (
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    setPendingStatus({
-                      banned: false,
-                      fromSelection: true,
-                      users: bannable.filter((row) => row.banned),
-                    })
-                  }
-                >
-                  Unban
-                </Button>
-              )}
-              {bannable.some((row) => !row.banned) && (
-                <Button
-                  variant="destructive"
-                  onClick={() =>
-                    setPendingStatus({
-                      banned: true,
-                      fromSelection: true,
-                      users: bannable.filter((row) => !row.banned),
-                    })
-                  }
-                >
-                  Ban
-                </Button>
-              )}
-            </>
-          ) : undefined
-        }
         empty={
           <Empty>
             <EmptyHeader>
@@ -262,23 +210,61 @@ export const UsersDataTable = () => {
             </EmptyHeader>
           </Empty>
         }
+        selectionActions={
+          canWrite ? (
+            <>
+              {changeable.length > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<Button variant="outline" />}>
+                    Set role
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="center">
+                    {grantable.map((role) => (
+                      <DropdownMenuItem
+                        className="capitalize"
+                        key={role}
+                        onClick={() => setPendingRole(role)}
+                      >
+                        {role}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              {bannable.some((row) => row.banned) && (
+                <Button
+                  onClick={() =>
+                    setPendingStatus({
+                      banned: false,
+                      fromSelection: true,
+                      users: bannable.filter((row) => row.banned),
+                    })
+                  }
+                  variant="outline"
+                >
+                  Unban
+                </Button>
+              )}
+              {bannable.some((row) => !row.banned) && (
+                <Button
+                  onClick={() =>
+                    setPendingStatus({
+                      banned: true,
+                      fromSelection: true,
+                      users: bannable.filter((row) => !row.banned),
+                    })
+                  }
+                  variant="destructive"
+                >
+                  Ban
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
       />
       <ConfirmDialog
         action={shownStatus && shownStatus.banned ? "Ban" : "Unban"}
-        variant={shownStatus && shownStatus.banned ? "destructive" : "default"}
-        open={pendingStatus !== null}
-        pending={setStatus.isPending}
-        onOpenChange={(open) => !open && setPendingStatus(null)}
-        onConfirm={() => pendingStatus && setStatus.mutate(pendingStatus)}
-        title={
-          <>
-            {shownStatus && shownStatus.banned ? "Ban" : "Unban"}{" "}
-            {shownStatus && shownStatus.users.length === 1
-              ? shownStatus.users[0].email
-              : `${shownStatus ? shownStatus.users.length : 0} people`}
-            ?
-          </>
-        }
         description={
           <>
             {shownStatus && shownStatus.banned
@@ -289,20 +275,34 @@ export const UsersDataTable = () => {
               : null}
           </>
         }
+        onConfirm={() => pendingStatus && setStatus.mutate(pendingStatus)}
+        onOpenChange={(open) => !open && setPendingStatus(null)}
+        open={pendingStatus !== null}
+        pending={setStatus.isPending}
+        title={
+          <>
+            {shownStatus && shownStatus.banned ? "Ban" : "Unban"}{" "}
+            {shownStatus && shownStatus.users.length === 1
+              ? shownStatus.users[0].email
+              : `${shownStatus ? shownStatus.users.length : 0} people`}
+            ?
+          </>
+        }
+        variant={shownStatus && shownStatus.banned ? "destructive" : "default"}
       />
       <ConfirmDialog
         action="Set role"
+        description="Anyone the console refuses to change, such as you or an account you do not outrank, keeps their current role."
+        onConfirm={() => pendingRole && setRole.mutate(pendingRole)}
+        onOpenChange={(open) => !open && setPendingRole(null)}
         open={pendingRole !== null}
         pending={setRole.isPending}
-        onOpenChange={(open) => !open && setPendingRole(null)}
-        onConfirm={() => pendingRole && setRole.mutate(pendingRole)}
         title={
           <>
             Set {changeable.length} {changeable.length === 1 ? "person" : "people"} to{" "}
             <span className="capitalize">{pendingRole}</span>?
           </>
         }
-        description="Anyone the console refuses to change, such as you or an account you do not outrank, keeps their current role."
       />
     </div>
   )

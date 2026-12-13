@@ -13,13 +13,13 @@ const Layout = async ({ children }: { children: ReactNode }) => {
   return (
     <main className="console-docs">
       <RootProvider
-        theme={{
-          enabled: false,
-        }}
         search={{
           options: {
             api: "/api/console/search",
           },
+        }}
+        theme={{
+          enabled: false,
         }}
       >
         <DocsLayout

@@ -30,10 +30,10 @@ const ButtonGroup = ({
 }: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) => {
   return (
     <div
-      role="group"
-      data-slot="button-group"
-      data-orientation={orientation}
       className={cn(buttonGroupVariants({ orientation }), className)}
+      data-orientation={orientation}
+      data-slot="button-group"
+      role="group"
       {...props}
     />
   )
@@ -65,12 +65,12 @@ const ButtonGroupSeparator = ({
 }: React.ComponentProps<typeof Separator>) => {
   return (
     <Separator
-      data-slot="button-group-separator"
-      orientation={orientation}
       className={cn(
         "relative self-stretch bg-input data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto",
         className,
       )}
+      data-slot="button-group-separator"
+      orientation={orientation}
       {...props}
     />
   )

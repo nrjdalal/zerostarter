@@ -7,10 +7,10 @@ import { access } from "node:fs/promises"
 import { delimiter, resolve } from "pathe"
 
 export class SubprocessError extends Error {
-  override name = "SubprocessError"
   exitCode?: number
-  stdout = ""
+  override name = "SubprocessError"
   stderr = ""
+  stdout = ""
 }
 
 const exeExtensions = [".exe", ".com"]
@@ -77,7 +77,7 @@ export const applyForceShell = async (
   return [file, args, options]
 }
 
-export type SpawnResult = { stdout: string; stderr: string }
+export type SpawnResult = { stderr: string; stdout: string }
 
 export const nanoSpawn = async (
   file: string,

@@ -1,9 +1,9 @@
 export type BlogPostMeta = {
-  slug: string
   createdAt: string
-  updatedAt?: string
-  publishedAt?: string
   draft?: boolean
+  publishedAt?: string
+  slug: string
+  updatedAt?: string
 }
 
 const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -25,7 +25,7 @@ const isValidDateParts = (year: number, month: number, day: number): boolean => 
   )
 }
 
-export const normalizeBlogTimestamp = (value: unknown): string | null => {
+export const normalizeBlogTimestamp = (value: unknown): null | string => {
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) return null
     const iso = value.toISOString()
@@ -84,7 +84,7 @@ export const formatBlogDate = (timestamp: string): string => {
   return date ? blogDateFormatter.format(date) : timestamp
 }
 
-const blogTimestampTime = (timestamp: string): number | null => {
+const blogTimestampTime = (timestamp: string): null | number => {
   return blogTimestampToDate(timestamp)?.getTime() ?? null
 }
 

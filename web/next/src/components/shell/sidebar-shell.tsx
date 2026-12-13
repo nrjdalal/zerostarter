@@ -25,11 +25,11 @@ export const SidebarShell = async ({
   children,
 }: {
   badge?: string
-  homeHref?: string
-  header?: ReactNode
-  nav?: ReactNode
-  footer: ReactNode
   children: ReactNode
+  footer: ReactNode
+  header?: ReactNode
+  homeHref?: string
+  nav?: ReactNode
 }) => {
   const cookieStore = await cookies()
   const sidebarStateCookie = cookieStore.get("sidebar_state")?.value
@@ -41,17 +41,17 @@ export const SidebarShell = async ({
         <SidebarHeader>
           <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:mx-auto">
             <Link
-              href={homeHref}
               className="flex items-center gap-2 px-1.5 py-2 font-bold group-data-[collapsible=icon]:hidden"
+              href={homeHref}
             >
               {site.name}
               {badge && (
-                <Badge variant="secondary" className="text-xs">
+                <Badge className="text-xs" variant="secondary">
                   {badge}
                 </Badge>
               )}
             </Link>{" "}
-            <SidebarTrigger variant="secondary" className="border bg-sidebar" />
+            <SidebarTrigger className="border bg-sidebar" variant="secondary" />
           </div>
           {header}
         </SidebarHeader>

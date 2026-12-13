@@ -25,13 +25,13 @@ export const ModeToggle = () => {
 
   return (
     <Button
-      onClick={smartToggle}
       aria-label="Switch between system/light/dark version"
+      onClick={smartToggle}
       size="icon"
       variant="outline"
     >
-      <RiSunLine className="dark:hidden" aria-hidden="true" />
-      <RiMoonLine className="hidden dark:block" aria-hidden="true" />
+      <RiSunLine aria-hidden="true" className="dark:hidden" />
+      <RiMoonLine aria-hidden="true" className="hidden dark:block" />
     </Button>
   )
 }

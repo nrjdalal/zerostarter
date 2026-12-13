@@ -22,7 +22,7 @@ const source =
   slice("const { execFileSync }", "const { number: prNumber }") +
   slice("const getLabelForFile", "const ensureLabel")
 
-type Mapper = (filePath: string, packageMap: Map<string, string>) => string | null
+type Mapper = (filePath: string, packageMap: Map<string, string>) => null | string
 const load = (): Mapper =>
   new Function("require", `${source}; return getLabelForFile`)(
     createRequire(import.meta.url),

@@ -42,7 +42,7 @@ const withTree = async (text: string, run: (root: string) => Promise<void>) => {
   }
 }
 
-const registry = (doc: Packument | Error) => async () => {
+const registry = (doc: Error | Packument) => async () => {
   if (doc instanceof Error) throw doc
   return doc
 }
@@ -167,7 +167,7 @@ describe("syncDeps", () => {
 
   const run = async (
     text: string,
-    doc: Packument | Error,
+    doc: Error | Packument,
     outdated = 0,
     failing: string[] = [],
   ) => {

@@ -89,8 +89,8 @@ export const AccessDialog = ({
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" initialFocus={false} finalFocus={triggerRef}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent className="max-w-md" finalFocus={triggerRef} initialFocus={false}>
         <DialogHeader className="sr-only">
           <DialogTitle className="text-center">Sign in/up</DialogTitle>
         </DialogHeader>
@@ -106,8 +106,8 @@ export const AccessDialog = ({
           </div>
           {magicLinkEnabled && (
             <form
-              id="email"
               className="flex flex-col gap-4"
+              id="email"
               onSubmit={(e) => {
                 e.preventDefault()
                 form.handleSubmit()
@@ -121,16 +121,16 @@ export const AccessDialog = ({
                       <Field data-invalid={isInvalid}>
                         <FieldLabel htmlFor={field.name}>Email</FieldLabel>
                         <Input
-                          id={field.name}
-                          type="email"
-                          name={field.name}
+                          aria-invalid={isInvalid}
                           className="focus:placeholder:opacity-0"
-                          value={field.state.value}
+                          disabled={loader === "email"}
+                          id={field.name}
+                          name={field.name}
                           onBlur={field.handleBlur}
                           onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={isInvalid}
                           placeholder="you@example.com"
-                          disabled={loader === "email"}
+                          type="email"
+                          value={field.state.value}
                         />
                         {isInvalid && <FieldError errors={field.state.meta.errors} />}
                       </Field>
@@ -139,12 +139,12 @@ export const AccessDialog = ({
                 </form.Field>
               </FieldGroup>
               <Button
-                form="email"
-                type="submit"
-                variant="secondary"
                 className="w-full"
                 disabled={loader === "email"}
                 focusableWhenDisabled
+                form="email"
+                type="submit"
+                variant="secondary"
               >
                 {loader === "email" ? <Spinner /> : null}
                 Sign in/up
@@ -162,16 +162,16 @@ export const AccessDialog = ({
             <div className="grid gap-4">
               {agentEnabled && (
                 <form action={apiClient.agents["sign-in-as"].$url().href} method="POST">
-                  <Button type="submit" variant="outline" className="w-full">
+                  <Button className="w-full" type="submit" variant="outline">
                     Login (agents)
                   </Button>
                 </form>
               )}
               {githubEnabled && (
                 <Button
-                  variant="outline"
-                  type="button"
                   className="w-full"
+                  disabled={loader === "github"}
+                  focusableWhenDisabled
                   onClick={async () => {
                     setLoader("github")
                     const res = await authClient.signIn.social({
@@ -187,8 +187,8 @@ export const AccessDialog = ({
                       setLoader(null)
                     }
                   }}
-                  disabled={loader === "github"}
-                  focusableWhenDisabled
+                  type="button"
+                  variant="outline"
                 >
                   {loader === "github" ? <Spinner /> : <RiGithubFill />}
                   Continue with GitHub
@@ -196,9 +196,9 @@ export const AccessDialog = ({
               )}
               {googleEnabled && (
                 <Button
-                  variant="outline"
-                  type="button"
                   className="w-full"
+                  disabled={loader === "google"}
+                  focusableWhenDisabled
                   onClick={async () => {
                     setLoader("google")
                     const res = await authClient.signIn.social({
@@ -214,8 +214,8 @@ export const AccessDialog = ({
                       setLoader(null)
                     }
                   }}
-                  disabled={loader === "google"}
-                  focusableWhenDisabled
+                  type="button"
+                  variant="outline"
                 >
                   {loader === "google" ? <Spinner /> : <RiGoogleFill />}
                   Continue with Google

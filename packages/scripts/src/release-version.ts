@@ -4,15 +4,15 @@ import { join } from "pathe"
 
 // The number the next release will carry, decided before the release merge so the tree main builds from already holds it. Three rules: the number a window has earned is changelogen's bump applied to the last tag's version (a missing tag counts as v0.0.0), never to whatever package.json says, or a number set early would be bumped twice; the tree moves forward only, to max(tree, earned), so a hand-set ahead of both stays; a tree below the last tag is refused loudly. changelogen is used as a library, its own config and commit parsing with no changelog rendered, so the decision touches no file and no network. Prints the decision as JSON; --write moves package.json when the decision is ahead of it. Runs from the repo root (cwd), which is what the workflows and bun run release:version do.
 
-type Version = [number, number, number]
-
 export type Decision = {
   current: string
   earned: string
   moved: boolean
   next: string
-  tag: string | null
+  tag: null | string
 }
+
+type Version = [number, number, number]
 
 // Every "version" field in a manifest, spacing after the colon captured so a rewrite keeps the file's shape.
 const VERSION_FIELD = /"version":(\s*)"([^"]+)"/g
@@ -25,7 +25,7 @@ const parse = (version: string): Version => {
   return [parts[0], parts[1], parts[2]]
 }
 
-export const baseOf = (tag: string | null): string =>
+export const baseOf = (tag: null | string): string =>
   tag === null ? "0.0.0" : tag.replace(/^v/, "")
 
 // Negative when a is behind b, zero when equal, positive when ahead; plain numeric semver, which is all this repo tags.
@@ -45,7 +45,7 @@ export const bump = (version: string, change: SemverStep): string => {
   return `${major}.${minor}.${patch + 1}`
 }
 
-export const decide = (current: string, earned: string, tag: string | null): Decision => {
+export const decide = (current: string, earned: string, tag: null | string): Decision => {
   const base = baseOf(tag)
   if (compare(current, base) < 0) {
     throw new Error(`package.json is at ${current}, below the last release v${base}`)
@@ -101,7 +101,7 @@ export const writeVersion = async (file: string, version: string): Promise<void>
 }
 
 // What the window since the tag has earned on top of the tag's version. changelogen's default command keeps a commit for the changelog when its lowercased type is enabled in the config and it is not a non-breaking chore(deps); the one deliberate difference is that the type must be the config's own key, since a name inherited from Object.prototype (a "constructor:" title) passes the command's lookup and crashes it further on. A window that keeps nothing earns nothing, which is the entry auto-release's content gate demands.
-const earnedFrom = async (root: string, tag: string | null): Promise<string> => {
+const earnedFrom = async (root: string, tag: null | string): Promise<string> => {
   const from = tag === null ? undefined : tag
   const config = await loadChangelogConfig(root, { cwd: root, from, to: "HEAD" })
   const kept = parseCommits(await getGitDiff(from, "HEAD", root), config)
@@ -122,7 +122,7 @@ const earnedFrom = async (root: string, tag: string | null): Promise<string> => 
 }
 
 // The last v* tag HEAD can reach, or null for a repository with no tag yet. git describe fails the same way for a repository with no tag and for one whose tags HEAD cannot reach (a shallow clone without them); only the first is a fresh start, the second would compute from v0.0.0 and answer wrong, so it stops here.
-const lastTag = (root: string): string | null => {
+const lastTag = (root: string): null | string => {
   const described = run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], root)
   if (described.ok) return described.out === "" ? null : described.out
   const listed = run(["git", "tag", "--list", "v*"], root)

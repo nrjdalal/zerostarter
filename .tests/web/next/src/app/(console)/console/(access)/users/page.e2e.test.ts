@@ -32,7 +32,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
           expect(owner).toContain(AGENT_EMAIL)
           expect(owner).toContain("LocalAgent")
           await sql`update "user" set role = 'user' where email = ${AGENT_EMAIL}`
-          const answers: [number, string | null][] = []
+          const answers: [number, null | string][] = []
           for (const path of ["/console/users", "/console/nothing-here"]) {
             const response = await agent.fetch(`${WEB}${path}`)
             const html = await response.text()

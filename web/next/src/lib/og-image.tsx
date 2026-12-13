@@ -3,9 +3,9 @@ import { cacheLife } from "next/cache"
 import { render } from "takumi-js"
 
 type RenderOgImageOptions = {
+  description: string
   sectionName?: string
   title: string
-  description: string
 }
 
 export const renderOgImage = async (options: RenderOgImageOptions): Promise<Response> => {

@@ -47,7 +47,7 @@ const IGNORES: ((message: string) => boolean)[] = [
   (m) => /^Auto-merged (.*?) into (.*)/.test(m),
 ]
 
-const headerParts = (header: string | null, unicode = false) => {
+const headerParts = (header: null | string, unicode = false) => {
   const type = unicode ? "[\\p{L}\\p{M}\\p{N}_]*" : "\\w*"
   const flags = unicode ? "u" : ""
   return (
@@ -56,7 +56,7 @@ const headerParts = (header: string | null, unicode = false) => {
   )
 }
 const trimNewLines = (s: string) => s.replace(/^[\r\n]+|[\r\n]+$/g, "")
-const append = (src: string | null, line: string) => (src ? `${src}\n${line}` : line)
+const append = (src: null | string, line: string) => (src ? `${src}\n${line}` : line)
 const fits = (text: string) =>
   text
     .split(/\r?\n/)
@@ -76,8 +76,8 @@ export const lint = (message: string, commentChar = "#"): Verdict => {
     (line) => !line.startsWith(commentChar) && !/^\s*gpg:/.test(line),
   )
   const header = lines[0] || null
-  let body: string | null = null
-  let footer: string | null = null
+  let body: null | string = null
+  let footer: null | string = null
   let i = 1
   // the parser's notes: a BREAKING CHANGE line takes the lines after it into the footer, up to the next footer token
   const notes = (): boolean => {

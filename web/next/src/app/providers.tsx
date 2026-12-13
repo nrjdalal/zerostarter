@@ -34,8 +34,8 @@ export const InnerProvider = ({ children }: { children: ReactNode }) => {
     <NextThemesProvider
       attribute="class"
       defaultTheme="system"
-      enableSystem
       disableTransitionOnChange
+      enableSystem
     >
       {children}
       <Toaster />

@@ -16,8 +16,8 @@ const Page = async () => {
   return (
     <PageShell>
       <PageHeader
-        title="Console"
         description="Intentionally minimal. Admin surfaces live in the sidebar for admins and owners; a member sees the docs."
+        title="Console"
       />
     </PageShell>
   )

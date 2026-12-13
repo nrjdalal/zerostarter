@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   },
 }
 
-const proof: { value: string; label: string }[] = [
+const proof: { label: string; value: string }[] = [
   { label: "shipping production software", value: "6+ years" },
   { label: "GitHub stars across open source", value: "1,000+" },
   { label: "public repositories", value: "250+" },
@@ -66,13 +66,13 @@ const roles = [
 ]
 
 const sections: {
-  title: string
   projects: {
-    href: string
-    title: string
     description: string
     external?: boolean
+    href: string
+    title: string
   }[]
+  title: string
 }[] = [
   {
     title: "building",
@@ -159,13 +159,13 @@ const sections: {
 
 const linkClass = "border-border hover:border-ring border-b transition-colors"
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => {
+const Section = ({ title, children }: { children: ReactNode; title: string }) => {
   const id = title.replaceAll(" ", "-")
   return (
     <section aria-labelledby={id} className="space-y-8">
       <h2
-        id={id}
         className={cn(caveat.className, "text-3xl font-bold tracking-wide text-muted-foreground")}
+        id={id}
       >
         {title}
       </h2>
@@ -194,10 +194,10 @@ const Page = () => {
               Six-plus years shipping production web apps, internal platforms, open-source developer
               tools, and AI-native systems. Right now I'm a Product Engineer at{" "}
               <a
-                href="https://lightwork.co"
-                target="_blank"
-                rel="noopener noreferrer"
                 className={linkClass}
+                href="https://lightwork.co"
+                rel="noopener noreferrer"
+                target="_blank"
               >
                 LightWork AI
               </a>
@@ -221,40 +221,40 @@ const Page = () => {
 
           <div className="flex flex-wrap gap-3">
             <a
-              href="https://github.com/nrjdalal"
-              target="_blank"
-              rel="noopener noreferrer"
               className={buttonVariants({ size: "lg", variant: "secondary" })}
+              href="https://github.com/nrjdalal"
+              rel="noopener noreferrer"
+              target="_blank"
             >
               <RiGithubFill />
               GitHub
             </a>
             <a
-              href="https://x.com/nrjdalal"
-              target="_blank"
-              rel="noopener noreferrer"
               className={buttonVariants({ size: "lg", variant: "secondary" })}
+              href="https://x.com/nrjdalal"
+              rel="noopener noreferrer"
+              target="_blank"
             >
               <RiTwitterXFill />
               @nrjdalal
             </a>
             <a
-              href="https://linkedin.com/in/nrjdalal"
-              target="_blank"
-              rel="noopener noreferrer"
               className={buttonVariants({ size: "lg", variant: "secondary" })}
+              href="https://linkedin.com/in/nrjdalal"
+              rel="noopener noreferrer"
+              target="_blank"
             >
               <RiLinkedinFill />
               LinkedIn
             </a>
             <a
-              href="mailto:nrjdalal.dev@gmail.com"
               className={buttonVariants({ size: "lg", variant: "secondary" })}
+              href="mailto:nrjdalal.dev@gmail.com"
             >
               <RiMailLine />
               nrjdalal.dev@gmail.com
             </a>
-            <Link href="/resume" className={buttonVariants({ size: "lg", variant: "secondary" })}>
+            <Link className={buttonVariants({ size: "lg", variant: "secondary" })} href="/resume">
               <RiFileTextLine />
               Resume
             </Link>
@@ -264,7 +264,7 @@ const Page = () => {
         {/* proof */}
         <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3">
           {proof.map((stat) => (
-            <div key={stat.value} className="space-y-1">
+            <div className="space-y-1" key={stat.value}>
               <div className="text-2xl font-semibold tracking-tight">{stat.value}</div>
               <div className="text-sm text-muted-foreground">{stat.label}</div>
             </div>
@@ -276,18 +276,18 @@ const Page = () => {
           {sections.map((section) => (
             <Section key={section.title} title={section.title}>
               {section.projects.map((project) => (
-                <div key={project.title} className="space-y-2">
+                <div className="space-y-2" key={project.title}>
                   {project.external === false ? (
-                    <Link href={project.href} className={linkClass}>
+                    <Link className={linkClass} href={project.href}>
                       {project.title}
                     </Link>
                   ) : (
                     <>
                       <a
-                        href={project.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className={linkClass}
+                        href={project.href}
+                        rel="noopener noreferrer"
+                        target="_blank"
                       >
                         {project.title}
                       </a>
@@ -303,7 +303,7 @@ const Page = () => {
 
         <Section title="writing">
           <div className="space-y-2">
-            <Link href="/blog/a-biography-written-in-code" className={linkClass}>
+            <Link className={linkClass} href="/blog/a-biography-written-in-code">
               A Biography Written in Code
             </Link>
             <p className="mt-2 text-muted-foreground">
@@ -354,16 +354,16 @@ const Page = () => {
           <p>
             Want to chat? Leave a message on{" "}
             <a
-              href="https://x.com/nrjdalal"
-              target="_blank"
-              rel="noopener noreferrer"
               aria-label="X (Twitter)"
               className={linkClass}
+              href="https://x.com/nrjdalal"
+              rel="noopener noreferrer"
+              target="_blank"
             >
               <RiTwitterXFill className="-mt-1 inline size-5" />
             </a>{" "}
             or send an email to{" "}
-            <a href="mailto:nrjdalal.dev@gmail.com" className={linkClass}>
+            <a className={linkClass} href="mailto:nrjdalal.dev@gmail.com">
               nrjdalal.dev@gmail.com
             </a>
             .

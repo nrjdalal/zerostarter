@@ -26,12 +26,12 @@ export const BATCH_REFUSAL_CODES = [
   "NOT_FOUND",
 ] as const satisfies readonly ErrorCode[]
 
-export type BatchRefusalCode = (typeof BATCH_REFUSAL_CODES)[number]
-
-export type BatchOutcome = { id: string } & (
-  | { ok: true }
+export type BatchOutcome = (
   | { code: BatchRefusalCode; message: string; ok: false }
-)
+  | { ok: true }
+) & { id: string }
+
+export type BatchRefusalCode = (typeof BATCH_REFUSAL_CODES)[number]
 
 const outcomeId = z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" })
 

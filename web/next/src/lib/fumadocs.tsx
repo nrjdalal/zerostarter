@@ -35,9 +35,9 @@ export const renderPageContent = async <K extends ContentKind>(
 
   return (
     <DocsPage
-      toc={isBlogMainPage ? undefined : toc}
-      full={page.data.full}
       footer={isBlogMainPage ? { enabled: false } : undefined}
+      full={page.data.full}
+      toc={isBlogMainPage ? undefined : toc}
     >
       <DocsTitle>
         {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}

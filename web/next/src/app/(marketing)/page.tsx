@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 }
 
-type Tech = { name: string; icon: { light: string; dark: string } }
+type Tech = { icon: { dark: string; light: string }; name: string }
 
 export const techStack: Tech[] = [
   {
@@ -165,17 +165,17 @@ const PrimaryActions = ({ className }: { className?: string }) => {
   return (
     <div className={cn("flex items-center justify-center gap-3", className)}>
       <a
-        href={site.social.github}
-        target="_blank"
-        rel="noopener noreferrer"
         className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-11 px-4 md:px-6")}
+        href={site.social.github}
+        rel="noopener noreferrer"
+        target="_blank"
       >
         <RiGithubFill />
         GitHub
       </a>
       <ForesightLink
-        href="/docs"
         className={cn(buttonVariants({ size: "lg" }), "group h-11 px-4 md:px-6")}
+        href="/docs"
       >
         Get Started
         <RiArrowRightSLine className="size-4 transition-transform group-hover:translate-x-0.5" />
@@ -187,7 +187,7 @@ const PrimaryActions = ({ className }: { className?: string }) => {
 const Eyebrow = ({ children }: { children: ReactNode }) => {
   return (
     <span className="mb-4 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm text-muted-foreground">
-      <span className="size-1.5 rounded-full bg-success" aria-hidden />
+      <span aria-hidden className="size-1.5 rounded-full bg-success" />
       {children}
     </span>
   )
@@ -226,7 +226,7 @@ vercel --prod
 # or the whole stack, anywhere
 docker compose up --build`
 
-  const highlight = (code: string, lang: "typescript" | "bash") =>
+  const highlight = (code: string, lang: "bash" | "typescript") =>
     codeToHtml(code, {
       // github-dark's comment token #6a737d fails AA on the code card; nudge it lighter (dark theme only).
       colorReplacements: { "github-dark": { "#6a737d": "#8b949e" } },
@@ -251,17 +251,17 @@ docker compose up --build`
           <div className="flex flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
             <div>
               <ForesightLink
-                href="/docs"
                 className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted"
+                href="/docs"
               >
-                <span className="size-1.5 rounded-full bg-success" aria-hidden />
+                <span aria-hidden className="size-1.5 rounded-full bg-success" />
                 Starter for Enterprise
                 <RiArrowRightSLine className="size-3.5" />
               </ForesightLink>
               {/* max-w-4xl lands the tagline on three lines from lg up in DM Sans and in its narrower fallback alike, so the font swap on a cold load does not rewrap it and move the centered hero; max-w-5xl let the fallback fit two */}
               <h1
-                id="hero-title"
                 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl"
+                id="hero-title"
               >
                 <NoBreakCompounds text={site.tagline} />
               </h1>
@@ -269,7 +269,7 @@ docker compose up --build`
                 {site.description}
               </p>
               <div className="mx-auto mt-8 max-w-2xl">
-                <CodeWindow label="Quickstart" html={initHtml} code={initCode} />
+                <CodeWindow code={initCode} html={initHtml} label="Quickstart" />
               </div>
               <PrimaryActions className="mt-6" />
               <div className="mt-8 flex justify-center">
@@ -280,32 +280,32 @@ docker compose up --build`
 
           {/* Tech stack, pinned to the bottom of the hero */}
           <div
-            tabIndex={0}
-            role="group"
             aria-label="Technologies wired into the starter. Scrolling pauses while focused."
-            data-marquee
             className="relative overflow-hidden border-y bg-sidebar py-6 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            data-marquee
+            role="group"
+            tabIndex={0}
           >
             <div className="animate-marquee flex w-max gap-10 px-6">
               {[...techStack, ...techStack].map((tech, index) => (
                 <div
-                  key={`${tech.name}-${index}`}
                   className="flex items-center gap-2 whitespace-nowrap text-muted-foreground"
+                  key={`${tech.name}-${index}`}
                 >
                   <span className="relative size-4 shrink-0">
                     <Image
-                      src={tech.icon.light}
                       alt=""
+                      className="block dark:hidden"
                       fill
                       sizes="1rem"
-                      className="block dark:hidden"
+                      src={tech.icon.light}
                     />
                     <Image
-                      src={tech.icon.dark}
                       alt=""
+                      className="hidden dark:block"
                       fill
                       sizes="1rem"
-                      className="hidden dark:block"
+                      src={tech.icon.dark}
                     />
                   </span>
                   <span className="text-sm font-medium">{tech.name}</span>
@@ -326,8 +326,8 @@ docker compose up --build`
         <section aria-labelledby="type-safety" className="px-4 py-24 text-center md:px-6">
           <Eyebrow>Type safety</Eyebrow>
           <h2
-            id="type-safety"
             className="mx-auto text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+            id="type-safety"
           >
             One contract from database to UI
           </h2>
@@ -339,9 +339,9 @@ docker compose up --build`
           </p>
           <div className="mx-auto mt-9 max-w-2xl">
             <CodeWindow
-              label="web/next/src/lib/api/client.ts"
-              html={typescriptHtml}
               code={typescriptCode}
+              html={typescriptHtml}
+              label="web/next/src/lib/api/client.ts"
             />
           </div>
         </section>
@@ -352,8 +352,8 @@ docker compose up --build`
             <div className="mx-auto mb-10 max-w-2xl text-center">
               <Eyebrow>Infrastructure included</Eyebrow>
               <h2
-                id="whats-wired"
                 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+                id="whats-wired"
               >
                 Wired together, not just installed
               </h2>
@@ -380,8 +380,8 @@ docker compose up --build`
                     {/* KEEP ORDER: the home page's agent-file chips, in the order the copy beside them names them */}
                     {["SKILL.md", "llms.txt", "AGENTS.md"].map((chip) => (
                       <span
-                        key={chip}
                         className="rounded border bg-background px-2 py-1 font-mono text-xs text-muted-foreground"
+                        key={chip}
                       >
                         {chip}
                       </span>
@@ -393,8 +393,8 @@ docker compose up --build`
 
               {featureCards.slice(0, 2).map((feature) => (
                 <div
-                  key={feature.title}
                   className="relative overflow-hidden rounded-lg border bg-card p-6"
+                  key={feature.title}
                 >
                   <div className="relative">
                     <feature.icon className="size-5 text-muted-foreground" />
@@ -438,23 +438,23 @@ docker compose up --build`
                       ] satisfies Tech[]
                     ).map((tech) => (
                       <span
-                        key={tech.name}
                         className="inline-flex items-center gap-1.5 rounded border bg-background px-2 py-1 font-mono text-xs text-muted-foreground"
+                        key={tech.name}
                       >
                         <span className="relative size-3 shrink-0">
                           <Image
-                            src={tech.icon.light}
                             alt=""
+                            className="block dark:hidden"
                             fill
                             sizes="0.75rem"
-                            className="block dark:hidden"
+                            src={tech.icon.light}
                           />
                           <Image
-                            src={tech.icon.dark}
                             alt=""
+                            className="hidden dark:block"
                             fill
                             sizes="0.75rem"
-                            className="hidden dark:block"
+                            src={tech.icon.dark}
                           />
                         </span>
                         {tech.name}
@@ -467,8 +467,8 @@ docker compose up --build`
 
               {featureCards.slice(2).map((feature) => (
                 <div
-                  key={feature.title}
                   className="relative overflow-hidden rounded-lg border bg-card p-6"
+                  key={feature.title}
                 >
                   <div className="relative">
                     <feature.icon className="size-5 text-muted-foreground" />
@@ -508,12 +508,12 @@ docker compose up --build`
                 </div>
                 <div className="relative overflow-hidden rounded-md border">
                   <Image
-                    src="/og/home"
                     alt="Open Graph preview for this page"
-                    width={1200}
-                    height={630}
-                    unoptimized
                     className="h-auto w-full"
+                    height={630}
+                    src="/og/home"
+                    unoptimized
+                    width={1200}
                   />
                 </div>
               </div>
@@ -535,9 +535,9 @@ docker compose up --build`
                     { note: "llms-full.txt", route: "/llms.txt" },
                   ].map((row) => (
                     <a
-                      key={row.route}
-                      href={row.route}
                       className="flex justify-between rounded-md border bg-background px-3.5 py-2.5 transition-colors hover:bg-muted/50"
+                      href={row.route}
+                      key={row.route}
                     >
                       {row.route}
                       <span className="text-muted-foreground">{row.note}</span>
@@ -554,7 +554,7 @@ docker compose up --build`
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto mb-10 max-w-2xl text-center">
               <Eyebrow>Why {site.name}</Eyebrow>
-              <h2 id="why" className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+              <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl" id="why">
                 Not another starter. A better default.
               </h2>
               <p className="mt-4 text-lg text-balance text-muted-foreground">
@@ -566,7 +566,7 @@ docker compose up --build`
             </div>
             <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
               {whyPoints.map((point) => (
-                <div key={point.title} className="flex gap-4">
+                <div className="flex gap-4" key={point.title}>
                   <point.icon
                     aria-hidden
                     className="mt-0.5 size-6 shrink-0 text-muted-foreground"
@@ -586,8 +586,8 @@ docker compose up --build`
           <div className="mx-auto max-w-6xl rounded-2xl border bg-card px-6 py-16 text-center sm:py-20">
             <div className="mx-auto max-w-xl">
               <h2
-                id="get-started"
                 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+                id="get-started"
               >
                 Start at zero. Ship like you have done this before.
               </h2>
@@ -616,13 +616,13 @@ const MarketingFooter = () => {
   return (
     <footer className="border-t bg-sidebar">
       <p className="mx-auto flex max-w-6xl items-center justify-center gap-1.5 px-4 py-5 text-sm text-muted-foreground md:px-6">
-        <RiHeartFill className="size-4 fill-red-500/70 text-red-500/70" aria-hidden />
+        <RiHeartFill aria-hidden className="size-4 fill-red-500/70 text-red-500/70" />
         Made by{" "}
         <a
-          href={site.social.x}
-          target="_blank"
-          rel="noopener noreferrer"
           className="font-medium transition-colors hover:text-foreground"
+          href={site.social.x}
+          rel="noopener noreferrer"
+          target="_blank"
         >
           @nrjdalal
         </a>

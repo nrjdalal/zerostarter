@@ -10,7 +10,7 @@ export type ActivityActor = { email: string; id: string } | { label: string }
 // Each one is a sentence that stands on its own: the Action column is a filter, not the only thing telling you what happened, and a line pasted somewhere else has no column beside it at all.
 // A null from is an account that had no rung at all.
 // A rung set to what it already was is not refused anywhere, and it still stamps role_set_at, which is the record that stops a later allowlist rule lifting the account. So it is worth a line, just not one claiming a change: it says the rung was decided, which is what actually happened.
-export const roleChangeSummary = (email: string, from: string | null, to: string) => {
+export const roleChangeSummary = (email: string, from: null | string, to: string) => {
   if (from === to) return `Confirmed ${email} at ${to}`
   return from ? `Changed ${email} from ${from} to ${to}` : `Set ${email} to ${to}`
 }

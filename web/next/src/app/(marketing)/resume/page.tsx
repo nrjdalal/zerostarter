@@ -45,10 +45,10 @@ const strengths = [
 
 const experience: {
   company: string
-  role: string
-  meta: string
   href?: string
+  meta: string
   points: string[]
+  role: string
 }[] = [
   {
     company: "LightWork AI",
@@ -120,7 +120,7 @@ const experience: {
   },
 ]
 
-const projects: { name: string; href: string; note: string }[] = [
+const projects: { href: string; name: string; note: string }[] = [
   {
     name: "gitpick",
     href: "https://github.com/nrjdalal/gitpick",
@@ -196,13 +196,13 @@ const skills: { group: string; items: string }[] = [
 
 const linkClass = "border-border hover:border-ring border-b transition-colors"
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => {
+const Section = ({ title, children }: { children: ReactNode; title: string }) => {
   const id = title.replaceAll(" ", "-")
   return (
     <section aria-labelledby={id} className="space-y-8">
       <h2
-        id={id}
         className={cn(caveat.className, "text-3xl font-bold tracking-wide text-muted-foreground")}
+        id={id}
       >
         {title}
       </h2>
@@ -234,32 +234,32 @@ const Page = () => {
           </p>
           <p className="text-sm text-muted-foreground">
             New Delhi, India (open to relocate) ·{" "}
-            <a href="mailto:nrjdalal.dev@gmail.com" className={linkClass}>
+            <a className={linkClass} href="mailto:nrjdalal.dev@gmail.com">
               nrjdalal.dev@gmail.com
             </a>{" "}
             ·{" "}
             <a
-              href="https://github.com/nrjdalal"
-              target="_blank"
-              rel="noopener noreferrer"
               className={linkClass}
+              href="https://github.com/nrjdalal"
+              rel="noopener noreferrer"
+              target="_blank"
             >
               github.com/nrjdalal
             </a>{" "}
             ·{" "}
             <a
-              href="https://linkedin.com/in/nrjdalal"
-              target="_blank"
-              rel="noopener noreferrer"
               className={linkClass}
+              href="https://linkedin.com/in/nrjdalal"
+              rel="noopener noreferrer"
+              target="_blank"
             >
               linkedin.com/in/nrjdalal
             </a>
           </p>
           <a
-            href="/neeraj-dalal-resume.pdf"
-            download="Neeraj Dalal - Resume.pdf"
             className={cn(buttonVariants({ size: "sm", variant: "outline" }), "print:hidden")}
+            download="Neeraj Dalal - Resume.pdf"
+            href="/neeraj-dalal-resume.pdf"
           >
             <RiDownloadLine />
             Download PDF
@@ -276,15 +276,15 @@ const Page = () => {
 
         <Section title="experience">
           {experience.map((job) => (
-            <div key={job.company} className="space-y-2">
+            <div className="space-y-2" key={job.company}>
               <p>
                 <b className="font-semibold">{job.role}</b> ·{" "}
                 {job.href ? (
                   <a
-                    href={job.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className={linkClass}
+                    href={job.href}
+                    rel="noopener noreferrer"
+                    target="_blank"
                   >
                     {job.company}
                   </a>
@@ -306,10 +306,10 @@ const Page = () => {
           <p className="text-muted-foreground">
             1,100+ GitHub stars,{" "}
             <a
-              href="https://github.com/nrjdalal"
-              target="_blank"
-              rel="noopener noreferrer"
               className={linkClass}
+              href="https://github.com/nrjdalal"
+              rel="noopener noreferrer"
+              target="_blank"
             >
               250+ repositories
             </a>
@@ -320,10 +320,10 @@ const Page = () => {
             {projects.map((project) => (
               <li key={project.name}>
                 <a
-                  href={project.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="border-b border-border font-semibold text-foreground transition-colors hover:border-ring"
+                  href={project.href}
+                  rel="noopener noreferrer"
+                  target="_blank"
                 >
                   {project.name}
                 </a>
@@ -364,11 +364,11 @@ const Page = () => {
               six years of learning in public, and the path from shell scripts to systems like
               ZeroStarter, release automation, and AI-agent infrastructure. Read it if you want to
               understand how I think, not just what I shipped:{" "}
-              <Link href="/blog/a-biography-written-in-code" className={linkClass}>
+              <Link className={linkClass} href="/blog/a-biography-written-in-code">
                 A Biography Written in Code
               </Link>
               . Or head{" "}
-              <Link href="/hire" className={linkClass}>
+              <Link className={linkClass} href="/hire">
                 back home
               </Link>
               .

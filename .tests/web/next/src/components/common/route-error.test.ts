@@ -6,7 +6,7 @@ const read = (path: string) =>
 test("ErrorState holds the one error body, with Try again and its icon as the one retry label", async () => {
   const source = await read("components/common/error-state.tsx")
   expect(source).toContain("export const ErrorState = ({")
-  expect(source).toContain('<EmptyTitle role={level && "heading"} aria-level={level}>')
+  expect(source).toContain('<EmptyTitle aria-level={level} role={level && "heading"}>')
   expect(source).toContain("<RiRefreshLine />\n")
   expect(source).toContain("Try again")
 })

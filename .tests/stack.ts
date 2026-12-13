@@ -4,7 +4,7 @@ export const POSTGRES_URL = process.env.E2E_POSTGRES_URL ?? ""
 export const WEB = process.env.E2E_WEB_URL ?? ""
 
 // The hosts a stack or a database on this machine answers on. A .localhost name is the dev stack's portless proxy, which serves HTTP only, so it counts for the stack below and not for the database the seeder opens.
-const LOCAL_HOSTS = new Set(["127.0.0.1", "[::1]", "host.docker.internal", "localhost"])
+const LOCAL_HOSTS = new Set(["[::1]", "127.0.0.1", "host.docker.internal", "localhost"])
 
 const isLocalHost = (host: string): boolean => LOCAL_HOSTS.has(host) || host.endsWith(".localhost")
 
@@ -26,7 +26,7 @@ export const enabled = API !== "" && WEB !== ""
 // WHY: next dev answers its own source-map route and a production build 404s it, so a check only a build can pass (a prerendered page) skips on a dev stack.
 export const dev = enabled && (await fetch(`${WEB}/__nextjs_source-map`)).status !== 404
 
-export const directives = (header: string | null): string[] =>
+export const directives = (header: null | string): string[] =>
   (header ?? "").split(",").map((directive) => directive.trim())
 
 // WHY: a production build sends `private, no-cache, no-store, max-age=0, must-revalidate` on a signed-in or refused page and next dev its own `no-store`, so a build is held to both directives that keep the page private and a dev stack to the one it sends.

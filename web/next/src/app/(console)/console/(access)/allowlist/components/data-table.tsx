@@ -133,18 +133,18 @@ export const AllowlistDataTable = () => {
         actions={
           canWrite ? (
             <Button
-              ref={warmAddRule}
               aria-expanded={addLoaded && addOpen}
               aria-haspopup="dialog"
               onClick={() => setAddOpen(true)}
+              ref={warmAddRule}
             >
               Add rule
             </Button>
           ) : undefined
         }
-        table={table}
         searchMaxLength={Q_MAX}
         searchPlaceholder="Search rules..."
+        table={table}
       >
         <DataTableFacetedFilter
           column={table.getColumn("kind")}
@@ -155,16 +155,6 @@ export const AllowlistDataTable = () => {
       <DataTable
         {...tableProps}
         aria-label="Allowlist"
-        selectionActions={
-          canWrite ? (
-            <Button
-              variant="destructive"
-              onClick={() => setPendingDelete({ fromSelection: true, rules: selected })}
-            >
-              Remove
-            </Button>
-          ) : undefined
-        }
         empty={
           <Empty>
             <EmptyHeader>
@@ -176,20 +166,30 @@ export const AllowlistDataTable = () => {
             </EmptyHeader>
           </Empty>
         }
+        selectionActions={
+          canWrite ? (
+            <Button
+              onClick={() => setPendingDelete({ fromSelection: true, rules: selected })}
+              variant="destructive"
+            >
+              Remove
+            </Button>
+          ) : undefined
+        }
       />
       <ConfirmDialog
         action="Remove"
-        variant="destructive"
+        description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
+        onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
         open={pendingDelete !== null}
         pending={remove.isPending}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
         title={
           shownDelete && shownDelete.rules.length === 1
             ? `Remove ${shownDelete.rules[0].value}?`
             : `Remove ${shownDelete ? shownDelete.rules.length : 0} rules?`
         }
-        description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
+        variant="destructive"
       />
       <Suspense>
         {addLoaded && (

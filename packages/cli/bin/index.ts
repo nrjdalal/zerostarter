@@ -37,21 +37,21 @@ const main = async () => {
     const rest = args.slice(1)
 
     switch (cmd) {
+      case "--help":
+      case "-h":
+      case undefined:
+        console.log(helpMessage)
+        return
+      case "--version":
+      case "-v":
+        console.log(`${name}@${version}`)
+        return
       case "init":
         return await init(rest)
       case "reinit":
         return await reinit(rest)
       case "sync":
         return await sync(rest)
-      case undefined:
-      case "-h":
-      case "--help":
-        console.log(helpMessage)
-        return
-      case "-v":
-      case "--version":
-        console.log(`${name}@${version}`)
-        return
       default:
         console.error(red(`Unknown command: ${cmd}\n`))
         console.log(helpMessage)

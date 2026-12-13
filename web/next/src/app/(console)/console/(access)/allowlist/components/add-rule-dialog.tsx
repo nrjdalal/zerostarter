@@ -76,11 +76,11 @@ export const AddRuleDialog = ({
 
   return (
     <Dialog
-      open={open}
       onOpenChange={(next) => {
         setOpen(next)
         if (!next) form.reset()
       }}
+      open={open}
     >
       <DialogContent
         render={
@@ -108,16 +108,16 @@ export const AddRuleDialog = ({
                 <Field data-invalid={isInvalid}>
                   <FieldLabel htmlFor={field.name}>Domain or email address</FieldLabel>
                   <Input
-                    id={field.name}
-                    name={field.name}
+                    aria-invalid={isInvalid}
                     autoComplete="off"
+                    disabled={create.isPending}
+                    id={field.name}
                     maxLength={RULE_MAX}
-                    placeholder="@example.com"
-                    value={field.state.value}
+                    name={field.name}
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
-                    aria-invalid={isInvalid}
-                    disabled={create.isPending}
+                    placeholder="@example.com"
+                    value={field.state.value}
                   />
                   {isInvalid ? (
                     <FieldError errors={field.state.meta.errors} />
@@ -134,8 +134,8 @@ export const AddRuleDialog = ({
           </form.Field>
         </FieldGroup>
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={create.isPending} focusableWhenDisabled>
+          <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+          <Button disabled={create.isPending} focusableWhenDisabled type="submit">
             Add rule
           </Button>
         </DialogFooter>

@@ -46,10 +46,10 @@ describe("batchInput", () => {
 describe("answerFor", () => {
   test("answers in the order asked, whatever order the writes happened in", () => {
     const outcomes = new Map<string, BatchOutcome>([
-      ["b", { id: "b", ok: true }],
       ["a", refused("a", "FORBIDDEN", "You cannot ban an owner.")],
+      ["b", { id: "b", ok: true }],
     ])
-    expect(answerFor(["a", "b"], outcomes).map((row) => row.id)).toEqual(["a", "b"])
+    expect(answerFor(["b", "a"], outcomes).map((row) => row.id)).toEqual(["b", "a"])
   })
 
   test("stands a raced row in for anything a branch forgot to record", () => {

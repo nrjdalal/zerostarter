@@ -6,6 +6,6 @@ const source = await Bun.file(
 
 test("the devtools toggle is a ghost icon Button, not a raw button", () => {
   expect(source).not.toContain("<button")
-  expect(source).toMatch(/<Button\s+variant="ghost"\s+size="icon"/)
+  expect(source).toMatch(/<Button\s[\s\S]*?\ssize="icon"\s+variant="ghost"\s*>/)
   expect(source).not.toMatch(/<RiCodeLine className=/)
 })

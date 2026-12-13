@@ -51,9 +51,9 @@ export const runTail = async (
   args: string[],
   opts: {
     cwd?: string
-    lines?: number
-    label?: string
     done?: string
+    label?: string
+    lines?: number
   },
 ): Promise<void> => {
   const out = process.stdout

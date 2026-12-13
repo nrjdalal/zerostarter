@@ -40,12 +40,12 @@ export const SidebarDropdownMenu = ({
   mobileSide,
   children,
 }: {
+  align: "end" | "start"
+  children: ReactNode
+  header: Identity
+  mobileSide: "bottom" | "top"
   trigger: Identity
   triggerRef?: Ref<HTMLButtonElement>
-  header: Identity
-  align: "start" | "end"
-  mobileSide: "top" | "bottom"
-  children: ReactNode
 }) => {
   const { isMobile } = useSidebar()
 
@@ -55,8 +55,8 @@ export const SidebarDropdownMenu = ({
         ref={triggerRef}
         render={
           <SidebarMenuButton
-            size="lg"
             className="border data-[popup-open]:bg-sidebar-accent data-[popup-open]:text-sidebar-accent-foreground"
+            size="lg"
           />
         }
       >
@@ -69,17 +69,17 @@ export const SidebarDropdownMenu = ({
         <RiExpandUpDownLine className="ml-auto size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        align={align}
         className={cn(
           "w-(--anchor-width) min-w-56 rounded-lg",
           isMobile ? (mobileSide === "top" ? "mb-1" : "mt-1") : "ml-3",
         )}
         side={isMobile ? mobileSide : "right"}
-        align={align}
         sideOffset={4}
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="p-0 font-normal">
-            <Item size="xs" className="gap-2 px-1 py-1.5">
+            <Item className="gap-2 px-1 py-1.5" size="xs">
               <ItemMedia>{header.leading}</ItemMedia>
               <ItemContent className="gap-0">
                 <ItemTitle className="truncate">{header.primary}</ItemTitle>

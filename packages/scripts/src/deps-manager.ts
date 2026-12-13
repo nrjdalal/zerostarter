@@ -1,6 +1,6 @@
 import { normalize } from "pathe"
 
-type DepSection = "dependencies" | "devDependencies" | "peerDependencies" | "optionalDependencies"
+type DepSection = "dependencies" | "devDependencies" | "optionalDependencies" | "peerDependencies"
 
 const DEP_SECTIONS: DepSection[] = [
   "dependencies",
@@ -9,14 +9,14 @@ const DEP_SECTIONS: DepSection[] = [
   "peerDependencies",
 ]
 
-type JSONPrimitive = null | boolean | number | string
-type JSONValue = JSONPrimitive | JSONValue[] | { [key: string]: JSONValue }
-
 export type PackageJson = {
   catalog?: Record<string, JSONValue>
   catalogs?: Record<string, Record<string, JSONValue>>
   workspaces?: string[]
 } & Partial<Record<DepSection, Record<string, string>>>
+type JSONPrimitive = boolean | null | number | string
+
+type JSONValue = { [key: string]: JSONValue } | JSONPrimitive | JSONValue[]
 
 const isPlainObject = (v: unknown): v is Record<string, JSONValue> =>
   typeof v === "object" && v !== null && !Array.isArray(v)
@@ -51,7 +51,7 @@ const eachCatalog = (pkg: PackageJson): Record<string, JSONValue>[] => {
   return catalogs
 }
 
-type RangeRewrite = { name: string; from: string; to: string }
+type RangeRewrite = { from: string; name: string; to: string }
 
 export const normalizeCatalogRanges = (pkg: PackageJson) => {
   const rewritten: RangeRewrite[] = []

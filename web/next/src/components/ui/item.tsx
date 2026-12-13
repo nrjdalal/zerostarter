@@ -10,12 +10,12 @@ import { Separator } from "@/components/ui/separator"
 const ItemGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      role="list"
-      data-slot="item-group"
       className={cn(
         "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
         className,
       )}
+      data-slot="item-group"
+      role="list"
       {...props}
     />
   )
@@ -24,9 +24,9 @@ const ItemGroup = ({ className, ...props }: ComponentProps<"div">) => {
 const ItemSeparator = ({ className, ...props }: ComponentProps<typeof Separator>) => {
   return (
     <Separator
+      className={cn("my-2", className)}
       data-slot="item-separator"
       orientation="horizontal"
-      className={cn("my-2", className)}
       {...props}
     />
   )
@@ -102,9 +102,9 @@ const ItemMedia = ({
 }: ComponentProps<"div"> & VariantProps<typeof itemMediaVariants>) => {
   return (
     <div
+      className={cn(itemMediaVariants({ className, variant }))}
       data-slot="item-media"
       data-variant={variant}
-      className={cn(itemMediaVariants({ className, variant }))}
       {...props}
     />
   )
@@ -113,11 +113,11 @@ const ItemMedia = ({
 const ItemContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="item-content"
       className={cn(
         "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none",
         className,
       )}
+      data-slot="item-content"
       {...props}
     />
   )
@@ -126,11 +126,11 @@ const ItemContent = ({ className, ...props }: ComponentProps<"div">) => {
 const ItemTitle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="item-title"
       className={cn(
         "line-clamp-1 flex w-fit items-center gap-2 text-sm leading-snug font-medium underline-offset-4",
         className,
       )}
+      data-slot="item-title"
       {...props}
     />
   )
@@ -139,11 +139,11 @@ const ItemTitle = ({ className, ...props }: ComponentProps<"div">) => {
 const ItemDescription = ({ className, ...props }: ComponentProps<"p">) => {
   return (
     <p
-      data-slot="item-description"
       className={cn(
         "line-clamp-2 text-left text-sm leading-normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className,
       )}
+      data-slot="item-description"
       {...props}
     />
   )
@@ -151,15 +151,15 @@ const ItemDescription = ({ className, ...props }: ComponentProps<"p">) => {
 
 const ItemActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
-    <div data-slot="item-actions" className={cn("flex items-center gap-2", className)} {...props} />
+    <div className={cn("flex items-center gap-2", className)} data-slot="item-actions" {...props} />
   )
 }
 
 const ItemHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="item-header"
       className={cn("flex basis-full items-center justify-between gap-2", className)}
+      data-slot="item-header"
       {...props}
     />
   )
@@ -168,8 +168,8 @@ const ItemHeader = ({ className, ...props }: ComponentProps<"div">) => {
 const ItemFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="item-footer"
       className={cn("flex basis-full items-center justify-between gap-2", className)}
+      data-slot="item-footer"
       {...props}
     />
   )
@@ -177,13 +177,13 @@ const ItemFooter = ({ className, ...props }: ComponentProps<"div">) => {
 
 export {
   Item,
-  ItemMedia,
-  ItemContent,
   ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
   ItemGroup,
+  ItemHeader,
+  ItemMedia,
   ItemSeparator,
   ItemTitle,
-  ItemDescription,
-  ItemHeader,
-  ItemFooter,
 }

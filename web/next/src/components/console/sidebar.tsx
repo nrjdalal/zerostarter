@@ -113,10 +113,10 @@ export const ConsoleHeader = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              isActive={isActive(pathname, "/console")}
-              tooltip="Dashboard"
               className="data-active:font-normal"
+              isActive={isActive(pathname, "/console")}
               render={<Link href="/console" onClick={close} />}
+              tooltip="Dashboard"
             >
               <RiDashboardLine />
               <span>Dashboard</span>
@@ -167,10 +167,10 @@ export const ConsoleNav = ({ docsGroups }: { docsGroups: NavGroup[] }) => {
               return (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton
-                    isActive={active}
-                    tooltip={item.title}
                     className="data-active:font-normal"
+                    isActive={active}
                     render={<Link href={item.url} onClick={close} />}
+                    tooltip={item.title}
                   >
                     <item.icon />
                     <span>{item.title}</span>

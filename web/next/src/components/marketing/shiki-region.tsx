@@ -9,14 +9,12 @@ export const ShikiRegion = ({
   label,
   className,
 }: {
+  className?: string
   html: string
   label: string
-  className?: string
 }) => {
   return (
     <div
-      tabIndex={0}
-      role="region"
       aria-label={label}
       className={cn(
         "overflow-x-auto py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -24,7 +22,9 @@ export const ShikiRegion = ({
         className,
       )}
       dangerouslySetInnerHTML={{ __html: html }}
+      role="region"
       style={{ colorScheme: "light dark" }}
+      tabIndex={0}
     />
   )
 }

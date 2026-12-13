@@ -14,13 +14,13 @@ import {
 
 // Better Auth as mounted by api/hono/src/routers/auth.ts on a running stack: the router's own providers list and session read, then the organization plugin's own endpoints: an organization is created, made active, and read back whole; a team counts its seats as a member comes and goes (the member_count and membership_key columns 1.7 added); the organization is deleted with its team; and, when E2E_POSTGRES_URL names the database, a sign-in and a refresh stamp the account's last active. Golden after normalize(). Re-runnable: a golden-org left by a run that died is removed first, and the session is ended at the end.
 
-type Stamps = { last_active_at: Date | null; updated_at: Date }
-
 type Organization = {
   id: string
   slug: string
   teams: { id: string; memberCount: number; name: string }[]
 }
+
+type Stamps = { last_active_at: Date | null; updated_at: Date }
 
 const ORG_SLUG = "golden-org"
 

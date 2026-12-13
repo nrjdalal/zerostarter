@@ -56,8 +56,8 @@ if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
   )
 }
 
+export type AuthProvider = "magic-link" | SocialProvider
 export type SocialProvider = "github" | "google"
-export type AuthProvider = SocialProvider | "magic-link"
 
 // A provider is enabled only when both of its OAuth credentials are set; a fork can ship with any subset (or none, relying on magic link).
 export const enabledSocialProviders: SocialProvider[] = [

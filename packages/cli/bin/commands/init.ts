@@ -91,7 +91,7 @@ const isEmptyDir = (dir: string): boolean =>
 const isZerostarter = (dir: string): boolean => exists(join(dir, "packages/config/src/site.ts"))
 
 // `dir` or the nearest ancestor that is a bun workspace root (a lockfile, or a package.json with `workspaces`), or null. Pass the directory bun install would run under; if any level up is a workspace root, bun climbs into it and fails to resolve the new project's own workspace deps.
-export const insideExistingProject = (dir: string): string | null => {
+export const insideExistingProject = (dir: string): null | string => {
   let cur = normalize(dir)
   const { root } = parse(cur)
   while (true) {

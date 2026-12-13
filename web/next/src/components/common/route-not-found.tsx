@@ -27,13 +27,13 @@ export const RouteNotFound = ({
   return (
     <Empty className={className}>
       <EmptyHeader>
-        <EmptyTitle role="heading" aria-level={1}>
+        <EmptyTitle aria-level={1} role="heading">
           {title}
         </EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link href={href} className={buttonVariants({ variant: "outline" })}>
+        <Link className={buttonVariants({ variant: "outline" })} href={href}>
           {action}
         </Link>
       </EmptyContent>

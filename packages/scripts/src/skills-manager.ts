@@ -15,12 +15,12 @@ const AGENTS = path.join(ROOT, "AGENTS.md")
 const UPSTREAM_REF = "main" // the branch the CLI scaffolds and syncs a fork from; a ledger entry may name its own
 
 type Skill = {
-  name: string
   description: string
-  summary: string
-  source: string
   dir: string
   file: string
+  name: string
+  source: string
+  summary: string
 }
 
 // Parse the `---` frontmatter into a flat key->string map via real YAML, so a quoted value (a description with a colon must be quoted for strict parsers like GitHub's) is unwrapped, not read literally; fail loudly on an unquoted colon so a GitHub-unrenderable description never lands.

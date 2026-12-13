@@ -1,12 +1,12 @@
 export type Pkg = {
-  name?: string
-  version?: string
-  scripts?: Record<string, unknown>
+  [key: string]: unknown
+  catalog?: Record<string, unknown>
   dependencies?: Record<string, unknown>
   devDependencies?: Record<string, unknown>
+  name?: string
   overrides?: Record<string, unknown>
-  catalog?: Record<string, unknown>
-  [key: string]: unknown
+  scripts?: Record<string, unknown>
+  version?: string
 }
 
 // package.json author fields the starter carries that a fork does not inherit (convert.ts rebrand deletes these).

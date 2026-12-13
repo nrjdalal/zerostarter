@@ -21,7 +21,7 @@ const bunOnPath = async (): Promise<void> => {
 
 // Whether bun is usable. Trusts two signals before spawning, because a bare `bun --version` can misfire even when bun is present (notably on Windows): running under the Bun runtime (bunx --bun / bun run) and being invoked via bunx (npm_config_user_agent starts with "bun/") both guarantee bun. Only when neither holds do we fall back to the spawn probe. All three inputs default to the live process and are injectable for tests.
 export const bunAvailable = async (
-  probe: () => void | Promise<void> = bunOnPath,
+  probe: () => Promise<void> | void = bunOnPath,
   bunRuntime: boolean = Boolean(process.versions.bun),
   userAgent: string = process.env.npm_config_user_agent || "",
 ): Promise<boolean> => {

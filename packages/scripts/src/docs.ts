@@ -18,7 +18,7 @@ const CONTENT = path.resolve(import.meta.dir, "../../../web/next/content")
 // URL base per docs.config collection; must match its loader baseUrl in source.ts. The blog is content-driven (not in docs.config); its meta.json is generated from post dates by generateBlogMeta().
 const BASE: Record<string, string> = { console: "/console/docs", docs: "/docs" }
 
-type Page = { slug: string; meta: DocsMeta }
+type Page = { meta: DocsMeta; slug: string }
 
 const pagesOf = (items: DocsItem[], onWarn: (msg: string) => void): Page[] => {
   const out: Page[] = []
@@ -38,7 +38,7 @@ const pagesOf = (items: DocsItem[], onWarn: (msg: string) => void): Page[] => {
 const collectionPages = (collection: DocsCollection, onWarn: (msg: string) => void): Page[] =>
   Object.values(collection).flatMap((items) => pagesOf(items, onWarn))
 
-const toFile = (base: string | undefined, slug: string): string | null => {
+const toFile = (base: string | undefined, slug: string): null | string => {
   if (!base) return null
   if (slug === base) return "index"
   if (slug.startsWith(`${base}/`)) return slug.slice(base.length + 1)
@@ -81,7 +81,7 @@ const frontmatterFields = (slug: string, meta: DocsMeta): Record<string, string>
   return fields
 }
 
-type SyncResult = "ok" | "wrote" | "drift"
+type SyncResult = "drift" | "ok" | "wrote"
 
 const localIsoDate = (now = new Date()): string => {
   const year = now.getFullYear()

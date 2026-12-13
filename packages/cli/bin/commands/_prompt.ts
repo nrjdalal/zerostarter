@@ -69,10 +69,10 @@ export const logWarn = (message: string, detail: string[] = []): void => {
 export const withSpinner = async <T>(
   active: string,
   done: string,
-  fn: () => T | Promise<T>,
+  fn: () => Promise<T> | T,
 ): Promise<T> => {
   const out = process.stdout
-  let timer: ReturnType<typeof setInterval> | null = null
+  let timer: null | ReturnType<typeof setInterval> = null
   if (out.isTTY) {
     let i = 0
     out.write(`${P}${pulseLabel(0, active)}`)
@@ -162,7 +162,7 @@ export const promptConfirm = async (question: string, def = true): Promise<boole
 // clack-style multiselect: `◇ question` + a checkbox line per option, moved with arrows (or j/k), toggled with space, submitted with enter. On submit it collapses to a single `◇ question  selected` summary. Off a TTY it takes the pre-checked defaults and echoes them, so non-interactive logs record the choice.
 export const promptMultiselect = async (
   question: string,
-  options: { value: string; label: string; checked: boolean }[],
+  options: { checked: boolean; label: string; value: string }[],
 ): Promise<string[]> => {
   // Nothing to pick: return before any cursor math (avoids the empty-list divide/`\x1b[0A` edge).
   if (options.length === 0) return []

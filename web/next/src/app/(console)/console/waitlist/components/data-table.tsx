@@ -103,37 +103,13 @@ export const WaitlistDataTable = () => {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DataTableToolbar
-        table={table}
         searchMaxLength={Q_MAX}
         searchPlaceholder="Search signups..."
+        table={table}
       />
       <DataTable
         {...tableProps}
         aria-label="Signups"
-        selectionActions={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => {
-                copyToClipboard(
-                  waitlistEmails(selected),
-                  selected.length === 1 ? "Email copied" : `${selected.length} emails copied`,
-                )
-                table.resetRowSelection()
-              }}
-            >
-              Copy
-            </Button>
-            {canWrite ? (
-              <Button
-                variant="destructive"
-                onClick={() => setPendingDelete({ fromSelection: true, signups: selected })}
-              >
-                Remove
-              </Button>
-            ) : undefined}
-          </>
-        }
         empty={
           <Empty>
             <EmptyHeader>
@@ -144,20 +120,44 @@ export const WaitlistDataTable = () => {
             </EmptyHeader>
           </Empty>
         }
+        selectionActions={
+          <>
+            <Button
+              onClick={() => {
+                copyToClipboard(
+                  waitlistEmails(selected),
+                  selected.length === 1 ? "Email copied" : `${selected.length} emails copied`,
+                )
+                table.resetRowSelection()
+              }}
+              variant="outline"
+            >
+              Copy
+            </Button>
+            {canWrite ? (
+              <Button
+                onClick={() => setPendingDelete({ fromSelection: true, signups: selected })}
+                variant="destructive"
+              >
+                Remove
+              </Button>
+            ) : undefined}
+          </>
+        }
       />
       <ConfirmDialog
         action="Remove"
-        variant="destructive"
+        description="The address is deleted. They can sign up again, and the removal is recorded in Activity."
+        onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
         open={pendingDelete !== null}
         pending={remove.isPending}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
         title={
           pendingDelete && pendingDelete.signups.length === 1
             ? `Remove ${pendingDelete.signups[0].email}?`
             : `Remove ${pendingDelete ? pendingDelete.signups.length : 0} signups?`
         }
-        description="The address is deleted. They can sign up again, and the removal is recorded in Activity."
+        variant="destructive"
       />
     </div>
   )

@@ -55,16 +55,16 @@ const SocialLinks = ({ onClick }: { onClick?: () => void }) => {
             <TooltipTrigger
               render={
                 <a
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground/60 transition-colors hover:text-foreground"
                   aria-label={link.label}
+                  className="text-foreground/60 transition-colors hover:text-foreground"
+                  href={link.href}
                   onClick={onClick}
+                  rel="noopener noreferrer"
+                  target="_blank"
                 />
               }
             >
-              <link.icon className="size-6" aria-hidden="true" />
+              <link.icon aria-hidden="true" className="size-6" />
             </TooltipTrigger>
             <TooltipContent>{link.label}</TooltipContent>
           </Tooltip>
@@ -73,7 +73,7 @@ const SocialLinks = ({ onClick }: { onClick?: () => void }) => {
   )
 }
 
-const inShell = (area: string | null) => area === "(console)" || area === "(protected)"
+const inShell = (area: null | string) => area === "(console)" || area === "(protected)"
 
 export const Navbar = () => {
   return inShell(useSelectedLayoutSegment()) ? null : <SiteNavbar />
@@ -89,7 +89,7 @@ export const SiteNavbar = () => {
     queryFn: async () => {
       const { data, error } = await authClient.getSession({ query: { disableCookieCache: true } })
       if (error) throw new Error(error.message)
-      return data as Session | null
+      return data as null | Session
     },
     queryKey: ["navbar-session"],
   })
@@ -103,10 +103,10 @@ export const SiteNavbar = () => {
 
   // A link with a `feature` is shown only when that feature is enabled; /hire has none, so it always shows (and is stripped from forks by the CLI).
   const allNavLinks: {
-    href: string
-    label: string
     external?: boolean
     feature?: Feature
+    href: string
+    label: string
     predict?: true
   }[] = [
     { feature: "docs", href: "/docs", label: "Documentation", predict: true },
@@ -119,7 +119,7 @@ export const SiteNavbar = () => {
   return (
     <header className="fixed top-0 left-0 z-50 w-full border-b bg-background">
       <div className="flex min-h-14 items-center justify-between pr-5 pl-3.5">
-        <Link href="/" className="flex items-center gap-2 font-bold">
+        <Link className="flex items-center gap-2 font-bold" href="/">
           {site.name}
         </Link>
         <div className="flex items-center gap-2.5">
@@ -130,11 +130,11 @@ export const SiteNavbar = () => {
               if (link.external) {
                 return (
                   <a
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="font-medium text-foreground/60 transition-colors hover:text-foreground/80"
+                    href={link.href}
+                    key={link.href}
+                    rel="noopener noreferrer"
+                    target="_blank"
                   >
                     {link.label}
                     <RiArrowRightUpLine className="-mt-3 inline size-3.5" />
@@ -144,12 +144,12 @@ export const SiteNavbar = () => {
               const NavLink = link.predict ? ForesightLink : Link
               return (
                 <NavLink
-                  key={link.href}
-                  href={link.href}
                   className={cn(
                     "font-medium transition-colors",
                     active ? "text-foreground" : "text-foreground/60 hover:text-foreground/80",
                   )}
+                  href={link.href}
+                  key={link.href}
                 >
                   {link.label}
                 </NavLink>
@@ -165,15 +165,15 @@ export const SiteNavbar = () => {
           {/* Shell paints immediately; only the label fades in once auth resolves, so the box never pops and a logged-in user never sees a flash of Login. */}
           {isPending ? (
             <Button
-              className="pointer-events-none w-24"
-              variant="outline"
               aria-hidden
+              className="pointer-events-none w-24"
               tabIndex={-1}
+              variant="outline"
             />
           ) : session?.user && !isBanned(session.user) ? (
             <Link
-              href="/dashboard"
               className={cn(buttonVariants({ variant: "outline" }), "w-24")}
+              href="/dashboard"
               onClick={() => setToDashboard(true)}
             >
               {toDashboard ? (
@@ -191,12 +191,12 @@ export const SiteNavbar = () => {
           </div>
 
           {/* Mobile Navigation */}
-          <Sheet open={open} onOpenChange={setOpen}>
+          <Sheet onOpenChange={setOpen} open={open}>
             <SheetTrigger
               render={
                 <Button
-                  className="-mr-2.5 lg:hidden"
                   aria-label="Open menu"
+                  className="-mr-2.5 lg:hidden"
                   size="icon"
                   variant="outline"
                 />
@@ -209,8 +209,8 @@ export const SiteNavbar = () => {
                 <SheetTitle
                   render={
                     <Link
-                      href="/"
                       className="-mt-1 flex items-center gap-2 text-2xl font-bold"
+                      href="/"
                       onClick={() => setOpen(false)}
                     />
                   }
@@ -224,12 +224,12 @@ export const SiteNavbar = () => {
                   if (link.external) {
                     return (
                       <a
-                        key={link.href}
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="font-medium text-foreground/60 transition-colors hover:text-foreground/80"
+                        href={link.href}
+                        key={link.href}
                         onClick={() => setOpen(false)}
+                        rel="noopener noreferrer"
+                        target="_blank"
                       >
                         {link.label}
                         <RiArrowRightUpLine className="-mt-3 inline size-3.5" />
@@ -239,12 +239,12 @@ export const SiteNavbar = () => {
                   const NavLink = link.predict ? ForesightLink : Link
                   return (
                     <NavLink
-                      key={link.href}
-                      href={link.href}
                       className={cn(
                         "font-medium transition-colors",
                         active ? "text-foreground" : "text-foreground/60 hover:text-foreground/80",
                       )}
+                      href={link.href}
+                      key={link.href}
                       onClick={() => setOpen(false)}
                     >
                       {link.label}
@@ -253,11 +253,11 @@ export const SiteNavbar = () => {
                 })}
                 {site.social.github && (
                   <a
-                    href={site.social.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className={cn(buttonVariants({ size: "sm" }), "mt-2 w-fit")}
+                    href={site.social.github}
                     onClick={() => setOpen(false)}
+                    rel="noopener noreferrer"
+                    target="_blank"
                   >
                     <RiGithubFill className="size-4" />
                     Get {site.name}

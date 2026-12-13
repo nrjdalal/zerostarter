@@ -5,9 +5,9 @@ import type { BlogPostMeta } from "@/lib/blog-policy"
 import { blogSource } from "@/lib/source"
 
 type BlogPage = NonNullable<ReturnType<typeof blogSource.getPage>>
-type PublishedBlogPage = BlogPage & {
-  data: BlogPage["data"] & { publishedAt: string }
-}
+type PublishedBlogPage = {
+  data: { publishedAt: string } & BlogPage["data"]
+} & BlogPage
 
 // Naming: "public" includes the /blog index plus published posts (routes, params, page tree); "published" is posts only, excluding the index (listings, sitemap, llms).
 export const isBlogIndexPage = (page: BlogPage): boolean => {

@@ -6,8 +6,8 @@ import { loadHighlighter } from "@/lib/highlighter"
 export const useHighlightedCode = (value: string, language: string) => {
   const code = value.endsWith("\n") ? value.slice(0, -1) : value
   const [loaded, setLoaded] = useState<{
-    language: string
     highlighter: Awaited<ReturnType<typeof loadHighlighter>>
+    language: string
   } | null>(null)
   const highlighter = loaded?.language === language ? loaded.highlighter : null
 
@@ -29,9 +29,9 @@ export const useHighlightedCode = (value: string, language: string) => {
 
   const [done, setDone] = useState<{
     highlighter: typeof highlighter
-    text: string
     lines: ReactNode[]
     state?: Parameters<NonNullable<typeof highlighter>["highlight"]>[1]
+    text: string
   }>({ highlighter: null, lines: [], text: "" })
 
   let next = done

@@ -8,15 +8,15 @@ export const PageHeader = ({
   actions,
   className,
 }: {
-  title: ReactNode
-  description?: ReactNode
   actions?: ReactNode
   className?: string
+  description?: ReactNode
+  title: ReactNode
 }) => {
   return (
     <div
-      data-slot="page-header"
       className={cn("mb-6 flex items-start justify-between gap-4", className)}
+      data-slot="page-header"
     >
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">{title}</h1>

@@ -16,8 +16,8 @@ const githubGet = async <T>(token: string, path: string): Promise<T> => {
 const extractEmailAndUsername = (
   contributorLine: string,
 ): {
-  email: string | null
-  username: string | null
+  email: null | string
+  username: null | string
 } => {
   const content = contributorLine.replace(/^-\s+/, "").trim()
 
@@ -49,7 +49,7 @@ export const findUsernameByEmail = async (
   email: string,
   repoOwner: string,
   repoName: string,
-): Promise<string | null> => {
+): Promise<null | string> => {
   try {
     const commits = await githubGet<{ author: { login: string } | null }[]>(
       token,
@@ -64,9 +64,9 @@ export const findUsernameByEmail = async (
 export const getFullNameByUsername = async (
   token: string,
   username: string,
-): Promise<string | null> => {
+): Promise<null | string> => {
   try {
-    const user = await githubGet<{ name: string | null }>(
+    const user = await githubGet<{ name: null | string }>(
       token,
       `/users/${encodeURIComponent(username)}`,
     )

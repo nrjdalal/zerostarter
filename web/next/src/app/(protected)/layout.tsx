@@ -22,10 +22,10 @@ const Gate = async ({ children }: { children: ReactNode }) => {
 
   return (
     <SidebarShell
-      header={<OrgSwitcher />}
       footer={
-        <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
+        <DashboardFooter canAccessConsole={reachesConsole(session.user)} user={session.user} />
       }
+      header={<OrgSwitcher />}
     >
       {children}
     </SidebarShell>

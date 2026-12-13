@@ -18,10 +18,10 @@ export const metadata: Metadata = {
 const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   return (
-    <PageShell size="lg" className="flex h-svh flex-col">
+    <PageShell className="flex h-svh flex-col" size="lg">
       <PageHeader
-        title="Activity"
         description="Every change the console has made, newest first. Nothing here is ever edited or removed."
+        title="Activity"
       />
       <ActivityDataTable />
     </PageShell>

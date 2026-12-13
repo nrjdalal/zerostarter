@@ -19,20 +19,20 @@ export const apiClient = honoClient.api
 
 // Standard error shape, matching the jsonError envelope in api/hono/src/lib/error.ts; extras like the validation `issues` array are preserved. `code` is the API's ErrorCode union plus the transport codes unwrap itself produces.
 export type ApiError = {
-  code: ErrorCode | "NETWORK_ERROR" | "UNKNOWN_ERROR"
+  code: "NETWORK_ERROR" | "UNKNOWN_ERROR" | ErrorCode
   message: string
 } & Record<string, unknown>
 
+export type ApiResult<B> = { data: null; error: ApiError } | { data: SuccessData<B>; error: null }
+
 // Success payload from the { data } envelope; a body without `data` yields never and unwrap reports it as an error.
 type SuccessData<B> = B extends { data: infer D } ? D : never
-
-export type ApiResult<B> = { data: SuccessData<B>; error: null } | { data: null; error: ApiError }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null
 }
 
-type RpcResponse = { ok: boolean; json: () => Promise<unknown> }
+type RpcResponse = { json: () => Promise<unknown>; ok: boolean }
 
 // Turn a Hono RPC call into a { data, error } result (exactly one is non-null); never throws.
 export const unwrap = async <R extends RpcResponse>(

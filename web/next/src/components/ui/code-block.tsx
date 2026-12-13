@@ -30,14 +30,14 @@ const CodeBlock = ({
   variant = "default",
   size = "default",
   ...props
-}: ComponentProps<"div"> &
-  VariantProps<typeof codeBlockVariants> & { size?: "default" | "sm" }) => {
+}: { size?: "default" | "sm" } & ComponentProps<"div"> &
+  VariantProps<typeof codeBlockVariants>) => {
   return (
     <div
+      className={cn(codeBlockVariants({ variant }), className)}
+      data-size={size}
       data-slot="code-block"
       data-variant={variant}
-      data-size={size}
-      className={cn(codeBlockVariants({ variant }), className)}
       {...props}
     />
   )
@@ -46,11 +46,11 @@ const CodeBlock = ({
 const CodeBlockHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="code-block-header"
       className={cn(
         "flex min-w-0 shrink-0 items-center gap-2 px-3 pt-3 text-muted-foreground group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:pt-2.5 group-data-[variant=destructive]/code-block:text-destructive *:has-[>[data-slot=code-block-title]]:min-w-0",
         className,
       )}
+      data-slot="code-block-header"
       {...props}
     />
   )
@@ -59,11 +59,11 @@ const CodeBlockHeader = ({ className, ...props }: ComponentProps<"div">) => {
 const CodeBlockTitle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="code-block-title"
       className={cn(
         "min-w-0 truncate font-sans text-sm font-medium text-foreground group-data-[size=sm]/code-block:text-xs group-data-[variant=destructive]/code-block:text-destructive [&_svg]:pointer-events-none [&_svg]:inline-block [&_svg]:align-middle [&_svg:not([class*='size-'])]:size-3.5 *:[svg]:me-1.5",
         className,
       )}
+      data-slot="code-block-title"
       {...props}
     />
   )
@@ -72,11 +72,11 @@ const CodeBlockTitle = ({ className, ...props }: ComponentProps<"div">) => {
 const CodeBlockActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="code-block-actions"
       className={cn(
         "-my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100 [[data-slot=code-block]>&]:*:[button]:bg-background [[data-slot=code-block]>&]:*:[button]:ring-1 [[data-slot=code-block]>&]:*:[button]:ring-foreground/10",
         className,
       )}
+      data-slot="code-block-actions"
       {...props}
     />
   )
@@ -89,7 +89,7 @@ const CodeBlockCopyButton = ({
   className,
   onClick,
   ...props
-}: ComponentProps<typeof Button> & { value: string }) => {
+}: { value: string } & ComponentProps<typeof Button>) => {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -104,12 +104,10 @@ const CodeBlockCopyButton = ({
   return (
     <>
       <Button
-        data-slot="code-block-copy-button"
-        data-copied={copied || undefined}
-        variant={variant}
-        size={size}
         aria-label={copied ? "Copied" : "Copy"}
         className={cn(className)}
+        data-copied={copied || undefined}
+        data-slot="code-block-copy-button"
         onClick={(event) => {
           onClick?.(event)
           navigator.clipboard
@@ -117,6 +115,8 @@ const CodeBlockCopyButton = ({
             .then(() => setCopied(true))
             .catch(() => {})
         }}
+        size={size}
+        variant={variant}
         {...props}
       >
         {copied ? <RiCheckLine /> : <RiFileCopyLine />}
@@ -136,28 +136,28 @@ const CodeBlockContent = ({
   lineNumbers = false,
   startLine = 1,
   ...props
-}: ComponentProps<"pre"> & {
-  wrap?: boolean
+}: {
   lineNumbers?: boolean
   startLine?: number
-}) => {
+  wrap?: boolean
+} & ComponentProps<"pre">) => {
   return (
     <pre
-      data-slot="code-block-content"
-      data-wrap={wrap || undefined}
-      data-numbered={lineNumbers || undefined}
-      dir="ltr"
-      tabIndex={0}
-      style={{ counterReset: `line ${startLine - 1}`, ...style }}
       className={cn(
         "min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap",
         className,
       )}
+      data-numbered={lineNumbers || undefined}
+      data-slot="code-block-content"
+      data-wrap={wrap || undefined}
+      dir="ltr"
+      style={{ counterReset: `line ${startLine - 1}`, ...style }}
+      tabIndex={0}
       {...props}
     >
       <code
-        data-slot="code-block-code"
         className="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
+        data-slot="code-block-code"
       >
         {lineNumbers && typeof children === "string"
           ? children
@@ -201,12 +201,12 @@ const CodeBlockLine = ({
 
   return (
     <span
+      className={cn(codeBlockLineVariants({ variant }), className)}
       data-slot="code-block-line"
       data-variant={variant}
-      className={cn(codeBlockLineVariants({ variant }), className)}
       {...props}
     >
-      <span data-slot="code-block-line-content" className="min-w-0">
+      <span className="min-w-0" data-slot="code-block-line-content">
         {empty ? "\n" : children}
       </span>
     </span>
@@ -216,11 +216,11 @@ const CodeBlockLine = ({
 const CodeBlockFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="code-block-footer"
       className={cn(
         "flex min-w-0 shrink-0 items-center gap-2 px-3 pb-3 text-muted-foreground group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:pb-2.5",
         className,
       )}
+      data-slot="code-block-footer"
       {...props}
     />
   )
@@ -228,11 +228,11 @@ const CodeBlockFooter = ({ className, ...props }: ComponentProps<"div">) => {
 
 export {
   CodeBlock,
-  CodeBlockHeader,
-  CodeBlockTitle,
   CodeBlockActions,
-  CodeBlockCopyButton,
   CodeBlockContent,
-  CodeBlockLine,
+  CodeBlockCopyButton,
   CodeBlockFooter,
+  CodeBlockHeader,
+  CodeBlockLine,
+  CodeBlockTitle,
 }

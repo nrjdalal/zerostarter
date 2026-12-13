@@ -27,7 +27,7 @@ const getInitials = (name: string) => {
 }
 
 // Shared sidebar user dropdown (avatar, identity, home link, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
-export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
+export const SidebarUserMenu = ({ user, area }: { area?: "console" | "dashboard"; user: User }) => {
   const [signingOut, setSigningOut] = useState(false)
 
   // The user menu is shared, so the cross-link points at the other workspace: dashboard -> console, console -> dashboard.
@@ -40,7 +40,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
 
   const avatar = (
     <Avatar className="size-8 rounded-md after:hidden">
-      <AvatarImage src={user.image ?? ""} alt={user.name} className="rounded-md" />
+      <AvatarImage alt={user.name} className="rounded-md" src={user.image ?? ""} />
       <AvatarFallback className="rounded-md">{getInitials(user.name)}</AvatarFallback>
     </Avatar>
   )
@@ -48,14 +48,14 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
 
   return (
     <SidebarMenuItem>
-      <SidebarDropdownMenu trigger={identity} header={identity} align="end" mobileSide="top">
+      <SidebarDropdownMenu align="end" header={identity} mobileSide="top" trigger={identity}>
         {/* The sidebar brand stays inside the app, so this is the one way back to the landing page. */}
-        <DropdownMenuItem render={<Link href="/" className="cursor-pointer" />}>
+        <DropdownMenuItem render={<Link className="cursor-pointer" href="/" />}>
           <RiHome4Line />
           Home
         </DropdownMenuItem>
         {crossLink && (
-          <DropdownMenuItem render={<Link href={crossLink.href} className="cursor-pointer" />}>
+          <DropdownMenuItem render={<Link className="cursor-pointer" href={crossLink.href} />}>
             {crossLink.icon}
             {crossLink.label}
           </DropdownMenuItem>
@@ -65,10 +65,10 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           <DropdownMenuItem
             render={
               <Link
-                href={env.NEXT_PUBLIC_USERJOT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="cursor-pointer"
+                href={env.NEXT_PUBLIC_USERJOT_URL}
+                rel="noopener noreferrer"
+                target="_blank"
               />
             }
           >

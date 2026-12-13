@@ -9,5 +9,5 @@ export const CopyAsMarkdown = ({ url }: { url: string }) => {
     return response.text()
   }
 
-  return <CopyButton value={markdown} label="page as markdown" className="ml-1" />
+  return <CopyButton className="ml-1" label="page as markdown" value={markdown} />
 }

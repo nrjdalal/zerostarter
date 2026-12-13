@@ -36,7 +36,7 @@ export const waitlistColumns = (
   {
     accessorKey: "email",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
+      <DataTableCellText className="font-medium" column={column}>
         {row.original.email}
       </DataTableCellText>
     ),
@@ -47,7 +47,7 @@ export const waitlistColumns = (
     accessorKey: "createdAt",
     // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
+      <DataTableCellText className="text-muted-foreground" column={column}>
         {relativeTime(row.original.createdAt, new Date())}
       </DataTableCellText>
     ),
@@ -65,7 +65,7 @@ export const waitlistColumns = (
           <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
             Copy email
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={() => onRemove(row.original)}>
+          <DropdownMenuItem onClick={() => onRemove(row.original)} variant="destructive">
             Remove
           </DropdownMenuItem>
         </DataTableRowActions>

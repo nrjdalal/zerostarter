@@ -5,6 +5,8 @@ import pins from "./pins.json"
 // The mechanical part of a dependency refresh: update the npm tree, install again, then name each copy of outside code that has a newer version.
 // "Latest" is the newest stable version at least 1 day old, the same gate as bunfig's minimumReleaseAge, so it never asks for a re-copy the install gate would refuse.
 
+export type Packument = { time: Record<string, string> }
+
 export type Pin = {
   file: string
   id: string
@@ -15,14 +17,12 @@ export type Pin = {
   version: string
 }
 
-export type Packument = { time: Record<string, string> }
-
 export type Result =
+  | { error: string; id: string; kind: "unchecked"; pin: Pin }
   | { id: string; kind: "current"; pin: Pin }
   | { id: string; kind: "drift"; pin: Pin }
   | { id: string; kind: "skipped"; pin: Pin }
   | { id: string; kind: "stale"; latest: string; pin: Pin }
-  | { error: string; id: string; kind: "unchecked"; pin: Pin }
 
 type Options = {
   fetchPackument?: (name: string) => Promise<Packument>

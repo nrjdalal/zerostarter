@@ -36,7 +36,7 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
   {
     accessorKey: "actor",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
+      <DataTableCellText className="font-medium" column={column}>
         {row.original.actor}
       </DataTableCellText>
     ),
@@ -56,7 +56,7 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
   {
     accessorKey: "summary",
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
+      <DataTableCellText className="text-muted-foreground" column={column}>
         {row.original.summary}
       </DataTableCellText>
     ),
@@ -69,7 +69,7 @@ export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
     accessorKey: "createdAt",
     // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
     cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
+      <DataTableCellText className="text-muted-foreground" column={column}>
         {relativeTime(row.original.createdAt, new Date())}
       </DataTableCellText>
     ),

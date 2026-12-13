@@ -14,8 +14,8 @@ export type Finding = {
   want: string[]
 }
 
-type Node = { [key: string]: unknown; end: number; start: number; type: string }
 type Element = { end: number; key: string; node: Node; start: number }
+type Node = { [key: string]: unknown; end: number; start: number; type: string }
 
 const SKIPPED = [".tests/", "packages/db/drizzle/meta/"]
 const JSON_FILE = /\.jsonc?$/
@@ -183,7 +183,7 @@ const isString = (node: Node | null) => node?.type === "Literal" && typeof node.
 
 const textOf = (node: Node, text: string) => {
   if (isString(node)) return node.value as string
-  const [quasi] = node.quasis as { value: { cooked: string | null } }[]
+  const [quasi] = node.quasis as { value: { cooked: null | string } }[]
   return (node.expressions as Node[]).length === 0 && quasi?.value.cooked != null
     ? quasi.value.cooked
     : text.slice(node.start + 1, node.end - 1)
@@ -304,7 +304,7 @@ const isArgv = (tree: Tree, node: Node, text: string) => {
   )
 }
 
-export const checkCode = (path: string, text: string): (Finding & { elements: Element[] })[] => {
+export const checkCode = (path: string, text: string): ({ elements: Element[] } & Finding)[] => {
   const tree = parse(path, text)
   const marked = claims(text.split("\n"), tree)
   return tree.nodes

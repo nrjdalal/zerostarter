@@ -18,8 +18,8 @@ const Page = async () => {
   return (
     <PageShell>
       <PageHeader
-        title="Dashboard"
         description="Intentionally empty. Auth, orgs, and the API are wired; this page is where your product begins."
+        title="Dashboard"
       />
     </PageShell>
   )

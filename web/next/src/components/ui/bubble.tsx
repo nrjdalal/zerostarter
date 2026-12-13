@@ -8,8 +8,8 @@ import type { ComponentProps } from "react"
 const BubbleGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
-      data-slot="bubble-group"
       className={cn("flex min-w-0 flex-col gap-2", className)}
+      data-slot="bubble-group"
       {...props}
     />
   )
@@ -47,16 +47,16 @@ const Bubble = ({
   align = "start",
   className,
   ...props
-}: ComponentProps<"div"> &
-  VariantProps<typeof bubbleVariants> & {
-    align?: "start" | "end"
-  }) => {
+}: {
+  align?: "end" | "start"
+} & ComponentProps<"div"> &
+  VariantProps<typeof bubbleVariants>) => {
   return (
     <div
+      className={cn(bubbleVariants({ variant }), className)}
+      data-align={align}
       data-slot="bubble"
       data-variant={variant}
-      data-align={align}
-      className={cn(bubbleVariants({ variant }), className)}
       {...props}
     />
   )
@@ -106,19 +106,19 @@ const BubbleReactions = ({
   align = "end",
   className,
   ...props
-}: ComponentProps<"div"> & {
-  align?: "start" | "end"
-  side?: "top" | "bottom"
-}) => {
+}: {
+  align?: "end" | "start"
+  side?: "bottom" | "top"
+} & ComponentProps<"div">) => {
   return (
     <div
-      data-slot="bubble-reactions"
+      className={cn(bubbleReactionsVariants({ align, side }), className)}
       data-align={align}
       data-side={side}
-      className={cn(bubbleReactionsVariants({ align, side }), className)}
+      data-slot="bubble-reactions"
       {...props}
     />
   )
 }
 
-export { BubbleGroup, Bubble, BubbleContent, BubbleReactions }
+export { Bubble, BubbleContent, BubbleGroup, BubbleReactions }

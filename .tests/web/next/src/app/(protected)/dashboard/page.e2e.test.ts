@@ -93,7 +93,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
         expect(response.status).toBe(200)
         await response.text()
 
-        const session = await agent.json<{ session: { activeOrganizationId: string | null } }>(
+        const session = await agent.json<{ session: { activeOrganizationId: null | string } }>(
           "/api/auth/get-session?disableCookieCache=true",
         )
         expect(session.body.session.activeOrganizationId).toBe(organizationId)

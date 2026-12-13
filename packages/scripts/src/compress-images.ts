@@ -24,11 +24,11 @@ if (
 const rasterGlob = new Glob("**/*.{png,jpg,jpeg,webp,avif}")
 const svgGlob = new Glob("**/*.svg")
 
-type Result = { file: string; before: number; after: number }
+type Result = { after: number; before: number; file: string }
 const results: Result[] = []
 let total = 0
 
-const compressRaster = async (file: string): Promise<Result | null> => {
+const compressRaster = async (file: string): Promise<null | Result> => {
   const filePath = `${publicDir}/${file}`
 
   try {
@@ -39,18 +39,18 @@ const compressRaster = async (file: string): Promise<Result | null> => {
     let output: Buffer
 
     switch (ext) {
+      case "avif":
+        output = await sharp(buffer).avif({ quality: 65 }).toBuffer()
+        break
+      case "jpeg":
+      case "jpg":
+        output = await sharp(buffer).jpeg({ mozjpeg: true, quality: 80 }).toBuffer()
+        break
       case "png":
         output = await sharp(buffer).png({ compressionLevel: 9, effort: 10 }).toBuffer()
         break
-      case "jpg":
-      case "jpeg":
-        output = await sharp(buffer).jpeg({ mozjpeg: true, quality: 80 }).toBuffer()
-        break
       case "webp":
         output = await sharp(buffer).webp({ quality: 80 }).toBuffer()
-        break
-      case "avif":
-        output = await sharp(buffer).avif({ quality: 65 }).toBuffer()
         break
       default:
         return null
@@ -66,7 +66,7 @@ const compressRaster = async (file: string): Promise<Result | null> => {
   return null
 }
 
-const compressSvg = async (file: string): Promise<Result | null> => {
+const compressSvg = async (file: string): Promise<null | Result> => {
   const filePath = `${publicDir}/${file}`
 
   try {

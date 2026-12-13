@@ -67,7 +67,7 @@ describe("a failed sign-in", () => {
     expect(viewport).toBeDefined()
     for (const cls of viewport!
       .split(" ")
-      .filter((c) => !["pointer-events-none", "outline-none", "w-auto"].includes(c)))
+      .filter((c) => !["outline-none", "pointer-events-none", "w-auto"].includes(c)))
       expect(shell).toContain(cls)
     expect(shell).toContain(`const failed = searchParams.has("error")`)
     expect(shell).toContain("{failed && (")

@@ -1,10 +1,10 @@
 // The tldts fields (parsed with allowPrivateDomains) auth reads to shape session cookies; a structural subset of tldts's result, baked into the bundle so @packages/auth carries no tldts dependency of its own.
 export type ParsedHost = {
-  domain: string | null
+  domain: null | string
   isIp: boolean
   isPrivate: boolean | null
-  publicSuffix: string | null
-  subdomain: string | null
+  publicSuffix: null | string
+  subdomain: null | string
 }
 
 // Reconcile the app host's tldts breakdown into the session cookie config, plus tldts's own isPrivate flag passed through.
@@ -38,7 +38,7 @@ export const cookieConfig = ({
 }
 
 // Portless serves dev over .localhost subdomains (api.<name>.localhost) injected at runtime, which the build-time breakdown, baked from the fixed-ports .env, cannot see. Re-derive the host from a runtime .localhost app URL so web and api share one Domain cookie; no Public Suffix List is needed since ".localhost" is the known suffix. Bare localhost (Docker, PORTLESS=0) and every real deploy return null and fall through to the baked breakdown.
-export const localhostHost = (appUrl: string): ParsedHost | null => {
+export const localhostHost = (appUrl: string): null | ParsedHost => {
   let hostname: string
   try {
     hostname = new URL(appUrl).hostname

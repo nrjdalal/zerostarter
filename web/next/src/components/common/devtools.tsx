@@ -48,10 +48,10 @@ export const DevTools = () => {
       )}
 
       <Button
-        variant="ghost"
-        size="icon"
         aria-label="Toggle devtools"
         onClick={() => setExpandDevtools(!expandDevtools)}
+        size="icon"
+        variant="ghost"
       >
         <RiCodeLine />
       </Button>

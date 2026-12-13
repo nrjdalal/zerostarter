@@ -42,41 +42,41 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   return (
     <>
       <Button
-        ref={(node) => {
-          triggerRef.current = node
-          elementRef(node)
-        }}
-        className="w-24"
-        variant="outline"
-        aria-haspopup="dialog"
         aria-expanded={open}
+        aria-haspopup="dialog"
+        className="w-24"
         onClick={() => {
           if (failed) clearError()
           setLoaded(true)
           setOpen(true)
         }}
+        ref={(node) => {
+          triggerRef.current = node
+          elementRef(node)
+        }}
+        variant="outline"
       >
         <span className={labelClassName}>Login</span>
       </Button>
       {failed && (
         <div
-          role="alert"
           className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg sm:right-4 sm:left-auto sm:mx-0 sm:w-full"
+          role="alert"
         >
-          <RiCloseCircleLine className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+          <RiCloseCircleLine aria-hidden="true" className="size-4 shrink-0 text-destructive" />
           <p className="min-w-0 flex-1 text-sm font-medium">Sign-in failed. Please try again.</p>
           <Button
-            size="icon-sm"
-            variant="ghost"
             aria-label="Dismiss"
             className="shrink-0 text-muted-foreground hover:text-foreground"
             onClick={clearError}
+            size="icon-sm"
+            variant="ghost"
           >
             <RiCloseLine aria-hidden="true" />
           </Button>
         </div>
       )}
-      {loaded && <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
+      {loaded && <AccessDialog onOpenChange={setOpen} open={open} triggerRef={triggerRef} />}
     </>
   )
 }

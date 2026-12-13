@@ -37,14 +37,14 @@ const Gate = async ({ children }: { children: ReactNode }) => {
     <ConsoleRoleProvider id={session.user.id} role={consoleRole(session.user.role)}>
       <SidebarShell
         badge="Console"
-        homeHref="/console"
-        header={<ConsoleHeader />}
-        nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}
         footer={
           <SidebarMenu>
-            <SidebarUserMenu user={session.user} area="console" />
+            <SidebarUserMenu area="console" user={session.user} />
           </SidebarMenu>
         }
+        header={<ConsoleHeader />}
+        homeHref="/console"
+        nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}
       >
         {children}
       </SidebarShell>

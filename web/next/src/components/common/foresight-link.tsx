@@ -9,7 +9,7 @@ export const ForesightLink = ({
   href,
   ref,
   ...props
-}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) => {
+}: { href: string } & Omit<ComponentProps<typeof Link>, "href" | "prefetch">) => {
   const router = useRouter()
   const { elementRef } = useForesight<HTMLAnchorElement>({
     name: href,
@@ -20,12 +20,12 @@ export const ForesightLink = ({
     <Link
       {...props}
       href={href}
+      prefetch={false}
       ref={(node) => {
         elementRef(node)
         if (typeof ref === "function") ref(node)
         else if (ref) ref.current = node
       }}
-      prefetch={false}
     />
   )
 }

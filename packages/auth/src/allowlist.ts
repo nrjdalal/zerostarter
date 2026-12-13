@@ -8,7 +8,7 @@ import type { AllowlistRule } from "@/access"
 // Signing up and using the dashboard is open to everyone; the allowlist is only about the console. A matching address is lifted to the console's bottom rung on sign-in, so adding a domain covers colleagues who already have accounts rather than only future ones.
 // Best effort on purpose: this sits on the sign-in path, so a database failure must not stop anyone signing in. A missed grant is repaired by the next sign-in.
 export const grantConsoleAccessOnSignIn = async (session: {
-  impersonatedBy?: string | null
+  impersonatedBy?: null | string
   userId: string
 }) => {
   if (!features.allowlist) return

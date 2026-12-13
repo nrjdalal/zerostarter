@@ -14,10 +14,10 @@ const Layout = async ({ children }: { children: ReactNode }) => {
   return (
     <main>
       <RootProvider
-        theme={{
+        search={{
           enabled: false,
         }}
-        search={{
+        theme={{
           enabled: false,
         }}
       >

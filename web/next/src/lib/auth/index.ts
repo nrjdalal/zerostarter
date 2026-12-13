@@ -17,7 +17,7 @@ export const auth = {
       if (!response.ok) throw new Error(`session read failed: ${response.status}`)
       const text = await response.text()
       if (!text) return null
-      return JSON.parse(text) as Session | null
+      return JSON.parse(text) as null | Session
     },
   },
 }

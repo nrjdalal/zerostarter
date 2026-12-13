@@ -9,19 +9,19 @@ export const CodeWindow = ({
   html,
   code,
 }: {
-  label: string
-  html: string
   code: string
+  html: string
+  label: string
 }) => {
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border bg-card text-left">
       <div className="flex items-center gap-2 border-b bg-card py-2.5 pr-2 pl-4">
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
         <span className="ml-auto">
-          <CopyButton value={code} label={label} className="-my-1.5" />
+          <CopyButton className="-my-1.5" label={label} value={code} />
         </span>
       </div>
-      <ShikiRegion html={html} label={label} className="[&_pre]:leading-relaxed!" />
+      <ShikiRegion className="[&_pre]:leading-relaxed!" html={html} label={label} />
     </div>
   )
 }

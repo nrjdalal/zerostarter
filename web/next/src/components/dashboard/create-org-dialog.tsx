@@ -74,11 +74,11 @@ export const CreateOrgDialog = ({
 
   return (
     <Dialog
-      open={open}
       onOpenChange={(next) => {
         setOpen(next)
         if (!next) form.reset()
       }}
+      open={open}
     >
       <DialogContent>
         <DialogHeader>
@@ -88,8 +88,8 @@ export const CreateOrgDialog = ({
           </DialogDescription>
         </DialogHeader>
         <form
-          id="create-org"
           className="space-y-4"
+          id="create-org"
           onSubmit={(e) => {
             e.preventDefault()
             form.handleSubmit()
@@ -103,15 +103,15 @@ export const CreateOrgDialog = ({
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor={field.name}>Name</FieldLabel>
                     <Input
+                      aria-invalid={isInvalid}
+                      className="focus:placeholder:opacity-0"
+                      disabled={form.state.isSubmitting}
                       id={field.name}
                       name={field.name}
-                      className="focus:placeholder:opacity-0"
-                      placeholder="Acme Inc."
-                      value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                      disabled={form.state.isSubmitting}
+                      placeholder="Acme Inc."
+                      value={field.state.value}
                     />
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
                   </Field>
@@ -120,11 +120,11 @@ export const CreateOrgDialog = ({
             </form.Field>
           </FieldGroup>
           <Button
-            type="submit"
-            variant="secondary"
             className="w-full"
             disabled={form.state.isSubmitting}
             focusableWhenDisabled
+            type="submit"
+            variant="secondary"
           >
             {form.state.isSubmitting ? <Spinner /> : null}
             Create organization

@@ -183,10 +183,10 @@ const asUserResponse = (row: {
   email: string
   emailVerified: boolean
   id: string
-  image: string | null
+  image: null | string
   lastActive?: Date | null
   name: string
-  role: string | null
+  role: null | string
 }) => ({
   ...row,
   banned: row.banned ? true : false,
@@ -655,7 +655,7 @@ const { data, error } = await unwrap(
             id: allowlist.id,
             actorId: allowlist.actorId,
             // The author's current email when the account is still there, else the email stored when the rule was added. Null only for a rule nobody created.
-            actor: sql<string | null>`coalesce(${user.email}, ${allowlist.actor})`,
+            actor: sql<null | string>`coalesce(${user.email}, ${allowlist.actor})`,
             kind: allowlist.kind,
             value: allowlist.value,
             createdAt: allowlist.createdAt,

@@ -24,6 +24,6 @@ export const PageShell = ({
   ...props
 }: ComponentProps<"div"> & VariantProps<typeof pageShellVariants>) => {
   return (
-    <div data-slot="page-shell" className={cn(pageShellVariants({ size }), className)} {...props} />
+    <div className={cn(pageShellVariants({ size }), className)} data-slot="page-shell" {...props} />
   )
 }

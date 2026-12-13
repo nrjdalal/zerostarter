@@ -95,10 +95,10 @@ export const LandingBackground = () => {
       const y = r * CELL
       cells.push(
         <span
-          key={`${r}-${c}`}
+          className="absolute flex items-center justify-center text-foreground"
           data-cx={x + CELL / 2}
           data-cy={y + CELL / 2}
-          className="absolute flex items-center justify-center text-foreground"
+          key={`${r}-${c}`}
           style={{
             height: CELL,
             left: x,
@@ -116,9 +116,9 @@ export const LandingBackground = () => {
 
   return (
     <div
-      ref={ref}
       aria-hidden
       className="pointer-events-none absolute inset-0 overflow-hidden"
+      ref={ref}
       style={{ zIndex: -1 }}
     >
       {cells}

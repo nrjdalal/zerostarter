@@ -19,10 +19,10 @@ import type {
   ColumnDef,
   ColumnFiltersState,
   OnChangeFn,
-  ReactTable as TableInstance,
   RowData,
   RowSelectionState,
   SortingState,
+  ReactTable as TableInstance,
   Updater,
 } from "@tanstack/react-table"
 import { useVirtualizer } from "@tanstack/react-virtual"
@@ -157,7 +157,7 @@ export const useDataTableState = (
   }
   const onColumnFiltersChange: OnChangeFn<ColumnFiltersState> = (updater) => {
     const next = resolveUpdater(updater, columnFilters)
-    const patch: Record<string, string[] | null> = {}
+    const patch: Record<string, null | string[]> = {}
     for (const id of Object.keys(filterParsers)) {
       const entry = next.find((filter) => filter.id === id)
       patch[id] =
@@ -176,19 +176,19 @@ export const useDataTableState = (
   }
 }
 
+export type DataTablePage<TRow> = {
+  hasNextPage: boolean
+  page: number
+  rows: TRow[]
+  total: number
+}
+
 export type DataTablePageInput = {
   filters: Record<string, string[]>
   page: number
   perPage: number
   search: string
   sorting: SortingState
-}
-
-export type DataTablePage<TRow> = {
-  rows: TRow[]
-  hasNextPage: boolean
-  page: number
-  total: number
 }
 
 // The select column, so a second table cannot ship a third variant of it. label names the row for a screen reader, which is the part that had already drifted.
@@ -460,33 +460,30 @@ export const DataTable = <TData extends RowData>({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col gap-2">
       <div
-        ref={containerRef}
-        role="region"
         aria-label={ariaLabel}
-        tabIndex={0}
-        onScroll={(event) => loadMoreOnBottomReached(event.currentTarget)}
         className={cn(
           "relative min-h-0 flex-1 overflow-auto rounded-md border outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&_[data-slot=table-container]]:overflow-visible",
           // Room to scroll the last rows clear of the floating bar, which otherwise sits over them for as long as anything is selected.
           selectionActions && selectedCount > 0 && "pb-14",
         )}
+        onScroll={(event) => loadMoreOnBottomReached(event.currentTarget)}
+        ref={containerRef}
+        role="region"
+        tabIndex={0}
       >
         {/* Grid/flex display strips the implicit table semantics, so every structural role is restated explicitly, and the virtualized DOM undercounts rows, so aria-rowcount reports the full set. */}
         <Table
-          role="table"
           aria-rowcount={(typeof total === "number" ? total : rows.length) + 1}
           className="grid min-w-max"
+          role="table"
         >
-          <TableHeader role="rowgroup" className="sticky top-0 z-10 grid bg-background">
+          <TableHeader className="sticky top-0 z-10 grid bg-background" role="rowgroup">
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} role="row" aria-rowindex={1} className="flex w-full">
+              <TableRow aria-rowindex={1} className="flex w-full" key={headerGroup.id} role="row">
                 {headerGroup.headers.map((header) => {
                   const layout = columnLayout(header.column)
                   return (
                     <TableHead
-                      key={header.id}
-                      colSpan={header.colSpan}
-                      role="columnheader"
                       aria-sort={
                         header.column.getIsSorted() === "asc"
                           ? "ascending"
@@ -495,6 +492,9 @@ export const DataTable = <TData extends RowData>({
                             : undefined
                       }
                       className={cn("flex items-center overflow-hidden", layout.className)}
+                      colSpan={header.colSpan}
+                      key={header.id}
+                      role="columnheader"
                       style={layout.style}
                     >
                       {header.isPlaceholder
@@ -508,30 +508,30 @@ export const DataTable = <TData extends RowData>({
           </TableHeader>
           {!isLoading && rows.length > 0 && (
             <TableBody
-              role="rowgroup"
               className="relative grid"
+              role="rowgroup"
               style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
             >
               {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                 const row = rows[virtualRow.index]
                 return (
                   <TableRow
-                    key={row.id}
-                    data-index={virtualRow.index}
-                    ref={(node) => rowVirtualizer.measureElement(node)}
-                    data-state={row.getIsSelected() && "selected"}
-                    role="row"
                     aria-rowindex={virtualRow.index + 2}
                     className="absolute flex w-full"
+                    data-index={virtualRow.index}
+                    data-state={row.getIsSelected() && "selected"}
+                    key={row.id}
+                    ref={(node) => rowVirtualizer.measureElement(node)}
+                    role="row"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
                     {row.getVisibleCells().map((cell) => {
                       const layout = columnLayout(cell.column)
                       return (
                         <TableCell
+                          className={cn("flex items-center overflow-hidden", layout.className)}
                           key={cell.id}
                           role="cell"
-                          className={cn("flex items-center overflow-hidden", layout.className)}
                           style={layout.style}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -579,13 +579,13 @@ export const DataTable = <TData extends RowData>({
       {selectionActions && selectedCount > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-20 flex justify-center">
           <div
-            // A group, not a toolbar: role="toolbar" promises roving tabindex and arrow-key navigation, and a handful of buttons that tab normally is the honest shape.
-            role="group"
             aria-label={`Actions for ${selectedCount} selected`}
             className="pointer-events-auto flex animate-in items-center gap-1 rounded-md border bg-popover p-1 shadow-md fade-in slide-in-from-bottom-2"
+            // A group, not a toolbar: role="toolbar" promises roving tabindex and arrow-key navigation, and a handful of buttons that tab normally is the honest shape.
+            role="group"
           >
             {selectionActions}
-            <Button variant="ghost" onClick={() => table.resetRowSelection()}>
+            <Button onClick={() => table.resetRowSelection()} variant="ghost">
               Cancel
             </Button>
           </div>
@@ -629,10 +629,10 @@ export const DataTableColumnHeader = <TData extends RowData, TValue>({
   const align = column.columnDef.meta && column.columnDef.meta.align
   const button = (
     <button
-      type="button"
       aria-label={`Sort by ${title}`}
       className="inline-flex rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      type="button"
     >
       {column.getIsSorted() === "desc" ? (
         <RiArrowDownLine className="size-4" />
@@ -684,7 +684,7 @@ export const DataTableCellText = <TData extends RowData, TValue>({
     <Tooltip>
       <TooltipTrigger
         render={
-          <span ref={ref} onMouseEnter={measure} className={cn("min-w-0 truncate", className)} />
+          <span className={cn("min-w-0 truncate", className)} onMouseEnter={measure} ref={ref} />
         }
       >
         {children}
@@ -696,7 +696,7 @@ export const DataTableCellText = <TData extends RowData, TValue>({
 
 export const DataTableRowActions = ({ children }: { children: ReactNode }) => (
   <DropdownMenu>
-    <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
+    <DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" />}>
       <span className="sr-only">Open menu</span>
       <RiMoreLine />
     </DropdownMenuTrigger>
@@ -735,22 +735,22 @@ export const DataTableToolbar = <TData extends RowData>({
       <div className="flex flex-1 items-center gap-2">
         {/* searchMaxLength belongs to whatever backs the table: pass the endpoint's own q cap so a long paste cannot flip it into the error state. */}
         <Input
-          type="search"
           aria-label={searchLabel}
-          placeholder={searchPlaceholder}
-          value={search}
-          onChange={(event) => table.setGlobalFilter(event.target.value)}
-          maxLength={searchMaxLength}
           className="w-40 lg:w-64"
+          maxLength={searchMaxLength}
+          onChange={(event) => table.setGlobalFilter(event.target.value)}
+          placeholder={searchPlaceholder}
+          type="search"
+          value={search}
         />
         {children}
         {isFiltered && (
           <Button
-            variant="ghost"
             onClick={() => {
               table.resetColumnFilters()
               table.resetGlobalFilter()
             }}
+            variant="ghost"
           >
             Reset
             <RiCloseLine />
@@ -778,7 +778,7 @@ export const DataTableViewOptions = <TData extends RowData>({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" className="hidden lg:flex" />}>
+      <DropdownMenuTrigger render={<Button className="hidden lg:flex" variant="outline" />}>
         <RiEqualizerLine />
         View
       </DropdownMenuTrigger>
@@ -789,8 +789,8 @@ export const DataTableViewOptions = <TData extends RowData>({
             const meta = column.columnDef.meta
             return (
               <DropdownMenuCheckboxItem
-                key={column.id}
                 checked={column.getIsVisible()}
+                key={column.id}
                 onCheckedChange={(value) => column.toggleVisibility(!!value)}
               >
                 {meta && meta.label ? meta.label : column.id}
@@ -822,13 +822,13 @@ export const DataTableFacetedFilter = <TData extends RowData, TValue>({
 
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" className="border-dashed" />}>
+      <PopoverTrigger render={<Button className="border-dashed" variant="outline" />}>
         <RiAddCircleLine />
         {title}
         {selectedValues.size > 0 && (
           <>
-            <Separator orientation="vertical" className="h-4" />
-            <Badge variant="secondary" className="lg:hidden">
+            <Separator className="h-4" orientation="vertical" />
+            <Badge className="lg:hidden" variant="secondary">
               {selectedValues.size}
             </Badge>
             <div className="hidden gap-1 lg:flex">
@@ -892,8 +892,8 @@ export const DataTableFacetedFilter = <TData extends RowData, TValue>({
                 <CommandSeparator />
                 <CommandGroup>
                   <CommandItem
-                    onSelect={() => column.setFilterValue(undefined)}
                     className="justify-center"
+                    onSelect={() => column.setFilterValue(undefined)}
                   >
                     Clear filters
                   </CommandItem>

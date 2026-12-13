@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button"
 const Pagination = ({ className, ...props }: ComponentProps<"nav">) => {
   return (
     <nav
-      role="navigation"
       aria-label="pagination"
-      data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
+      data-slot="pagination"
+      role="navigation"
       {...props}
     />
   )
@@ -19,8 +19,8 @@ const Pagination = ({ className, ...props }: ComponentProps<"nav">) => {
 const PaginationContent = ({ className, ...props }: ComponentProps<"ul">) => {
   return (
     <ul
-      data-slot="pagination-content"
       className={cn("flex items-center gap-0.5", className)}
+      data-slot="pagination-content"
       {...props}
     />
   )
@@ -32,24 +32,24 @@ const PaginationItem = ({ ...props }: ComponentProps<"li">) => {
 
 type PaginationLinkProps = {
   isActive?: boolean
-} & Pick<ComponentProps<typeof Button>, "size"> &
-  ComponentProps<"a">
+} & ComponentProps<"a"> &
+  Pick<ComponentProps<typeof Button>, "size">
 
 const PaginationLink = ({ className, isActive, size = "icon", ...props }: PaginationLinkProps) => {
   return (
     <Button
-      variant={isActive ? "outline" : "ghost"}
-      size={size}
       className={cn(className)}
       nativeButton={false}
       render={
         <a
           aria-current={isActive ? "page" : undefined}
-          data-slot="pagination-link"
           data-active={isActive}
+          data-slot="pagination-link"
           {...props}
         />
       }
+      size={size}
+      variant={isActive ? "outline" : "ghost"}
     />
   )
 }
@@ -58,12 +58,12 @@ const PaginationPrevious = ({
   className,
   text = "Previous",
   ...props
-}: ComponentProps<typeof PaginationLink> & { text?: string }) => {
+}: { text?: string } & ComponentProps<typeof PaginationLink>) => {
   return (
     <PaginationLink
       aria-label="Go to previous page"
-      size="default"
       className={cn("pl-1.5!", className)}
+      size="default"
       {...props}
     >
       <RiArrowLeftSLine data-icon="inline-start" />
@@ -76,12 +76,12 @@ const PaginationNext = ({
   className,
   text = "Next",
   ...props
-}: ComponentProps<typeof PaginationLink> & { text?: string }) => {
+}: { text?: string } & ComponentProps<typeof PaginationLink>) => {
   return (
     <PaginationLink
       aria-label="Go to next page"
-      size="default"
       className={cn("pr-1.5!", className)}
+      size="default"
       {...props}
     >
       <span className="hidden sm:block">{text}</span>
@@ -94,11 +94,11 @@ const PaginationEllipsis = ({ className, ...props }: ComponentProps<"span">) => 
   return (
     <span
       aria-hidden
-      data-slot="pagination-ellipsis"
       className={cn(
         "flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
+      data-slot="pagination-ellipsis"
       {...props}
     >
       <RiMoreLine />

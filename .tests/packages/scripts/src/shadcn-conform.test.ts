@@ -21,7 +21,7 @@ import type { Edit, Tree } from "../../../../packages/scripts/src/shadcn-conform
 
 const PATH = "file.tsx"
 
-const all = (text: string, step: (path: string, text: string) => string | null) => {
+const all = (text: string, step: (path: string, text: string) => null | string) => {
   let count = 0
   for (let next = step(PATH, text); next !== null; next = step(PATH, text)) {
     text = next

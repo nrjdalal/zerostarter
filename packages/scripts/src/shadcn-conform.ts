@@ -3,8 +3,8 @@ import { basename, join } from "pathe"
 
 import { counted } from "@/check-comments"
 
-export type Node = { [key: string]: any; end: number; start: number; type: string }
 export type Edit = [start: number, end: number, text: string]
+export type Node = { [key: string]: any; end: number; start: number; type: string }
 export type Tree = {
   comments: [start: number, end: number][]
   nodes: Node[]

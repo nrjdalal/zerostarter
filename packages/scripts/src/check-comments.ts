@@ -106,7 +106,7 @@ const git = (root: string, args: string[]) => {
 export const isStarter = (root: string): Promise<boolean> =>
   Bun.file(join(root, ".gitpickignore")).exists()
 
-export const resolveBase = (root: string): string | null => {
+export const resolveBase = (root: string): null | string => {
   if (git(root, ["rev-parse", "--verify", "-q", "origin/canary"]) === null) {
     git(root, ["fetch", "-q", "origin", "canary"])
   }
