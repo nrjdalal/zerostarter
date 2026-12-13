@@ -1,4 +1,5 @@
 import { consoleRole } from "@packages/auth/access"
+import { assertConsoleAccess } from "@packages/auth/next"
 import { site } from "@packages/config/site"
 import type { Metadata } from "next"
 import { Suspense } from "react"
@@ -9,7 +10,6 @@ import { ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { SidebarMenu } from "@/components/ui/sidebar"
-import { assertConsoleAccess } from "@/lib/auth/console"
 import { resolveDocsNav } from "@/lib/docs"
 
 // Allowed to block: the access check reads the session on every request and gets no shell of its own yet.

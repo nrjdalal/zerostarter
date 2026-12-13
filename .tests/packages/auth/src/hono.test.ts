@@ -46,18 +46,27 @@ test("@packages/auth/hono's guards answer 401 to a request with no session", asy
   expect(JSON.parse(out.trim().split("\n").at(-1)!)).toEqual({ admin: 401, member: 401 })
 })
 
-test("the hono entry's import graph reaches neither next nor react, so the API bundle carries no next", async () => {
+const externalImports = async (entry: string) => {
   const built = await Bun.build({
-    entrypoints: [join(AUTH, "dist/hono.mjs")],
+    entrypoints: [join(AUTH, "dist", entry)],
     packages: "external",
     target: "bun",
   })
   expect(built.success).toBe(true)
-  const imports = new Bun.Transpiler({ loader: "js" })
+  return new Bun.Transpiler({ loader: "js" })
     .scanImports(await built.outputs[0]!.text())
-    .map((entry) => entry.path)
+    .map((found) => found.path)
+}
+
+test("the hono entry's import graph reaches neither next nor react, so the API bundle carries no next", async () => {
+  const imports = await externalImports("hono.mjs")
   expect(imports).toContain("hono/factory")
   expect(imports.filter((path) => /^(next|react)(\/|$)/.test(path))).toEqual([])
+})
+
+test("each entry imports the workspace packages that hold state, so the app shares one copy", async () => {
+  expect(await externalImports("hono.mjs")).toContain("@packages/rate-limit")
+  expect(await externalImports("next.mjs")).toContain("@packages/env/web-next")
 })
 
 test("no API source imports the next entry", async () => {
