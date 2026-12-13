@@ -22,10 +22,12 @@ export const commentSpans = (
   path = "a.tsx",
 ): [number, number][] => {
   const json = /\.jsonc?$/.test(path)
-  return parseSync(json ? "a.js" : path, json ? `(${text})` : text)
-    .comments.map(({ end, start }): [number, number] =>
-      json ? [start - 1, end - 1] : [start, end],
-    )
+  const { comments, errors } = parseSync(json ? "a.js" : path, json ? `(${text}\n)` : text, {
+    lang: /\.m?js$/.test(path) ? "jsx" : undefined,
+  })
+  if (errors.length) throw new Error(`${path} does not parse: ${errors[0]!.message}`)
+  return comments
+    .map(({ end, start }): [number, number] => (json ? [start - 1, end - 1] : [start, end]))
     .filter(([from, to]) => keep(text.slice(from, to)))
 }
 
