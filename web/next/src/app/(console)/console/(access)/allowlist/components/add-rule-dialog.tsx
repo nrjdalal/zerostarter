@@ -135,7 +135,7 @@ export const AddRuleDialog = ({
         </FieldGroup>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={create.isPending}>
+          <Button type="submit" disabled={create.isPending} focusableWhenDisabled>
             Add rule
           </Button>
         </DialogFooter>

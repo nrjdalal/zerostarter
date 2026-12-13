@@ -124,6 +124,7 @@ export const CreateOrgDialog = ({
             variant="secondary"
             className="w-full"
             disabled={form.state.isSubmitting}
+            focusableWhenDisabled
           >
             {form.state.isSubmitting ? <Spinner /> : null}
             Create organization
