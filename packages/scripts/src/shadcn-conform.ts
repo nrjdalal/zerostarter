@@ -429,8 +429,7 @@ export const patchSpinner = (tree: Tree, path: string) => {
   ]
 }
 
-// WHY: sidebar.tsx: SidebarTrigger gains an optional children label.
-// WHY: sidebar.tsx: Base UI hides the page behind the mobile sheet with aria-hidden, which misses nodes React mounts after it opens, so the wrapper goes inert while the sheet is open.
+// WHY: sidebar.tsx: SidebarTrigger gains an optional children label, and the wrapper goes inert while the mobile sheet is open, since Base UI hides the page behind it with aria-hidden, which misses nodes React mounts after it opens.
 export const patchSidebar = (tree: Tree, path: string) => {
   const icon = elements(tree, "RiSideBarLine")[0]
   if (!icon) throw shapeChanged("<RiSideBarLine />", path)
