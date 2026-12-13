@@ -1,10 +1,9 @@
-import { fileURLToPath } from "node:url"
-
+import { resolve } from "pathe"
 import { defineConfig } from "tsdown"
 
 export default defineConfig({
   alias: {
-    "@packages/config/site": fileURLToPath(new URL("../config/src/site.ts", import.meta.url)),
+    "@packages/config/site": resolve(import.meta.dirname, "../config/src/site.ts"),
   },
   entry: {
     "bin/index": "bin/index.ts",
