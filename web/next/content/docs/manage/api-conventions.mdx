@@ -98,16 +98,16 @@ A selection larger than `MAX_BATCH` is split by the client into that many reques
 
 A route signals failure by throwing:
 
-- `throw new ApiError(status, code, message, extra?)`: a domain code from `api/hono/src/lib/error.ts`.
+- `throw new ApiError(status, code, message, extra?)`: a domain code from `@packages/api` (`packages/api/src/error.ts`).
 - `throw new HTTPException(status, { message })`: what Hono itself throws, such as a 400 on malformed JSON. App code throws `ApiError`, so the code is named where the error is raised.
 
 Two handlers return `jsonError(c, ...)` instead, since a handler must return its response: `app.notFound` and the rate limiter's 429.
 
-The central `errorHandler` (registered via `app.onError` in `api/hono/src/index.ts`) catches every thrown error and turns it into the `{ error }` envelope. It dispatches in order: `ApiError` (uses its own code) → `ZodError` (400 `VALIDATION_ERROR`) → `HTTPException` (status mapped to a code) → anything else (500 `INTERNAL_SERVER_ERROR`). Because the shaping lives in one function, a new route can't accidentally invent a new error shape.
+The central `errorHandler` (from `@packages/api`, registered via `app.onError(errorHandler(isLocal(env.NODE_ENV)))` in `api/hono/src/index.ts`) catches every thrown error and turns it into the `{ error }` envelope. It dispatches in order: `ApiError` (uses its own code) → `ZodError` (400 `VALIDATION_ERROR`) → `HTTPException` (status mapped to a code) → anything else (500 `INTERNAL_SERVER_ERROR`). Because the shaping lives in one function, a new route can't accidentally invent a new error shape.
 
 <Callout type="warn" title="Detailed messages are local-only">
 
-A 500's real message is surfaced only when `NODE_ENV === "local"`. Every other environment returns a generic `"Internal Server Error"` so internals never leak. Thrown `ApiError` / `HTTPException` messages are developer-authored and always shown.
+A 500's real message is surfaced only when `NODE_ENV === "local"`: the app passes that as `errorHandler`'s one argument, so the package reads no env. Every other environment returns a generic `"Internal Server Error"` so internals never leak. Thrown `ApiError` / `HTTPException` messages are developer-authored and always shown.
 
 </Callout>
 
@@ -130,7 +130,7 @@ The codes are the `ErrorCode` union in `packages/api/src/index.ts`: the single s
 
 ### Validation errors
 
-A request validator throws too. Every route validates through `validated(target, schema)` in `api/hono/src/lib/error.ts`, which wraps `hono-openapi`'s `validator` (so the target is still written into the OpenAPI spec) with one hook that throws on failure, so `errorHandler` shapes the 400 in one place. The waitlist `POST` (`api/hono/src/routers/waitlist.ts`) shows it:
+A request validator throws too. Every route validates through `validated(target, schema)` from `@packages/api`, which wraps `hono-openapi`'s `validator` (so the target is still written into the OpenAPI spec) with one hook that throws on failure, so `errorHandler` shapes the 400 in one place. The waitlist `POST` (`api/hono/src/routers/waitlist.ts`) shows it:
 
 ```ts
 validated("json", joinSchema)
