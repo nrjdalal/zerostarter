@@ -43,3 +43,32 @@ test("on Vercel, createServer returns a server that has not listened, whose WebS
   // Vercel hangs a function whose default export already listens, so the platform must be the one to listen
   expect(JSON.parse(out)).toEqual({ listening: false, message: "hello" })
 })
+
+const HOSTNAME_PROBE = `
+import { Hono } from "hono"
+import { createServer } from "./src/lib/server"
+
+console.log(JSON.stringify({ hostname: (createServer(new Hono()) as { hostname?: string }).hostname ?? null }))
+`
+
+const hostnameFor = async (env: Record<string, string>) => {
+  const { HOST: _, ...rest } = process.env
+  const proc = Bun.spawn([process.execPath, "-e", HOSTNAME_PROBE], {
+    cwd: API,
+    env: { ...rest, SKIP_ENV_VALIDATION: "true", ...env },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [out, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited])
+  expect(code).toBe(0)
+  return JSON.parse(out).hostname
+}
+
+test("off Vercel, the server binds the host HOST names, so the dev wrapper's 127.0.0.1 keeps it on loopback", async () => {
+  expect(await hostnameFor({ HOST: "127.0.0.1" })).toBe("127.0.0.1")
+  expect(await hostnameFor({ HOST: "0.0.0.0" })).toBe("0.0.0.0")
+})
+
+test("off Vercel with no HOST, the server keeps Bun's default binding, as production and Docker do", async () => {
+  expect(await hostnameFor({})).toBe(null)
+})

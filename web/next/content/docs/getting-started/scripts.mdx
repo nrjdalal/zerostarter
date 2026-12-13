@@ -14,7 +14,7 @@ Every script lives in the root `package.json`; run any of them with `bun run <na
 | `bun run dev`      | Start both apps through portless on named `.localhost` URLs (`bunx portless list` shows them; branch-prefixed in a worktree) |
 | `bun run devtools` | Open Turborepo DevTools                                                                                                      |
 
-`PORTLESS=0 bun run dev` uses fixed ports instead: web `:3000`, api `:4000`.
+`PORTLESS=0 bun run dev` uses fixed ports instead: web `:3000`, api `:4000`. Either way both apps listen on `127.0.0.1` alone; `HOST=0.0.0.0 PORTLESS=0 bun run dev` opens them to the network ([Setup](/docs/getting-started/setup#bun-run-dev)).
 
 <Callout type="warn">
 
