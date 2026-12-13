@@ -29,6 +29,26 @@ describe("commentLines", () => {
     expect(commentLines(text)).toBe(0)
   })
 
+  test("reads a regex literal holding two slashes and an apostrophe in JSX text as code", () => {
+    expect(commentLines("const re = /[//]+/\nconst a = 1")).toBe(0)
+    expect(commentLines("const b = <p>don't</p> // one")).toBe(1)
+  })
+
+  test("reads JSX in a .js file, and throws on a file that does not parse", () => {
+    expect(commentLines("const b = <p>x</p>\n// one\n// two", "a.js")).toBe(2)
+    expect(() => commentLines("const a = (\n// one", "a.ts")).toThrow("a.ts does not parse")
+  })
+
+  test("leaves a hashbang out, in a .js, .mjs and .ts file", () => {
+    for (const path of ["a.js", "a.mjs", "a.ts"])
+      expect(commentLines("#!/usr/bin/env bun\nconst a = 1", path)).toBe(0)
+  })
+
+  test("reads an empty and a comment-only JSONC file, as a file new to the base reads", () => {
+    expect(commentLines("", "a.jsonc")).toBe(0)
+    expect(commentLines("// one\n/* two */", "a.jsonc")).toBe(2)
+  })
+
   test("leaves directives and a licence block out", () => {
     const text = [
       "// oxlint-disable-next-line no-control-regex",
