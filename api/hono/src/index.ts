@@ -150,8 +150,8 @@ socket.addEventListener("message", (event) => {
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.
   .use("/openapi.json", requireFeature("apiDocs"))
   .get("/openapi.json", async (c) => {
-    openApiSpec ??= JSON.stringify(
-      await generateSpecs(
+    if (!openApiSpec) {
+      const spec = await generateSpecs(
         app,
         {
           // Always-reachable errors (429/500) on every method the API serves; routes add 400/401 in their own responses. Add a method here the day a route starts using it, or its responses ship undocumented.
@@ -171,8 +171,12 @@ socket.addEventListener("message", (event) => {
           },
         },
         c,
-      ),
-    )
+      )
+      // WHY: a WebSocket client reads a failed upgrade as a closed socket, never a JSON body, so the upgrade documents its 101 alone
+      for (const code of ["429", "500"])
+        delete spec.paths?.["/api/health/ws"]?.get?.responses?.[code]
+      openApiSpec = JSON.stringify(spec)
+    }
     return c.body(openApiSpec, 200, { "Content-Type": "application/json" })
   })
   .use("/docs", requireFeature("apiDocs"))

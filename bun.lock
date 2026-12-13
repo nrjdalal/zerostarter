@@ -216,6 +216,7 @@
   "patchedDependencies": {
     "@standard-community/standard-json@0.4.1": ".github/patches/@standard-community%2Fstandard-json@0.4.1.patch",
     "hono-openapi@1.6.0": ".github/patches/hono-openapi@1.6.0.patch",
+    "next@16.5.1": ".github/patches/next@16.5.1.patch",
   },
   "catalog": {
     "@arcjet/ip": "^1.17.0",
