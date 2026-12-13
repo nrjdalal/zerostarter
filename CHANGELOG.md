@@ -12,8 +12,6 @@
 - Cli prompts, dev urls, sync:config, standalone start, deploy label and two load flakes ([#1136](https://github.com/nrjdalal/zerostarter/pull/1136))
 - **web:** The dashboard and console pages say they wait for the session, so dev shows no insight ([#1144](https://github.com/nrjdalal/zerostarter/pull/1144))
 - **api:** Lock owners, the actor and the targets in one id-ordered statement in admin set routes ([#1145](https://github.com/nrjdalal/zerostarter/pull/1145))
-- **web:** Links as links, one ErrorState and CopyButton, retry, and the org switcher's loading state ([#1139](https://github.com/nrjdalal/zerostarter/pull/1139))
-- **web:** Links as links, one ErrorState and CopyButton, retry, and t…" ([#1149](https://github.com/nrjdalal/zerostarter/pull/1149))
 
 ### 💅 Refactors
 
@@ -200,7 +198,6 @@
 ### 🚀 Enhancements
 
 - **web:** Serve optimized images as AVIF, then WebP ([#1024](https://github.com/nrjdalal/zerostarter/pull/1024))
-- **web:** Move the shadcn components from base-nova to ui-sdk-nova ([#1026](https://github.com/nrjdalal/zerostarter/pull/1026))
 
 ### 🔥 Performance
 
@@ -232,12 +229,6 @@
 
 ### 🚀 Enhancements
 
-- **web-start:** Baseline, an exact copy of web/next ([#987](https://github.com/nrjdalal/zerostarter/pull/987))
-- **web-start:** Serve the app with tanstack start, the root and /waitlist first ([#991](https://github.com/nrjdalal/zerostarter/pull/991))
-- **web-start:** The auth gate and the dashboard on tanstack start ([#995](https://github.com/nrjdalal/zerostarter/pull/995))
-- **web-start:** The docs pages and docs search on tanstack start ([#996](https://github.com/nrjdalal/zerostarter/pull/996))
-- **web-start:** The blog on tanstack start's server components ([#997](https://github.com/nrjdalal/zerostarter/pull/997))
-- **web-start:** The console on tanstack start's server components ([#998](https://github.com/nrjdalal/zerostarter/pull/998))
 - **scripts:** The comment ratchet lets a one-line // WHY: marker in ([#974](https://github.com/nrjdalal/zerostarter/pull/974))
 
 ### 🔥 Performance
@@ -248,14 +239,6 @@
 ### 🩹 Fixes
 
 - **web:** Check console access on each console page ([#1020](https://github.com/nrjdalal/zerostarter/pull/1020))
-
-### 📖 Documentation
-
-- **code-quality:** An exact copy keeps its source's comment count ([#993](https://github.com/nrjdalal/zerostarter/pull/993))
-
-### 🏡 Chore
-
-- **lint:** Check-comments skips the generated route tree ([#994](https://github.com/nrjdalal/zerostarter/pull/994))
 
 ### ❤️ Contributors
 
@@ -374,7 +357,6 @@
 ### 🚀 Enhancements
 
 - **config:** Type check with bun check in place of tsrs ([#911](https://github.com/nrjdalal/zerostarter/pull/911))
-- **config:** Format with bun fmt in place of oxfmt ([#915](https://github.com/nrjdalal/zerostarter/pull/915))
 - **config:** Format with bun fmt in place of oxfmt ([#917](https://github.com/nrjdalal/zerostarter/pull/917))
 
 ### 🩹 Fixes
@@ -809,10 +791,6 @@
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.20...v0.1.21)
 
-### 🚀 Enhancements
-
-- **web:** Migrate the data table to @tanstack/react-table v9 ([#780](https://github.com/nrjdalal/zerostarter/pull/780))
-
 ### 🩹 Fixes
 
 - **web:** Run the web functions on Node, not Bun ([#784](https://github.com/nrjdalal/zerostarter/pull/784))
@@ -1062,8 +1040,6 @@
 
 ### 🚀 Enhancements
 
-- **auth,dev:** Same-origin host-only auth + portless local URLs ([#702](https://github.com/nrjdalal/zerostarter/pull/702))
-- **auth,dev:** Same-origin host-only auth + portless local URLs ([#712](https://github.com/nrjdalal/zerostarter/pull/712))
 - **dev:** Serve local dev through portless named URLs ([#715](https://github.com/nrjdalal/zerostarter/pull/715))
 
 ### 💅 Refactors

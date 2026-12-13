@@ -64,7 +64,7 @@ Restart the same way after changing `@packages/*` exports the API consumes: they
 
 ## Stale-build traps
 
-- A worktree built before the fumadocs-mdx 16 move (#1112) can fail `build` and `check-types` after it merges canary, with a false `src/lib/fumadocs.tsx(30,46): error TS2339: Property 'load' does not exist`, while a fresh clone of canary passes. The cause is a stale `web/next/.next/cache/.tsbuildinfo`: delete it, then run `bunx turbo run check-types --filter=@web/next --force`.
+- A worktree built before the fumadocs-mdx 16 move can fail `build` and `check-types` after it merges canary, with a false `src/lib/fumadocs.tsx(30,46): error TS2339: Property 'load' does not exist`, while a fresh clone of canary passes. The cause is a stale `web/next/.next/cache/.tsbuildinfo`: delete it, then run `bunx turbo run check-types --filter=@web/next --force`.
 - In a fresh worktree, `turbo run dev` can fail with `@api/hono#build: ModuleNotFound dist/index.mjs`, since `tsdown --watch` cleans `dist` mid-build. Run `bunx turbo run build --filter=@api/hono` once first.
 
 ## Agent login
