@@ -188,7 +188,10 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
     let revertLine = -1
     let shipped = false
     for (const target of targets) {
-      if (!target) continue
+      if (!target) {
+        shipped = true
+        continue
+      }
       reverted.add(target.sha)
       // WHY: a revert with no pr of its own renders with only its target's pr, so the target takes the first such line and the revert needs one with other text
       const targetLine = lineOf(lines, start, end, target, dropped)
@@ -202,7 +205,7 @@ const dropRevertedPairs = (lines: string[], commits: Commit[]): void => {
       dropped.add(targetLine)
       if (listed) dropped.add(revertLine)
     }
-    // WHY: a revert that also undoes a change an earlier version shipped still changes something, so its own line stays
+    // WHY: a revert that also undoes a change outside this window, one an earlier version shipped or one the history lacks, still changes something, so its own line stays
     if (shipped) dropped.delete(revertLine)
   }
   if (dropped.size === 0) return
