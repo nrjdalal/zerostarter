@@ -29,7 +29,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 
 **Patch in place**, registry components we extend, located by AST shape with oxc-parser (so attribute or param reordering can't break them) and edited through `splice`, which applies span edits from the last to the first, plus one guarded string swap for CSS. Each patch is a pure function in `shadcn-conform.ts` with its test:
 
-- `button.tsx`, Base UI render wiring (`render`, `nativeButton={!render}`, `render={render}`)
+- `button.tsx`, Base UI render wiring (`render`, `nativeButton={!render}`, `render={render}`), and `aria-disabled:pointer-events-none aria-disabled:opacity-50` in `buttonVariants`, so a `focusableWhenDisabled` button, which Base UI marks `aria-disabled` in place of `disabled`, keeps the disabled look
 - `checkbox.tsx`, the indeterminate state: Base UI sets `data-indeterminate` (never `data-checked`), so the registry's check-only indicator paints a partial selection identically to a checked one. Fills the box on `data-indeterminate` and swaps the glyph to a minus. The guard tests for the patch before the target, since the swapped-in ternary still contains the `<RiCheckLine />` it replaced.
 - `spinner.tsx`, `React.ComponentProps<RemixiconComponentType>` typing
 - `sidebar.tsx`, optional `children` label on `SidebarTrigger`, and `inert={isMobile && openMobile}` on the `sidebar-wrapper` div: the mobile sidebar is a modal sheet, so the page behind it leaves the tab order and the accessibility tree while it is open
