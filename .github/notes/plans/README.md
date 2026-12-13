@@ -33,6 +33,7 @@ This is the internal, fork-excluded backlog. It is separate from the published `
 - [WebSockets on Vercel through Bun.serve()](vercel-bun-serve-websockets.md) - the Node adapter split exists because Vercel could not run `Bun.serve()`; its Bun runtime now can, in beta and with documented differences, which would let one code path serve every host.
 - [CLI developer experience](cli-dx.md) - what the 2026-07-04 CLI audit left open: `--dry-run` on `reinit` and `sync`, a `--ref` with a provenance stamp, a confirm on `sync`, an update notice, and `--verbose`.
 - [Activity log retention and indexes](console-activity-log.md) - the log shipped in PR #762 with no retention and no indexes, both deliberately; the table grows without bound, and `created_at` is the first index worth adding once the list feels slow.
+- [Actions on mutable major tags in token-bearing workflows](action-sha-pinning.md) - shipped in PR #1165: the two privileged workflows pin each action to a commit SHA; the other workflows keep major tags on purpose, so an audit that raises them is answered there.
 
 ### Architecture deepenings (2026-07-12 review, deep-module lens)
 
@@ -56,9 +57,3 @@ Raised but undecided: real concerns with no agreed next action and no confident 
 - [An authenticated WebSocket pattern](websocket-auth-ticket.md) - the one shipped socket is public, and nothing shows a fork how to open one as a signed-in user; ship a worked ticket pattern, document it, or keep the one sentence in the `api-endpoint` skill.
 - [The public-suffix /api rewrite bills a Vercel hop](rate-limit-rewrite-bucket.md) - pre-existing: on a `*.vercel.app` host every visitor shares one anonymous bucket on that path; an echo route on a preview API would show which header carries the client (deepsec audit 2026-09-06).
 - [Patching globals.css with a CSS parser](globals-css-parser.md) - the two `globals.css` overrides in `shadcn-customize.ts` are guarded line swaps that throw after a reformat, once `ui/` is already rewritten; a PostCSS edit would survive one, at the cost of a dependency for two stable lines (#967).
-
-## Decided
-
-Settled questions kept so the next audit finds the answer.
-
-- [Actions on mutable major tags in token-bearing workflows](action-sha-pinning.md) - the two privileged workflows pin each action to a commit SHA; the other workflows keep major tags on purpose.

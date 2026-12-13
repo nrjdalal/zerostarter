@@ -1,6 +1,6 @@
 # Actions on mutable major tags in token-bearing workflows
 
-- Status: decided; the two privileged workflows are pinned to commit SHAs, and the other workflows keep major tags on purpose
+- Status: shipped in PR #1165; the two privileged workflows are pinned to commit SHAs, and the other workflows keep major tags on purpose
 - Links: deepsec audit 2026-09-06 (item 11), PR #819
 
 ## The concern
