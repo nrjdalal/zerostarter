@@ -101,7 +101,7 @@ A route signals failure by throwing:
 - `throw new ApiError(status, code, message, extra?)`: a domain code from `api/hono/src/lib/error.ts`.
 - `throw new HTTPException(status, { message })`: what Hono itself throws, such as a 400 on malformed JSON. App code throws `ApiError`, so the code is named where the error is raised.
 
-Two handlers return `jsonError(c, ...)` instead, since a handler must return its response: `app.notFound` and the rate limiter's 429.
+One handler returns `jsonError(c, ...)` instead, since a handler must return its response: `app.notFound`. The rate limiter throws its 429 as an `HTTPException`, so `errorHandler` shapes it like any other.
 
 The central `errorHandler` (registered via `app.onError` in `api/hono/src/index.ts`) catches every thrown error and turns it into the `{ error }` envelope. It dispatches in order: `ApiError` (uses its own code) → `ZodError` (400 `VALIDATION_ERROR`) → `HTTPException` (status mapped to a code) → anything else (500 `INTERNAL_SERVER_ERROR`). Because the shaping lives in one function, a new route can't accidentally invent a new error shape.
 
@@ -154,13 +154,13 @@ Wrap any call in `unwrap` to get `{ data, error }`. `error.code` is this same `E
 
 ## Middleware
 
-Every request passes the global middleware in order (from `api/hono/src/index.ts`): **CORS** (trusted origins from `HONO_TRUSTED_ORIGINS`, credentials on) → **security headers** ([Security Headers](/docs/manage/security-headers)) → **logger** → **rate limiter**. Protected routes add auth on top.
+Every request passes the global middleware in order (from `api/hono/src/index.ts`): **CORS** (trusted origins from `HONO_TRUSTED_ORIGINS`, credentials on) → **security headers** ([Security Headers](/docs/manage/security-headers)) → **logger** → **client address** → **rate limiter**. Protected routes add auth on top.
 
-One route skips all four on Bun (local and Docker): `Bun.serve()` answers `GET` and `HEAD /api/health` before Hono runs, from a body and headers built at start. It answers CORS as the middleware does: a trusted origin gets its own origin back with credentials, and any other origin gets no `access-control-allow-origin`. Its prebuilt headers carry the same security headers. On Vercel, Hono answers it like any other route.
+One route skips all five on Bun (local and Docker): `Bun.serve()` answers `GET` and `HEAD /api/health` before Hono runs, from a body and headers built at start. It answers CORS as the middleware does: a trusted origin gets its own origin back with credentials, and any other origin gets no `access-control-allow-origin`. Its prebuilt headers carry the same security headers. On Vercel, Hono answers it like any other route.
 
 ### Rate limiting
 
-The limiter keys each request by user id, then API key, then IP, and gives authenticated users a higher tier. Exceeding it returns `429 TOO_MANY_REQUESTS` in the same envelope. See [Rate Limiting](/docs/manage/rate-limiting) for the tiers, the environment variables, and the response headers.
+`clientIp` resolves the client address once per request, from the socket peer, the proxies `TRUSTED_PROXIES` lists, or Vercel's `x-real-ip`. The limiter keys each request by user id, then that address, and gives authenticated users a higher tier. Exceeding it returns `429 TOO_MANY_REQUESTS` in the same envelope. See [Rate Limiting](/docs/manage/rate-limiting) for the tiers, the proxy list, the environment variables, and the response headers.
 
 ### Auth
 
