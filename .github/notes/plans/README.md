@@ -23,7 +23,6 @@ This is the internal, fork-excluded backlog. It is separate from the published `
 - [A better landing page](landing-page.md) - #26.
 - [Org-creation name and other restrictions](org-creation-restrictions.md) - #349.
 - [Standardize and pin the release-workflow tooling](workflow-tooling-consistency.md) - deferred from #683 (JSON tool standardized on `json`; pinning, read-helper unification and the version pass-through left).
-- [OpenAPI: the WS upgrade route lists inapplicable 429/500 responses](openapi-ws-responses.md) - #664; subsumed by api-envelope-typed-endpoint, but shippable on its own as the smaller fix.
 - [An API route harness](api-route-test-harness.md) - the last-owner FOR UPDATE, the set routes' target lock and the sign-in grant hook are only checked by hand; a mock cannot tell you whether a lock blocks (PR #758 review).
 - [Next.js 16.3 adoption](next-163-adoption.md) - what was taken (`agentRules: false`, PR #786, and the Rust React Compiler, PR #1010, about 7% off a cold build against a claimed 34-46% off dev start), and what Instant Navigations costs: `cacheComponents` spiked to 10 of 14 routes 500ing, with the blocker list; adopted in PR #1051, with the gated layouts' shells still open.
 - [Unit-test the pure web seams](web-content-source-tests.md) - the contentSource gate, which needs module mocks for the fumadocs source (its macro `defineDocs` throws outside the bundler) and `next/navigation`; the data-table layout math is already covered (PR #691, #754 reviews).
@@ -39,7 +38,7 @@ This is the internal, fork-excluded backlog. It is separate from the published `
 Candidate refactors that turn a scattered cluster into one deep module, ordered by strength.
 
 - [One nav model and a deep SidebarShell](sidebar-nav-model.md) - collapse close/active/item-shape across the three sidebars; delete `sidebar-adaptive.tsx`.
-- [One typed API envelope and a defineRoute helper](api-envelope-typed-endpoint.md) - shared `Envelope<T>` + boilerplate collapse; subsumes #664.
+- [One typed API envelope and a defineRoute helper](api-envelope-typed-endpoint.md) - shared `Envelope<T>` + boilerplate collapse.
 - [Consolidate OG rendering behind one seam](og-render-consolidation.md) - #485; broadened to own size + URL scheme + defaults.
 - [Consolidate env into one schema with callable validation](env-schema-consolidation.md) - speculative; collapses shared-key duplication and import-time coupling.
 
