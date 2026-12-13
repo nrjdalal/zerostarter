@@ -1,8 +1,11 @@
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
+import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
-import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
+import { RootProvider } from "fumadocs-ui/provider/next"
+import type { RootProviderProps } from "fumadocs-ui/provider/next"
 import type { Metadata } from "next"
+import type { ReactNode } from "react"
 
 import { CopyAsMarkdown } from "@/components/docs/copy-as-markdown"
 import { formatBlogDate, toBlogDate } from "@/lib/blog-policy"
@@ -10,12 +13,22 @@ import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
 import { getMDXComponents } from "@/mdx-components"
 
-export const baseOptions = (): BaseLayoutProps => {
-  return {
-    nav: {
-      title: site.name,
-    },
-  }
+export const ContentLayout = <K extends ContentKind>({
+  source,
+  search,
+  children,
+}: {
+  source: ContentSource<K>
+  search?: RootProviderProps["search"]
+  children: ReactNode
+}) => {
+  return (
+    <RootProvider theme={{ enabled: false }} search={search}>
+      <DocsLayout nav={{ enabled: false }} sidebar={{ enabled: false }} tree={source.tree()}>
+        {children}
+      </DocsLayout>
+    </RootProvider>
+  )
 }
 
 const blogArticle = <K extends ContentKind>(cs: ContentSource<K>, page: PageOf<K>) => {
