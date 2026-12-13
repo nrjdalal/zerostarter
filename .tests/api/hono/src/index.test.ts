@@ -289,6 +289,12 @@ test("the WebSocket upgrade route lists its 101 alone, with no JSON error respon
   expect(Object.keys(spec.paths["/api/health/ws"]?.get?.responses ?? {})).toEqual(["101"])
 })
 
+test("the OpenAPI document matches its snapshot, with the build version masked", async () => {
+  const { spec } = (await runProbe(ROUTES_PROBE)) as { spec: { info: { version: string } } }
+  const masked = JSON.stringify(spec).replaceAll(spec.info.version, "<version>")
+  expect(JSON.parse(masked)).toMatchSnapshot()
+})
+
 test("every request and response field in the spec carries an example", async () => {
   const { spec } = (await runProbe(ROUTES_PROBE)) as { spec: Spec }
   expect(unexampled(spec)).toEqual([])
