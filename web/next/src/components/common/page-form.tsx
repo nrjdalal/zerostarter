@@ -26,6 +26,7 @@ export const PageForm = ({
     <form
       noValidate
       className="relative flex w-full flex-col gap-2"
+      onChange={() => setError(null)}
       onSubmit={async (event) => {
         event.preventDefault()
         setError(null)

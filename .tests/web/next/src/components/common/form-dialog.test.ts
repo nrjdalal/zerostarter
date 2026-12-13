@@ -73,7 +73,7 @@ test("the waitlist and sign-in forms share one email field", async () => {
     expect(await read(path)).toContain("email: emailField")
 })
 
-test("the waitlist row keeps its errors out of its height from sm up, so a shown error never moves the centred page", async () => {
+test("the waitlist row keeps its errors out of its height from sm up, and an edit clears the submit error, so two never share the spot below it", async () => {
   const page = await read("app/waitlist/page.tsx")
   expect(page).toContain('<Field data-invalid={isInvalid} className="relative sm:flex-1">')
   expect(page).toContain(
@@ -82,4 +82,5 @@ test("the waitlist row keeps its errors out of its height from sm up, so a shown
   const pageForm = await read("components/common/page-form.tsx")
   expect(pageForm).toContain('className="relative flex w-full flex-col gap-2"')
   expect(pageForm).toContain('<FieldError className="sm:absolute sm:top-full sm:left-0 sm:mt-1">')
+  expect(pageForm).toContain("onChange={() => setError(null)}")
 })
