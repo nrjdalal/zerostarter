@@ -12,6 +12,7 @@ One Bun + Turborepo monorepo: two deployable apps over shared packages. Imports 
 .generated/       # repo-root home for build-time generated assets (gitignored)
 api/hono/         # backend (Hono): routers, middlewares, the AppType export
 web/next/         # frontend (Next.js App Router): app/, components/, lib/, content/
+packages/api/     # route(), spec(), the Scalar page and requireFeature for api/hono
 packages/auth/    # Better Auth instance
 packages/db/      # Drizzle schema + client
 packages/env/     # type-safe env, one validated entry per consumer
@@ -43,7 +44,7 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Change a `tsconfig.json`, or a package's type-check devDependencies or `check-types` | `packages/scripts/src/sync-config/template.json` for all, or the target's own patch beside it (`web-next.json`) → `bun run sync:config`; never the generated file | `add-package` skill |
 | Add or remove an ignore rule | `.gitignore` alone → `bun run sync:ignore` writes `.dockerignore` from it (the pre-commit hook runs it when `.gitignore` is staged); never the generated file | `sync-ignore` skill |
 | Gate by role | the ladder and every access decision live in `packages/auth/src/access.ts` (pure, unit-tested, imported as `@packages/auth/access`); `web/next/src/lib/auth/console.ts` gates the console's pages at member; `web/next/src/lib/auth/dashboard.ts` gates the dashboard at any session, awaited by the `(protected)` layout and by every page under it; a redirect and a `beforeFiles` rewrite in `web/next/next.config.ts` answer a request with no session cookie before either renders; `api/hono/src/middlewares/console.ts` requires admin for the whole console router via `requireConsoleRole` | - |
-| Change the error/response shape | `api/hono/src/lib/error.ts` (the `{ error: { code, message } }` handler) | - |
+| Change the error/response shape | `api/hono/src/lib/error.ts` (the `{ error: { code, message } }` handler); the error codes and their OpenAPI docs live in `packages/api/src/index.ts` | - |
 | Change docs structure/sidebar | `web/next/docs.config.ts`, single source; `meta.json` is generated | - |
 
 ## Trace a feature across the stack

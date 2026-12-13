@@ -1,6 +1,6 @@
 # One typed API envelope and a defineRoute helper
 
-- Status: backlog
+- Status: in progress. Move 2 shipped as `route()` and `spec()` in `@packages/api`: `route()` wraps `{ data }` and documents the statuses its `errors` list names, `spec()` writes each code sample from the path and method and drops the WS upgrade's 429/500. The validator stays its own `validated(...)` argument, so the RPC types hold. Move 1 is next.
 - Links: 2026-07-12 architecture review (deep-module lens); PR #535 (envelope design)
 
 The `{ data, error }` envelope is emitted server-side (`api/hono/src/lib/error.ts`) and re-derived client-side by shape-sniffing (`web/next/src/lib/api/client.ts` string-matches `"data" in body`), joined only by prose comments; only `ErrorCode` is actually shared, so a server rename degrades silently to `UNKNOWN_ERROR`. Separately, every documented route hand-writes the same ~30-line `describeRoute` scaffold (the `z.object({ data })` wrapper, the `200/OK` content block, the `x-codeSamples`), and the auth/validation error responses are attached by a per-route spread that nothing forces to match the runtime behaviour.

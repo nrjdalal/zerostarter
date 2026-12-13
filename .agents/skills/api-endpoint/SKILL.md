@@ -6,19 +6,19 @@ source: local
 
 # API Endpoint
 
-Every response is an envelope: `{ data }` on success, `{ error: { code, message } }` on failure. Never hand-build the failure envelope, throw `ApiError` and let `errorHandler` (`api/hono/src/lib/error.ts`) shape it in ONE place. OpenAPI comes from `hono-openapi`, end-to-end types from Hono RPC. The reference routers are `api/hono/src/routers/waitlist.ts` (public, body-validated POST) and `api/hono/src/routers/v1.ts` (auth-gated).
+Every response is an envelope: `{ data }` on success, `{ error: { code, message } }` on failure. Never hand-build the failure envelope, throw `ApiError` and let `errorHandler` (`api/hono/src/lib/error.ts`) shape it in ONE place. OpenAPI comes from `route()` and `spec()` in `@packages/api` over `hono-openapi`, end-to-end types from Hono RPC. The reference routers are `api/hono/src/routers/waitlist.ts` (public, body-validated POST) and `api/hono/src/routers/v1.ts` (auth-gated).
 
 ## 1. Create the router
 
 `api/hono/src/routers/<name>.ts`:
 
 ```ts
+import { route } from "@packages/api"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { validated, validationErrorResponses } from "@/lib/error"
+import { validated } from "@/lib/error"
 
 const bodySchema = z.object({
   // z.string().trim().pipe(...) for user-supplied strings
@@ -27,21 +27,10 @@ const bodySchema = z.object({
 
 export const exampleRouter = new Hono().post(
   "/",
-  describeRoute({
+  route({
     description: "...",
-    responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: resolver(
-              z.object({ data: z.object({ message: z.string().meta({ example: "ok" }) }) }),
-            ),
-          },
-        },
-        description: "OK",
-      },
-      ...validationErrorResponses,
-    },
+    errors: [400],
+    ok: z.object({ message: z.string().meta({ example: "ok" }) }),
     tags: ["Example"],
   }),
   validated("json", bodySchema),
@@ -54,12 +43,13 @@ export const exampleRouter = new Hono().post(
 
 - Validate with `validated(target, schema)` from `@/lib/error`, never `hono-openapi`'s `validator` with a hook of its own: it wraps that `validator`, which also writes the route's query params and body into the OpenAPI spec, and throws the one 400 `VALIDATION_ERROR` ("Invalid request payload", with the failing fields in `issues`). An email field caps at the shared `MAX_EMAIL_LENGTH`.
 - Give every request and response field a `.meta({ example })`, and a timestamp `isoTimestamp(example)` from `@/lib/schema`. `.tests/api/hono/src/index.test.ts` checks that every validated route shows its params and body in the spec, that every route under `/api` has a spec entry (or a reason on its short list), and that every field carries an example.
-- Gate a route on a feature flag, or on a check read per request, with `.use(requireFeature(...))` from `@/middlewares`: it answers 404 while the gate is off and keeps the route mounted.
-- Spread the matching error-response set into `responses` so its shape shows in the Scalar docs: `...validationErrorResponses` (400) for a validated route, `...authErrorResponses` (401) for an auth route, `...forbiddenErrorResponses` (403) for an admin route, `...notFoundErrorResponses` (404) for one addressing a row by id, and `...conflictErrorResponses` (409) for one that can lose a race to a unique constraint or to a concurrent edit. 429 and 500 are added globally in `index.ts`, so never per route.
-- Mirror `waitlist.ts`'s `x-codeSamples` block so Scalar shows the `hono/client` usage (the template above omits it).
+- `route()` builds the doc alone: `ok` is the payload inside `{ data }`, which it wraps, and the validator stays its own `validated(...)` argument so the RPC client keeps the route's input type.
+- Gate a route on a feature flag, or on a check read per request, with `.use(requireFeature(...))` from `@packages/api`: it answers 404 while the gate is off and keeps the route mounted.
+- List each status the route can answer in `errors`, so its shape shows in the Scalar docs: 400 for a validated route, 401 for an auth route, 403 for an admin route, 404 for one addressing a row by id, and 409 for one that can lose a race to a unique constraint or to a concurrent edit. `spec()` adds 429 and 500 to every route.
+- `spec()` writes each route's `hono/client` code sample from its path and method, so a route carries none of its own.
 - Auth-protected routes go in `v1.ts`, behind `authMiddleware` from `@/middlewares` with `Variables: Session` so `c.get("session")`/`c.get("user")` are typed. A public route gets its own router.
 - Console routes go in `routers/admin.ts`, mounted at `/admin` inside `v1.ts` behind the console gate (stacked after `authMiddleware`). Every route there is a console surface for admins, whether that is who reaches the console, the rules that let them, the trail of those changes, or the waitlist, so the router mounts `consoleAdminMiddleware` and requires admin throughout. That middleware is one instance of `requireConsoleRole(minimum)`, the factory to call if a surface ever wants a lower rung. It re-reads the session with `disableCookieCache: true` and also refuses a banned user, so a demotion or ban lands on the next request; never gate on the cached session's role.
-- A route the browser calls with a method other than GET or POST needs that method in the `cors()` `allowMethods` list in `index.ts`, and in the OpenAPI `defaultOptions` beside it, or the preflight fails and the request never leaves the page while its 429 and 500 go undocumented. curl will not catch the preflight.
+- A route the browser calls with a method other than GET or POST needs that method in the `cors()` `allowMethods` list in `index.ts`, or the preflight fails and the request never leaves the page. curl will not catch the preflight.
 - Reference for a list endpoint: the users list route in `routers/admin.ts` (whitelisted `sort` union with nullable columns coalesced, `LIKE` wildcards escaped, an `asc(user.id)` tiebreaker, `page`/`perPage` batching answered with `pagingFields`, and an explicit NULLS LAST where a sortable column is nullable).
 
 ## 2. Wire it
@@ -97,19 +87,19 @@ Spread `pagingFields` into the response schema and `paging({ page, perPage, tota
 When a route acts on rows the caller picked rather than on one resource, use `api/hono/src/lib/batch.ts` rather than inventing a shape:
 
 ```ts
-import { batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
+import { batchInput, batchResultsSchema, refused, uniqueIds } from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
 
 const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-empty ids array
 ```
 
 - **Ids go in the body, never in the path.** A path parameter names a resource; a set the caller assembled is not one. A single row is a set of one, so there is no second route beside the set route, and no second copy of the guard, transaction and outcome shape to keep in step.
-- **Answer 200 with a per-id outcome** (`batchResponseSchema`), never 207: the envelope is uniform, and a `2xx` reads the same to `unwrap` either way. An `{ error }` from a set route still means nothing happened.
+- **Answer 200 with a per-id outcome** (`ok: batchResultsSchema`), never 207: the envelope is uniform, and a `2xx` reads the same to `unwrap` either way. An `{ error }` from a set route still means nothing happened.
 - **Refuse per row, throw for the request.** A guard saying no about one target is `refused(id, "FORBIDDEN", message)` pushed onto the results; a bad body or a failed gate is still `throw new ApiError(...)`.
 - **One transaction for the set**, and run the ids through `uniqueIds` so a repeat cannot be acted on twice.
 - **Guards that count** (the last owner, for example) must count once under the lock and stay in step as the loop writes, since a set can hold several rows the single-row guard would each judge in isolation.
 
-- **Drop the by-id error responses.** A set route has no `notFoundErrorResponses` or `conflictErrorResponses`: those arrive per row inside `{ data }`, so listing them in `responses` would document statuses the route never returns.
+- **Drop the by-id error responses.** A set route lists no 404 or 409 in `errors`: those arrive per row inside `{ data }`, so listing them would document statuses the route never returns.
 - **Record once for the set.** `recordActivity` takes an array, so collect the events in the loop and insert them in one statement after it, rather than one insert per row inside the transaction.
 
 Two rules the routes depend on and a reader will not guess:
@@ -128,7 +118,7 @@ For a live server-to-client stream instead of polling, upgrade a `GET` with `upg
 - The typed client reaches it with `apiClient.health.ws.$ws()`, a standard `WebSocket` pointed at the API base (`http` becomes `ws`).
 - Frames are not RPC-typed: `ws.send()` takes a raw string and `$ws()` returns a plain `WebSocket`. Parse defensively and read only the fields you need; do not hand-maintain a shared payload type RPC cannot derive.
 - `@/lib/server` casts the Node adapter's `upgradeWebSocket` to the Bun type, so server-side the handler's `ws` (WSContext) is typed as Bun's regardless of host. That is sound for `send`/`close`, but a route reaching into host-specific context (e.g. `ws.raw`) type-checks green yet can diverge at runtime on Vercel. Stick to the common surface (`send`, `close`) or branch per host.
-- Keep a `describeRoute` so the upgrade lists in Scalar as a `101`, and describe the frame shape in the route `description`, since OpenAPI cannot schema-type WS frames and there is no `{ data }`/`{ error }` envelope.
+- Keep a `describeRoute` whose responses hold the `101` alone, so the upgrade lists in Scalar as a `101` (`spec()` then gives it the `$ws()` sample and no 429 or 500), and describe the frame shape in the route `description`, since OpenAPI cannot schema-type WS frames and there is no `{ data }`/`{ error }` envelope.
 - The handshake skips `cors()` (browsers do not apply CORS to WebSockets) and `$ws()` sends no credentials, so gate a sensitive route on the `Origin` header or a token inside the handler, not the allowlist. `/api/health/ws` serves public data, so it does not.
 - `bun --hot` picks up edits to an existing `index.ts` route, but restart the stack if the `upgradeWebSocket` is not yet wired into the exported server.
 
