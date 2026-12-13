@@ -664,4 +664,33 @@ describe("processChangelog", () => {
       changelog.filter((line) => !line.includes("/pull/2)")),
     )
   })
+
+  test("keeps a listed revert that undoes one commit the history lacks and one in the window, and drops the in-window one", async () => {
+    const b = await commit("feat: b (#2)")
+    await commit(
+      'Revert "feat: gone" and "feat: b" (#4)',
+      [revert("0123456789abcdef0123456789abcdef01234567"), "", revert(b)].join("\n"),
+    )
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      "### 🚀 Enhancements",
+      "",
+      `- B (${pull(2)})`,
+      `- Gone" and "feat: b" (${pull(4)})`,
+      "",
+    ]
+    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+
+    await processChangelog()
+
+    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
+      changelog.filter((line) => !line.includes("/pull/2)")),
+    )
+  })
 })
