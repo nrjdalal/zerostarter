@@ -43,6 +43,7 @@ When a change establishes or alters a convention, update this file in the same c
 ## Layout and landmarks
 
 - Each top-level page has exactly one `<main>` landmark. The dashboard and console take theirs from `SidebarShell`; docs and blog take theirs from Fumadocs' `DocsLayout`. The root layout and the docs, blog and console docs layouts render no `<main>` of their own, or the landmarks nest.
+- The docs sidebar is a navigation landmark: its `<Sidebar>` takes `role="navigation"` and `aria-label="Docs"`, so its links sit inside a landmark.
 - A surface that has footer content renders it in a real `<footer>` as a sibling of `<main>`, never a `<div>` inside it, so the page exposes a `contentinfo` landmark. A surface with nothing to put there renders no footer rather than an empty one.
 - Name a `<section>` that has a visible heading with `aria-labelledby` pointing at that heading's id, not a hand-written `aria-label`: internal authoring vocabulary ("Hero", "Call to action") otherwise leaks into the accessibility tree as the region's name. A wrapper with no visible heading (a `role="region"` scroll container) still takes `aria-label`.
 - A scrollable region (a code block, a wide table) needs `tabIndex={0}` and an accessible name, or its overflow is unreachable by keyboard.
