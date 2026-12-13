@@ -240,23 +240,27 @@ export const reconcileForkGuide = (
   return adopt(upstream, reconcile(upstream, slug, brand.name))
 }
 
-// True when the fork's AGENTS.md predates the generated skills tables. Its own skills-manager (and the pre-commit hook calling it) throws without these markers, and sync cannot just add them: a guide the fork has edited is the fork's own.
+export const SKILL_TABLES = ".agents/skills/README.md"
+
+// True when neither .agents/skills/README.md nor an older fork's AGENTS.md holds the skills-table markers. The fork's own skills-manager (and the pre-commit hook calling it) throws without them, and sync cannot just add them: a file the fork has edited is the fork's own.
 export const missingSkillTableMarkers = (root: string): boolean => {
-  const path = join(root, "AGENTS.md")
-  if (!exists(path)) return false
-  const text = read(path)
-  return !text.includes("<!-- skills:custom -->") || !text.includes("<!-- skills:vendored -->")
+  const files = [SKILL_TABLES, GUIDE].map((file) => join(root, file)).filter(exists)
+  if (!files.length) return false
+  return !files.some((file) => {
+    const text = read(file)
+    return text.includes("<!-- skills:custom -->") && text.includes("<!-- skills:vendored -->")
+  })
 }
 
 export const SKILLS_MANAGER = "packages/scripts/src/skills-manager.ts"
 
-// Fill the fork's AGENTS.md skills tables using the fork's own maintainer script, so the catalog matches the skills this reconcile left in place. Runs after install, since a fork's script from before bun fmt formats through its installed oxfmt. Best-effort: a fork that dropped the script still scaffolds, and the false it gets back lets sync say so.
+// Fill the fork's skills tables using the fork's own maintainer script, so the catalog matches the skills this reconcile left in place. Runs after install, since a fork's script from before bun fmt formats through its installed oxfmt. Best-effort: a fork that dropped the script still scaffolds, and the false it gets back lets sync say so.
 export const regenerateSkillTables = async (root: string): Promise<boolean> => {
   if (!exists(join(root, SKILLS_MANAGER))) return false
   try {
     await run("bun", [SKILLS_MANAGER], root)
   } catch {
-    // a fork that customized the manager or its markers keeps its own AGENTS.md
+    // a fork that customized the manager or its markers keeps its own tables
   }
   return true
 }

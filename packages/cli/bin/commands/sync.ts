@@ -19,6 +19,7 @@ import {
   reconcileForkGuideFromRoot,
   reconcileForkSkillsFromRoot,
   regenerateSkillTables,
+  SKILL_TABLES,
   SKILLS_MANAGER,
   snapshotSkills,
 } from "@/skills"
@@ -43,16 +44,16 @@ Options:
 export const fillSkillTables = async (target: string): Promise<void> => {
   if (!(await regenerateSkillTables(target))) {
     logWarn(
-      `Your fork has no ${SKILLS_MANAGER}, so the AGENTS.md skills tables were not updated.`,
+      `Your fork has no ${SKILLS_MANAGER}, so the skills tables in ${SKILL_TABLES} were not updated.`,
       ["Restore it from the starter, then run:", `bun ${SKILLS_MANAGER}`],
     )
   }
 
   if (missingSkillTableMarkers(target)) {
     logWarn(
-      "Your AGENTS.md has no skills-table markers, so the pre-commit hook that fills them fails.",
+      `Your ${SKILL_TABLES} has no skills-table markers, so the pre-commit hook that fills them fails.`,
       [
-        "Add these two pairs under a ## Skills heading, then commit:",
+        "Add these two pairs to it, then commit:",
         "<!-- skills:custom -->  <!-- /skills:custom -->",
         "<!-- skills:vendored -->  <!-- /skills:vendored -->",
       ],
