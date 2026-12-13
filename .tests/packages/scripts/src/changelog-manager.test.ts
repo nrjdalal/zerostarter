@@ -665,11 +665,12 @@ describe("processChangelog", () => {
     )
   })
 
-  test("keeps a listed revert that undoes one commit the history lacks and one in the window, and drops the in-window one", async () => {
-    const b = await commit("feat: b (#2)")
+  test("drops a change and its squashed revert when the revert's body also reverts a commit that stayed on its branch", async () => {
+    await commit("feat: c (#12)")
+    const a = await commit("feat: a (#11)")
     await commit(
-      'Revert "feat: gone" and "feat: b" (#4)',
-      [revert("0123456789abcdef0123456789abcdef01234567"), "", revert(b)].join("\n"),
+      'Revert "feat: a (#11)" (#13)',
+      [revert(a), "", revert("0123456789abcdef0123456789abcdef01234567")].join("\n"),
     )
     delete process.env.GITHUB_TOKEN
     const changelog = [
@@ -681,8 +682,9 @@ describe("processChangelog", () => {
       "",
       "### 🚀 Enhancements",
       "",
-      `- B (${pull(2)})`,
-      `- Gone" and "feat: b" (${pull(4)})`,
+      `- C (${pull(12)})`,
+      `- A (${pull(11)})`,
+      `- A" (${pull(11)}, ${pull(13)})`,
       "",
     ]
     await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
@@ -690,7 +692,7 @@ describe("processChangelog", () => {
     await processChangelog()
 
     expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
-      changelog.filter((line) => !line.includes("/pull/2)")),
+      changelog.filter((line) => !line.includes("/pull/11)")),
     )
   })
 })
