@@ -72,12 +72,7 @@ const onVercel = process.env.VERCEL === "1"
 ```tsx
 <body className="min-h-svh">
   <OuterProvider>
-    <InnerProvider>
-      <Suspense>
-        <Navbar />
-      </Suspense>
-      {children}
-    </InnerProvider>
+    <InnerProvider>{children}</InnerProvider>
   </OuterProvider>
   {onVercel && <SpeedInsights />}
 </body>

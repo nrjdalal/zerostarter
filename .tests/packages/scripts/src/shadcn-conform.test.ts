@@ -337,9 +337,13 @@ describe("shadcnPaths", () => {
 const patch = (step: (tree: Tree, path: string) => Edit[], text: string) =>
   splice(text, step(parse(PATH, text), PATH))
 
+const PASSING_LABEL =
+  'function SidebarGroupLabel() { return cn("h-8 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:pointer-events-none") }'
+
 describe("patches", () => {
-  test("patchButton wires Base UI's render prop once", () => {
+  test("patchButton wires Base UI's render prop and the aria-disabled look once", () => {
     const raw = [
+      'const buttonVariants = cva("inline-flex disabled:opacity-50")',
       "function Button({ className, ...props }: Props) {",
       '  return <ButtonPrimitive data-slot="button" {...props} />',
       "}",
@@ -347,6 +351,7 @@ describe("patches", () => {
     const once = patch(patchButton, raw)
     expect(once).toBe(
       [
+        'const buttonVariants = cva("inline-flex disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50")',
         "function Button({ className, render, ...props }: Props) {",
         '  return <ButtonPrimitive data-slot="button" nativeButton={!render} render={render} {...props} />',
         "}",
@@ -354,6 +359,7 @@ describe("patches", () => {
     )
     expect(patch(patchButton, once)).toBe(once)
     expect(() => patch(patchButton, "function Button() {}")).toThrow("shape changed")
+    expect(() => patch(patchButton, raw.split("\n").slice(1).join("\n"))).toThrow("shape changed")
   })
 
   test("patchCheckbox fills the box and swaps the glyph for the indeterminate state once", () => {
@@ -392,6 +398,7 @@ describe("patches", () => {
       "function SidebarTrigger({ onClick, ...props }: Props) {",
       "  return <Button {...props}><RiSideBarLine /></Button>",
       "}",
+      PASSING_LABEL,
     ].join("\n")
     const once = patch(patchSidebar, raw)
     expect(once).toBe(
@@ -400,12 +407,61 @@ describe("patches", () => {
         "  return <Button {...props}><RiSideBarLine />",
         "{children}</Button>",
         "}",
+        PASSING_LABEL,
       ].join("\n"),
     )
     expect(patch(patchSidebar, once)).toBe(once)
     expect(() => patch(patchSidebar, raw.replace("RiSideBarLine", "RiMenuLine"))).toThrow(
       "shape changed",
     )
+  })
+
+  test("patchSidebar lets the pointer through a collapsed group label once", () => {
+    const trigger = [
+      "function SidebarTrigger({ onClick, ...props }: Props) {",
+      "  return <Button {...props}><RiSideBarLine /></Button>",
+      "}",
+    ]
+    const label = [
+      "function SidebarGroupLabel({",
+      "  className,",
+      "  render,",
+      "  ...props",
+      '}: useRender.ComponentProps<"div"> & React.ComponentProps<"div">) {',
+      "  return useRender({",
+      '    defaultTagName: "div",',
+      '    props: mergeProps<"div">(',
+      "      {",
+      "        className: cn(",
+      '          "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",',
+      "          className",
+      "        ),",
+      "      },",
+      "      props",
+      "    ),",
+      "    render,",
+      "    state: {",
+      '      slot: "sidebar-group-label",',
+      '      sidebar: "group-label",',
+      "    },",
+      "  })",
+      "}",
+    ]
+    const raw = [...trigger, ...label].join("\n")
+    const once = patch(patchSidebar, raw)
+    const classes = once.match(/"flex h-8 shrink-0[^"]*"/)?.[0] ?? ""
+    expect(classes).toContain("group-data-[collapsible=icon]:opacity-0")
+    expect(classes.match(/group-data-\[collapsible=icon\]:pointer-events-none/g)?.length).toBe(1)
+    expect(patch(patchSidebar, once)).toBe(once)
+    expect(() =>
+      patch(
+        patchSidebar,
+        raw.replace(
+          "group-data-[collapsible=icon]:opacity-0",
+          "group-data-[collapsible=icon]:hidden",
+        ),
+      ),
+    ).toThrow("shape changed")
   })
 
   test("patchToast keeps Base UI from hiding the close button from a screen reader once", () => {
