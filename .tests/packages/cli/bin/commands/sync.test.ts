@@ -133,6 +133,22 @@ describe("the fork's feature flags", () => {
     )
   })
 
+  test("a commented-out key does not stand in for it", () => {
+    const own = Object.keys(features)
+      .filter((key) => key !== "organizations")
+      .map((key) => `  ${key}: true,`)
+    const before = forkSite(
+      ["  // organizations: true,", "  /* organizations: false */", ...own].join("\n"),
+    )
+    expect(addMissingFeatures(dir)).toEqual(["organizations"])
+    expect(readSite()).toBe(
+      before.replace(
+        "features = {\n",
+        `features = {\n  organizations: ${features.organizations},\n`,
+      ),
+    )
+  })
+
   test("an example declaration inside a branding string is left alone", () => {
     const own = Object.keys(features)
       .filter((key) => key !== "organizations")
