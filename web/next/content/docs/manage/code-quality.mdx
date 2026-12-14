@@ -10,7 +10,7 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds these rules:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin and the nextjs plugin (Next.js's own lint rules, such as `no-img-element` and `no-html-link-for-pages`, at their default level), and adds these rules:
 
 - `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
@@ -70,7 +70,7 @@ The rules hold for every file, shadcn's included. `bun run sync:shadcn` writes t
       },
     },
   ],
-  "plugins": ["import", "oxc", "typescript", "unicorn"],
+  "plugins": ["import", "nextjs", "oxc", "typescript", "unicorn"],
   "rules": {
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
