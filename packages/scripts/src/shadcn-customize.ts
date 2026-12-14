@@ -7,6 +7,7 @@ import {
   patchSidebar,
   patchSpinner,
   patchToast,
+  patchToastStatic,
   shadcnPaths,
   splice,
   toArrow,
@@ -144,6 +145,7 @@ await edit(CHECKBOX, patchCheckbox)
 await edit(SPINNER, patchSpinner)
 await edit(SIDEBAR, patchSidebar)
 await edit(TOAST, patchToast)
+await edit(TOAST, patchToastStatic)
 await patchGlobals()
 log(`vendored: ${await vendorShadcnCss(WEB, GLOBALS)}`)
 await conform()
