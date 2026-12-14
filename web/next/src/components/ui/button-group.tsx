@@ -6,7 +6,7 @@ import { cn } from "cn"
 
 import { Separator } from "@/components/ui/separator"
 
-const buttonGroupVariants = cva(
+export const buttonGroupVariants = cva(
   "flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-lg [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
   {
     defaultVariants: {
@@ -23,7 +23,7 @@ const buttonGroupVariants = cva(
   },
 )
 
-const ButtonGroup = ({
+export const ButtonGroup = ({
   className,
   orientation,
   ...props
@@ -39,7 +39,11 @@ const ButtonGroup = ({
   )
 }
 
-const ButtonGroupText = ({ className, render, ...props }: useRender.ComponentProps<"div">) => {
+export const ButtonGroupText = ({
+  className,
+  render,
+  ...props
+}: useRender.ComponentProps<"div">) => {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
@@ -58,7 +62,7 @@ const ButtonGroupText = ({ className, render, ...props }: useRender.ComponentPro
   })
 }
 
-const ButtonGroupSeparator = ({
+export const ButtonGroupSeparator = ({
   className,
   orientation = "vertical",
   ...props
@@ -75,5 +79,3 @@ const ButtonGroupSeparator = ({
     />
   )
 }
-
-export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText, buttonGroupVariants }

@@ -3,7 +3,12 @@
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
 import { cn } from "cn"
 
-const Progress = ({ className, children, value, ...props }: ProgressPrimitive.Root.Props) => {
+export const Progress = ({
+  className,
+  children,
+  value,
+  ...props
+}: ProgressPrimitive.Root.Props) => {
   return (
     <ProgressPrimitive.Root
       value={value}
@@ -19,7 +24,7 @@ const Progress = ({ className, children, value, ...props }: ProgressPrimitive.Ro
   )
 }
 
-const ProgressTrack = ({ className, ...props }: ProgressPrimitive.Track.Props) => {
+export const ProgressTrack = ({ className, ...props }: ProgressPrimitive.Track.Props) => {
   return (
     <ProgressPrimitive.Track
       className={cn(
@@ -32,7 +37,7 @@ const ProgressTrack = ({ className, ...props }: ProgressPrimitive.Track.Props) =
   )
 }
 
-const ProgressIndicator = ({ className, ...props }: ProgressPrimitive.Indicator.Props) => {
+export const ProgressIndicator = ({ className, ...props }: ProgressPrimitive.Indicator.Props) => {
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
@@ -42,7 +47,7 @@ const ProgressIndicator = ({ className, ...props }: ProgressPrimitive.Indicator.
   )
 }
 
-const ProgressLabel = ({ className, ...props }: ProgressPrimitive.Label.Props) => {
+export const ProgressLabel = ({ className, ...props }: ProgressPrimitive.Label.Props) => {
   return (
     <ProgressPrimitive.Label
       className={cn("text-sm font-medium", className)}
@@ -52,7 +57,7 @@ const ProgressLabel = ({ className, ...props }: ProgressPrimitive.Label.Props) =
   )
 }
 
-const ProgressValue = ({ className, ...props }: ProgressPrimitive.Value.Props) => {
+export const ProgressValue = ({ className, ...props }: ProgressPrimitive.Value.Props) => {
   return (
     <ProgressPrimitive.Value
       className={cn("ml-auto text-sm text-muted-foreground tabular-nums", className)}
@@ -61,5 +66,3 @@ const ProgressValue = ({ className, ...props }: ProgressPrimitive.Value.Props) =
     />
   )
 }
-
-export { Progress, ProgressTrack, ProgressIndicator, ProgressLabel, ProgressValue }

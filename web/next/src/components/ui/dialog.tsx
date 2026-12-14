@@ -7,23 +7,23 @@ import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-const Dialog = ({ ...props }: DialogPrimitive.Root.Props) => {
+export const Dialog = ({ ...props }: DialogPrimitive.Root.Props) => {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-const DialogTrigger = ({ ...props }: DialogPrimitive.Trigger.Props) => {
+export const DialogTrigger = ({ ...props }: DialogPrimitive.Trigger.Props) => {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
-const DialogPortal = ({ ...props }: DialogPrimitive.Portal.Props) => {
+export const DialogPortal = ({ ...props }: DialogPrimitive.Portal.Props) => {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-const DialogClose = ({ ...props }: DialogPrimitive.Close.Props) => {
+export const DialogClose = ({ ...props }: DialogPrimitive.Close.Props) => {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
-const DialogOverlay = ({ className, ...props }: DialogPrimitive.Backdrop.Props) => {
+export const DialogOverlay = ({ className, ...props }: DialogPrimitive.Backdrop.Props) => {
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
@@ -36,7 +36,7 @@ const DialogOverlay = ({ className, ...props }: DialogPrimitive.Backdrop.Props) 
   )
 }
 
-const DialogContent = ({
+export const DialogContent = ({
   className,
   children,
   showCloseButton = true,
@@ -70,13 +70,13 @@ const DialogContent = ({
   )
 }
 
-const DialogHeader = ({ className, ...props }: ComponentProps<"div">) => {
+export const DialogHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div data-slot="dialog-header" className={cn("flex flex-col gap-2", className)} {...props} />
   )
 }
 
-const DialogFooter = ({
+export const DialogFooter = ({
   className,
   showCloseButton = false,
   children,
@@ -101,7 +101,7 @@ const DialogFooter = ({
   )
 }
 
-const DialogTitle = ({ className, ...props }: DialogPrimitive.Title.Props) => {
+export const DialogTitle = ({ className, ...props }: DialogPrimitive.Title.Props) => {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
@@ -111,7 +111,7 @@ const DialogTitle = ({ className, ...props }: DialogPrimitive.Title.Props) => {
   )
 }
 
-const DialogDescription = ({ className, ...props }: DialogPrimitive.Description.Props) => {
+export const DialogDescription = ({ className, ...props }: DialogPrimitive.Description.Props) => {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
@@ -122,17 +122,4 @@ const DialogDescription = ({ className, ...props }: DialogPrimitive.Description.
       {...props}
     />
   )
-}
-
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
 }

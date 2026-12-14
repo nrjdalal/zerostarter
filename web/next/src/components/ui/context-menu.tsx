@@ -5,15 +5,15 @@ import { RiArrowRightSLine, RiCheckLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-const ContextMenu = ({ ...props }: ContextMenuPrimitive.Root.Props) => {
+export const ContextMenu = ({ ...props }: ContextMenuPrimitive.Root.Props) => {
   return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
 }
 
-const ContextMenuPortal = ({ ...props }: ContextMenuPrimitive.Portal.Props) => {
+export const ContextMenuPortal = ({ ...props }: ContextMenuPrimitive.Portal.Props) => {
   return <ContextMenuPrimitive.Portal data-slot="context-menu-portal" {...props} />
 }
 
-const ContextMenuTrigger = ({ className, ...props }: ContextMenuPrimitive.Trigger.Props) => {
+export const ContextMenuTrigger = ({ className, ...props }: ContextMenuPrimitive.Trigger.Props) => {
   return (
     <ContextMenuPrimitive.Trigger
       data-slot="context-menu-trigger"
@@ -23,7 +23,7 @@ const ContextMenuTrigger = ({ className, ...props }: ContextMenuPrimitive.Trigge
   )
 }
 
-const ContextMenuContent = ({
+export const ContextMenuContent = ({
   className,
   align = "start",
   alignOffset = 4,
@@ -54,11 +54,11 @@ const ContextMenuContent = ({
   )
 }
 
-const ContextMenuGroup = ({ ...props }: ContextMenuPrimitive.Group.Props) => {
+export const ContextMenuGroup = ({ ...props }: ContextMenuPrimitive.Group.Props) => {
   return <ContextMenuPrimitive.Group data-slot="context-menu-group" {...props} />
 }
 
-const ContextMenuLabel = ({
+export const ContextMenuLabel = ({
   className,
   inset,
   ...props
@@ -78,7 +78,7 @@ const ContextMenuLabel = ({
   )
 }
 
-const ContextMenuItem = ({
+export const ContextMenuItem = ({
   className,
   inset,
   variant = "default",
@@ -101,11 +101,11 @@ const ContextMenuItem = ({
   )
 }
 
-const ContextMenuSub = ({ ...props }: ContextMenuPrimitive.SubmenuRoot.Props) => {
+export const ContextMenuSub = ({ ...props }: ContextMenuPrimitive.SubmenuRoot.Props) => {
   return <ContextMenuPrimitive.SubmenuRoot data-slot="context-menu-sub" {...props} />
 }
 
-const ContextMenuSubTrigger = ({
+export const ContextMenuSubTrigger = ({
   className,
   inset,
   children,
@@ -129,7 +129,7 @@ const ContextMenuSubTrigger = ({
   )
 }
 
-const ContextMenuSubContent = ({ ...props }: ComponentProps<typeof ContextMenuContent>) => {
+export const ContextMenuSubContent = ({ ...props }: ComponentProps<typeof ContextMenuContent>) => {
   return (
     <ContextMenuContent
       data-slot="context-menu-sub-content"
@@ -140,7 +140,7 @@ const ContextMenuSubContent = ({ ...props }: ComponentProps<typeof ContextMenuCo
   )
 }
 
-const ContextMenuCheckboxItem = ({
+export const ContextMenuCheckboxItem = ({
   className,
   children,
   checked,
@@ -170,11 +170,11 @@ const ContextMenuCheckboxItem = ({
   )
 }
 
-const ContextMenuRadioGroup = ({ ...props }: ContextMenuPrimitive.RadioGroup.Props) => {
+export const ContextMenuRadioGroup = ({ ...props }: ContextMenuPrimitive.RadioGroup.Props) => {
   return <ContextMenuPrimitive.RadioGroup data-slot="context-menu-radio-group" {...props} />
 }
 
-const ContextMenuRadioItem = ({
+export const ContextMenuRadioItem = ({
   className,
   children,
   inset,
@@ -202,7 +202,10 @@ const ContextMenuRadioItem = ({
   )
 }
 
-const ContextMenuSeparator = ({ className, ...props }: ContextMenuPrimitive.Separator.Props) => {
+export const ContextMenuSeparator = ({
+  className,
+  ...props
+}: ContextMenuPrimitive.Separator.Props) => {
   return (
     <ContextMenuPrimitive.Separator
       data-slot="context-menu-separator"
@@ -212,7 +215,7 @@ const ContextMenuSeparator = ({ className, ...props }: ContextMenuPrimitive.Sepa
   )
 }
 
-const ContextMenuShortcut = ({ className, ...props }: ComponentProps<"span">) => {
+export const ContextMenuShortcut = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="context-menu-shortcut"
@@ -223,22 +226,4 @@ const ContextMenuShortcut = ({ className, ...props }: ComponentProps<"span">) =>
       {...props}
     />
   )
-}
-
-export {
-  ContextMenu,
-  ContextMenuTrigger,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuCheckboxItem,
-  ContextMenuRadioItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuShortcut,
-  ContextMenuGroup,
-  ContextMenuPortal,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuRadioGroup,
 }

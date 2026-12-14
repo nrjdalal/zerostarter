@@ -3,7 +3,7 @@
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
 
-const ScrollArea = ({ className, children, ...props }: ScrollAreaPrimitive.Root.Props) => {
+export const ScrollArea = ({ className, children, ...props }: ScrollAreaPrimitive.Root.Props) => {
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
@@ -22,7 +22,7 @@ const ScrollArea = ({ className, children, ...props }: ScrollAreaPrimitive.Root.
   )
 }
 
-const ScrollBar = ({
+export const ScrollBar = ({
   className,
   orientation = "vertical",
   ...props
@@ -45,5 +45,3 @@ const ScrollBar = ({
     </ScrollAreaPrimitive.Scrollbar>
   )
 }
-
-export { ScrollArea, ScrollBar }

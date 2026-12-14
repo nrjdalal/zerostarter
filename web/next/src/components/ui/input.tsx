@@ -2,7 +2,7 @@ import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-const Input = ({ className, type, ...props }: ComponentProps<"input">) => {
+export const Input = ({ className, type, ...props }: ComponentProps<"input">) => {
   return (
     <InputPrimitive
       type={type}
@@ -15,5 +15,3 @@ const Input = ({ className, type, ...props }: ComponentProps<"input">) => {
     />
   )
 }
-
-export { Input }

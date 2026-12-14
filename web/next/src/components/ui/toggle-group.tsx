@@ -21,7 +21,7 @@ const ToggleGroupContext = createContext<
   variant: "default",
 })
 
-const ToggleGroup = ({
+export const ToggleGroup = ({
   className,
   variant,
   size,
@@ -55,7 +55,7 @@ const ToggleGroup = ({
   )
 }
 
-const ToggleGroupItem = ({
+export const ToggleGroupItem = ({
   className,
   children,
   variant = "default",
@@ -84,5 +84,3 @@ const ToggleGroupItem = ({
     </TogglePrimitive>
   )
 }
-
-export { ToggleGroup, ToggleGroupItem }

@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-const Menubar = ({ className, ...props }: MenubarPrimitive.Props) => {
+export const Menubar = ({ className, ...props }: MenubarPrimitive.Props) => {
   return (
     <MenubarPrimitive
       data-slot="menubar"
@@ -32,19 +32,22 @@ const Menubar = ({ className, ...props }: MenubarPrimitive.Props) => {
   )
 }
 
-const MenubarMenu = ({ ...props }: ComponentProps<typeof DropdownMenu>) => {
+export const MenubarMenu = ({ ...props }: ComponentProps<typeof DropdownMenu>) => {
   return <DropdownMenu data-slot="menubar-menu" {...props} />
 }
 
-const MenubarGroup = ({ ...props }: ComponentProps<typeof DropdownMenuGroup>) => {
+export const MenubarGroup = ({ ...props }: ComponentProps<typeof DropdownMenuGroup>) => {
   return <DropdownMenuGroup data-slot="menubar-group" {...props} />
 }
 
-const MenubarPortal = ({ ...props }: ComponentProps<typeof DropdownMenuPortal>) => {
+export const MenubarPortal = ({ ...props }: ComponentProps<typeof DropdownMenuPortal>) => {
   return <DropdownMenuPortal data-slot="menubar-portal" {...props} />
 }
 
-const MenubarTrigger = ({ className, ...props }: ComponentProps<typeof DropdownMenuTrigger>) => {
+export const MenubarTrigger = ({
+  className,
+  ...props
+}: ComponentProps<typeof DropdownMenuTrigger>) => {
   return (
     <DropdownMenuTrigger
       data-slot="menubar-trigger"
@@ -57,7 +60,7 @@ const MenubarTrigger = ({ className, ...props }: ComponentProps<typeof DropdownM
   )
 }
 
-const MenubarContent = ({
+export const MenubarContent = ({
   className,
   align = "start",
   alignOffset = -4,
@@ -79,7 +82,7 @@ const MenubarContent = ({
   )
 }
 
-const MenubarItem = ({
+export const MenubarItem = ({
   className,
   inset,
   variant = "default",
@@ -99,7 +102,7 @@ const MenubarItem = ({
   )
 }
 
-const MenubarCheckboxItem = ({
+export const MenubarCheckboxItem = ({
   className,
   children,
   checked,
@@ -129,11 +132,11 @@ const MenubarCheckboxItem = ({
   )
 }
 
-const MenubarRadioGroup = ({ ...props }: ComponentProps<typeof DropdownMenuRadioGroup>) => {
+export const MenubarRadioGroup = ({ ...props }: ComponentProps<typeof DropdownMenuRadioGroup>) => {
   return <DropdownMenuRadioGroup data-slot="menubar-radio-group" {...props} />
 }
 
-const MenubarRadioItem = ({
+export const MenubarRadioItem = ({
   className,
   children,
   inset,
@@ -161,7 +164,7 @@ const MenubarRadioItem = ({
   )
 }
 
-const MenubarLabel = ({
+export const MenubarLabel = ({
   className,
   inset,
   ...props
@@ -178,7 +181,7 @@ const MenubarLabel = ({
   )
 }
 
-const MenubarSeparator = ({
+export const MenubarSeparator = ({
   className,
   ...props
 }: ComponentProps<typeof DropdownMenuSeparator>) => {
@@ -191,7 +194,10 @@ const MenubarSeparator = ({
   )
 }
 
-const MenubarShortcut = ({ className, ...props }: ComponentProps<typeof DropdownMenuShortcut>) => {
+export const MenubarShortcut = ({
+  className,
+  ...props
+}: ComponentProps<typeof DropdownMenuShortcut>) => {
   return (
     <DropdownMenuShortcut
       data-slot="menubar-shortcut"
@@ -204,11 +210,11 @@ const MenubarShortcut = ({ className, ...props }: ComponentProps<typeof Dropdown
   )
 }
 
-const MenubarSub = ({ ...props }: ComponentProps<typeof DropdownMenuSub>) => {
+export const MenubarSub = ({ ...props }: ComponentProps<typeof DropdownMenuSub>) => {
   return <DropdownMenuSub data-slot="menubar-sub" {...props} />
 }
 
-const MenubarSubTrigger = ({
+export const MenubarSubTrigger = ({
   className,
   inset,
   ...props
@@ -228,7 +234,7 @@ const MenubarSubTrigger = ({
   )
 }
 
-const MenubarSubContent = ({
+export const MenubarSubContent = ({
   className,
   ...props
 }: ComponentProps<typeof DropdownMenuSubContent>) => {
@@ -242,23 +248,4 @@ const MenubarSubContent = ({
       {...props}
     />
   )
-}
-
-export {
-  Menubar,
-  MenubarPortal,
-  MenubarMenu,
-  MenubarTrigger,
-  MenubarContent,
-  MenubarGroup,
-  MenubarSeparator,
-  MenubarLabel,
-  MenubarItem,
-  MenubarShortcut,
-  MenubarCheckboxItem,
-  MenubarRadioGroup,
-  MenubarRadioItem,
-  MenubarSub,
-  MenubarSubTrigger,
-  MenubarSubContent,
 }

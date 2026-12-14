@@ -19,7 +19,7 @@ const alertVariants = cva(
   },
 )
 
-const Alert = ({
+export const Alert = ({
   className,
   variant,
   ...props
@@ -34,7 +34,7 @@ const Alert = ({
   )
 }
 
-const AlertTitle = ({ className, ...props }: ComponentProps<"div">) => {
+export const AlertTitle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-title"
@@ -47,7 +47,7 @@ const AlertTitle = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const AlertDescription = ({ className, ...props }: ComponentProps<"div">) => {
+export const AlertDescription = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-description"
@@ -60,10 +60,8 @@ const AlertDescription = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const AlertAction = ({ className, ...props }: ComponentProps<"div">) => {
+export const AlertAction = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div data-slot="alert-action" className={cn("absolute top-2 right-2", className)} {...props} />
   )
 }
-
-export { Alert, AlertTitle, AlertDescription, AlertAction }
