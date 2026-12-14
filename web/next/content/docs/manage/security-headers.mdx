@@ -39,14 +39,14 @@ The Scalar page at `/api/docs` sets its own report-only CSP:
 
 The CSP allows only what the app loads:
 
-| Directive     | Sources                                                                            | Why                                                        |
-| ------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `connect-src` | `'self'`, the API origin and its `ws` form, PostHog                                | API calls, the health WebSocket and analytics              |
-| `font-src`    | `'self'`                                                                           | Fonts are self-hosted with next/font                       |
-| `img-src`     | `'self' blob: data:`, `avatars.githubusercontent.com`, `lh3.googleusercontent.com` | The GitHub or Google avatar of the signed-in user          |
-| `script-src`  | `'self' 'unsafe-inline'`, PostHog                                                  | Next's inline bootstrap, and PostHog's lazy-loaded scripts |
-| `style-src`   | `'self' 'unsafe-inline'`                                                           | next/font and the theme write inline styles                |
-| `worker-src`  | `'self' blob:`                                                                     | PostHog's recorder worker                                  |
+| Directive     | Sources                                                                            | Why                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `connect-src` | `'self'`, the API origin and its `ws` form, PostHog                                | API calls, the health WebSocket and analytics                                                           |
+| `font-src`    | `'self'`                                                                           | Fonts are self-hosted with next/font                                                                    |
+| `img-src`     | `'self' blob: data:`, `avatars.githubusercontent.com`, `lh3.googleusercontent.com` | The GitHub or Google avatar of the signed-in user                                                       |
+| `script-src`  | `'self' 'unsafe-inline'`, PostHog                                                  | Next's inline bootstrap, the theme's head script in `app/layout.tsx`, and PostHog's lazy-loaded scripts |
+| `style-src`   | `'self' 'unsafe-inline'`                                                           | next/font and the theme write inline styles                                                             |
+| `worker-src`  | `'self' blob:`                                                                     | PostHog's recorder worker                                                                               |
 
 PostHog means `https://*.posthog.com` plus your `NEXT_PUBLIC_POSTHOG_HOST` origin. The API origin comes from `NEXT_PUBLIC_API_URL` at build time. The header sends each directive's sources sorted A to Z. `next dev` adds `'unsafe-eval'`, which React needs in development, and the API origin to `form-action`, where the agents' sign-in form posts.
 

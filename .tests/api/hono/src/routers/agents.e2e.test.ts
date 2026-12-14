@@ -10,7 +10,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/agents.ts", () => {
       headers: { origin: "https://evil.example.com" },
       method: "POST",
     })
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(403)
     expect(await response.json()).toMatchSnapshot()
   })
 

@@ -1,6 +1,7 @@
 import { MAX_BATCH } from "@packages/config/console"
 import { z } from "zod"
 
+// WHY: relative, since the web's tests import this file and their @/ resolves to web/next/src.
 import type { ErrorCode } from "./error"
 
 // A batch acts on rows the caller picked, and every guard in this API runs per target, so three changing and two refusing is the designed answer rather than a partial failure to paper over.
@@ -9,7 +10,11 @@ import type { ErrorCode } from "./error"
 // Capped like perPage: without a bound, one request could hold a transaction open over the whole table. The client splits a bigger selection rather than meeting this as a rejection.
 export const batchInput = <T extends z.ZodRawShape>(shape: T) =>
   z.object({
-    ids: z.array(z.string().trim().min(1)).min(1).max(MAX_BATCH),
+    ids: z
+      .array(z.string().trim().min(1))
+      .min(1)
+      .max(MAX_BATCH)
+      .meta({ example: ["iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc"] }),
     ...shape,
   })
 
@@ -28,13 +33,15 @@ export type BatchOutcome = { id: string } & (
   | { code: BatchRefusalCode; message: string; ok: false }
 )
 
+const outcomeId = z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" })
+
 export const batchOutcomeSchema = z.discriminatedUnion("ok", [
-  z.object({ id: z.string(), ok: z.literal(true) }),
+  z.object({ id: outcomeId, ok: z.literal(true).meta({ example: true }) }),
   z.object({
-    id: z.string(),
-    code: z.enum(BATCH_REFUSAL_CODES),
-    message: z.string(),
-    ok: z.literal(false),
+    id: outcomeId,
+    code: z.enum(BATCH_REFUSAL_CODES).meta({ example: "FORBIDDEN" }),
+    message: z.string().meta({ example: "You cannot ban yourself." }),
+    ok: z.literal(false).meta({ example: false }),
   }),
 ])
 

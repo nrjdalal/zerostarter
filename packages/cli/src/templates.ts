@@ -8,16 +8,18 @@ export type FeatureFlags = {
   blog: boolean
   docs: boolean
   internalDocs: boolean
+  organizations: boolean
   waitlist: boolean
 }
 
-// A fresh fork's default surfaces: the API reference, blog, docs, and internal docs on; the waitlist off, so the home is a plain landing page, and the allowlist off, so console access is granted per person. Any can be flipped later in the config.
+// A fresh fork's default surfaces: the API reference, blog, docs, and internal docs on; organizations off, so the dashboard has no org switcher; the waitlist off, so the home is a plain landing page; and the allowlist off, so console access is granted per person. Any can be flipped later in the config.
 export const DEFAULT_FEATURES: FeatureFlags = {
   allowlist: false,
   apiDocs: true,
   blog: true,
   docs: true,
   internalDocs: true,
+  organizations: false,
   waitlist: false,
 }
 
@@ -30,6 +32,7 @@ export const features = {
   blog: ${features.blog},
   docs: ${features.docs},
   internalDocs: ${features.internalDocs},
+  organizations: ${features.organizations},
   waitlist: ${features.waitlist},
 }
 
@@ -69,19 +72,29 @@ ${featuresBlock(features)}
 
 // web/next/src/app/page.tsx: a fresh fork home. With the waitlist on it redirects to the capture page; with it off it renders a plain landing. Flip features.waitlist in the config to switch, no regeneration needed.
 export const homeTemplate = (): string => `import { features, site } from "@packages/config/site"
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
+
+import { Navbar } from "@/components/common/navbar"
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+}
 
 // Fresh fork: the waitlist capture when the waitlist feature is on, otherwise a plain landing page. Replace this with your real home when ready.
 const Home = () => {
   if (features.waitlist) redirect("/waitlist")
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center p-8 text-center">
-      <div className="mx-auto flex w-full max-w-xl flex-col items-center">
-        <h1 className="mb-4 text-5xl font-bold tracking-tight sm:text-6xl">{site.name}</h1>
-        <p className="text-muted-foreground max-w-md text-lg">{site.tagline}</p>
-      </div>
-    </main>
+    <>
+      <Navbar />
+      <main className="flex min-h-svh flex-col items-center justify-center p-8 text-center">
+        <div className="mx-auto flex w-full max-w-xl flex-col items-center">
+          <h1 className="mb-4 text-5xl font-bold tracking-tight sm:text-6xl">{site.name}</h1>
+          <p className="text-muted-foreground max-w-md text-lg">{site.tagline}</p>
+        </div>
+      </main>
+    </>
   )
 }
 

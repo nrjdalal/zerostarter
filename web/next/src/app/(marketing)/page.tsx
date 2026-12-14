@@ -18,6 +18,7 @@ import {
   RiStackLine,
 } from "@remixicon/react"
 import { cn } from "cn"
+import type { Metadata } from "next"
 import { cacheLife } from "next/cache"
 import Image from "next/image"
 import { Fragment } from "react"
@@ -25,12 +26,17 @@ import type { ReactNode } from "react"
 import { codeToHtml } from "shiki"
 
 import { ForesightLink } from "@/components/common/foresight-link"
+import { Navbar } from "@/components/common/navbar"
 import { ApiStatus } from "@/components/marketing/api-status"
 import { AppShellDiagram } from "@/components/marketing/app-shell-diagram"
 import { MarketingBackdrops } from "@/components/marketing/backdrops"
 import { CodeCard } from "@/components/marketing/code-card"
 import { CodeWindow } from "@/components/marketing/code-window"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+}
 
 type Tech = { name: string; icon: { light: string; dark: string } }
 
@@ -159,19 +165,22 @@ const whyPoints = [
 const PrimaryActions = ({ className }: { className?: string }) => {
   return (
     <div className={cn("flex items-center justify-center gap-3", className)}>
-      <Button
-        size="lg"
-        variant="secondary"
-        className="h-11 border border-border! bg-card! bg-clip-border px-4 hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_6%)]! md:px-6"
-        render={<a href={site.social.github} target="_blank" rel="noopener noreferrer" />}
+      <a
+        href={site.social.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-11 px-4 md:px-6")}
       >
-        <RiGithubFill className="size-5" />
+        <RiGithubFill />
         GitHub
-      </Button>
-      <Button size="lg" className="group h-11 px-4 md:px-6" render={<ForesightLink href="/docs" />}>
+      </a>
+      <ForesightLink
+        href="/docs"
+        className={cn(buttonVariants({ size: "lg" }), "group h-11 px-4 md:px-6")}
+      >
         Get Started
         <RiArrowRightSLine className="size-4 transition-transform group-hover:translate-x-0.5" />
-      </Button>
+      </ForesightLink>
     </div>
   )
 }
@@ -236,6 +245,7 @@ docker compose up --build`
 
   return (
     <>
+      <Navbar />
       <main className="relative isolate flex flex-col">
         <MarketingBackdrops />
         {/* Hero */}
@@ -250,10 +260,10 @@ docker compose up --build`
                 Starter for Enterprise
                 <RiArrowRightSLine className="size-3.5" />
               </ForesightLink>
-              {/* max-w-5xl is what lands the tagline on three lines at md and up */}
+              {/* max-w-4xl lands the tagline on three lines from lg up in DM Sans and in its narrower fallback alike, so the font swap on a cold load does not rewrap it and move the centered hero; max-w-5xl let the fallback fit two */}
               <h1
                 id="hero-title"
-                className="mx-auto max-w-5xl text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl"
+                className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl"
               >
                 <NoBreakCompounds text={site.tagline} />
               </h1>

@@ -15,14 +15,14 @@ Every response is an envelope: `{ data }` on success, `{ error: { code, message 
 ```ts
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { Hono } from "hono"
-import { describeRoute, resolver, validator } from "hono-openapi"
+import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { ApiError, validationErrorResponses } from "@/lib/error"
+import { validated, validationErrorResponses } from "@/lib/error"
 
 const bodySchema = z.object({
   // z.string().trim().pipe(...) for user-supplied strings
-  email: z.string().trim().pipe(z.email().max(MAX_EMAIL_LENGTH)),
+  email: z.string().trim().pipe(z.email().max(MAX_EMAIL_LENGTH)).meta({ example: "you@example.com" }),
 })
 
 export const exampleRouter = new Hono().post(
@@ -33,7 +33,9 @@ export const exampleRouter = new Hono().post(
       200: {
         content: {
           "application/json": {
-            schema: resolver(z.object({ data: z.object({ message: z.string() }) })),
+            schema: resolver(
+              z.object({ data: z.object({ message: z.string().meta({ example: "ok" }) }) }),
+            ),
           },
         },
         description: "OK",
@@ -42,12 +44,7 @@ export const exampleRouter = new Hono().post(
     },
     tags: ["Example"],
   }),
-  // Validation failures throw ApiError so onError shapes the 400 VALIDATION_ERROR envelope in one place.
-  validator("json", bodySchema, (result) => {
-    if (!result.success) {
-      throw new ApiError(400, "VALIDATION_ERROR", "Invalid input", { issues: result.error })
-    }
-  }),
+  validated("json", bodySchema),
   async (c) => {
     const body = c.req.valid("json")
     return c.json({ data: { message: "ok" } })
@@ -55,7 +52,9 @@ export const exampleRouter = new Hono().post(
 )
 ```
 
-- Validate with `hono-openapi`'s `validator`, which also writes the route's query params and body into the OpenAPI spec; `.tests/api/hono/src/index.test.ts` checks every validated route shows them. An email field caps at the shared `MAX_EMAIL_LENGTH`.
+- Validate with `validated(target, schema)` from `@/lib/error`, never `hono-openapi`'s `validator` with a hook of its own: it wraps that `validator`, which also writes the route's query params and body into the OpenAPI spec, and throws the one 400 `VALIDATION_ERROR` ("Invalid request payload", with the failing fields in `issues`). An email field caps at the shared `MAX_EMAIL_LENGTH`.
+- Give every request and response field a `.meta({ example })`, and a timestamp `isoTimestamp(example)` from `@/lib/schema`. `.tests/api/hono/src/index.test.ts` checks that every validated route shows its params and body in the spec, that every route under `/api` has a spec entry (or a reason on its short list), and that every field carries an example.
+- Gate a route on a feature flag, or on a check read per request, with `.use(requireFeature(...))` from `@/middlewares`: it answers 404 while the gate is off and keeps the route mounted.
 - Spread the matching error-response set into `responses` so its shape shows in the Scalar docs: `...validationErrorResponses` (400) for a validated route, `...authErrorResponses` (401) for an auth route, `...forbiddenErrorResponses` (403) for an admin route, `...notFoundErrorResponses` (404) for one addressing a row by id, and `...conflictErrorResponses` (409) for one that can lose a race to a unique constraint or to a concurrent edit. 429 and 500 are added globally in `index.ts`, so never per route.
 - Mirror `waitlist.ts`'s `x-codeSamples` block so Scalar shows the `hono/client` usage (the template above omits it).
 - Auth-protected routes go in `v1.ts`, behind `authMiddleware` from `@/middlewares` with `Variables: Session` so `c.get("session")`/`c.get("user")` are typed. A public route gets its own router.
@@ -116,7 +115,7 @@ const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-
 Two rules the routes depend on and a reader will not guess:
 
 - **Write in sorted id order.** The ids are client-supplied, so two admins acting on overlapping selections in opposite orders would deadlock. Answer in the order asked (`answerFor`), write in sorted order.
-- **Take a guard's lock whenever the set writes a row it covers**, not only when the guard is about to refuse. The owner lock is the live example: an unban writes owner rows too, and a transaction that writes them without holding the lock can cross orders with one that takes it.
+- **Lock the guard's rows, the actor and the targets in one statement, in id order**, on every set over accounts. The owner lock is the live example: `lockTargets` locks every owner, the acting admin and every target in one `select ... order by id for update`, so every set takes its locks in one global order. Owners locked in a statement of their own deadlocked two sets when an account was made an owner between their locks, and an actor left out deadlocked when its activity row key-shared the actor's row.
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
 

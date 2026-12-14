@@ -86,7 +86,7 @@ describe("fixDangling", () => {
     expect(() => fixDangling(dir)).toThrow(/lib\/marketing/)
   })
 
-  // #749: that leak check is an init invariant. web/next/src/lib/marketing/ is fork-excluded, so on sync a module there is the fork's own, and every fork that follows the placement rule was tripping it.
+  // That leak check is an init invariant. web/next/src/lib/marketing/ is fork-excluded, so on sync a module there is the fork's own, and every fork that follows the placement rule was tripping it.
   test("accepts a marketing font module the fork already owned before the overlay", () => {
     setup(FONTS, NAV)
     write(join(dir, "web/next/src/lib/marketing/fonts.ts"), MARKETING_FONTS)
@@ -314,6 +314,7 @@ describe("convertRepo (in-place)", () => {
         blog: false,
         docs: true,
         internalDocs: true,
+        organizations: false,
         waitlist: true,
       },
     )

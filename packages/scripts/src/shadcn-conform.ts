@@ -358,10 +358,16 @@ const addImport = (tree: Tree, path: string, from: string, name: string, typed =
   return [[last.end, last.end, `, ${typed ? "type " : ""}${name}`]]
 }
 
-// WHY: button.tsx: Base UI render wiring (registry ships a plain native button).
+const FOCUSABLE_DISABLED = "aria-disabled:pointer-events-none aria-disabled:opacity-50"
+
+// WHY: button.tsx: Base UI render wiring (registry ships a plain native button), and the disabled look on a focusableWhenDisabled button, which Base UI marks aria-disabled in place of disabled so it keeps focus.
 export const patchButton = (tree: Tree, path: string) => {
   const el = elements(tree, "ButtonPrimitive")[0]?.openingElement
   if (!el) throw shapeChanged("<ButtonPrimitive>", path)
+  const base = tree.nodes.find((n) => n.type === "CallExpression" && n.callee.name === "cva")
+    ?.arguments[0]
+  if (base?.type !== "Literal" || typeof base.value !== "string")
+    throw shapeChanged('cva("...")', path)
   const has = (name: string) => el.attributes.some((a: Node) => a.name?.name === name)
   const add = [
     ...(has("nativeButton") ? [] : ["nativeButton={!render}"]),
@@ -370,6 +376,9 @@ export const patchButton = (tree: Tree, path: string) => {
   const spread = el.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
   const at = spread ? spread.start : (el.attributes.at(-1) ?? el.name).end
   return [
+    ...(base.value.includes("aria-disabled:opacity-50")
+      ? []
+      : [[base.start, base.end, JSON.stringify(`${base.value} ${FOCUSABLE_DISABLED}`)] as Edit]),
     ...addParam(tree, path, "Button", "render"),
     ...(add.length ? [[at, at, spread ? `${add.join(" ")} ` : ` ${add.join(" ")}`] as Edit] : []),
   ]
@@ -432,7 +441,31 @@ export const patchSidebar = (tree: Tree, path: string) => {
   return [
     ...addParam(tree, path, "SidebarTrigger", "children"),
     ...(already ? [] : [[icon.end, icon.end, "\n{children}"] as Edit]),
+    ...passLabelPointer(tree, path),
   ]
+}
+
+const LABEL_HIDDEN = "group-data-[collapsible=icon]:opacity-0"
+const LABEL_PASSES = "group-data-[collapsible=icon]:pointer-events-none"
+
+// WHY: sidebar.tsx: a collapsed rail hides each group label by opacity and pulls it up over the group's first icon, where it still takes the pointer and that icon's tooltip never opens
+const passLabelPointer = (tree: Tree, path: string): Edit[] => {
+  const fn = tree.nodes.find(
+    (n) => n.type === "FunctionDeclaration" && n.id?.name === "SidebarGroupLabel",
+  )
+  const classes = fn
+    ? tree.nodes.find(
+        (n) =>
+          n.type === "Literal" &&
+          n.start > fn.start &&
+          n.end < fn.end &&
+          typeof n.value === "string" &&
+          n.value.includes(LABEL_HIDDEN),
+      )
+    : undefined
+  if (!classes) throw shapeChanged(`SidebarGroupLabel's "${LABEL_HIDDEN}" class`, path)
+  if (classes.value.includes(LABEL_PASSES)) return []
+  return [[classes.start, classes.end, JSON.stringify(`${classes.value} ${LABEL_PASSES}`)]]
 }
 
 // WHY: toast.tsx: Base UI's Toast.Close sets aria-hidden while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips the close button; an explicit undefined wins Base UI's prop merge and drops the attribute, and the icon keeps its own aria-hidden.

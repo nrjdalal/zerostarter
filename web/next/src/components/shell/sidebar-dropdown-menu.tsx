@@ -1,8 +1,10 @@
 "use client"
 
+import type { Menu } from "@base-ui/react/menu"
 import { RiExpandUpDownLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { ReactNode, Ref } from "react"
+import { useRef } from "react"
 
 import {
   DropdownMenu,
@@ -35,6 +37,7 @@ const SidebarIdentity = ({ primary, secondary, secondaryClassName }: Omit<Identi
 export const SidebarDropdownMenu = ({
   trigger,
   triggerRef,
+  tooltip,
   header,
   align,
   mobileSide,
@@ -42,20 +45,35 @@ export const SidebarDropdownMenu = ({
 }: {
   trigger: Identity
   triggerRef?: Ref<HTMLButtonElement>
+  tooltip: string
   header: Identity
   align: "start" | "end"
   mobileSide: "top" | "bottom"
   children: ReactNode
 }) => {
   const { isMobile } = useSidebar()
+  const actionsRef = useRef<Menu.Root.Actions>(null)
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      actionsRef={actionsRef}
+      onOpenChange={(open, { event, reason }) => {
+        // WHY: a link can hide this layout mid-close, and the hidden popup would replay its close on return.
+        if (
+          !open &&
+          reason === "item-press" &&
+          event.target instanceof Element &&
+          event.target.closest("a")
+        )
+          actionsRef.current?.unmount()
+      }}
+    >
       <DropdownMenuTrigger
         ref={triggerRef}
         render={
           <SidebarMenuButton
             size="lg"
+            tooltip={tooltip}
             className="border data-[popup-open]:bg-sidebar-accent data-[popup-open]:text-sidebar-accent-foreground"
           />
         }

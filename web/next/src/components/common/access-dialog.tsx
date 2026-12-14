@@ -144,6 +144,7 @@ export const AccessDialog = ({
                 variant="secondary"
                 className="w-full"
                 disabled={loader === "email"}
+                focusableWhenDisabled
               >
                 {loader === "email" ? <Spinner /> : null}
                 Sign in/up
@@ -187,8 +188,9 @@ export const AccessDialog = ({
                     }
                   }}
                   disabled={loader === "github"}
+                  focusableWhenDisabled
                 >
-                  {loader === "github" ? <Spinner /> : <RiGithubFill className="size-5" />}
+                  {loader === "github" ? <Spinner /> : <RiGithubFill />}
                   Continue with GitHub
                 </Button>
               )}
@@ -213,8 +215,9 @@ export const AccessDialog = ({
                     }
                   }}
                   disabled={loader === "google"}
+                  focusableWhenDisabled
                 >
-                  {loader === "google" ? <Spinner /> : <RiGoogleFill className="size-5" />}
+                  {loader === "google" ? <Spinner /> : <RiGoogleFill />}
                   Continue with Google
                 </Button>
               )}
@@ -226,7 +229,7 @@ export const AccessDialog = ({
           {hasNoProviders &&
             (isPending ? (
               <div className="flex justify-center text-muted-foreground">
-                <Spinner className="size-5" />
+                <Spinner />
               </div>
             ) : isError ? (
               <p className="text-center text-sm text-muted-foreground">

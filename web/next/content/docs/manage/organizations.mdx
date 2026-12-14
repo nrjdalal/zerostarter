@@ -7,7 +7,7 @@ description: "Multi-tenant from Better Auth: the org and team data model, roles,
 
 Multi-tenancy comes from the Better Auth [Organization plugin](https://www.better-auth.com/docs/plugins/organization), registered with `teams` enabled in `packages/auth/src/schema.ts`. The plugin backs the whole surface (organizations, members, teams, invitations, and an active org per session) with tables in the same Drizzle schema as the rest of your data, so a tenant is just rows you already own, not a separate service.
 
-The starter wires the two flows a product needs on day one, creating an organization and switching between them, and leaves the rest of the plugin's capability (invitations, teams, member management) available but unwired, ready for your product logic.
+The starter wires the two flows a product needs on day one, creating an organization and switching between them, and leaves the rest of the plugin's capability (invitations, teams, member management) available but unwired, ready for your product logic. All of it runs while `features.organizations` is on ([Features](/docs/manage/features)), which a fresh fork from `init` turns off.
 
 ## The data model
 
@@ -45,7 +45,7 @@ The same plugin also provides everything the starter does not yet call: `organiz
 
 ## The active organization
 
-When a user switches orgs, the sidebar calls `setActive` and writes a per-user cookie, `last-active-org_<userId>`, so their choice survives a reload. On the next protected render, `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts` reads that cookie and, if the session has no active org yet, POSTs to the org plugin's `set-active` endpoint to rehydrate it server-side. The result is that the active tenant is restored on login without a flash of the wrong org.
+When a user switches orgs, the sidebar calls `setActive` and writes a per-user cookie, `last-active-org_<userId>`, so their choice survives a reload. On the next protected render, `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts` reads that cookie and, if the session has no active org yet, POSTs to the org plugin's `set-active` endpoint to rehydrate it server-side. The result is that the active tenant is restored on login without a flash of the wrong org. When the saved org is no longer one of the user's (they left it, or it was deleted), the sidebar clears the cookie once their org list loads (a TanStack Query check keyed on the user and their org ids, so it runs once per list), so the dashboard stops asking to restore an org the API refuses.
 
 That `set-active` call sends the app's own URL, `NEXT_PUBLIC_APP_URL`, as its `Origin`: Better Auth refuses a write with no trusted origin, and a page opened from a typed URL or a bookmark sends none.
 

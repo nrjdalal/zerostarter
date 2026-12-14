@@ -20,9 +20,10 @@ test("siteTemplate capitalizes the brand and leaks no upstream identity", () => 
   expect(out).not.toContain("nrjdalal")
 })
 
-test("siteTemplate emits the fork feature defaults (waitlist off)", () => {
+test("siteTemplate emits the fork feature defaults (organizations and waitlist off)", () => {
   const out = siteTemplate(brand)
   expect(out).toContain("export const features")
+  expect(out).toContain("organizations: false")
   expect(out).toContain("waitlist: false")
   expect(out).toContain("docs: true")
   expect(out).toContain("export type Feature = keyof typeof features")
@@ -35,10 +36,12 @@ test("siteTemplate honors an explicit feature set", () => {
     blog: false,
     docs: true,
     internalDocs: false,
+    organizations: true,
     waitlist: true,
   })
   expect(out).toContain("apiDocs: false")
   expect(out).toContain("blog: false")
+  expect(out).toContain("organizations: true")
   expect(out).toContain("waitlist: true")
 })
 
@@ -46,8 +49,13 @@ test("homeTemplate branches between the waitlist and a plain landing", () => {
   const out = homeTemplate()
   expect(out).toContain('from "next/navigation"')
   expect(out).toContain('if (features.waitlist) redirect("/waitlist")')
+  expect(out).toContain('alternates: { canonical: "/" }')
   expect(out).toContain("{site.name}")
   expect(out).not.toContain("zerostarter")
+})
+
+test("homeTemplate renders the site navbar, since the root layout renders none", () => {
+  expect(homeTemplate()).toContain("<Navbar />")
 })
 
 test("generated docs.config.ts is a valid DocsConfig satisfies block", () => {

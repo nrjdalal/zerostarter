@@ -3,22 +3,20 @@
 import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
+import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
 import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
+import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
+import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar"
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { config } from "@/lib/config"
 
 type Organization = {
   id: string
@@ -34,7 +32,21 @@ const setLastOrgId = (userId: string, orgId: string) => {
   document.cookie = `${LAST_ORG_COOKIE}_${userId}=${encodeURIComponent(orgId)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
+const readLastOrgId = (userId: string) => {
+  const name = `${LAST_ORG_COOKIE}_${userId}`
+  const pair = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${name}=`))
+  return pair && decodeURIComponent(pair.slice(name.length + 1))
+}
+
+const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
+  const saved = readLastOrgId(userId)
+  if (!saved || orgs.some((org) => org.id === saved)) return false
+  document.cookie = `${LAST_ORG_COOKIE}_${userId}=; path=/; max-age=0; SameSite=Lax`
+  return true
+}
+
+const loadCreateOrgDialog = () =>
+  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))
 const CreateOrgDialog = lazy(loadCreateOrgDialog)
 
 export const OrgSwitcher = () => {
@@ -54,6 +66,27 @@ export const OrgSwitcher = () => {
     refetch: refetchActiveOrg,
   } = authClient.useActiveOrganization()
 
+  // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
+  const { isFetching: isRefreshingSession } = useQuery({
+    enabled: !!session && !session.session.activeOrganizationId,
+    queryFn: async () => {
+      if (!session || !readLastOrgId(session.user.id)) return false
+      const { error } = await authClient.getSession({ query: { disableCookieCache: true } })
+      if (error) throw new Error(error.message)
+      await refetchActiveOrg()
+      return true
+    },
+    queryKey: ["restored-org", session?.user.id],
+    staleTime: Infinity,
+  })
+
+  useQuery({
+    enabled: !!session?.user.id && !!orgs,
+    queryFn: () => !!session && !!orgs && clearStaleLastOrgId(session.user.id, orgs),
+    queryKey: ["stale-last-org", session?.user.id, orgs?.map((org) => org.id)],
+    staleTime: Infinity,
+  })
+
   const handleSetActive = async (organizationId: string) => {
     try {
       setOrgTransitioning(true)
@@ -68,7 +101,7 @@ export const OrgSwitcher = () => {
   }
 
   const organizations: Organization[] = orgs ?? []
-  const isOrgLoading = isPendingActiveOrg || orgTransitioning
+  const isOrgLoading = isPendingActiveOrg || orgTransitioning || isRefreshingSession
 
   return (
     <>
@@ -82,10 +115,15 @@ export const OrgSwitcher = () => {
               <RiBuildingLine className="size-4" />
             </div>
           ),
-          primary: isOrgLoading ? "" : (activeOrg?.name ?? "Select Organization"),
-          secondary: isOrgLoading ? "" : (activeOrg?.slug ?? "No organization selected"),
+          primary: isOrgLoading ? (
+            <Spinner aria-label="Loading organization" />
+          ) : (
+            (activeOrg?.name ?? "Select Organization")
+          ),
+          secondary: isOrgLoading ? null : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
+        tooltip={activeOrg?.name ?? "Select Organization"}
         header={{
           leading: (
             <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
@@ -118,10 +156,9 @@ export const OrgSwitcher = () => {
       <Suspense>
         {createDialogLoaded && (
           <CreateOrgDialog
-            onCreated={(organizationId) => {
+            onCreated={async (organizationId) => {
               if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-              refetchOrgs()
-              refetchActiveOrg()
+              await Promise.all([refetchOrgs(), refetchActiveOrg()])
             }}
             open={createDialogOpen ?? false}
             setOpen={setCreateDialogOpen}
@@ -140,18 +177,15 @@ export const DashboardFooter = ({
   user: User
   canAccessConsole: boolean
 }) => {
-  const { isMobile, setOpenMobile } = useSidebar()
-  const close = () => {
-    if (isMobile) setOpenMobile(false)
-  }
+  const close = useSidebarClose()
   return (
     <SidebarMenu className="space-y-1.5">
       {features.docs && (
         <SidebarMenuItem>
-          <SidebarMenuButton render={<Link href="/docs" onClick={close} />}>
+          <SidebarMenuButton tooltip="Documentation" render={<Link href="/docs" onClick={close} />}>
             <RiBookLine />
             <span>Documentation</span>
-            <span className="ml-auto text-xs text-muted-foreground">v{config.app.version}</span>
+            <VersionLabel className="ml-auto" />
           </SidebarMenuButton>
         </SidebarMenuItem>
       )}

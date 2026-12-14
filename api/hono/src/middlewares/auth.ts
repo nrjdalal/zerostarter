@@ -1,5 +1,6 @@
 import type { Session } from "@packages/auth"
 import { auth } from "@packages/auth"
+import { isBanned } from "@packages/auth/access"
 import { env } from "@packages/env/api-hono"
 import type { Context, Next } from "hono"
 import { createMiddleware } from "hono/factory"
@@ -24,7 +25,7 @@ export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c,
     c.header("Set-Cookie", cookie, { append: true })
   }
 
-  if (!session) {
+  if (!session || isBanned(session.user)) {
     throw new ApiError(401, "UNAUTHORIZED", "Unauthorized")
   }
 

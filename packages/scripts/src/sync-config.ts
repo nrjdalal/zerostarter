@@ -1,7 +1,7 @@
 import { Glob } from "bun"
 import { dirname, join, normalize, relative } from "pathe"
 
-// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every .tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/config is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. Paths are normalized to forward slashes as they enter, since Windows hands scan results back with backslash separators. Runs from the repo root (cwd).
+// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every .tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/config is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. A patch that is present but does not parse stops the run (exit 1, naming it), so its differences are never dropped. Paths are normalized to forward slashes as they enter, since Windows hands scan results back with backslash separators. Runs from the repo root (cwd).
 
 type Json = { [key: string]: unknown }
 
@@ -45,7 +45,16 @@ const usedPatches = new Set(["template.json"])
 const patchFor = async (dir: string) => {
   const name = `${dir.replace(/^\./, "").replaceAll("/", "-")}.json`
   usedPatches.add(name)
-  return ((await readJson(join(here, name))) ?? {}) as { package?: Json; tsconfig?: Json }
+  const file = Bun.file(join(here, name))
+  if (!(await file.exists())) return {}
+  try {
+    return (await file.json()) as { package?: Json; tsconfig?: Json }
+  } catch (err) {
+    console.error(
+      `sync:config: packages/scripts/src/sync-config/${name} does not parse: ${(err as Error).message}`,
+    )
+    process.exit(1)
+  }
 }
 
 const tsconfig = (base: Json, patch?: Json): Json => {

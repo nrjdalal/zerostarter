@@ -39,7 +39,7 @@ const describeRule = (rule: AllowlistRule) => {
     : `${rule.value} gets console access`
 }
 
-const AddRuleDialog = ({
+export const AddRuleDialog = ({
   onAdded,
   open,
   setOpen,
@@ -135,7 +135,7 @@ const AddRuleDialog = ({
         </FieldGroup>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={create.isPending}>
+          <Button type="submit" disabled={create.isPending} focusableWhenDisabled>
             Add rule
           </Button>
         </DialogFooter>
@@ -143,5 +143,3 @@ const AddRuleDialog = ({
     </Dialog>
   )
 }
-
-export default AddRuleDialog

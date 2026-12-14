@@ -198,14 +198,14 @@ const docsConfig = {
         "/docs/manage/features": {
           title: "Features",
           description:
-            "Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, waitlist) from one config, chosen at init and flippable anytime.",
+            "Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, organizations, waitlist) from one config, chosen at init and flippable anytime.",
         },
       },
       {
         "/docs/manage/seo": {
           title: "SEO & Metadata",
           description:
-            "Dynamic OG images, sitemap, and robots: indexable and shareable by default.",
+            "Titles, canonical URLs, dynamic OG images, sitemap, and robots: indexable and shareable by default.",
         },
       },
       {
