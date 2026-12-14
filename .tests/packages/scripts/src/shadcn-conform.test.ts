@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
+import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 
 import { join } from "pathe"
@@ -12,6 +13,7 @@ import {
   patchSpinner,
   patchToast,
   patchToastStatic,
+  patchUseMobile,
   shadcnPaths,
   splice,
   toArrow,
@@ -308,6 +310,7 @@ describe("shadcnPaths", () => {
     expect(await shadcnPaths(web)).toEqual({
       components: join(web, "components.json"),
       css: join(web, "src/app/globals.css"),
+      hooks: join(web, "src/hooks"),
       owned: [join(web, "src/hooks"), join(web, "src/lib"), join(web, "src/components/ui")],
       ui: join(web, "src/components/ui"),
       utils: join(web, "src/lib/utils"),
@@ -545,5 +548,62 @@ describe("patches", () => {
     const text = await Bun.file(path).text()
     expect(patch(patchToastStatic, text)).toBe(text)
     expect(text).toContain("aria-label={toastCloseLabel}")
+  })
+})
+
+describe("patchUseMobile", () => {
+  const raw = [
+    'import * as React from "react"',
+    "",
+    "const MOBILE_BREAKPOINT = 768",
+    "",
+    "export function useIsMobile() {",
+    "  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)",
+    "",
+    "  React.useEffect(() => {",
+    "    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)",
+    "    const onChange = () => {",
+    "      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)",
+    "    }",
+    '    mql.addEventListener("change", onChange)',
+    "    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)",
+    '    return () => mql.removeEventListener("change", onChange)',
+    "  }, [])",
+    "",
+    "  return !!isMobile",
+    "}",
+    "",
+  ].join("\n")
+
+  test("reads the breakpoint through useSyncExternalStore in place of an effect, once", () => {
+    const once = patch(patchUseMobile, raw)
+    expect(once).toContain(
+      "React.useSyncExternalStore(subscribeMobile, () => window.innerWidth < MOBILE_BREAKPOINT, () => false)",
+    )
+    expect(once).toContain('mql.addEventListener("change", onChange)')
+    expect(once).not.toContain("useEffect")
+    expect(once).not.toContain("useState")
+    expect(() => parse(PATH, once)).not.toThrow()
+    expect(patch(patchUseMobile, once)).toBe(once)
+    expect(() =>
+      patch(patchUseMobile, raw.replace("React.useEffect", "React.useLayoutEffect")),
+    ).toThrow("shape changed")
+  })
+
+  test("the committed use-mobile.ts is patchUseMobile's fixed point, with no effect", async () => {
+    const path = join(import.meta.dir, "../../../../web/next/src/hooks/use-mobile.ts")
+    const text = await Bun.file(path).text()
+    expect(patch(patchUseMobile, text)).toBe(text)
+    expect(text).toContain("useSyncExternalStore")
+    expect(text).not.toContain("useEffect")
+  })
+
+  test("the hook renders false on the server, the width a first paint assumes", async () => {
+    const web = createRequire(join(import.meta.dir, "../../../../web/next/package.json"))
+    const { createElement: h } = await import(web.resolve("react"))
+    const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
+    const { useIsMobile } = await import("../../../../web/next/src/hooks/use-mobile")
+    const Probe = () => String(useIsMobile())
+    expect(renderToStaticMarkup(h(Probe))).toBe("false")
   })
 })
