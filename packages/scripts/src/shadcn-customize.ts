@@ -71,7 +71,7 @@ const edit = async (path: string, change: (tree: Tree, path: string) => Edit[]) 
   log(`patched: ${path}`)
 }
 
-// globals.css: two brand overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background.
+// globals.css: three overrides init reverts. --font-sans repoints at its own Inter variable; --sidebar gets hardcoded light/dark defaults where we flush it with --background; light --muted-foreground darkens to pass 4.5:1 on --muted.
 const patchGlobals = async () => {
   let css = await Bun.file(GLOBALS).text()
 
@@ -89,6 +89,15 @@ const patchGlobals = async () => {
       `shadcn-customize: expected 2 --sidebar lines in globals.css, found ${sidebarLines ? sidebarLines.length : 0}; shape changed`,
     )
   css = css.replace(SIDEBAR_LINE, "$1--sidebar: var(--background);")
+
+  // WHY: shadcn's light --muted-foreground reads 4.34:1 on --muted, under WCAG's 4.5:1
+  const MUTED_FROM = "--muted-foreground: oklch(0.556 0 0);"
+  const MUTED_TO = "--muted-foreground: oklch(0.54 0 0);"
+  if (css.includes(MUTED_FROM)) css = css.replace(MUTED_FROM, MUTED_TO)
+  else if (!css.includes(MUTED_TO))
+    throw new Error(
+      "shadcn-customize: light --muted-foreground anchor not found in globals.css; shape changed",
+    )
 
   await Bun.write(GLOBALS, css)
   log(`patched: ${GLOBALS}`)
