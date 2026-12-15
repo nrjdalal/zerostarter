@@ -59,7 +59,7 @@ export const SidebarShell = async ({
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <SidebarAdaptive>
+      <SidebarAdaptive role="navigation" aria-label={badge ?? "Dashboard"}>
         <SidebarHeader>
           <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:mx-auto">
             <Link
