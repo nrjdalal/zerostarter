@@ -23,10 +23,14 @@ const bunVersion = async () => {
 
 test("both Dockerfiles build on the Bun that packageManager names", async () => {
   const version = await bunVersion()
-  for (const dockerfile of ["api/hono/Dockerfile", "web/next/Dockerfile"])
-    expect(await Bun.file(join(root, dockerfile)).text()).toContain(
-      `FROM oven/bun:${version}-alpine`,
+  for (const dockerfile of ["api/hono/Dockerfile", "web/next/Dockerfile"]) {
+    const tags = Array.from(
+      (await Bun.file(join(root, dockerfile)).text()).matchAll(/^FROM oven\/bun:(\S+)/gm),
+      (match) => match[1],
     )
+    expect(tags.length).toBeGreaterThan(0)
+    expect(tags).toEqual(tags.map(() => `${version}-alpine`))
+  }
 })
 
 test("every setup-bun step reads its Bun from packageManager, so no workflow names a version", async () => {
@@ -34,6 +38,7 @@ test("every setup-bun step reads its Bun from packageManager, so no workflow nam
   expect(workflows.length).toBeGreaterThan(0)
   const pinned = []
   for (const workflow of workflows)
-    if ((await Bun.file(join(root, workflow)).text()).includes("bun-version")) pinned.push(workflow)
+    if (/^\s*bun-version(-file)?\s*:/m.test(await Bun.file(join(root, workflow)).text()))
+      pinned.push(workflow)
   expect(pinned).toEqual([])
 })
