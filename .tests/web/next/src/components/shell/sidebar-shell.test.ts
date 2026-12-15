@@ -29,7 +29,7 @@ describe("SidebarShell modes", () => {
     const shell = await read("components/shell/sidebar-shell.tsx")
     expect(shell).toContain('<SidebarAdaptive role="navigation" aria-label={badge ?? "Dashboard"}>')
     const adaptive = await read("components/shell/sidebar-adaptive.tsx")
-    expect(adaptive).toContain("<Sidebar collapsible={collapsible} {...props}>")
+    expect(adaptive).toContain("<Sidebar {...props} collapsible={collapsible}>")
   })
 
   test("the floating trigger takes its docs placement from the shell, not from the URL", async () => {

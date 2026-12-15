@@ -12,7 +12,7 @@ export const SidebarAdaptive = ({ children, ...props }: ComponentProps<typeof Si
   const collapsible = isDocsPath(usePathname()) ? "offcanvas" : "icon"
 
   return (
-    <Sidebar collapsible={collapsible} {...props}>
+    <Sidebar {...props} collapsible={collapsible}>
       {children}
     </Sidebar>
   )
