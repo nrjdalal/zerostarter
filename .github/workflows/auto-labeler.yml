@@ -40,7 +40,7 @@ jobs:
       # a push makes a passing review score speak for code no review has read yet, so a 5/5 label comes off, while a lower score stays as a note of what is left to fix
       - name: Clear review score
         if: github.event.action == 'synchronize'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -61,14 +61,14 @@ jobs:
       # the base branch, so the install and the tracked directories never come from the PR head
       - name: Checkout
         if: steps.gate.outputs.labelled == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.base.ref }}
 
       - name: Setup Bun
         if: steps.gate.outputs.labelled == 'true'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
 
@@ -78,7 +78,7 @@ jobs:
 
       - name: Add labels based on files in PR
         if: steps.gate.outputs.labelled == 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -288,7 +288,7 @@ jobs:
       - name: Get approval count
         if: steps.gate.outputs.labelled == 'true'
         id: approvals
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           result-encoding: string
@@ -319,7 +319,7 @@ jobs:
 
       - name: Apply dynamic approval label
         if: steps.gate.outputs.labelled == 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -400,7 +400,7 @@ jobs:
 
       - name: Comment merge-method guidance
         if: steps.gate.outputs.labelled == 'true' && (github.event.action == 'opened')
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
