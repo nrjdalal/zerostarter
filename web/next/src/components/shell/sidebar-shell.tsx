@@ -43,7 +43,7 @@ export const SidebarShell = async ({
   if (mode === "docs") {
     return (
       <SidebarProvider defaultOpen={defaultOpen}>
-        <Sidebar className="md:pt-12" collapsible="offcanvas">
+        <Sidebar className="md:pt-12" collapsible="offcanvas" role="navigation" aria-label="Docs">
           <SidebarHeader className="mt-2.5">{header}</SidebarHeader>
           <SidebarContent>{nav}</SidebarContent>
           <SidebarFooter className="border-t">{footer}</SidebarFooter>

@@ -25,6 +25,19 @@ describe("SidebarShell modes", () => {
     expect(docsMode).not.toContain("<main")
   })
 
+  test("docs mode's sidebar is a navigation landmark, so its links sit inside one", async () => {
+    const shell = await read("components/shell/sidebar-shell.tsx")
+    const docsMode = shell.slice(
+      shell.indexOf('if (mode === "docs")'),
+      shell.indexOf("<SidebarAdaptive>"),
+    )
+    const sidebar = docsMode.match(/<Sidebar\s([^>]*)>/)?.[1] ?? ""
+    expect(sidebar).toContain('role="navigation"')
+    expect(sidebar).toContain('aria-label="Docs"')
+    const ui = await read("components/ui/sidebar.tsx")
+    expect(ui).toMatch(/data-slot="sidebar-container"[^>]*\{\.\.\.props\}/)
+  })
+
   test("the floating trigger takes its docs placement from the shell, not from the URL", async () => {
     const trigger = await read("components/shell/sidebar-floating-trigger.tsx")
     expect(trigger).not.toContain("usePathname")
