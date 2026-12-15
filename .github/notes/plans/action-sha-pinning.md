@@ -1,6 +1,6 @@
 # Actions on mutable major tags in token-bearing workflows
 
-- Status: shipped in PR #1165; the two privileged workflows are pinned to commit SHAs, and the other workflows keep major tags on purpose
+- Status: shipped in PR #1165; every workflow is locked through GitHub's workflow lockfile, `.github/workflows/actions.lock`, and each `uses:` line keeps its major tag
 - Links: deepsec audit 2026-09-06 (item 11), PR #819
 
 ## The concern
@@ -9,10 +9,12 @@
 
 ## Decision
 
-Pin only the two privileged workflows. Every action in `auto-labeler.yml` and `cli-release.yml` names its full commit SHA with the version as a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`), and a pin moves by hand, as the `sync-deps` skill says.
+Lock all five workflows with GitHub's workflow lockfile. `gh actions-lock --no-narrow` (the `github/gh-actions-lock` extension) writes `.github/workflows/actions.lock`, which records each action's commit once, with its repository's numeric owner and repo IDs. The runner runs the locked commit and checks the repository's identity at job start, so a tag moved upstream changes nothing until the lockfile moves, and a repository deleted and recreated under the same name fails the job.
 
-The other workflows (`auto-canary-into-main.yml`, `auto-check-build.yml`, `auto-release.yml`) keep major tags on purpose: official actions on major tags is the repo's convention and most of the ecosystem's, it keeps each `uses:` line readable, and the pins cover the two workflows the audit named, the one that labels every pull request with a write token and the one that holds the npm publish credential. An audit that raises major tags in the other workflows is answered by this note.
+The `uses:` lines keep canary's major tags (`--no-narrow` stops the tool narrowing `@v7` to a full semver tag), so they read the same in every workflow and nothing is pinned twice. A version move is `gh actions-lock --relock --no-narrow`, then a review of each changed `commit`, as the `sync-deps` skill says. An action added to a locked workflow fails its job until `gh actions-lock` runs again.
+
+An earlier head of PR #1165 pinned the two privileged workflows to full commit SHAs (`uses: actions/checkout@<sha> # v7.0.1`): 12 SHA lines, written again on every move. GitHub's secure-use guide calls the lockfile the strongest protection available and says it supersedes SHA pinning, and it covers the other three workflows at no readability cost, so the SHA pins were replaced.
 
 ## Context
 
-GitHub's hardening guide recommends full commit SHAs; the cost is a less readable `uses:` line and a move by hand on each action release, which the split above pays only where the token is. The [tooling plan](workflow-tooling-consistency.md) tracks pinning the bunx tools these same workflows shell out to.
+The lockfile went GA on Free plans on 2026-10-28. GitHub Enterprise Server has no lockfile support; a fork on it falls back to the major tags, as before this change. Deleting `actions.lock` undoes it. The [tooling plan](workflow-tooling-consistency.md) tracks pinning the bunx tools these same workflows shell out to.
