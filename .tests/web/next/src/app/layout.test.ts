@@ -33,7 +33,7 @@ describe("web/next/src/app/layout.tsx", () => {
     for (const [file, text] of sources) {
       const mains = text.match(/<main\b/g)?.length ?? 0
       expect(`${file} ${mains <= 1}`).toBe(`${file} true`)
-      if (text.includes("<DocsLayout")) expect(`${file} ${mains}`).toBe(`${file} 0`)
+      if (/<(Content|Docs)Layout\b/.test(text)) expect(`${file} ${mains}`).toBe(`${file} 0`)
     }
   })
 })
