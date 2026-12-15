@@ -20,5 +20,5 @@ test("the docs, blog and console docs layouts share ContentLayout's fumadocs chr
 test("the docs table of contents is a navigation landmark, which fumadocs-ui gives it from 16.20.5", async () => {
   const web = createRequire(new URL("../../../../../web/next/package.json", import.meta.url))
   const toc = await Bun.file(web.resolve("fumadocs-ui/layouts/docs/page/slots/toc")).text()
-  expect(toc).toContain('id: "nd-toc",\n\t\trole: "navigation"')
+  expect(toc).toMatch(/id: "nd-toc",\s*role: "navigation"/)
 })
