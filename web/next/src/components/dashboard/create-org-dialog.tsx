@@ -39,7 +39,7 @@ export const CreateOrgDialog = ({
         if (result.error) throw new Error(result.error.message || "Failed to create organization")
         await authClient.organization.setActive({ organizationId: result.data.id })
         setOpen(false)
-        toast.add({ title: "Organization created!", type: "success" })
+        toast.add({ title: "Organization created", type: "success" })
         await onCreated(result.data.id)
       } finally {
         setOrgTransitioning(false)

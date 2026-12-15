@@ -77,8 +77,8 @@ export const AccessDialog = ({
           callbackURL: `${config.app.url}/dashboard`,
           email: value.email,
         })
-        if (res.error) throw new Error(res.error.message || "Provider Not Found")
-        toast.add({ title: "Check your email for the magic link!", type: "success" })
+        if (res.error) throw new Error(res.error.message || "Provider not found")
+        toast.add({ title: "Check your email for the magic link", type: "success" })
         form.reset()
       } finally {
         setLoader(null)

@@ -1,3 +1,28 @@
+## v0.1.59
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.58...v0.1.59)
+
+### 🚀 Enhancements
+
+- An organizations flag, off in a fresh fork, hides the org switcher and its API ([#1158](https://github.com/nrjdalal/zerostarter/pull/1158))
+
+### 🩹 Fixes
+
+- **web:** A button keeps focus while its fetch runs ([#1153](https://github.com/nrjdalal/zerostarter/pull/1153))
+- **scripts:** Read comments through oxc-parser in check-comments and check-citations ([#1161](https://github.com/nrjdalal/zerostarter/pull/1161))
+- **web:** Patch next's already-aborted hanging promise with a catch ([#1168](https://github.com/nrjdalal/zerostarter/pull/1168))
+- **api:** Drop the json 429 and 500 from the websocket upgrade in the openapi spec ([#1166](https://github.com/nrjdalal/zerostarter/pull/1166))
+- **dev:** Bind both dev servers to 127.0.0.1 unless HOST names another host ([#1157](https://github.com/nrjdalal/zerostarter/pull/1157))
+- **web:** One sidebar nav, collapsed sidebar tooltips and the restored org at once ([#1146](https://github.com/nrjdalal/zerostarter/pull/1146))
+
+### 📖 Documentation
+
+- **notes:** Record a measured no on a long cache lifetime for /marketing assets ([#1167](https://github.com/nrjdalal/zerostarter/pull/1167))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.58
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.57...v0.1.58)

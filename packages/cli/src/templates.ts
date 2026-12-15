@@ -8,16 +8,18 @@ export type FeatureFlags = {
   blog: boolean
   docs: boolean
   internalDocs: boolean
+  organizations: boolean
   waitlist: boolean
 }
 
-// A fresh fork's default surfaces: the API reference, blog, docs, and internal docs on; the waitlist off, so the home is a plain landing page, and the allowlist off, so console access is granted per person. Any can be flipped later in the config.
+// A fresh fork's default surfaces: the API reference, blog, docs, and internal docs on; organizations off, so the dashboard has no org switcher; the waitlist off, so the home is a plain landing page; and the allowlist off, so console access is granted per person. Any can be flipped later in the config.
 export const DEFAULT_FEATURES: FeatureFlags = {
   allowlist: false,
   apiDocs: true,
   blog: true,
   docs: true,
   internalDocs: true,
+  organizations: false,
   waitlist: false,
 }
 
@@ -30,6 +32,7 @@ export const features = {
   blog: ${features.blog},
   docs: ${features.docs},
   internalDocs: ${features.internalDocs},
+  organizations: ${features.organizations},
   waitlist: ${features.waitlist},
 }
 
