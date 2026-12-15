@@ -1,11 +1,11 @@
 import type { Session } from "@packages/auth"
+import { authMiddleware } from "@packages/auth/hono"
 import { Hono } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
 import { authErrorResponses } from "@/lib/error"
 import { isoTimestamp } from "@/lib/schema"
-import { authMiddleware } from "@/middlewares"
 import { adminRouter } from "@/routers/admin"
 
 const sessionSchema = z.object({

@@ -43,7 +43,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())
 
 <Callout type="info" title="Auth is not RPC-typed">
 
-`/api/auth/*` is a raw Better Auth handler, not a Hono RPC route, so its responses are not covered by `AppType`. For a typed session on the server, use the helper in `web/next/src/lib/auth/index.ts`.
+`/api/auth/*` is a raw Better Auth handler, not a Hono RPC route, so its responses are not covered by `AppType`. For a typed session on the server, use `getSession()` from `@packages/auth/next`.
 
 </Callout>
 

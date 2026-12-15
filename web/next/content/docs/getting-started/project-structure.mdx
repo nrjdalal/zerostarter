@@ -33,7 +33,7 @@ What a fork does and does not take is one file, the root `.gitpickignore`; see [
 
 ## `api/hono`
 
-The entry point is `src/index.ts`, which exports the `AppType` the frontend infers from. Routes live in `src/routers/` (auth, the local-only `agents` sign-in, protected `v1` with the console-only `admin` mounted under it, public `waitlist`), middleware in `src/middlewares/` (auth, console access, feature gating, rate limiting), and `src/lib/error.ts` holds the `onError` switchboard that shapes every failure into the `{ error: { code, message } }` envelope.
+The entry point is `src/index.ts`, which exports the `AppType` the frontend infers from. Routes live in `src/routers/` (auth, the local-only `agents` sign-in, protected `v1` with the console-only `admin` mounted under it, public `waitlist`), middleware in `src/middlewares/` (feature gating, security headers), the auth and console guards from `@packages/auth/hono`, and `src/lib/error.ts` holds the `onError` switchboard that shapes every failure into the `{ error: { code, message } }` envelope.
 
 ## `web/next`
 
@@ -67,7 +67,7 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 
 Some have a detail worth knowing before you edit:
 
-- **`auth`** declares its plugins and any extra column in `src/schema.ts`: optional GitHub/Google OAuth, organizations + teams, and the `admin` plugin, which supplies the `role` and ban columns while every one of its own endpoints is switched off. `packages/db/src/schema/auth.ts` is generated from that file (`bun run sync:auth-schema`). The [role ladder](/docs/manage/authentication#the-console-role-ladder) that gates `/console` lives in `src/access.ts`, a second subpath export (`@packages/auth/access`), so the web can read the rules without pulling the auth runtime.
+- **`auth`** declares its plugins and any extra column in `src/schema.ts`: optional GitHub/Google OAuth, organizations + teams, and the `admin` plugin, which supplies the `role` and ban columns while every one of its own endpoints is switched off. `packages/db/src/schema/auth.ts` is generated from that file (`bun run sync:auth-schema`). The [role ladder](/docs/manage/authentication#the-console-role-ladder) that gates `/console` lives in `src/access.ts`, a second subpath export (`@packages/auth/access`), so the web can read the rules without pulling the auth runtime. The guards are two more: `@packages/auth/hono` (`authMiddleware`, `requireConsoleRole`) for the API and `@packages/auth/next` (`getSession`, `getConsoleSession`, `assertConsoleAccess`, `assertDashboardAccess`) for the web, with `hono`, `next` and `react` as optional peer dependencies so each app installs only its own.
 - **`db`** groups its schema by concern rather than one file per table: `auth.ts`, `console.ts`, `waitlist.ts`. See [Database](/docs/manage/database).
 - **`env`** has one slice per consumer: `api-hono.ts`, `auth.ts`, `db.ts`, `rate-limit.ts`, `web-next.ts`, plus `web-next-client.ts`, the Zod-free public values for code the browser loads. See [Environment Variables](/docs/manage/environment).
 

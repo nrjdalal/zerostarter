@@ -1,6 +1,7 @@
 import type { Session } from "@packages/auth"
 import type { BanRefusal, RoleChangeRefusal } from "@packages/auth/access"
 import {
+  ACCESS_ROLE,
   ALLOWLIST_KINDS,
   CONSOLE_ROLES,
   consoleRole,
@@ -8,6 +9,7 @@ import {
   refuseBan,
   refuseRoleChange,
 } from "@packages/auth/access"
+import { requireConsoleRole } from "@packages/auth/hono"
 import { ACTIVITY_ACTIONS } from "@packages/config/console"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import {
@@ -44,7 +46,7 @@ import {
 import { countedTotal, paging, pagingFields } from "@/lib/paging"
 import { isoTimestamp } from "@/lib/schema"
 import { escapeLike, isUniqueViolation } from "@/lib/sql"
-import { consoleAdminMiddleware, requireFeature } from "@/middlewares"
+import { requireFeature } from "@/middlewares"
 
 // What every list endpoint here takes, so a cap stated once cannot drift between two routes. Each route adds its own sort enum and facets.
 const listQueryShape = {
@@ -229,7 +231,7 @@ const userSortColumns = {
 export const adminRouter = new Hono<{
   Variables: Session
 }>()
-  .use("/*", consoleAdminMiddleware)
+  .use("/*", requireConsoleRole(ACCESS_ROLE))
   .get(
     "/users",
     describeRoute({

@@ -164,11 +164,11 @@ One route skips all five on Bun (local and Docker): `Bun.serve()` answers `GET` 
 
 ### Auth
 
-`authMiddleware` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter.
+`authMiddleware` from `@packages/auth/hono` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter.
 
 ### The console gate
 
-The console middleware (on `/api/v1/admin/*`, stacked after `authMiddleware`) re-reads the session with `disableCookieCache: true` and returns `403 FORBIDDEN` unless the caller clears a rung of the [role ladder](/docs/manage/authentication).
+The console middleware, `requireConsoleRole(ACCESS_ROLE)` from `@packages/auth/hono` (on `/api/v1/admin/*`, stacked after `authMiddleware`), re-reads the session with `disableCookieCache: true` and returns `403 FORBIDDEN` unless the caller clears a rung of the [role ladder](/docs/manage/authentication).
 
 - **It requires `admin` throughout.** Every route under it is a console surface for admins: who reaches the console, the rules that let them, the trail of those changes, or the waitlist.
 - **It is one instance of a factory** taking the minimum rank, so a future surface for a lower rung states what it needs rather than repeating the rule.

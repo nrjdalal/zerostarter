@@ -1,6 +1,6 @@
+import { assertConsoleAccess } from "@packages/auth/next"
 import type { ReactNode } from "react"
 
-import { assertConsoleAccess } from "@/lib/auth/console"
 import { contentSource } from "@/lib/content"
 import { ContentLayout } from "@/lib/fumadocs"
 
