@@ -96,7 +96,7 @@ The starter's suite moved from `tests/` to `.tests/`. A fork never takes the sta
 
 ### New feature flags in `site.ts`
 
-Your `packages/config/src/site.ts` is yours, so sync keeps it and adds no new key to its `features`. A fork made before the `organizations` flag adds `organizations: true` there on this sync (or `false` to turn organizations off); until it does, the type check fails on the missing key.
+Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, at the top of the block, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
 
 ## The fork boundary
 
