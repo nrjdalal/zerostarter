@@ -486,7 +486,7 @@ export const DataTable = <TData extends RowData>({
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
-                      role="columnheader"
+                      role={header.column.id === "actions" ? "cell" : "columnheader"}
                       aria-sort={
                         header.column.getIsSorted() === "asc"
                           ? "ascending"
@@ -497,13 +497,9 @@ export const DataTable = <TData extends RowData>({
                       className={cn("flex items-center overflow-hidden", layout.className)}
                       style={layout.style}
                     >
-                      {header.isPlaceholder ? null : header.column.columnDef.header ? (
-                        flexRender(header.column.columnDef.header, header.getContext())
-                      ) : (
-                        <span className="sr-only">
-                          {header.column.columnDef.meta?.label ?? header.column.id}
-                        </span>
-                      )}
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())}
                     </TableHead>
                   )
                 })}
