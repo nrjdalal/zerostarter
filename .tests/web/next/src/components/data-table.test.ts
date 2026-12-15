@@ -96,3 +96,12 @@ describe("error state", () => {
     expect(source).not.toContain("Retry\n")
   })
 })
+
+describe("header cells", () => {
+  test("a column with no header, the row actions, still names itself to a screen reader", async () => {
+    const source = await read("components/data-table.tsx")
+    const start = source.indexOf("header.isPlaceholder")
+    const head = source.slice(start, source.indexOf("</TableHead>", start))
+    expect(head).toContain('<span className="sr-only">')
+  })
+})
