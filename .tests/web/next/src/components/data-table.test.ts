@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
+import { keepSelection, selectionKey } from "../../../../../web/next/src/components/data-table"
+
 const read = (path: string) =>
   Bun.file(new URL(`../../../../../web/next/src/${path}`, import.meta.url)).text()
 
@@ -94,5 +96,41 @@ describe("error state", () => {
     expect(source).toContain('from "@/components/common/error-state"')
     expect(source).toContain("<ErrorState")
     expect(source).not.toContain("Retry\n")
+  })
+})
+
+describe("row selection", () => {
+  type Selection = Parameters<typeof keepSelection>[0]
+  const picked: Selection["rows"] = { "user-1": true }
+  const at = (search: string) => selectionKey({}, search, [{ id: "name", desc: false }])
+
+  test("a selection survives a render whose search, sort and filters are the same", () => {
+    const selection = { key: at("ada"), rows: picked }
+    expect(keepSelection(selection, at("ada"))).toBe(selection)
+  })
+
+  test("a new search, sort or filter clears it", () => {
+    const selection = { key: at("ada"), rows: picked }
+    expect(keepSelection(selection, at("bo")).rows).toEqual({})
+    expect(
+      keepSelection(selection, selectionKey({}, "ada", [{ id: "name", desc: true }])).rows,
+    ).toEqual({})
+    expect(
+      keepSelection(
+        selection,
+        selectionKey({ role: ["admin"] }, "ada", [{ id: "name", desc: false }]),
+      ).rows,
+    ).toEqual({})
+  })
+
+  test("back then forward to the same search leaves it cleared, as the address changed twice", () => {
+    let selection: Selection = { key: at("ada"), rows: picked }
+    for (const search of ["bo", "ada"]) selection = keepSelection(selection, at(search))
+    expect(selection).toEqual({ key: at("ada"), rows: {} })
+  })
+
+  test("the table reads its selection in render, with no effect to clear it", async () => {
+    const family = await read("components/data-table.tsx")
+    expect(family).not.toMatch(/useEffect\(\(\) => \{\s*setRowSelection/)
   })
 })

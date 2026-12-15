@@ -32,12 +32,12 @@ In one run it:
 
 - fetches the latest ZeroStarter and strips the sample content,
 - rebrands the copy to your project name, the agent [skills](/docs/resources/ai-skills) and `AGENTS.md` included,
-- sets your [feature flags](/docs/manage/features) (allowlist, API reference, blog, docs, internal docs, waitlist), from an interactive checklist or `--<flag>`/`--no-<flag>` flags,
+- sets your [feature flags](/docs/manage/features) (allowlist, API reference, blog, docs, internal docs, organizations, waitlist), from an interactive checklist or `--<flag>`/`--no-<flag>` flags,
 - installs dependencies with Bun from the shipped `bun.lock`, so the first install resolves from locked versions instead of a slow cold resolve (progress streams live),
 - provisions a local Postgres in Docker (via [pglaunch](https://github.com/nrjdalal/pglaunch)), reusing an already-running one when you re-run `init`, and applies the migrations,
 - writes `.env` from `.env.example` with a freshly generated `BETTER_AUTH_SECRET` and `AGENT_SIGNIN_ENABLED=true`, which enables the local **Login (agents)** sign-in out of the box.
 
-Everything else has a working default, so the scaffold runs as-is. The feature checklist is pre-checked to the defaults (all on except the allowlist and the waitlist), and any feature can be flipped later in config. The database step defaults to yes when Docker is running; pass `--db` to provision it without the prompt.
+Everything else has a working default, so the scaffold runs as-is. The feature checklist is pre-checked to the defaults (all on except the allowlist, organizations and the waitlist), and any feature can be flipped later in config. The database step defaults to yes when Docker is running; pass `--db` to provision it without the prompt.
 
 <Callout type="info" title="If Docker isn't running">
 
@@ -69,6 +69,8 @@ Turborepo starts both apps together through [portless](https://portless.sh), whi
 
 - **OAuth.** Providers reject `.localhost` redirect URIs, so callbacks expect the fixed ports (see [Authentication](/docs/manage/authentication#callback-urls)).
 - **`*.localhost` does not resolve server-side.** macOS and most Linux resolve it to loopback; some containers and corporate DNS setups do not. There the web server can't reach `api.<name>.localhost` to render authenticated pages, and they redirect to the home page.
+
+Both dev servers listen on `127.0.0.1` alone, so no other device on your network can reach them. To open them to the network, set `HOST=0.0.0.0` with `PORTLESS=0` (`HOST=0.0.0.0 PORTLESS=0 bun run dev`): portless always hands its apps `127.0.0.1`, and reaches other devices through its own [LAN mode](https://portless.sh/commands#lan-mode) instead. A production build and the Docker images listen as before, unless you set `HOST` where the api runs.
 
 ## Sign in
 

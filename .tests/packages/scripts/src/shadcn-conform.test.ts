@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
+import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 
 import { join } from "pathe"
@@ -11,6 +12,8 @@ import {
   patchSidebar,
   patchSpinner,
   patchToast,
+  patchToastStatic,
+  patchUseMobile,
   shadcnPaths,
   splice,
   toArrow,
@@ -307,6 +310,7 @@ describe("shadcnPaths", () => {
     expect(await shadcnPaths(web)).toEqual({
       components: join(web, "components.json"),
       css: join(web, "src/app/globals.css"),
+      hooks: join(web, "src/hooks"),
       owned: [join(web, "src/hooks"), join(web, "src/lib"), join(web, "src/components/ui")],
       ui: join(web, "src/components/ui"),
       utils: join(web, "src/lib/utils"),
@@ -336,6 +340,9 @@ describe("shadcnPaths", () => {
 
 const patch = (step: (tree: Tree, path: string) => Edit[], text: string) =>
   splice(text, step(parse(PATH, text), PATH))
+
+const PASSING_LABEL =
+  'function SidebarGroupLabel() { return cn("h-8 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:pointer-events-none") }'
 
 describe("patches", () => {
   test("patchButton wires Base UI's render prop and the aria-disabled look once", () => {
@@ -395,6 +402,7 @@ describe("patches", () => {
       "function SidebarTrigger({ onClick, ...props }: Props) {",
       "  return <Button {...props}><RiSideBarLine /></Button>",
       "}",
+      PASSING_LABEL,
     ].join("\n")
     const once = patch(patchSidebar, raw)
     expect(once).toBe(
@@ -403,12 +411,61 @@ describe("patches", () => {
         "  return <Button {...props}><RiSideBarLine />",
         "{children}</Button>",
         "}",
+        PASSING_LABEL,
       ].join("\n"),
     )
     expect(patch(patchSidebar, once)).toBe(once)
     expect(() => patch(patchSidebar, raw.replace("RiSideBarLine", "RiMenuLine"))).toThrow(
       "shape changed",
     )
+  })
+
+  test("patchSidebar lets the pointer through a collapsed group label once", () => {
+    const trigger = [
+      "function SidebarTrigger({ onClick, ...props }: Props) {",
+      "  return <Button {...props}><RiSideBarLine /></Button>",
+      "}",
+    ]
+    const label = [
+      "function SidebarGroupLabel({",
+      "  className,",
+      "  render,",
+      "  ...props",
+      '}: useRender.ComponentProps<"div"> & React.ComponentProps<"div">) {',
+      "  return useRender({",
+      '    defaultTagName: "div",',
+      '    props: mergeProps<"div">(',
+      "      {",
+      "        className: cn(",
+      '          "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",',
+      "          className",
+      "        ),",
+      "      },",
+      "      props",
+      "    ),",
+      "    render,",
+      "    state: {",
+      '      slot: "sidebar-group-label",',
+      '      sidebar: "group-label",',
+      "    },",
+      "  })",
+      "}",
+    ]
+    const raw = [...trigger, ...label].join("\n")
+    const once = patch(patchSidebar, raw)
+    const classes = once.match(/"flex h-8 shrink-0[^"]*"/)?.[0] ?? ""
+    expect(classes).toContain("group-data-[collapsible=icon]:opacity-0")
+    expect(classes.match(/group-data-\[collapsible=icon\]:pointer-events-none/g)?.length).toBe(1)
+    expect(patch(patchSidebar, once)).toBe(once)
+    expect(() =>
+      patch(
+        patchSidebar,
+        raw.replace(
+          "group-data-[collapsible=icon]:opacity-0",
+          "group-data-[collapsible=icon]:hidden",
+        ),
+      ),
+    ).toThrow("shape changed")
   })
 
   test("patchToast keeps Base UI from hiding the close button from a screen reader once", () => {
@@ -429,5 +486,124 @@ describe("patches", () => {
     expect(() => patch(patchToast, raw.replace("ToastPrimitive.Close", "Close"))).toThrow(
       "shape changed",
     )
+  })
+
+  test("patchToastStatic hoists the Toaster's classes and close button once, and adds ToastStatic on them", () => {
+    const raw = [
+      'import { RiCloseLine } from "@remixicon/react"',
+      "const toast = ToastPrimitive.createToastManager()",
+      "function ToastViewport({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Viewport className={cn("fixed bottom-4", className)} {...props} />',
+      "}",
+      "function Toast({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Root className={cn("border", "[--gap:0.75rem]", className)} {...props} />',
+      "}",
+      "function ToastContent({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Content className={cn("flex", className)} {...props} />',
+      "}",
+      "function ToastTitle({ className, ...props }: P) {",
+      '  return <ToastPrimitive.Title className={cn("text-sm", className)} {...props} />',
+      "}",
+      'function ToastClose({ className, children, render = <Button variant="ghost" size="icon-sm" />, ...props }: P) {',
+      '  return <ToastPrimitive.Close aria-label="Close toast" render={render} className={cn("shrink-0", className)} {...props}>{children ?? (<RiCloseLine aria-hidden="true" />)}</ToastPrimitive.Close>',
+      "}",
+      'function ToastList() { return <div className="flex-1"><ToastTitle /></div> }',
+      "export { Toast, ToastProvider, toast }",
+    ].join("\n")
+    const once = patch(patchToastStatic, raw)
+    for (const line of [
+      'const toastViewportClassName = "fixed bottom-4"',
+      'const toastClassName = cn("border", "[--gap:0.75rem]")',
+      'const toastContentClassName = "flex"',
+      'const toastTitleClassName = "text-sm"',
+      'const toastTextClassName = "flex-1"',
+      'const toastCloseClassName = "shrink-0"',
+      'const toastCloseLabel = "Close toast"',
+      'const toastCloseButton = { variant: "ghost", size: "icon-sm" } as const',
+      'const toastCloseIcon = <RiCloseLine aria-hidden="true" />',
+      "className={cn(toastViewportClassName, className)}",
+      "className={cn(toastClassName, className)}",
+      "render = <Button {...toastCloseButton} />",
+      "aria-label={toastCloseLabel}",
+      "{children ?? toastCloseIcon}",
+      "<div className={toastTextClassName}><ToastTitle /></div>",
+      "const ToastStatic = ",
+      "export { Toast, ToastProvider, ToastStatic, toast }",
+    ])
+      expect(once).toContain(line)
+    expect(() => parse(PATH, once)).not.toThrow()
+    expect(patch(patchToastStatic, once)).toBe(once)
+    for (const [from, to] of [
+      ["ToastPrimitive.Viewport", "div"],
+      ['className={cn("shrink-0", className)}', 'className="shrink-0"'],
+      ["children ?? ", ""],
+      ['render = <Button variant="ghost" size="icon-sm" />, ', ""],
+      ["export { Toast, ToastProvider, toast }", "export { Toast, toast }"],
+    ])
+      expect(() => patch(patchToastStatic, raw.replace(from!, to!))).toThrow("shape changed")
+  })
+
+  test("the committed toast.tsx is patchToastStatic's fixed point", async () => {
+    const path = join(import.meta.dir, "../../../../web/next/src/components/ui/toast.tsx")
+    const text = await Bun.file(path).text()
+    expect(patch(patchToastStatic, text)).toBe(text)
+    expect(text).toContain("aria-label={toastCloseLabel}")
+  })
+})
+
+describe("patchUseMobile", () => {
+  const raw = [
+    'import * as React from "react"',
+    "",
+    "const MOBILE_BREAKPOINT = 768",
+    "",
+    "export function useIsMobile() {",
+    "  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)",
+    "",
+    "  React.useEffect(() => {",
+    "    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)",
+    "    const onChange = () => {",
+    "      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)",
+    "    }",
+    '    mql.addEventListener("change", onChange)',
+    "    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)",
+    '    return () => mql.removeEventListener("change", onChange)',
+    "  }, [])",
+    "",
+    "  return !!isMobile",
+    "}",
+    "",
+  ].join("\n")
+
+  test("reads the breakpoint through useSyncExternalStore in place of an effect, once", () => {
+    const once = patch(patchUseMobile, raw)
+    expect(once).toContain(
+      "React.useSyncExternalStore(subscribeMobile, () => window.innerWidth < MOBILE_BREAKPOINT, () => false)",
+    )
+    expect(once).toContain('mql.addEventListener("change", onChange)')
+    expect(once).not.toContain("useEffect")
+    expect(once).not.toContain("useState")
+    expect(() => parse(PATH, once)).not.toThrow()
+    expect(patch(patchUseMobile, once)).toBe(once)
+    expect(() =>
+      patch(patchUseMobile, raw.replace("React.useEffect", "React.useLayoutEffect")),
+    ).toThrow("shape changed")
+  })
+
+  test("the committed use-mobile.ts is patchUseMobile's fixed point, with no effect", async () => {
+    const path = join(import.meta.dir, "../../../../web/next/src/hooks/use-mobile.ts")
+    const text = await Bun.file(path).text()
+    expect(patch(patchUseMobile, text)).toBe(text)
+    expect(text).toContain("useSyncExternalStore")
+    expect(text).not.toContain("useEffect")
+  })
+
+  test("the hook renders false on the server, the width a first paint assumes", async () => {
+    const web = createRequire(join(import.meta.dir, "../../../../web/next/package.json"))
+    const { createElement: h } = await import(web.resolve("react"))
+    const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
+    const { useIsMobile } = await import("../../../../web/next/src/hooks/use-mobile")
+    const Probe = () => String(useIsMobile())
+    expect(renderToStaticMarkup(h(Probe))).toBe("false")
   })
 })

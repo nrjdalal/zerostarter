@@ -5,6 +5,7 @@ import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
+import { requireFeature } from "@/middlewares"
 
 // WHY: keyed by every provider, so one added to AuthProvider fails the type check until the spec lists it.
 const SIGN_IN_PROVIDERS = {
@@ -58,4 +59,5 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())`,
         },
       }),
   )
+  .use("/organization/*", requireFeature("organizations"))
   .on(["GET", "POST"], "/*", (c) => auth.handler(c.req.raw))
