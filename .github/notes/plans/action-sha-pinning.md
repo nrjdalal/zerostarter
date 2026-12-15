@@ -9,7 +9,7 @@
 
 ## Decision
 
-Lock all five workflows with GitHub's workflow lockfile. `gh actions-lock --no-narrow` (the `github/gh-actions-lock` extension) writes `.github/workflows/actions.lock`, which records each action's commit once, with its repository's numeric owner and repo IDs. The runner runs the locked commit and checks the repository's identity at job start, so a tag moved upstream changes nothing until the lockfile moves, and a repository deleted and recreated under the same name fails the job.
+Lock all five workflows with GitHub's workflow lockfile. `gh actions-lock --no-narrow` (the `github/gh-actions-lock` extension) writes `.github/workflows/actions.lock`, which records each action's commit once, with its repository's numeric owner and repo IDs. The runner runs the locked commit and checks the repository's identity at job start, so a tag moved forward runs the locked commit until the lockfile moves, while a tag repointed off the locked commit's history, or a repository deleted and recreated under the same name, fails the job.
 
 The `uses:` lines keep canary's major tags (`--no-narrow` stops the tool narrowing `@v7` to a full semver tag), so they read the same in every workflow and nothing is pinned twice. A version move is `gh actions-lock --relock --no-narrow`, then a review of each changed `commit`, as the `sync-deps` skill says. An action added to a locked workflow fails its job until `gh actions-lock` runs again.
 
