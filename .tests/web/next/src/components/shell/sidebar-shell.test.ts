@@ -19,7 +19,7 @@ describe("SidebarShell modes", () => {
     const shell = await read("components/shell/sidebar-shell.tsx")
     const docsMode = shell.slice(
       shell.indexOf('if (mode === "docs")'),
-      shell.indexOf("<SidebarAdaptive>"),
+      shell.indexOf("<SidebarAdaptive "),
     )
     expect(docsMode).toContain("<SidebarFloatingTrigger docs />")
     expect(docsMode).not.toContain("<main")
