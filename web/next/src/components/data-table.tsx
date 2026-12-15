@@ -497,9 +497,13 @@ export const DataTable = <TData extends RowData>({
                       className={cn("flex items-center overflow-hidden", layout.className)}
                       style={layout.style}
                     >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(header.column.columnDef.header, header.getContext())}
+                      {header.isPlaceholder ? null : header.column.columnDef.header ? (
+                        flexRender(header.column.columnDef.header, header.getContext())
+                      ) : (
+                        <span className="sr-only">
+                          {header.column.columnDef.meta?.label ?? header.column.id}
+                        </span>
+                      )}
                     </TableHead>
                   )
                 })}
