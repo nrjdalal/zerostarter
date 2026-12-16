@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import { site } from "@packages/config/site"
 import type { Context } from "hono"
 import { html, raw } from "hono/html"
@@ -77,7 +79,7 @@ const page = html`<!doctype html>
   </html>`
 
 const inlineModule = String(page).match(/<script type="module">([\s\S]*?)<\/script>/)?.[1] ?? ""
-const inlineModuleHash = new Bun.CryptoHasher("sha256").update(inlineModule).digest("base64")
+const inlineModuleHash = createHash("sha256").update(inlineModule).digest("base64")
 
 const apiReferencePolicy = [
   "base-uri 'none'",

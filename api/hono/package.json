@@ -40,7 +40,8 @@
     "@types/ws": "catalog:",
     "portless": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "wrangler": "catalog:"
   },
   "portless": {
     "name": "api.zerostarter",
