@@ -34,5 +34,5 @@ packages/config/src/site.ts
 # sync:config patches for the excluded packages/cli and .tests/ above
 packages/scripts/src/sync-config/packages-cli.json
 packages/scripts/src/sync-config/tests-github-workflows.json
-README.md
+/README.md
 web/next/src/app/icon.svg

@@ -71,4 +71,16 @@ describe("parseForkLayout", () => {
     // The agent guide ships whole. It is listed as preserved, not excluded: excluding it hands a fork the stub, and dropping it from the preserve set lets an older CLI overwrite a fork's own guide.
     expect(excludes).not.toContain("AGENTS.md")
   })
+
+  // WHY: gitpick matches an entry with no slash at every depth, so a bare `README.md` would also drop the skills tables a fork needs.
+  test("the checked-in .gitpickignore lets .agents/skills/README.md through", () => {
+    const { excludes } = parseForkLayout(
+      readFileSync(join(import.meta.dir, "../../../../.gitpickignore"), "utf8"),
+    )
+    const segments = ".agents/skills/README.md".split("/")
+    for (const path of excludes) {
+      const entry = path.replace(/\/+$/, "")
+      if (!entry.includes("/")) expect(segments).not.toContain(entry)
+    }
+  })
 })

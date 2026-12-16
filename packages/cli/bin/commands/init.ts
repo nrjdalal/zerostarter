@@ -256,7 +256,7 @@ export const init = async (argv: string[]) => {
 
   await bunInstall(target)
 
-  // Fill the generated skills tables in the AGENTS.md the rebrand just wrote, so the fork's first commit does not trip its own pre-commit hook on empty ones.
+  // Fill the generated skills tables the overlay just wrote, so the fork's first commit does not trip its own pre-commit hook on empty ones.
   await regenerateSkillTables(target)
 
   await gitCommitAll(target, `ci(init): re-baseline as ${name}`)

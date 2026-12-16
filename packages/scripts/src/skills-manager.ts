@@ -3,15 +3,15 @@ import { createHash } from "node:crypto"
 import { $, Glob } from "bun"
 import path, { normalize } from "pathe"
 
-// Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
-//   bun packages/scripts/src/skills-manager.ts            rewrite the AGENTS.md tables from the skills (default)
+// Skill maintainer: the skills tables in .agents/skills/README.md duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept. An older fork whose AGENTS.md still holds the tables keeps them filled too.
+//   bun packages/scripts/src/skills-manager.ts            rewrite the tables from the skills (default)
 //   bun packages/scripts/src/skills-manager.ts --check    fail on drift instead of writing (the pre-commit gate)
 //   bun packages/scripts/src/skills-manager.ts --outdated fetch each skill's source upstream and report drift
 // A skill's source is its provenance: a full github link it was inherited from (checked by --outdated), a bare tool name (vendored, re-run the tool), or local (authored here).
 
 const ROOT = path.resolve(import.meta.dir, "../../..")
 const SKILLS_DIR = path.join(ROOT, ".agents/skills")
-const AGENTS = path.join(ROOT, "AGENTS.md")
+const TABLE_FILES = [path.join(SKILLS_DIR, "README.md"), path.join(ROOT, "AGENTS.md")]
 const UPSTREAM_REF = "main" // the branch the CLI scaffolds and syncs a fork from; a ledger entry may name its own
 
 type Skill = {
@@ -70,24 +70,50 @@ const readSkills = async (): Promise<Skill[]> => {
   return skills.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-const table = (skills: Skill[]) =>
+const table = (skills: Skill[], base: string) =>
   [
     "| Skill | Description |",
     "| --- | --- |",
-    ...skills.map((s) => `| [${s.name}](.agents/skills/${s.dir}/SKILL.md) | ${s.summary} |`),
+    ...skills.map((s) => `| [${s.name}](${base}/${s.dir}/SKILL.md) | ${s.summary} |`),
   ].join("\n")
 
-const replaceRegion = (doc: string, id: string, body: string): string => {
-  const re = new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
-  if (!re.test(doc)) throw new Error(`AGENTS.md is missing the skills:${id} markers`)
-  return doc.replace(re, `$1\n\n${body}\n\n$2`)
+const region = (id: string) =>
+  new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
+
+const tableFiles = async (): Promise<string[]> => {
+  const files: string[] = []
+  for (const file of TABLE_FILES) {
+    const f = Bun.file(file)
+    if (!(await f.exists())) continue
+    const doc = await f.text()
+    if (region("custom").test(doc) && region("vendored").test(doc)) files.push(file)
+  }
+  if (!files.length) throw new Error(".agents/skills/README.md is missing the skills-table markers")
+  return files
 }
 
-const render = async (): Promise<string> => {
+const render = async (file: string): Promise<string> => {
   const skills = await readSkills()
-  let doc = await Bun.file(AGENTS).text()
-  doc = replaceRegion(doc, "custom", table(skills.filter((s) => !isVendored(s.source))))
-  doc = replaceRegion(doc, "vendored", table(skills.filter((s) => isVendored(s.source))))
+  const base = path.relative(path.dirname(file), SKILLS_DIR) || "."
+  const fill = (doc: string, id: string, body: string) =>
+    doc.replace(region(id), `$1\n\n${body}\n\n$2`)
+  let doc = await Bun.file(file).text()
+  doc = fill(
+    doc,
+    "custom",
+    table(
+      skills.filter((s) => !isVendored(s.source)),
+      base,
+    ),
+  )
+  doc = fill(
+    doc,
+    "vendored",
+    table(
+      skills.filter((s) => isVendored(s.source)),
+      base,
+    ),
+  )
   return format(doc)
 }
 
@@ -161,15 +187,18 @@ const arg = process.argv[2]
 if (arg === "--outdated") {
   await outdated()
 } else if (arg === "--check") {
-  const want = await render()
-  if ((await Bun.file(AGENTS).text()) !== want) {
-    console.error(
-      "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
-    )
-    process.exit(1)
+  for (const file of await tableFiles()) {
+    if ((await Bun.file(file).text()) !== (await render(file))) {
+      console.error(
+        `${path.relative(ROOT, file)} skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts`,
+      )
+      process.exit(1)
+    }
   }
-  console.log("AGENTS.md skills tables are up to date.")
+  console.log("Skills tables are up to date.")
 } else {
-  await Bun.write(AGENTS, await render())
-  console.log("Wrote AGENTS.md skills tables.")
+  for (const file of await tableFiles()) {
+    await Bun.write(file, await render(file))
+    console.log(`Wrote ${path.relative(ROOT, file)} skills tables.`)
+  }
 }

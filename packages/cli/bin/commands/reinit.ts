@@ -94,7 +94,7 @@ export const reinit = async (argv: string[]) => {
       convertRepo(target, { name })
       logStep(`Rebranded to ${name}`)
       await bunInstall(target)
-      // Fill the generated skills tables in the AGENTS.md the rebrand just wrote, so the commit below does not trip the pre-commit hook on empty ones.
+      // Fill the generated skills tables the overlay just wrote, so the commit below does not trip the pre-commit hook on empty ones.
       await regenerateSkillTables(target)
       seedEnv(target)
       await gitCommitAll(target, `ci(reinit): re-baseline as ${name}`)

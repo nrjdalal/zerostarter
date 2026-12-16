@@ -1,6 +1,6 @@
 ---
 name: skills-manager
-description: Keep the AGENTS.md skills tables generated from skill descriptions, and understand how a fork syncs its skills from upstream. Use after editing a skill's frontmatter, when adding or removing a skill, or when the AGENTS.md skills-table check fails.
+description: Keep the skills tables in .agents/skills/README.md generated from skill descriptions, and understand how a fork syncs its skills from upstream. Use after editing a skill's frontmatter, when adding or removing a skill, or when the skills-table check fails.
 source: local
 files:
   - packages/scripts/src/skills-manager.ts
@@ -8,7 +8,7 @@ files:
 
 # Skills Manager
 
-The AGENTS.md skills tables duplicate each skill's own `description`, so they are generated, never hand-kept. `packages/scripts/src/skills-manager.ts` is the maintainer, and a `pre-commit` hook runs it automatically whenever a skill (or the manager) changes, so the catalog never drifts.
+The skills tables in `.agents/skills/README.md` duplicate each skill's own `description`, so they are generated, never hand-kept. An older fork whose `AGENTS.md` still holds them keeps those filled too. `packages/scripts/src/skills-manager.ts` is the maintainer, and a `pre-commit` hook runs it automatically whenever a skill (or the manager) changes, so the catalog never drifts.
 
 Each skill carries its **provenance** in frontmatter:
 
