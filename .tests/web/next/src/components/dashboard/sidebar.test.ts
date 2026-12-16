@@ -51,7 +51,7 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
 })
 
 test("the dialog opens through its own lazy import when the warm never ran", () => {
-  expect(source).toContain("lazy(loadCreateOrgDialog)")
+  expect(source).toContain("lazy(withChunkReload(loadCreateOrgDialog))")
   expect(source).toContain("<Suspense>")
   expect(source).toContain("{createDialogLoaded && (")
 })

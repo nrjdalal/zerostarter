@@ -1,5 +1,6 @@
 "use client"
 
+import { useRef } from "react"
 import type { ReactNode } from "react"
 
 import {
@@ -33,17 +34,22 @@ export const ConfirmDialog = ({
   title: ReactNode
   variant?: "default" | "destructive"
 }) => {
+  // WHY: a caller's labels go blank or flip as its pending state clears on close, so the dialog keeps the ones it last showed open until it has animated out.
+  const shown = useRef({ title, action, description, variant })
+  if (open) shown.current = { title, action, description, variant }
+  const labels = shown.current
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogTitle>{labels.title}</AlertDialogTitle>
+          <AlertDialogDescription>{labels.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            variant={variant}
+            variant={labels.variant}
             disabled={pending}
             focusableWhenDisabled
             onClick={(event) => {
@@ -52,7 +58,7 @@ export const ConfirmDialog = ({
               onConfirm()
             }}
           >
-            {action}
+            {labels.action}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

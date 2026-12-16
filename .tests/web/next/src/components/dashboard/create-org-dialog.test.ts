@@ -13,5 +13,5 @@ test("the dialog awaits onCreated inside its try, so the switcher keeps loading 
     source.indexOf("setOrgTransitioning(true)"),
     source.indexOf("setOrgTransitioning(false)"),
   )
-  expect(submit).toContain("await onCreated(result.data.id)\n        }\n      } finally {")
+  expect(submit).toContain("await onCreated(result.data.id)\n      } finally {")
 })

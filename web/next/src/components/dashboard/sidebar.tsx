@@ -17,6 +17,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { withChunkReload } from "@/lib/lazy"
 
 type Organization = {
   id: string
@@ -47,7 +48,7 @@ const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
 
 const loadCreateOrgDialog = () =>
   import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))
-const CreateOrgDialog = lazy(loadCreateOrgDialog)
+const CreateOrgDialog = lazy(withChunkReload(loadCreateOrgDialog))
 
 export const OrgSwitcher = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()

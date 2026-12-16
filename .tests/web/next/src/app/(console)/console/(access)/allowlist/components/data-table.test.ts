@@ -47,7 +47,7 @@ test("the Add rule button warms the dialog's chunk on intent, never on render", 
 
 test("the dialog opens through its own lazy import when the warm never ran", async () => {
   const shell = await Bun.file(TABLE).text()
-  expect(shell).toContain("lazy(loadAddRuleDialog)")
+  expect(shell).toContain("lazy(withChunkReload(loadAddRuleDialog))")
   expect(shell).toContain("<Suspense>")
   expect(shell).toContain("{addLoaded && (")
 })
