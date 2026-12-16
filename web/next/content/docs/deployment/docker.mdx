@@ -23,6 +23,37 @@ Inside the Compose network the web container can't reach the api at `localhost`:
 
 External clients still use the mapped ports (`localhost:3000`, `localhost:4000`). You don't set `INTERNAL_API_URL` by hand for Compose: it's already wired.
 
+## The client address behind your proxy
+
+The api [resolves each client's address](/docs/manage/rate-limiting#behind-a-proxy) from the socket peer and the proxies `TRUSTED_PROXIES` lists. In Compose, the web's server-side reads (the session check on every `/dashboard` and `/console` load) reach the api from the web container. So for a deploy, run your own reverse proxy as a compose service in front of both the web and the api, which sets `x-forwarded-for` from the visitor's connection, and publish only the proxy's ports. Pin the network and give the proxy and the web fixed addresses in a `docker-compose.override.yml`, which compose reads beside `docker-compose.yml`:
+
+```yaml
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.238.0/24
+services:
+  api:
+    ports: !reset []
+  web:
+    ports: !reset []
+    networks:
+      default:
+        ipv4_address: 172.30.238.6
+  proxy:
+    image: <your reverse proxy>
+    ports:
+      - "80:80"
+    networks:
+      default:
+        ipv4_address: 172.30.238.5
+```
+
+Then list those two addresses alone in `.env`: `TRUSTED_PROXIES=172.30.238.5,172.30.238.6`. The api resolves the client address from the proxy you run, on the web's server-side reads too, and keys a visitor the proxy sees as the network's gateway (`172.30.238.1`, as a Docker Desktop host shows every visitor) on that gateway.
+
+A compose deploy with no proxy in front keys signed-in page loads on the web container, so its visitors share one budget.
+
 ## The images
 
 Both Dockerfiles share one shape, on `oven/bun:1.4.5-alpine`:

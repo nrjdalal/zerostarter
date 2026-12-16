@@ -16,7 +16,7 @@ Available out of the box in a fresh scaffold:
 - **[An activity trail](/docs/manage/activity)**: every console write that changes who gets in, or destroys a row, records a readable line in the same transaction as the change.
 - **[Data tables](/docs/manage/data-tables)**: one module of composable pieces on TanStack Table, server-driven with infinite scroll and virtualized rows; the console's tables are the pattern to copy.
 - **[Realtime over WebSockets](/docs/getting-started/realtime)**: the typed client reaches sockets too, on Bun and on Vercel, with a reconnecting, REST-backed example.
-- **Rate limiting**: [hono-rate-limiter](https://github.com/rhinobase/hono-rate-limiter) with [@arcjet/ip](https://arcjet.com), per-user when authenticated and per-IP otherwise, tuned via `HONO_RATE_LIMIT`.
+- **Rate limiting**: [hono-rate-limiter](https://github.com/rhinobase/hono-rate-limiter) per-user when authenticated and per client address otherwise, tuned via `HONO_RATE_LIMIT` and `TRUSTED_PROXIES`.
 - **[Scalar API docs](/docs/getting-started/type-safe-api)**: an interactive reference at `/api/docs`, generated from the OpenAPI spec at `/api/openapi.json`.
 - **[Dynamic OG images](/docs/manage/seo)**: on-the-fly Open Graph images with [takumi-js](https://github.com/kane50613/takumi), served from the `/og` routes.
 - **[llms.txt + llms-full.txt](/docs/manage/llms-txt)**: auto-generated AI context routes: the index and the full corpus.

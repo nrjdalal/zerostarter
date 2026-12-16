@@ -1,6 +1,7 @@
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env"
 import { env } from "@packages/env/api-hono"
+import { clientIp, rateLimit } from "@packages/rate-limit"
 import { Hono } from "hono"
 import { describeRoute, generateSpecs, resolver } from "hono-openapi"
 import { cors } from "hono/cors"
@@ -10,12 +11,7 @@ import { z } from "zod"
 import { apiReference } from "@/lib/api-reference"
 import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
 import { createServer, upgradeWebSocket } from "@/lib/server"
-import {
-  rateLimiterMiddleware,
-  requireFeature,
-  securityHeaderMap,
-  securityHeadersMiddleware,
-} from "@/middlewares"
+import { requireFeature, securityHeaderMap, securityHeadersMiddleware } from "@/middlewares"
 import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
@@ -36,7 +32,8 @@ app.use(
   }),
   securityHeadersMiddleware,
   logger(),
-  rateLimiterMiddleware,
+  clientIp,
+  rateLimit(),
 )
 
 app.onError(errorHandler)

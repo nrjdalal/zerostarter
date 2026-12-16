@@ -79,7 +79,7 @@ const docsConfig = {
         "/docs/manage/rate-limiting": {
           title: "Rate Limiting",
           description:
-            "Layered rate limits keyed by user, API key, or IP, with a higher tier for authenticated requests.",
+            "Layered rate limits keyed by user or client address, with a higher tier for authenticated requests.",
         },
       },
       {

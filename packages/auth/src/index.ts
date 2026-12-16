@@ -11,6 +11,7 @@ import {
   verification,
 } from "@packages/db"
 import { env } from "@packages/env/auth"
+import { ipAddress } from "@packages/rate-limit"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { betterAuth } from "better-auth/minimal"
 
@@ -110,6 +111,8 @@ export const auth = betterAuth({
           },
         }
       : {}),
+    // WHY: both limiters key a client on the one address @packages/rate-limit resolves.
+    ipAddress,
   },
   socialProviders: {
     ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET

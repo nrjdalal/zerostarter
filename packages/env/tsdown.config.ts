@@ -32,6 +32,7 @@ export default defineConfig({
     "src/db.ts",
     "src/index.ts",
     "src/load-dotenv.ts",
+    "src/rate-limit.ts",
     "src/web-next-client.ts",
     "src/web-next.ts",
   ],

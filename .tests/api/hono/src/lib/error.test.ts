@@ -42,7 +42,7 @@ console.log(JSON.stringify(out))
 `
 
 describe("API errors are thrown as ApiError and shaped by errorHandler", () => {
-  test("only the not-found and rate-limit handlers return jsonError, since a handler must return its response", async () => {
+  test("only the not-found handler returns jsonError, since a handler must return its response", async () => {
     const returns: Record<string, number> = {}
     for (const [path, text] of Object.entries(await sources())) {
       const n = count(text, /\bjsonError\(/g)
@@ -50,7 +50,6 @@ describe("API errors are thrown as ApiError and shaped by errorHandler", () => {
     }
     expect(returns).toEqual({
       [`${src}/index.ts`]: 1,
-      [`${src}/middlewares/rate-limiter.ts`]: 1,
     })
   })
 
