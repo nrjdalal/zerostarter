@@ -22,6 +22,7 @@
     "@arcjet/ip": "catalog:",
     "@hono/bun": "catalog:",
     "@hono/node-server": "catalog:",
+    "@packages/api": "workspace:*",
     "@packages/auth": "workspace:*",
     "@packages/config": "workspace:*",
     "@packages/db": "workspace:*",

@@ -24,6 +24,7 @@
         "@arcjet/ip": "catalog:",
         "@hono/bun": "catalog:",
         "@hono/node-server": "catalog:",
+        "@packages/api": "workspace:*",
         "@packages/auth": "workspace:*",
         "@packages/config": "workspace:*",
         "@packages/db": "workspace:*",
@@ -41,6 +42,22 @@
         "@types/node": "catalog:",
         "@types/ws": "catalog:",
         "portless": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/api": {
+      "name": "@packages/api",
+      "version": "0.0.0",
+      "dependencies": {
+        "@packages/config": "workspace:*",
+        "hono": "catalog:",
+        "hono-openapi": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "tsdown": "catalog:",
         "typescript": "catalog:",
       },
@@ -730,6 +747,8 @@
     "@oxlint/binding-win32-ia32-msvc": ["@oxlint/binding-win32-ia32-msvc@1.97.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-uSAHZTXDi9/PWAdXmzcChAb+3LzJmj3PVAH5BS5atfAbPl5aElUHPoSUVppNi43uhDZnfDuM4klF0aZ2RBX65A=="],
 
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.97.0", "", { "os": "win32", "cpu": "x64" }, "sha512-zLJxu29XS+qosbfcKiwCap8tuHmSpGAWY3HYKSg60rd4xaEOucVqqlJaU6Ee60zPivahQGOHrfKxro5n5p59ww=="],
+
+    "@packages/api": ["@packages/api@workspace:packages/api"],
 
     "@packages/auth": ["@packages/auth@workspace:packages/auth"],
 

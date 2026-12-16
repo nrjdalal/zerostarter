@@ -55,7 +55,7 @@ That typed `apiClient.v1.session.$get()` above works because the route is define
 // api/hono/src/routers/v1.ts
 export const v1Router = new Hono<{ Variables: Session }>()
   .use("/*", authMiddleware)
-  .get("/session", describeRoute({/* OpenAPI metadata */}), (c) => {
+  .get("/session", route({/* OpenAPI metadata */}), (c) => {
     // Named field by field rather than handed out whole: the session object carries more than this route documents.
     const session = c.get("session")
     return c.json({
@@ -75,7 +75,7 @@ The `api-endpoint` skill has the full recipe: the router template, the mandatory
 
 ## The API reference
 
-Every route decorated with `describeRoute` shows up in an interactive [Scalar](https://scalar.com) reference at `/api/docs`, with request and response schemas from the Zod validators and code samples that default to `hono/client`. The raw spec is at `/api/openapi.json`.
+Every route decorated with `route()` from `@packages/api` shows up in an interactive [Scalar](https://scalar.com) reference at `/api/docs`, with request and response schemas from the Zod validators. Each route's `hono/client` code sample is written from its path and method when the spec is built, so it cannot drift from the route. The raw spec is at `/api/openapi.json`.
 
 ## Live data over WebSockets
 

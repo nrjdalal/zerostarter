@@ -1,28 +1,12 @@
+import type { ErrorCode } from "@packages/api"
 import { isLocal } from "@packages/env"
 import { env } from "@packages/env/api-hono"
 import type { Context, TypedResponse, ValidationTargets } from "hono"
-import { resolver, validator } from "hono-openapi"
-import type { ResponsesWithResolver } from "hono-openapi"
+import { validator } from "hono-openapi"
 import { HTTPException } from "hono/http-exception"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 import type { JSONParsed } from "hono/utils/types"
 import { z } from "zod"
-
-// Every code the API can put in the { error } envelope. Single source of truth: the TS union, the OpenAPI schema, and the web client all derive from this list. "ERROR" is the catch-all for an HTTPException whose status isn't mapped below.
-export const ERROR_CODES = [
-  "AGENT_LOGIN_FAILED",
-  "BAD_REQUEST",
-  "CONFLICT",
-  "ERROR",
-  "FORBIDDEN",
-  "INTERNAL_SERVER_ERROR",
-  "NOT_FOUND",
-  "TOO_MANY_REQUESTS",
-  "UNAUTHORIZED",
-  "VALIDATION_ERROR",
-] as const
-
-export type ErrorCode = (typeof ERROR_CODES)[number]
 
 // Spelled out as hono's own JSONRespondReturn is, from the types it exports: the inferred return names an alias hono's d.ts bundle keeps private, which the api's declaration emit cannot reference (TS2883 since hono 4.13.11).
 export const jsonError = <S extends ContentfulStatusCode>(
@@ -97,67 +81,3 @@ export const validated = <
       })
     }
   })
-
-export const errorEnvelope = z.object({
-  error: z.object({ code: z.enum(ERROR_CODES), message: z.string() }),
-})
-
-// Validation errors also carry the failing fields, so document that on the 400 response.
-const validationErrorEnvelope = z.object({
-  error: z.object({
-    code: z.enum(ERROR_CODES),
-    issues: z
-      .array(z.object({ message: z.string(), path: z.array(z.union([z.string(), z.number()])) }))
-      .optional(),
-    message: z.string(),
-  }),
-})
-
-const errorResponse = (code: string, message: string) => ({
-  content: {
-    "application/json": {
-      example: { error: { code, message } },
-      schema: resolver(errorEnvelope),
-    },
-  },
-  description: message,
-})
-
-// 429 + 500 can hit any matched route (global rate limiter + onError), so they apply everywhere.
-export const globalErrorResponses: ResponsesWithResolver = {
-  429: errorResponse("TOO_MANY_REQUESTS", "Too Many Requests"),
-  500: errorResponse("INTERNAL_SERVER_ERROR", "Internal Server Error"),
-}
-
-// Add to routes behind authMiddleware, the only thing that returns 401.
-export const authErrorResponses: ResponsesWithResolver = {
-  401: errorResponse("UNAUTHORIZED", "Unauthorized"),
-}
-export const conflictErrorResponses: ResponsesWithResolver = {
-  409: errorResponse("CONFLICT", "The value already exists"),
-}
-// Add to routes behind the console gate, the only thing that returns 403.
-export const forbiddenErrorResponses: ResponsesWithResolver = {
-  403: errorResponse("FORBIDDEN", "Forbidden"),
-}
-export const notFoundErrorResponses: ResponsesWithResolver = {
-  404: errorResponse("NOT_FOUND", "Not found"),
-}
-// Add to routes with a request validator, the only thing that returns 400; the 400 also carries the per-field issues.
-export const validationErrorResponses: ResponsesWithResolver = {
-  400: {
-    content: {
-      "application/json": {
-        example: {
-          error: {
-            code: "VALIDATION_ERROR",
-            issues: [{ message: "Invalid email address", path: ["email"] }],
-            message: "Invalid request payload",
-          },
-        },
-        schema: resolver(validationErrorEnvelope),
-      },
-    },
-    description: "Invalid request payload",
-  },
-}
