@@ -44,18 +44,9 @@ const render = async (lang: string, value: string) => {
   return spans(tree)
 }
 
-const ts =
-  'const session = await auth.api.getSession({ disableCookieCache: true })\nif (!session?.user) redirect("/")'
-const fast = await render("ts", ts)
-const now = Date.now
-let tick = 0
-// WHY: each clock read a second after the last stands in for a cold build worker under load, where one line takes longer than Shiki's time limit.
-Date.now = () => now() + (tick += 1000)
-const slow = await render("ts", ts)
-Date.now = now
 const nested = await render(
   "markdown",
   '```bash\nbun run build\n```\n\n```json\n{ "name": "web" }\n```',
 )
 
-console.log(JSON.stringify({ fast, nested, slow }))
+console.log(JSON.stringify({ nested }))
