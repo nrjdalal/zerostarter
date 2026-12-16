@@ -90,7 +90,7 @@ export const AccessDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" initialFocus={false} finalFocus={triggerRef}>
+      <DialogContent className="max-w-md" finalFocus={triggerRef}>
         <DialogHeader className="sr-only">
           <DialogTitle className="text-center">Sign in/up</DialogTitle>
         </DialogHeader>
