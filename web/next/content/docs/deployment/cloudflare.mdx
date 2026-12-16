@@ -1,0 +1,47 @@
+---
+slug: /docs/deployment/cloudflare
+label: Cloudflare
+title: Deploy the API to Cloudflare
+description: Run api/hono as a Cloudflare Worker on your Postgres through Hyperdrive; the web stays on Vercel or Docker.
+---
+
+`api/hono` also runs as a [Cloudflare Worker](https://developers.cloudflare.com/workers/), reaching your existing Postgres through [Hyperdrive](https://developers.cloudflare.com/hyperdrive/). The web app stays on [Vercel](/docs/deployment/vercel) or [Docker](/docs/deployment/docker) and points `NEXT_PUBLIC_API_URL` at the Worker.
+
+## The shape
+
+`api/hono/wrangler.jsonc` builds the same `src/index.ts`, and aliases four modules to `src/worker.ts`, so the Bun, Docker and Vercel builds never load the Worker's code:
+
+| Module              | On the Worker                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@/lib/server`      | A `fetch` handler that gives each request its own database client, and WebSockets through `WebSocketPair`                                                                      |
+| `@arcjet/ip`        | The client address from `CF-Connecting-IP`, which Cloudflare sets and a client cannot                                                                                          |
+| `bun`               | The rate limiter's key hash and fallback key                                                                                                                                   |
+| `hono-rate-limiter` | Cloudflare's [rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), whose limit and period (10 or 60 seconds) `ratelimits` sets |
+
+`@packages/db` picks its Worker build through the `workerd` export condition: Drizzle over `pg`, the driver Hyperdrive supports, with a client per request, since a Worker cannot reuse one request's socket in the next.
+
+## Deploy
+
+1. Migrate the database from your machine, since the Worker runs no migrations: `bun run db:migrate` with `POSTGRES_URL` set.
+2. Create the Hyperdrive config and put its id in `wrangler.jsonc`:
+
+   ```bash
+   cd api/hono
+   bunx wrangler hyperdrive create zerostarter-db --connection-string="$POSTGRES_URL"
+   ```
+
+3. Set the api's variables (`.env.example` lists them): `HONO_APP_URL` as the Worker's URL, `HONO_TRUSTED_ORIGINS` as the web's origin, `BETTER_AUTH_SECRET`, and the OAuth keys you use, each with `bunx wrangler secret put <NAME>`. `POSTGRES_URL` stays off the Worker, which reads Hyperdrive instead.
+4. Build the workspace packages, then deploy:
+
+   ```bash
+   bunx turbo run build --filter='./packages/*'
+   cd api/hono && bunx wrangler deploy
+   ```
+
+`bunx wrangler deploy --dry-run` builds the Worker without an account. `bunx wrangler dev` runs it locally against a Postgres you name in `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`.
+
+## What differs on a Worker
+
+- **`NODE_ENV`** is set by Wrangler at build: `production` for `deploy`, `development` for `dev`.
+- **The rate limit** is the binding's `limit` and `period` in `wrangler.jsonc`, not `HONO_RATE_LIMIT`, and Cloudflare counts it per location.
+- **`/api/health`** is answered by Hono, with the log line and the rate limiter, as on Vercel.

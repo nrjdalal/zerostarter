@@ -140,7 +140,7 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 - **[Type-Safe API](https://zerostarter.dev/docs/getting-started/type-safe-api)**: the Hono RPC client
 - **[Database](https://zerostarter.dev/docs/manage/database)**: schema and migrations
 - **[Environment Variables](https://zerostarter.dev/docs/manage/environment)**: configuration
-- **[Deployment](https://zerostarter.dev/docs/deployment/vercel)**: Vercel and Docker
+- **[Deployment](https://zerostarter.dev/docs/deployment/vercel)**: Vercel, Docker and Cloudflare
 - **[AI / LLMs](https://zerostarter.dev/llms.txt)**: optimized documentation
 
 ## 🚢 Deployment
@@ -149,6 +149,7 @@ ZeroStarter ships as two deployable apps that share one PostgreSQL database.
 
 - **Vercel**: deploy `web/next` and `api/hono` as separate projects. The API runs pending migrations on deploy.
 - **Docker**: `docker compose up` builds and runs both apps from the included multi-stage Dockerfiles.
+- **Cloudflare**: `api/hono` also deploys as a Worker, reaching the same PostgreSQL through Hyperdrive.
 
 📖 **[Deployment guides →](https://zerostarter.dev/docs/deployment/vercel)**
 

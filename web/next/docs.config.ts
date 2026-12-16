@@ -232,6 +232,14 @@ const docsConfig = {
           label: "Docker",
         },
       },
+      {
+        "/docs/deployment/cloudflare": {
+          title: "Deploy the API to Cloudflare",
+          description:
+            "Run api/hono as a Cloudflare Worker on your Postgres through Hyperdrive; the web stays on Vercel or Docker.",
+          label: "Cloudflare",
+        },
+      },
     ],
     "Ship & Maintain": [
       {

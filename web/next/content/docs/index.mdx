@@ -19,7 +19,7 @@ Both audiences are first-class. The codebase is small and strict on purpose, and
 - **Feature flags**: the allowlist, API reference, blog, docs, internal docs, organizations and waitlist are each [one boolean](/docs/manage/features), chosen at `init` and flippable later.
 - **Docs and a blog**: [Fumadocs](/docs/manage/content) with search, scheduled posts, [SEO and OG images](/docs/manage/seo), and an auto-generated [`llms.txt`](/docs/manage/llms-txt): the site you're reading now.
 - **A CLI**: [`bunx zerostarter`](/docs/getting-started/cli) scaffolds a rebranded fork, and later syncs it with the starter without touching what the fork owns.
-- **Deploy and release**: [Docker](/docs/deployment/docker) and [Vercel](/docs/deployment/vercel) configs that ship the same code you develop against, and a [release](/docs/manage/release) that is one merge.
+- **Deploy and release**: [Docker](/docs/deployment/docker), [Vercel](/docs/deployment/vercel) and, for the api, [Cloudflare](/docs/deployment/cloudflare) configs that ship the same code you develop against, and a [release](/docs/manage/release) that is one merge.
 
 All of that is real and working. The **dashboard is an auth-gated shell**: a signed-in starting point, not a pre-built app. The console is where the worked examples live, and you build your product on both.
 
