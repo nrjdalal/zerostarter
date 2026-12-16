@@ -49,4 +49,9 @@ const nested = await render(
   '```bash\nbun run build\n```\n\n```json\n{ "name": "web" }\n```',
 )
 
-console.log(JSON.stringify({ nested }))
+const tokens = await render(
+  "tsx",
+  '// a comment\nexport const Card = ({ title }: { title: string }) => <div className="card">{title}</div>',
+)
+
+console.log(JSON.stringify({ nested, tokens }))
