@@ -31,7 +31,7 @@ description: Run api/hono as a Cloudflare Worker on your Postgres through Hyperd
    ```
 
 3. Set the api's variables (`.env.example` lists them): `HONO_APP_URL` as the Worker's URL, `HONO_TRUSTED_ORIGINS` as the web's origin, `BETTER_AUTH_SECRET`, and the OAuth keys you use, each with `bunx wrangler secret put <NAME>`. `POSTGRES_URL` stays off the Worker, which reads Hyperdrive instead.
-4. Build the workspace packages, then deploy:
+4. Build the workspace packages, then deploy. The packages build validates `HONO_APP_URL`, `HONO_TRUSTED_ORIGINS`, `BETTER_AUTH_SECRET` and `POSTGRES_URL` from your shell or the root `.env`, and `@packages/auth` bakes its cookie domain from `HONO_APP_URL`, so build with the Worker's own URL there:
 
    ```bash
    bunx turbo run build --filter='./packages/*'
