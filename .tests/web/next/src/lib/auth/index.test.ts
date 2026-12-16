@@ -1,14 +1,22 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
+import { createRequire } from "node:module"
 
 import { join } from "pathe"
 
 import { scan } from "../../../../../glob"
 
-mock.module("next/headers", () => ({ headers: async () => new Headers() }))
+// WHY: Bun applies a mock.module to every test file in the run, so each mock keeps the real module's exports and replaces only what this file needs.
+const web = createRequire(join(import.meta.dir, "../../../../../../web/next/package.json"))
+const nextHeaders = { ...(await import(web.resolve("next/headers"))) }
+const client = { ...(await import("../../../../../../web/next/src/lib/api/client")) }
+const session = { "get-session": { $url: () => new URL("http://api.test/api/auth/get-session") } }
+
+mock.module("next/headers", () => ({ ...nextHeaders, headers: async () => new Headers() }))
 mock.module("@/lib/api/client", () => ({
-  apiClient: {
-    auth: { "get-session": { $url: () => new URL("http://api.test/api/auth/get-session") } },
-  },
+  ...client,
+  apiClient: new Proxy(client.apiClient, {
+    get: (target, key) => (key === "auth" ? session : Reflect.get(target, key)),
+  }),
 }))
 
 const { auth } = await import("../../../../../../web/next/src/lib/auth")
