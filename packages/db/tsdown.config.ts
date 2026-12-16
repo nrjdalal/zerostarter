@@ -5,6 +5,7 @@ import { env } from "@packages/env/db"
 export default definePackageConfig({
   name: "@packages/db",
   deps: { neverBundle: ["bun"] },
+  entry: ["src/index.ts", "src/worker.ts"],
   env,
   getSafeEnv,
 })
