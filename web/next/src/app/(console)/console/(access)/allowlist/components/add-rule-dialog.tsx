@@ -10,12 +10,13 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { capLength, formValidators } from "@/lib/forms"
+import { formValidators } from "@/lib/forms"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
   value: z.string().check(
-    capLength(MAX_EMAIL_LENGTH),
+    // WHY: an over-long paste names its length alone; abort stops the rule check after it, which would add a second error.
+    z.maxLength(MAX_EMAIL_LENGTH, { abort: true }),
     z.refine((input) => parseAllowlistRule(input) !== null, {
       message: "Enter a domain like @example.com or a full email address.",
     }),

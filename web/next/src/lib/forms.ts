@@ -8,15 +8,13 @@ export type SubmitForm = Pick<AnyFormApi, "handleSubmit" | "reset" | "store" | "
 // WHY: TanStack Form keeps one error per validator source and lists them all, so a schema on both onBlur and onChange shows a corrected field's old error; onBlur alone stays quiet while typing and still runs on submit.
 export const formValidators = <TSchema>(schema: TSchema) => ({ onBlur: schema })
 
-export const capLength = (max: number) =>
-  z.maxLength(max, { abort: true, error: `Use ${max} characters or fewer.` })
-
-export const floorLength = (min: number) =>
-  z.minLength(min, { error: `Use ${min} characters or more.` })
-
+// WHY: a schema's own message would also word its length issue, so it words the shape issue alone and the length reads as zod.ts sets it.
 export const emailField = z
-  .email({ error: "Please enter a valid email address." })
-  .check(capLength(MAX_EMAIL_LENGTH))
+  .email({
+    error: (issue) =>
+      issue.code === "invalid_format" ? "Please enter a valid email address." : undefined,
+  })
+  .check(z.maxLength(MAX_EMAIL_LENGTH))
 
 export const submitError = async (form: Pick<SubmitForm, "handleSubmit" | "validate">) => {
   try {

@@ -48,7 +48,7 @@ test("a submit's error lands only in the opening that sent it", async () => {
 test("the allowlist rule input refuses an over-long paste with a message, never a silent cut", async () => {
   const form = await read(DIALOG_FORMS[1]!)
   expect(form).not.toMatch(/maxLength=/)
-  expect(form).toContain("capLength(MAX_EMAIL_LENGTH)")
+  expect(form).toContain("z.maxLength(MAX_EMAIL_LENGTH, { abort: true })")
 })
 
 test("the sign-in panel sends its email form through submitError, so a thrown request lands in its error line", async () => {
@@ -64,7 +64,7 @@ test("the sign-in panel sends its email form through submitError, so a thrown re
 
 test("the organization name states both length limits in plain words", async () => {
   expect(await read("components/dashboard/create-org-dialog.tsx")).toContain(
-    "floorLength(MIN_ORG_NAME_LENGTH), capLength(MAX_ORG_NAME_LENGTH)",
+    "z.minLength(MIN_ORG_NAME_LENGTH), z.maxLength(MAX_ORG_NAME_LENGTH)",
   )
 })
 

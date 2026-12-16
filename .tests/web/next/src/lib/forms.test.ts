@@ -1,13 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 import { MAX_EMAIL_LENGTH } from "../../../../../packages/config/src/limits"
-import {
-  capLength,
-  emailField,
-  floorLength,
-  formValidators,
-  submitError,
-} from "../../../../../web/next/src/lib/forms"
+import { emailField, formValidators, submitError } from "../../../../../web/next/src/lib/forms"
 import { z } from "../../../../../web/next/src/lib/zod"
 
 type RealForm = Parameters<typeof submitError>[0] & {
@@ -37,24 +31,6 @@ describe("the shared email field", () => {
   test("keeps its own message for an address with no valid shape", () => {
     expect(messages(emailField.safeParse("not-an-email"))).toEqual([
       "Please enter a valid email address.",
-    ])
-  })
-})
-
-describe("capLength", () => {
-  test("refuses an over-long value with one message and stops the checks after it", () => {
-    const rule = z.string().check(
-      capLength(4),
-      z.refine(() => false, { message: "never shown" }),
-    )
-    expect(messages(rule.safeParse("abcde"))).toEqual(["Use 4 characters or fewer."])
-  })
-})
-
-describe("floorLength", () => {
-  test("refuses a too-short value with a plain message", () => {
-    expect(messages(z.string().check(floorLength(2)).safeParse("A"))).toEqual([
-      "Use 2 characters or more.",
     ])
   })
 })
