@@ -4,7 +4,7 @@ import { withDb } from "@packages/db/worker"
 import type { Context, ExecutionContext, Hono, MiddlewareHandler } from "hono"
 import { defineWebSocketHelper, WSContext } from "hono/ws"
 
-// The Cloudflare Worker's side of @/lib/server, @arcjet/ip, bun and hono-rate-limiter: wrangler.jsonc aliases all four here, so the Bun, Docker and Vercel builds never load this file.
+// WHY: wrangler.jsonc aliases @/lib/server, @arcjet/ip, bun and hono-rate-limiter here for the Worker alone, so the Bun, Docker and Vercel builds never load this file.
 
 declare const WebSocketPair: new () => [WebSocket, WebSocket & { accept: () => void }]
 
@@ -39,7 +39,7 @@ export const createServer = (app: Hono) => ({
     withDb(env.HYPERDRIVE.connectionString, ctx, async () => app.fetch(request, env, ctx)),
 })
 
-// The rate limiter's imports. Cloudflare sets CF-Connecting-IP on every request to a Worker, and a client cannot set it.
+// WHY: Cloudflare sets CF-Connecting-IP on every request to a Worker, and a client cannot set it.
 export const findIp = (request: Request) => request.headers.get("cf-connecting-ip") ?? ""
 export const hash = (input: string) =>
   BigInt(`0x${createHash("sha256").update(input).digest("hex").slice(0, 16)}`)

@@ -1,22 +1,22 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "zerostarter-api",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-08",
-  "compatibility_flags": ["nodejs_compat"],
-  // The Worker's own server, client address, bun module and rate limiter, so src/lib/server.ts and the rate limiter stay as Bun, Docker and Vercel run them.
+  // WHY: workerd has none of these four as Bun, Docker and Vercel run them, so the Worker's bundle alone takes src/worker.ts in their place.
   "alias": {
     "@/lib/server": "./src/worker.ts",
     "@arcjet/ip": "./src/worker.ts",
     "bun": "./src/worker.ts",
     "hono-rate-limiter": "./src/worker.ts",
   },
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
       "id": "<your-hyperdrive-id>",
     },
   ],
+  "main": "src/index.ts",
+  "name": "zerostarter-api",
   "ratelimits": [
     {
       "name": "RATE_LIMITER",
