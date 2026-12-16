@@ -32,6 +32,7 @@ This is the internal, fork-excluded backlog. It is separate from the published `
 - [WebSockets on Vercel through Bun.serve()](vercel-bun-serve-websockets.md) - the Node adapter split exists because Vercel could not run `Bun.serve()`; its Bun runtime now can, in beta and with documented differences, which would let one code path serve every host.
 - [CLI developer experience](cli-dx.md) - what the 2026-07-04 CLI audit left open: `--dry-run` on `reinit` and `sync`, a `--ref` with a provenance stamp, a confirm on `sync`, an update notice, and `--verbose`.
 - [Activity log retention and indexes](console-activity-log.md) - the log shipped in PR #762 with no retention and no indexes, both deliberately; the table grows without bound, and `created_at` is the first index worth adding once the list feels slow.
+- [Actions on mutable major tags in token-bearing workflows](action-sha-pinning.md) - shipped in PR #1165: every workflow is locked through GitHub's workflow lockfile, `.github/workflows/actions.lock`, and keeps its major tags, so an audit that raises them is answered there.
 
 ### Architecture deepenings (2026-07-12 review, deep-module lens)
 
@@ -50,7 +51,6 @@ Raised but undecided: real concerns with no agreed next action and no confident 
 - [RSS feed](rss-feed.md) - built and removed on #744; ship by default, feature-flag it, or leave it to forks.
 - [A shared contracts package](shared-contracts-package.md) - validation schemas live inside their router, so numbers are stated twice and cannot be unit tested; a types package would fix both and add a second home for a contract (#754 review).
 - [Data table offset pagination](data-table-offset-pagination.md) - batches can skip or repeat a row mid-scroll, and a repeat aliases selection; keyset is the fix but moves the contract (#754 review).
-- [Actions on mutable major tags in token-bearing workflows](action-sha-pinning.md) - pin every action to a commit SHA with Dependabot for Actions, pin only the two privileged workflows, or record major tags as the convention (deepsec audit 2026-09-06).
 - [Lighthouse follow-ups that are product tradeoffs](lighthouse-followups.md) - scoping the fumadocs stylesheets out of the root and pausing the grain off-screen, each buying a small number at a visible cost (Lighthouse audit 2026-07-04, PR #653).
 - [An authenticated WebSocket pattern](websocket-auth-ticket.md) - the one shipped socket is public, and nothing shows a fork how to open one as a signed-in user; ship a worked ticket pattern, document it, or keep the one sentence in the `api-endpoint` skill.
 - [The public-suffix /api rewrite bills a Vercel hop](rate-limit-rewrite-bucket.md) - pre-existing: on a `*.vercel.app` host every visitor shares one anonymous bucket on that path; an echo route on a preview API would show which header carries the client (deepsec audit 2026-09-06).

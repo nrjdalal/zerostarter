@@ -73,10 +73,10 @@ export const AccessDialog = ({
         email: value.email,
       })
       if (res.error) {
-        toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
+        toast.add({ title: res.error.message || "Provider not found", type: "error" })
         setLoader(null)
       } else {
-        toast.add({ title: "Check your email for the magic link!", type: "success" })
+        toast.add({ title: "Check your email for the magic link", type: "success" })
         setLoader(null)
       }
       form.reset()

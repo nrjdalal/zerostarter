@@ -116,6 +116,16 @@ const resolveUpdater = <T,>(updater: Updater<T>, previous: T): T => {
   return typeof updater === "function" ? (updater as (old: T) => T)(previous) : updater
 }
 
+// WHY: selected ids reference rows of one result set, so a selection holds the search, sort and filters it was made under; any other set, a back or forward in the address included, starts empty.
+type ScopedSelection = { key: string; rows: RowSelectionState }
+export const selectionKey = (
+  filters: Record<string, string[]>,
+  search: string | undefined,
+  sorting: SortingState,
+) => JSON.stringify([filters, search ?? "", sorting])
+export const keepSelection = (selection: ScopedSelection, key: string): ScopedSelection =>
+  selection.key === key ? selection : { key, rows: {} }
+
 // URL-synced table state shaped for useTable: spread the returned state into `state` and the handlers into the matching onChange options. Filter ids share the query-string namespace, so keep them clear of q/sort.
 export const useDataTableState = (
   filterIds: string[] = [],
@@ -269,7 +279,6 @@ export const useDataTable = <TRow extends RowData>({
     onSortingChange,
     sorting,
   } = useDataTableState(filterIds, defaultSorting, sortableIds)
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
   // Defer the search term so fast typing batches requests instead of firing one per keystroke.
   const search = useDeferredValue(globalFilter)
@@ -316,10 +325,16 @@ export const useDataTable = <TRow extends RowData>({
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: [queryKey] })
 
-  // Selected ids reference rows of the current result set; a new search, sort, or filter would leave invisible selections behind, so reset.
-  useEffect(() => {
-    setRowSelection({})
-  }, [filters, search, sorting])
+  const scope = selectionKey(filters, search, sorting)
+  const [stored, setStored] = useState<ScopedSelection>({ key: scope, rows: {} })
+  const selection = keepSelection(stored, scope)
+  if (selection !== stored) setStored(selection)
+  const rowSelection = selection.rows
+  const setRowSelection: OnChangeFn<RowSelectionState> = (updater) =>
+    setStored((previous) => {
+      const current = keepSelection(previous, scope)
+      return { key: scope, rows: resolveUpdater(updater, current.rows) }
+    })
 
   const table = useTable({
     columns: managedColumns,

@@ -59,7 +59,7 @@ export const CreateOrgDialog = ({
           await authClient.organization.setActive({ organizationId: result.data.id })
           setOpen(false)
           form.reset()
-          toast.add({ title: "Organization created!", type: "success" })
+          toast.add({ title: "Organization created", type: "success" })
           await onCreated(result.data.id)
         }
       } finally {
