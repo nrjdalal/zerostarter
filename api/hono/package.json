@@ -21,7 +21,6 @@
   "dependencies": {
     "@arcjet/ip": "catalog:",
     "@hono/bun": "catalog:",
-    "@hono/cloudflare-workers": "catalog:",
     "@hono/node-server": "catalog:",
     "@packages/auth": "workspace:*",
     "@packages/config": "workspace:*",

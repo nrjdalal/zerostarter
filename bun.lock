@@ -23,7 +23,6 @@
       "dependencies": {
         "@arcjet/ip": "catalog:",
         "@hono/bun": "catalog:",
-        "@hono/cloudflare-workers": "catalog:",
         "@hono/node-server": "catalog:",
         "@packages/auth": "workspace:*",
         "@packages/config": "workspace:*",
@@ -227,7 +226,6 @@
     "@base-ui/react": "^1.9.0",
     "@foresightjs/react": "^1.0.0",
     "@hono/bun": "^1.0.1",
-    "@hono/cloudflare-workers": "^1.0.1",
     "@hono/node-server": "^2.1.11",
     "@remixicon/react": "^4.9.0",
     "@shadcn/react": "^0.3.1",
@@ -540,8 +538,6 @@
     "@fumari/oxc-wasm": ["@fumari/oxc-wasm@0.1.0", "", { "peerDependencies": { "@oxc-project/types": "*" }, "optionalPeers": ["@oxc-project/types"] }, "sha512-ypWHoj4HlBPUtWHVbNTGJq05ttLuVhDg2CXOu3qeO7KLzFJLvbK6PLFrdvWdk7n0LO9cL50U7hd6gIGmbx0klg=="],
 
     "@hono/bun": ["@hono/bun@1.0.1", "", { "peerDependencies": { "hono": ">=4.13.9 || ^5.0.0-0" } }, "sha512-74m9j/JY6sPhjOnZZSSPFDRWWRVqO8jI7cDTrcjXP+qnlCMOu0BCLnjq31LrKsWGWW7SsRWDzqrf9vDfnwtStA=="],
-
-    "@hono/cloudflare-workers": ["@hono/cloudflare-workers@1.0.1", "", { "peerDependencies": { "hono": ">=4.13.9 || ^5.0.0-0" } }, "sha512-mKhDaW1N6F0WEMMsQh2v6HKyeNtNkK1wzjiW2yKF53HGf5nCElLWsPYFWGQJYLS1mugSfY7VsFsLKOTANkR6xQ=="],
 
     "@hono/node-server": ["@hono/node-server@2.1.11", "", { "peerDependencies": { "hono": "^4 || ^5.0.0-0" } }, "sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog=="],
 

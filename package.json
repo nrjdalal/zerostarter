@@ -64,7 +64,6 @@
     "@base-ui/react": "^1.9.0",
     "@foresightjs/react": "^1.0.0",
     "@hono/bun": "^1.0.1",
-    "@hono/cloudflare-workers": "^1.0.1",
     "@hono/node-server": "^2.1.11",
     "@remixicon/react": "^4.9.0",
     "@shadcn/react": "^0.3.1",
