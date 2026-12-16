@@ -1,6 +1,6 @@
 import { cn } from "cn"
 
-const Kbd = ({ className, ...props }: React.ComponentProps<"kbd">) => {
+export const Kbd = ({ className, ...props }: React.ComponentProps<"kbd">) => {
   return (
     <kbd
       data-slot="kbd"
@@ -13,7 +13,7 @@ const Kbd = ({ className, ...props }: React.ComponentProps<"kbd">) => {
   )
 }
 
-const KbdGroup = ({ className, ...props }: React.ComponentProps<"div">) => {
+export const KbdGroup = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <kbd
       data-slot="kbd-group"
@@ -22,5 +22,3 @@ const KbdGroup = ({ className, ...props }: React.ComponentProps<"div">) => {
     />
   )
 }
-
-export { Kbd, KbdGroup }

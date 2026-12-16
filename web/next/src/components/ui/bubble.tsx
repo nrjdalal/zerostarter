@@ -5,7 +5,7 @@ import type { VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-const BubbleGroup = ({ className, ...props }: ComponentProps<"div">) => {
+export const BubbleGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="bubble-group"
@@ -42,7 +42,7 @@ const bubbleVariants = cva(
   },
 )
 
-const Bubble = ({
+export const Bubble = ({
   variant = "default",
   align = "start",
   className,
@@ -62,7 +62,7 @@ const Bubble = ({
   )
 }
 
-const BubbleContent = ({ className, render, ...props }: useRender.ComponentProps<"div">) => {
+export const BubbleContent = ({ className, render, ...props }: useRender.ComponentProps<"div">) => {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
@@ -101,7 +101,7 @@ const bubbleReactionsVariants = cva(
   },
 )
 
-const BubbleReactions = ({
+export const BubbleReactions = ({
   side = "bottom",
   align = "end",
   className,
@@ -120,5 +120,3 @@ const BubbleReactions = ({
     />
   )
 }
-
-export { BubbleGroup, Bubble, BubbleContent, BubbleReactions }

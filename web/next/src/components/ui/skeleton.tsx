@@ -1,6 +1,6 @@
 import { cn } from "cn"
 
-const Skeleton = ({ className, ...props }: React.ComponentProps<"div">) => {
+export const Skeleton = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="skeleton"
@@ -9,5 +9,3 @@ const Skeleton = ({ className, ...props }: React.ComponentProps<"div">) => {
     />
   )
 }
-
-export { Skeleton }

@@ -8,7 +8,7 @@ import type { ComponentProps } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import type { Button } from "@/components/ui/button"
 
-const Questionnaire = ({
+export const Questionnaire = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Root>) => {
@@ -21,7 +21,7 @@ const Questionnaire = ({
   )
 }
 
-const QuestionnaireProgress = ({
+export const QuestionnaireProgress = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Progress>) => {
@@ -37,7 +37,7 @@ const QuestionnaireProgress = ({
   )
 }
 
-const QuestionnaireItem = ({
+export const QuestionnaireItem = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Item>) => {
@@ -50,7 +50,7 @@ const QuestionnaireItem = ({
   )
 }
 
-const QuestionnaireTitle = ({
+export const QuestionnaireTitle = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Title>) => {
@@ -66,7 +66,7 @@ const QuestionnaireTitle = ({
   )
 }
 
-const QuestionnaireDescription = ({
+export const QuestionnaireDescription = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Description>) => {
@@ -79,7 +79,7 @@ const QuestionnaireDescription = ({
   )
 }
 
-const QuestionnaireChoices = ({
+export const QuestionnaireChoices = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Choices>) => {
@@ -92,7 +92,7 @@ const QuestionnaireChoices = ({
   )
 }
 
-const QuestionnaireChoice = ({
+export const QuestionnaireChoice = ({
   children,
   className,
   ...props
@@ -139,7 +139,7 @@ const QuestionnaireChoice = ({
   )
 }
 
-const QuestionnaireChoiceDescription = ({ className, ...props }: ComponentProps<"span">) => {
+export const QuestionnaireChoiceDescription = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="questionnaire-choice-description"
@@ -149,7 +149,7 @@ const QuestionnaireChoiceDescription = ({ className, ...props }: ComponentProps<
   )
 }
 
-const QuestionnaireInput = ({
+export const QuestionnaireInput = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Input>) => {
@@ -171,7 +171,7 @@ const QuestionnaireInput = ({
   )
 }
 
-const QuestionnaireError = ({
+export const QuestionnaireError = ({
   className,
   ...props
 }: ComponentProps<typeof QuestionnairePrimitive.Error>) => {
@@ -184,7 +184,7 @@ const QuestionnaireError = ({
   )
 }
 
-const QuestionnaireActions = ({ className, ...props }: ComponentProps<"div">) => {
+export const QuestionnaireActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="questionnaire-actions"
@@ -197,7 +197,7 @@ const QuestionnaireActions = ({ className, ...props }: ComponentProps<"div">) =>
   )
 }
 
-const QuestionnairePrevious = ({
+export const QuestionnairePrevious = ({
   children,
   className,
   size = "default",
@@ -222,7 +222,7 @@ const QuestionnairePrevious = ({
   )
 }
 
-const QuestionnaireSkip = ({
+export const QuestionnaireSkip = ({
   children,
   className,
   size = "default",
@@ -247,7 +247,7 @@ const QuestionnaireSkip = ({
   )
 }
 
-const QuestionnaireNext = ({
+export const QuestionnaireNext = ({
   children,
   className,
   size = "default",
@@ -272,7 +272,7 @@ const QuestionnaireNext = ({
   )
 }
 
-const QuestionnaireSubmit = ({
+export const QuestionnaireSubmit = ({
   children,
   className,
   size = "default",
@@ -295,22 +295,4 @@ const QuestionnaireSubmit = ({
       {children ?? "Submit"}
     </QuestionnairePrimitive.Submit>
   )
-}
-
-export {
-  Questionnaire,
-  QuestionnaireActions,
-  QuestionnaireChoice,
-  QuestionnaireChoiceDescription,
-  QuestionnaireChoices,
-  QuestionnaireDescription,
-  QuestionnaireError,
-  QuestionnaireInput,
-  QuestionnaireItem,
-  QuestionnaireNext,
-  QuestionnairePrevious,
-  QuestionnaireProgress,
-  QuestionnaireSkip,
-  QuestionnaireSubmit,
-  QuestionnaireTitle,
 }

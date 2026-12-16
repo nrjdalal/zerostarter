@@ -1,7 +1,7 @@
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-const Card = ({
+export const Card = ({
   className,
   size = "default",
   ...props
@@ -19,7 +19,7 @@ const Card = ({
   )
 }
 
-const CardHeader = ({ className, ...props }: ComponentProps<"div">) => {
+export const CardHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="card-header"
@@ -32,7 +32,7 @@ const CardHeader = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const CardTitle = ({ className, ...props }: ComponentProps<"div">) => {
+export const CardTitle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="card-title"
@@ -45,7 +45,7 @@ const CardTitle = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const CardDescription = ({ className, ...props }: ComponentProps<"div">) => {
+export const CardDescription = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="card-description"
@@ -55,7 +55,7 @@ const CardDescription = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const CardAction = ({ className, ...props }: ComponentProps<"div">) => {
+export const CardAction = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="card-action"
@@ -65,13 +65,13 @@ const CardAction = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const CardContent = ({ className, ...props }: ComponentProps<"div">) => {
+export const CardContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div data-slot="card-content" className={cn("px-(--card-spacing)", className)} {...props} />
   )
 }
 
-const CardFooter = ({ className, ...props }: ComponentProps<"div">) => {
+export const CardFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="card-footer"
@@ -83,5 +83,3 @@ const CardFooter = ({ className, ...props }: ComponentProps<"div">) => {
     />
   )
 }
-
-export { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent }

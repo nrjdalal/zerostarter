@@ -31,6 +31,7 @@ const lintTree = async (files: Record<string, string>) => {
   const tree = join(dir, crypto.randomUUID())
   await Bun.write(join(tree, ".oxlintrc.jsonc"), Bun.file(config))
   symlinkSync(join(root, "node_modules"), join(tree, "node_modules"))
+  symlinkSync(join(root, "packages"), join(tree, "packages"))
   for (const [path, text] of Object.entries(files)) await Bun.write(join(tree, path), text)
   const proc = Bun.spawnSync(
     [

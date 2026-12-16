@@ -6,7 +6,7 @@ import { OTPInput, OTPInputContext } from "input-otp"
 import { useContext } from "react"
 import type { ComponentProps } from "react"
 
-const InputOTP = ({
+export const InputOTP = ({
   className,
   containerClassName,
   ...props
@@ -27,7 +27,7 @@ const InputOTP = ({
   )
 }
 
-const InputOTPGroup = ({ className, ...props }: ComponentProps<"div">) => {
+export const InputOTPGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="input-otp-group"
@@ -40,7 +40,7 @@ const InputOTPGroup = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const InputOTPSlot = ({
+export const InputOTPSlot = ({
   index,
   className,
   ...props
@@ -70,7 +70,7 @@ const InputOTPSlot = ({
   )
 }
 
-const InputOTPSeparator = ({ ...props }: ComponentProps<"div">) => {
+export const InputOTPSeparator = ({ ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="input-otp-separator"
@@ -82,5 +82,3 @@ const InputOTPSeparator = ({ ...props }: ComponentProps<"div">) => {
     </div>
   )
 }
-
-export { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator }

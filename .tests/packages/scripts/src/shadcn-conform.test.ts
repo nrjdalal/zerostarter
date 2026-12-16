@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import {
+  exportAtDeclaration,
   parse,
   patchButton,
   patchCheckbox,
@@ -291,6 +292,57 @@ describe("uncomment", () => {
   })
 })
 
+describe("exportAtDeclaration", () => {
+  test("moves each name in an export list onto its declaration, and drops the list", () => {
+    const sf = [
+      "const Card = () => null",
+      "type CardProps = { id: string }",
+      "const card = cva()",
+      "const inner = 1",
+      "",
+      "export { Card, card }",
+      "export type { CardProps }",
+    ].join("\n")
+    const done = all(sf, exportAtDeclaration)
+    expect(done.count).toBe(2)
+    expect(done.text).toBe(
+      [
+        "export const Card = () => null",
+        "export type CardProps = { id: string }",
+        "export const card = cva()",
+        "const inner = 1",
+        "",
+        "",
+      ].join("\n"),
+    )
+  })
+
+  test("keeps a name an import binds in the list, since it has no declaration here", () => {
+    const sf = 'import { a, b } from "./a"\nconst C = 1\nexport { a, C, b }\n'
+    expect(all(sf, exportAtDeclaration).text).toBe(
+      'import { a, b } from "./a"\nexport const C = 1\nexport { a, b }\n',
+    )
+  })
+
+  test("finds nothing to do in a file that exports at each declaration, or re-exports", () => {
+    expect(exportAtDeclaration(PATH, "export const A = 1\n")).toBeNull()
+    expect(exportAtDeclaration(PATH, 'export { A } from "./a"\n')).toBeNull()
+    expect(exportAtDeclaration(PATH, 'import { A } from "./a"\nexport { A }\n')).toBeNull()
+  })
+
+  test.each([
+    ["an aliased name", "const A = 1\nexport { A as B }\n", "aliases"],
+    [
+      "a name declared twice",
+      "const A = 1\ntype A = number\nexport { A }\n",
+      "no single declaration",
+    ],
+    ["a declaration of two names", "const A = 1, B = 2\nexport { A, B }\n", "declares two names"],
+  ])("refuses %s", (_, sf, message) => {
+    expect(() => exportAtDeclaration(PATH, sf)).toThrow(message)
+  })
+})
+
 describe("shadcnPaths", () => {
   const web = mkdtempSync(join(tmpdir(), "shadcn-paths-"))
   afterAll(() => rmSync(web, { force: true, recursive: true }))
@@ -533,6 +585,9 @@ describe("patches", () => {
       expect(once).toContain(line)
     expect(() => parse(PATH, once)).not.toThrow()
     expect(patch(patchToastStatic, once)).toBe(once)
+    expect(patch(patchToastStatic, raw.replace("const toast", "export const toast"))).toContain(
+      "export const toast = ToastPrimitive.createToastManager()\n\nconst toastClassName = ",
+    )
     for (const [from, to] of [
       ["ToastPrimitive.Viewport", "div"],
       ['className={cn("shrink-0", className)}', 'className="shrink-0"'],

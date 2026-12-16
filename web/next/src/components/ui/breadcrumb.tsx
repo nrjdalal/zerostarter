@@ -4,11 +4,11 @@ import { RiArrowRightSLine, RiMoreLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-const Breadcrumb = ({ className, ...props }: ComponentProps<"nav">) => {
+export const Breadcrumb = ({ className, ...props }: ComponentProps<"nav">) => {
   return <nav aria-label="breadcrumb" data-slot="breadcrumb" className={cn(className)} {...props} />
 }
 
-const BreadcrumbList = ({ className, ...props }: ComponentProps<"ol">) => {
+export const BreadcrumbList = ({ className, ...props }: ComponentProps<"ol">) => {
   return (
     <ol
       data-slot="breadcrumb-list"
@@ -21,7 +21,7 @@ const BreadcrumbList = ({ className, ...props }: ComponentProps<"ol">) => {
   )
 }
 
-const BreadcrumbItem = ({ className, ...props }: ComponentProps<"li">) => {
+export const BreadcrumbItem = ({ className, ...props }: ComponentProps<"li">) => {
   return (
     <li
       data-slot="breadcrumb-item"
@@ -31,7 +31,7 @@ const BreadcrumbItem = ({ className, ...props }: ComponentProps<"li">) => {
   )
 }
 
-const BreadcrumbLink = ({ className, render, ...props }: useRender.ComponentProps<"a">) => {
+export const BreadcrumbLink = ({ className, render, ...props }: useRender.ComponentProps<"a">) => {
   return useRender({
     defaultTagName: "a",
     props: mergeProps<"a">(
@@ -47,7 +47,7 @@ const BreadcrumbLink = ({ className, render, ...props }: useRender.ComponentProp
   })
 }
 
-const BreadcrumbPage = ({ className, ...props }: ComponentProps<"span">) => {
+export const BreadcrumbPage = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="breadcrumb-page"
@@ -60,7 +60,7 @@ const BreadcrumbPage = ({ className, ...props }: ComponentProps<"span">) => {
   )
 }
 
-const BreadcrumbSeparator = ({ children, className, ...props }: ComponentProps<"li">) => {
+export const BreadcrumbSeparator = ({ children, className, ...props }: ComponentProps<"li">) => {
   return (
     <li
       data-slot="breadcrumb-separator"
@@ -74,7 +74,7 @@ const BreadcrumbSeparator = ({ children, className, ...props }: ComponentProps<"
   )
 }
 
-const BreadcrumbEllipsis = ({ className, ...props }: ComponentProps<"span">) => {
+export const BreadcrumbEllipsis = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="breadcrumb-ellipsis"
@@ -87,14 +87,4 @@ const BreadcrumbEllipsis = ({ className, ...props }: ComponentProps<"span">) => 
       <span className="sr-only">More</span>
     </span>
   )
-}
-
-export {
-  Breadcrumb,
-  BreadcrumbList,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-  BreadcrumbEllipsis,
 }

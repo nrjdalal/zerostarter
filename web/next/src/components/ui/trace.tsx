@@ -4,7 +4,7 @@ import type { ComponentProps } from "react"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
-const Trace = ({ className, ...props }: ComponentProps<"div">) => {
+export const Trace = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="trace"
@@ -17,7 +17,7 @@ const Trace = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const TraceLine = ({
+export const TraceLine = ({
   className,
   status,
   ...props
@@ -37,7 +37,7 @@ const TraceLine = ({
   )
 }
 
-const TraceIcon = ({ className, ...props }: ComponentProps<"span">) => {
+export const TraceIcon = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="trace-icon"
@@ -51,7 +51,7 @@ const TraceIcon = ({ className, ...props }: ComponentProps<"span">) => {
   )
 }
 
-const TraceTitle = ({ className, ...props }: ComponentProps<"span">) => {
+export const TraceTitle = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="trace-title"
@@ -61,7 +61,7 @@ const TraceTitle = ({ className, ...props }: ComponentProps<"span">) => {
   )
 }
 
-const TraceDescription = ({ className, ...props }: ComponentProps<"span">) => {
+export const TraceDescription = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="trace-description"
@@ -71,7 +71,7 @@ const TraceDescription = ({ className, ...props }: ComponentProps<"span">) => {
   )
 }
 
-const TraceCollapsible = ({
+export const TraceCollapsible = ({
   className,
   ...props
 }: Omit<ComponentProps<typeof Collapsible>, "open"> &
@@ -91,7 +91,7 @@ const TraceCollapsible = ({
   )
 }
 
-const TraceCollapsibleTrigger = ({
+export const TraceCollapsibleTrigger = ({
   className,
   children,
   ...props
@@ -113,7 +113,7 @@ const TraceCollapsibleTrigger = ({
   )
 }
 
-const TraceCollapsibleContent = ({
+export const TraceCollapsibleContent = ({
   className,
   children,
   ...props
@@ -135,15 +135,4 @@ const TraceCollapsibleContent = ({
       </div>
     </CollapsibleContent>
   )
-}
-
-export {
-  Trace,
-  TraceLine,
-  TraceIcon,
-  TraceTitle,
-  TraceDescription,
-  TraceCollapsible,
-  TraceCollapsibleTrigger,
-  TraceCollapsibleContent,
 }

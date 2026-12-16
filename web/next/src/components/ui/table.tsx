@@ -3,7 +3,7 @@
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-const Table = ({ className, ...props }: ComponentProps<"table">) => {
+export const Table = ({ className, ...props }: ComponentProps<"table">) => {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
@@ -15,11 +15,11 @@ const Table = ({ className, ...props }: ComponentProps<"table">) => {
   )
 }
 
-const TableHeader = ({ className, ...props }: ComponentProps<"thead">) => {
+export const TableHeader = ({ className, ...props }: ComponentProps<"thead">) => {
   return <thead data-slot="table-header" className={cn("[&_tr]:border-b", className)} {...props} />
 }
 
-const TableBody = ({ className, ...props }: ComponentProps<"tbody">) => {
+export const TableBody = ({ className, ...props }: ComponentProps<"tbody">) => {
   return (
     <tbody
       data-slot="table-body"
@@ -29,7 +29,7 @@ const TableBody = ({ className, ...props }: ComponentProps<"tbody">) => {
   )
 }
 
-const TableFooter = ({ className, ...props }: ComponentProps<"tfoot">) => {
+export const TableFooter = ({ className, ...props }: ComponentProps<"tfoot">) => {
   return (
     <tfoot
       data-slot="table-footer"
@@ -39,7 +39,7 @@ const TableFooter = ({ className, ...props }: ComponentProps<"tfoot">) => {
   )
 }
 
-const TableRow = ({ className, ...props }: ComponentProps<"tr">) => {
+export const TableRow = ({ className, ...props }: ComponentProps<"tr">) => {
   return (
     <tr
       data-slot="table-row"
@@ -52,7 +52,7 @@ const TableRow = ({ className, ...props }: ComponentProps<"tr">) => {
   )
 }
 
-const TableHead = ({ className, ...props }: ComponentProps<"th">) => {
+export const TableHead = ({ className, ...props }: ComponentProps<"th">) => {
   return (
     <th
       data-slot="table-head"
@@ -65,7 +65,7 @@ const TableHead = ({ className, ...props }: ComponentProps<"th">) => {
   )
 }
 
-const TableCell = ({ className, ...props }: ComponentProps<"td">) => {
+export const TableCell = ({ className, ...props }: ComponentProps<"td">) => {
   return (
     <td
       data-slot="table-cell"
@@ -75,7 +75,7 @@ const TableCell = ({ className, ...props }: ComponentProps<"td">) => {
   )
 }
 
-const TableCaption = ({ className, ...props }: ComponentProps<"caption">) => {
+export const TableCaption = ({ className, ...props }: ComponentProps<"caption">) => {
   return (
     <caption
       data-slot="table-caption"
@@ -84,5 +84,3 @@ const TableCaption = ({ className, ...props }: ComponentProps<"caption">) => {
     />
   )
 }
-
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption }

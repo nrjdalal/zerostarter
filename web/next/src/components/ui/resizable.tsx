@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { Group, Panel, Separator } from "react-resizable-panels"
 import type { GroupProps, PanelProps, SeparatorProps } from "react-resizable-panels"
 
-const ResizablePanelGroup = ({ className, ...props }: GroupProps) => {
+export const ResizablePanelGroup = ({ className, ...props }: GroupProps) => {
   return (
     <Group
       data-slot="resizable-panel-group"
@@ -14,11 +14,11 @@ const ResizablePanelGroup = ({ className, ...props }: GroupProps) => {
   )
 }
 
-const ResizablePanel = ({ ...props }: PanelProps) => {
+export const ResizablePanel = ({ ...props }: PanelProps) => {
   return <Panel data-slot="resizable-panel" {...props} />
 }
 
-const ResizableHandle = ({
+export const ResizableHandle = ({
   withHandle,
   className,
   ...props
@@ -38,5 +38,3 @@ const ResizableHandle = ({
     </Separator>
   )
 }
-
-export { ResizableHandle, ResizablePanel, ResizablePanelGroup }

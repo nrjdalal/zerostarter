@@ -7,7 +7,7 @@ import type { ComponentProps } from "react"
 
 import { Separator } from "@/components/ui/separator"
 
-const ItemGroup = ({ className, ...props }: ComponentProps<"div">) => {
+export const ItemGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       role="list"
@@ -21,7 +21,7 @@ const ItemGroup = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const ItemSeparator = ({ className, ...props }: ComponentProps<typeof Separator>) => {
+export const ItemSeparator = ({ className, ...props }: ComponentProps<typeof Separator>) => {
   return (
     <Separator
       data-slot="item-separator"
@@ -54,7 +54,7 @@ const itemVariants = cva(
   },
 )
 
-const Item = ({
+export const Item = ({
   className,
   variant = "default",
   size = "default",
@@ -95,7 +95,7 @@ const itemMediaVariants = cva(
   },
 )
 
-const ItemMedia = ({
+export const ItemMedia = ({
   className,
   variant = "default",
   ...props
@@ -110,7 +110,7 @@ const ItemMedia = ({
   )
 }
 
-const ItemContent = ({ className, ...props }: ComponentProps<"div">) => {
+export const ItemContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="item-content"
@@ -123,7 +123,7 @@ const ItemContent = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const ItemTitle = ({ className, ...props }: ComponentProps<"div">) => {
+export const ItemTitle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="item-title"
@@ -136,7 +136,7 @@ const ItemTitle = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const ItemDescription = ({ className, ...props }: ComponentProps<"p">) => {
+export const ItemDescription = ({ className, ...props }: ComponentProps<"p">) => {
   return (
     <p
       data-slot="item-description"
@@ -149,13 +149,13 @@ const ItemDescription = ({ className, ...props }: ComponentProps<"p">) => {
   )
 }
 
-const ItemActions = ({ className, ...props }: ComponentProps<"div">) => {
+export const ItemActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div data-slot="item-actions" className={cn("flex items-center gap-2", className)} {...props} />
   )
 }
 
-const ItemHeader = ({ className, ...props }: ComponentProps<"div">) => {
+export const ItemHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="item-header"
@@ -165,7 +165,7 @@ const ItemHeader = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-const ItemFooter = ({ className, ...props }: ComponentProps<"div">) => {
+export const ItemFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="item-footer"
@@ -173,17 +173,4 @@ const ItemFooter = ({ className, ...props }: ComponentProps<"div">) => {
       {...props}
     />
   )
-}
-
-export {
-  Item,
-  ItemMedia,
-  ItemContent,
-  ItemActions,
-  ItemGroup,
-  ItemSeparator,
-  ItemTitle,
-  ItemDescription,
-  ItemHeader,
-  ItemFooter,
 }

@@ -2,6 +2,7 @@ import { parseSync } from "oxc-parser"
 import { basename, join } from "pathe"
 
 import { counted } from "@/check-comments"
+import { declares } from "@/oxlint-plugin"
 
 export type Node = { [key: string]: any; end: number; start: number; type: string }
 export type Edit = [start: number, end: number, text: string]
@@ -252,6 +253,56 @@ export const toArrow = (path: string, text: string) => {
       `const ${name} = ${fn.async ? "async " : ""}${generics}(${text.slice(open, close)})${returns} => ${source(tree, fn.body)}`,
     ],
   ])
+}
+
+export const exportAtDeclaration = (path: string, text: string) => {
+  const tree = parse(path, text)
+  const body: Node[] = tree.program.body
+  const local = (name: string) => body.filter((n) => declares(n, name))
+  const list = body.find(
+    (n) =>
+      n.type === "ExportNamedDeclaration" &&
+      !n.declaration &&
+      !n.source &&
+      n.specifiers.some((s: Node) => local(s.local.name).length),
+  )
+  if (!list) return null
+  const imported = new Set(
+    body
+      .filter((n) => n.type === "ImportDeclaration")
+      .flatMap((n) => n.specifiers.map((s: Node) => s.local.name)),
+  )
+  const edits: Edit[] = []
+  const kept: Node[] = []
+  for (const specifier of list.specifiers) {
+    const name: string = specifier.local.name
+    const where = `${name} in ${basename(path)}`
+    if (imported.has(name)) {
+      kept.push(specifier)
+      continue
+    }
+    if (specifier.exported.name !== name)
+      throw new Error(`shadcn-conform: ${where} aliases its export; shape changed`)
+    const found = local(name)
+    if (found.length !== 1)
+      throw new Error(
+        `shadcn-conform: ${where} has no single declaration to export at; shape changed`,
+      )
+    if (found[0]!.declarations?.length > 1)
+      throw new Error(`shadcn-conform: ${where} declares two names in one const; shape changed`)
+    edits.push([found[0]!.start, found[0]!.start, "export "])
+  }
+  const end = text[list.end] === "\n" ? list.end + 1 : list.end
+  edits.push(
+    kept.length
+      ? [
+          list.start,
+          list.end,
+          `export ${list.exportKind === "type" ? "type " : ""}{ ${kept.map((s) => source(tree, s)).join(", ")} }`,
+        ]
+      : [list.start, end, ""],
+  )
+  return splice(text, edits)
 }
 
 const renderedText = (raw: string) => {
@@ -580,9 +631,12 @@ export const patchToastStatic = (tree: Tree, path: string) => {
     )
   }
 
-  const manager = tree.program.body.find(
-    (n: Node) => n.type === "VariableDeclaration" && named(n.declarations[0]?.id, "toast"),
-  )
+  const manager = tree.program.body.find((n: Node) => {
+    const declaration = n.type === "ExportNamedDeclaration" ? n.declaration : n
+    return (
+      declaration?.type === "VariableDeclaration" && named(declaration.declarations[0]?.id, "toast")
+    )
+  })
   if (!manager) throw shapeChanged("`const toast = ...`", path)
   if (consts.length) edits.push([manager.end, manager.end, `\n\n${consts.join("\n")}`])
 

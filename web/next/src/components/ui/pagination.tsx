@@ -4,7 +4,7 @@ import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-const Pagination = ({ className, ...props }: ComponentProps<"nav">) => {
+export const Pagination = ({ className, ...props }: ComponentProps<"nav">) => {
   return (
     <nav
       role="navigation"
@@ -16,7 +16,7 @@ const Pagination = ({ className, ...props }: ComponentProps<"nav">) => {
   )
 }
 
-const PaginationContent = ({ className, ...props }: ComponentProps<"ul">) => {
+export const PaginationContent = ({ className, ...props }: ComponentProps<"ul">) => {
   return (
     <ul
       data-slot="pagination-content"
@@ -26,7 +26,7 @@ const PaginationContent = ({ className, ...props }: ComponentProps<"ul">) => {
   )
 }
 
-const PaginationItem = ({ ...props }: ComponentProps<"li">) => {
+export const PaginationItem = ({ ...props }: ComponentProps<"li">) => {
   return <li data-slot="pagination-item" {...props} />
 }
 
@@ -35,7 +35,12 @@ type PaginationLinkProps = {
 } & Pick<ComponentProps<typeof Button>, "size"> &
   ComponentProps<"a">
 
-const PaginationLink = ({ className, isActive, size = "icon", ...props }: PaginationLinkProps) => {
+export const PaginationLink = ({
+  className,
+  isActive,
+  size = "icon",
+  ...props
+}: PaginationLinkProps) => {
   return (
     <Button
       variant={isActive ? "outline" : "ghost"}
@@ -54,7 +59,7 @@ const PaginationLink = ({ className, isActive, size = "icon", ...props }: Pagina
   )
 }
 
-const PaginationPrevious = ({
+export const PaginationPrevious = ({
   className,
   text = "Previous",
   ...props
@@ -72,7 +77,7 @@ const PaginationPrevious = ({
   )
 }
 
-const PaginationNext = ({
+export const PaginationNext = ({
   className,
   text = "Next",
   ...props
@@ -90,7 +95,7 @@ const PaginationNext = ({
   )
 }
 
-const PaginationEllipsis = ({ className, ...props }: ComponentProps<"span">) => {
+export const PaginationEllipsis = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       aria-hidden
@@ -105,14 +110,4 @@ const PaginationEllipsis = ({ className, ...props }: ComponentProps<"span">) => 
       <span className="sr-only">More pages</span>
     </span>
   )
-}
-
-export {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
 }
