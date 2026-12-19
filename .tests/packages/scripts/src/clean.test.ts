@@ -29,7 +29,7 @@ const kept = [
   ".claude/worktrees/x/node_modules/z/index.js",
   ".env",
   ".git/HEAD",
-  "packages/scripts/src/modules.d.ts",
+  "packages/scripts/src/types.d.ts",
   "web/next/content/docs/index.mdx",
   "web/next/src/app/page.tsx",
 ]

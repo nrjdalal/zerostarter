@@ -35,10 +35,10 @@
   {
     "file": ".oxfmtrc.jsonc",
     "id": "oxfmt-schema",
-    "marker": "oxfmt@0.82.0",
+    "marker": "oxfmt@0.83.0",
     "package": "oxfmt",
     "recopy": "set the version in the $schema URL",
-    "version": "0.82.0"
+    "version": "0.83.0"
   },
   {
     "file": "web/next/src/components/marketing/background-gradient.tsx",
@@ -52,18 +52,18 @@
   {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-api-reference",
-    "marker": "@scalar/api-reference@1.87.1",
+    "marker": "@scalar/api-reference@1.89.0",
     "package": "@scalar/api-reference",
     "recopy": "set the version in SCALAR_ESM_URL",
-    "version": "1.87.1"
+    "version": "1.89.0"
   },
   {
     "file": "api/hono/src/lib/api-reference.ts",
     "id": "scalar-dark-theme",
-    "marker": "@scalar/hono-api-reference 0.12.30",
+    "marker": "@scalar/hono-api-reference 0.12.34",
     "package": "@scalar/hono-api-reference",
     "recopy": "copy the dark theme from the new release's source into darkTheme and update the comment above it",
-    "version": "0.12.30"
+    "version": "0.12.34"
   },
   {
     "file": "web/next/src/app/shadcn.css",
