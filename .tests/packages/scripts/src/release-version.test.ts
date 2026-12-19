@@ -362,12 +362,12 @@ describe("decideIn, against real repositories", () => {
   })
 
   test("a global tag.gpgsign does not reach the throwaway repositories", async () => {
+    const dir = await repo("0.1.27")
     const home = mkdtempSync(join(tmpdir(), "release-version-home-"))
     const before = process.env.GIT_CONFIG_GLOBAL
-    await Bun.write(join(home, ".gitconfig"), "[tag]\n\tgpgsign = true\n")
-    process.env.GIT_CONFIG_GLOBAL = join(home, ".gitconfig")
-    const dir = await repo("0.1.27")
     try {
+      await Bun.write(join(home, ".gitconfig"), "[tag]\n\tgpgsign = true\n")
+      process.env.GIT_CONFIG_GLOBAL = join(home, ".gitconfig")
       await commit(dir, "chore: release", "v0.1.27")
       await commit(dir, "fix: one")
       expect(await decideIn(dir)).toMatchObject({ earned: "0.1.28", tag: "v0.1.27" })
