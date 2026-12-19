@@ -58,7 +58,7 @@
     "turbo": "catalog:",
     "typescript": "catalog:"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "catalog": {
     "@arcjet/ip": "^1.17.0",
     "@base-ui/react": "^1.9.0",
@@ -82,7 +82,7 @@
     "@tanstack/react-query-devtools": "^5.108.7",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.32",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/fontkit": "^2.0.9",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.11",
