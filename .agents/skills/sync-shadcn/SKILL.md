@@ -43,11 +43,12 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 
 - a namespace import (`import * as React`) becomes named imports, `import type { ... }` for a name used only as a type; it throws when the namespace is used whole, another name is imported beside it, or a member's name clashes with a local
 - a function declaration becomes a `const` arrow; it throws on a generator, an overload, `this` or `arguments`, or a call its own scope makes before the declaration (a `const` would not be ready yet); a call from a nested function that runs at load is outside that check
-- an `export { ... }` list moves onto each name's declaration (`export const Card = ...`), as `local/export-at-declaration` asks; a name an import binds stays in a list; it throws on an aliased name (`export { A as B }`), a name with no single top-level declaration, or a `const` that declares two names
 - every comment the parser finds and `check-comments.ts`' skip rule counts is dropped, `{/* */}` in JSX included, and a dropped comment holding a line break leaves a line break, so a statement's meaning holds, while text in JSX that looks like a comment stays; directives and `WHY:` / `KEEP ORDER:` markers stay; it throws when a drop would change the text a JSX element renders
 - then `oxlint --fix` runs to a fixed point (it throws after 5 passes, or when a rule it cannot fix still fails), then `sort-check.ts --fix`, which also sorts `components.json`
 
-Each of the four transforms throws when the CLI wrote nothing for it, so a registry that drops a form fails the sync and the step can go. A file the CLI writes identical to HEAD is left alone: HEAD already passes lint.
+Each of the three transforms throws when the CLI wrote nothing for it, so a registry that drops a form fails the sync and the step can go. A file the CLI writes identical to HEAD is left alone: HEAD already passes lint.
+
+ui/ keeps shadcn's `export { ... }` lists: `local/export-at-declaration` is off for `web/next/src/components/ui/**` in `.oxlintrc.jsonc`, since ui/ is vendored code kept identical to upstream, so no step moves an export onto its declaration.
 
 `calendar.tsx` carries no override and tracks the registry as-is (we pin `react-day-picker` to `^10`; the registry component is v10-compatible).
 
