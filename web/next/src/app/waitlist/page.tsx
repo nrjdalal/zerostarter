@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { emailField, formValidators } from "@/lib/forms"
+import { emailField, formValidators, showsError } from "@/lib/forms"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -104,7 +104,7 @@ const WaitlistPage = () => {
             </form.Field>
             <form.Field name="email">
               {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                const isInvalid = showsError(field.state.meta, field.form)
                 return (
                   // WHY: from sm up the error hangs below the row, out of its height, so the centred page never moves; on mobile it stays in flow above the stacked button.
                   <Field data-invalid={isInvalid} className="relative sm:flex-1">

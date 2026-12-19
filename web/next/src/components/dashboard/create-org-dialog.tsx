@@ -8,7 +8,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { formValidators } from "@/lib/forms"
+import { formValidators, showsError } from "@/lib/forms"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
 
@@ -59,7 +59,7 @@ export const CreateOrgDialog = ({
     >
       <form.Field name="name">
         {(field) => {
-          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+          const isInvalid = showsError(field.state.meta, field.form)
           return (
             <Field data-invalid={isInvalid}>
               <FieldLabel htmlFor={field.name}>Name</FieldLabel>

@@ -10,7 +10,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { formValidators } from "@/lib/forms"
+import { formValidators, showsError } from "@/lib/forms"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -65,7 +65,7 @@ export const AddRuleDialog = ({
     >
       <form.Field name="value">
         {(field) => {
-          const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+          const isInvalid = showsError(field.state.meta, field.form)
           const parsed = parseAllowlistRule(field.state.value)
           return (
             <Field data-invalid={isInvalid}>

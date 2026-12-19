@@ -741,8 +741,9 @@
         }
       ],
       "meta": {
-        "import": "import { z } from \"@/lib/zod\"; import { emailField, formValidators } from \"@/lib/forms\"",
+        "import": "import { z } from \"@/lib/zod\"; import { emailField, formValidators, showsError } from \"@/lib/forms\"",
         "replaces": [
+          "a field error decided from isTouched alone",
           "a limit written as a literal in a schema",
           "an import of zod or zod/mini directly on the web"
         ],

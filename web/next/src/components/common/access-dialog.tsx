@@ -19,7 +19,7 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
-import { emailField, formValidators, submitError } from "@/lib/forms"
+import { emailField, formValidators, showsError, submitError } from "@/lib/forms"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -125,7 +125,7 @@ export const AccessDialog = ({
               <FieldGroup>
                 <form.Field name="email">
                   {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                    const isInvalid = showsError(field.state.meta, field.form)
                     return (
                       <Field data-invalid={isInvalid}>
                         <FieldLabel htmlFor={field.name}>Email</FieldLabel>

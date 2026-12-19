@@ -8,6 +8,12 @@ export type SubmitForm = Pick<AnyFormApi, "handleSubmit" | "reset" | "store" | "
 // WHY: TanStack Form keeps one error per validator source and lists them all, so a schema on both onBlur and onChange shows a corrected field's old error; onBlur alone stays quiet while typing and still runs on submit.
 export const formValidators = <TSchema>(schema: TSchema) => ({ onBlur: schema })
 
+// WHY: a blur on a field the visitor never typed in adds an error line that grows a centered dialog under the pointer, so a click on its close lands outside; the error waits for a typed value or a submit.
+export const showsError = (
+  meta: { isDirty: boolean; isTouched: boolean; isValid: boolean },
+  form: Pick<AnyFormApi, "state">,
+) => meta.isTouched && !meta.isValid && (meta.isDirty || form.state.submissionAttempts > 0)
+
 // WHY: a schema's own message would also word its length issue, so it words the shape issue alone and the length reads as zod.ts sets it.
 export const emailField = z
   .email({
