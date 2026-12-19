@@ -48,7 +48,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 
 Each of the three transforms throws when the CLI wrote nothing for it, so a registry that drops a form fails the sync and the step can go. A file the CLI writes identical to HEAD is left alone: HEAD already passes lint.
 
-ui/ keeps shadcn's `export { ... }` lists: `local/export-at-declaration` is off for `web/next/src/components/ui/**` in `.oxlintrc.jsonc`, since ui/ is vendored code kept identical to upstream, so no step moves an export onto its declaration.
+ui/ keeps shadcn's `export { ... }` lists: `local/export-at-declaration` is off for `web/next/src/components/ui/**` in `.oxlintrc.jsonc`, since ui/ is vendored code that the sync keeps as close to the registry as it can, so no step moves an export onto its declaration.
 
 `calendar.tsx` carries no override and tracks the registry as-is (we pin `react-day-picker` to `^10`; the registry component is v10-compatible).
 
