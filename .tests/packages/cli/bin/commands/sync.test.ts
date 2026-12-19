@@ -1,18 +1,20 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { stripVTControlCharacters } from "node:util"
 
 import { join } from "pathe"
 
 import {
+  addMissingFeatures,
   fillSkillTables,
   reportReconcile,
   sync,
 } from "../../../../../packages/cli/bin/commands/sync"
 import { emptyReconcile } from "../../../../../packages/cli/src/skills"
 import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli/src/skills"
+import { features } from "../../../../../packages/config/src/site"
 
 let dir: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
@@ -90,6 +92,87 @@ describe("the skills tables", () => {
       "Your fork has no packages/scripts/src/skills-manager.ts, so the skills tables in .agents/skills/README.md were not updated.",
     )
     expect(out).toContain("bun packages/scripts/src/skills-manager.ts")
+  })
+})
+
+describe("the fork's feature flags", () => {
+  const forkSite = (body: string): string => {
+    mkdirSync(join(dir, "packages/config/src"), { recursive: true })
+    const src = `export const site = { name: "acme" }\n\nexport const features = {\n${body}\n}\n`
+    writeFileSync(join(dir, "packages/config/src/site.ts"), src)
+    return src
+  }
+  const readSite = () => readFileSync(join(dir, "packages/config/src/site.ts"), "utf8")
+
+  test("a key the starter added since gets the starter's value, and the fork's own values stay", () => {
+    const own = Object.keys(features)
+      .filter((key) => key !== "organizations")
+      .map((key) => `  ${key}: ${key === "blog" ? "false" : "true"}`)
+      .join(",\n")
+    const before = forkSite(own)
+    expect(addMissingFeatures(dir)).toEqual(["organizations"])
+    expect(readSite()).toBe(
+      before.replace(
+        "features = {\n",
+        `features = {\n  organizations: ${features.organizations},\n`,
+      ),
+    )
+  })
+
+  test("a custom key that ends in a starter key does not stand in for it", () => {
+    const own = Object.keys(features)
+      .filter((key) => key !== "organizations")
+      .map((key) => `  ${key}: true,`)
+    const before = forkSite(['  "legacy-organizations": false,', ...own].join("\n"))
+    expect(addMissingFeatures(dir)).toEqual(["organizations"])
+    expect(readSite()).toBe(
+      before.replace(
+        "features = {\n",
+        `features = {\n  organizations: ${features.organizations},\n`,
+      ),
+    )
+  })
+
+  test("a commented-out key does not stand in for it", () => {
+    const own = Object.keys(features)
+      .filter((key) => key !== "organizations")
+      .map((key) => `  ${key}: true,`)
+    const before = forkSite(
+      ["  // organizations: true,", "  /* organizations: false */", ...own].join("\n"),
+    )
+    expect(addMissingFeatures(dir)).toEqual(["organizations"])
+    expect(readSite()).toBe(
+      before.replace(
+        "features = {\n",
+        `features = {\n  organizations: ${features.organizations},\n`,
+      ),
+    )
+  })
+
+  test("an example declaration inside a branding string is left alone", () => {
+    const own = Object.keys(features)
+      .filter((key) => key !== "organizations")
+      .map((key) => `  ${key}: true,`)
+      .join("\n")
+    const example =
+      "export const site = {\n  llmsFullPreamble: `\nexport const features = {}\n`,\n}\n\n"
+    const before = `${example}export const features = {\n${own}\n}\n`
+    mkdirSync(join(dir, "packages/config/src"), { recursive: true })
+    writeFileSync(join(dir, "packages/config/src/site.ts"), before)
+    expect(addMissingFeatures(dir)).toEqual(["organizations"])
+    expect(readSite()).toBe(
+      `${example}export const features = {\n  organizations: ${features.organizations},\n${own}\n}\n`,
+    )
+  })
+
+  test("a fork with every key, quoted or not, is left as it is", () => {
+    const before = forkSite(
+      Object.keys(features)
+        .map((key, i) => (i % 2 ? `  "${key}": false,` : `  ${key}: false,`))
+        .join("\n"),
+    )
+    expect(addMissingFeatures(dir)).toEqual([])
+    expect(readSite()).toBe(before)
   })
 })
 
