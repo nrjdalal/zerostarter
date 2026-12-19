@@ -14,11 +14,16 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 COPY --from=prepare /app/out/full/ .
 RUN --mount=type=secret,id=dotenv,target=/app/.env,required=true --mount=type=cache,target=/app/.turbo/cache bunx turbo run build --filter=@api/hono
 
-FROM base AS runner
+FROM base AS compiler
 WORKDIR /app/api/hono
-COPY --from=builder --chown=bun:bun /app/api/hono/bundle ./bundle
+COPY --from=builder /app/api/hono/bundle ./bundle
+RUN bun compile bundle/index.mjs --outfile server
 
-USER bun
-# No node_modules here, so a bare specifier the bundle still carries (Better Auth's optional telemetry import, and zod-to-json-schema, which the OpenAPI schema converter tries to load) would make Bun fetch it from npm at runtime; with auto-install off it fails at once and the guarded import falls back
-CMD ["bun", "--no-install", "bundle/index.mjs"]
+FROM alpine:3.24 AS runner
+RUN apk add --no-cache libgcc libstdc++
+WORKDIR /app/api/hono
+COPY --from=compiler --chown=1000:1000 /app/api/hono/server ./server
+
+USER 1000:1000
+CMD ["./server"]
 EXPOSE 4000
