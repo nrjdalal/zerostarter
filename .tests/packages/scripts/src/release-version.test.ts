@@ -78,14 +78,17 @@ describe("decide", () => {
   })
 })
 
+// WHY: a global git config such as tag.gpgsign makes a plain `git tag` ask for a message, so the throwaway repositories read none.
+const $ = new Bun.$.Shell().env({ ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" })
+
 // A throwaway repository with one starter commit at a version and this repo's changelog config, and helpers to add tagged or untagged conventional commits.
 const repo = async (version: string): Promise<string> => {
   const dir = mkdtempSync(join(tmpdir(), "release-version-"))
-  await Bun.$`git init -q -b canary ${dir}`
-  await Bun.$`git -C ${dir} config user.email probe@example.com`
-  await Bun.$`git -C ${dir} config user.name probe`
+  await $`git init -q -b canary ${dir}`
+  await $`git -C ${dir} config user.email probe@example.com`
+  await $`git -C ${dir} config user.name probe`
   // changelogen's config loader reads the remote URL to resolve the repository; without one it prints a git error for every decision.
-  await Bun.$`git -C ${dir} remote add origin https://github.com/probe/probe.git`
+  await $`git -C ${dir} remote add origin https://github.com/probe/probe.git`
   // The changelog config rides along, as it does in this repo and in a fork: it is what drops ci commits, which the decision reads the way the content gate does.
   await Bun.write(
     join(dir, "changelog.config.json"),
@@ -95,19 +98,19 @@ const repo = async (version: string): Promise<string> => {
     join(dir, "package.json"),
     `{\n  "name": "probe",\n  "version": "${version}"\n}\n`,
   )
-  await Bun.$`git -C ${dir} add package.json changelog.config.json`
-  await Bun.$`git -C ${dir} commit -q -m "chore: scaffold"`
+  await $`git -C ${dir} add package.json changelog.config.json`
+  await $`git -C ${dir} commit -q -m "chore: scaffold"`
   return dir
 }
 
 const commit = async (dir: string, message: string, tag?: string): Promise<void> => {
-  await Bun.$`git -C ${dir} commit -q --allow-empty -m ${message}`
-  if (tag) await Bun.$`git -C ${dir} tag ${tag}`
+  await $`git -C ${dir} commit -q --allow-empty -m ${message}`
+  if (tag) await $`git -C ${dir} tag ${tag}`
 }
 
 const setVersion = async (dir: string, version: string): Promise<void> => {
   await writeVersion(join(dir, "package.json"), version)
-  await Bun.$`git -C ${dir} commit -q -am ${"chore: set version " + version}`
+  await $`git -C ${dir} commit -q -am ${"chore: set version " + version}`
 }
 
 const cleanup = (dir: string): void => {
@@ -210,7 +213,7 @@ describe("decideIn, against real repositories", () => {
       await commit(dir, "feat: one")
       const file = join(dir, "package.json")
       await Bun.write(file, `{"name":"probe","version":"0.1.27"}\n`)
-      await Bun.$`git -C ${dir} commit -q -am ${"chore: compact"}`
+      await $`git -C ${dir} commit -q -am ${"chore: compact"}`
       expect(await decideIn(dir)).toMatchObject({ current: "0.1.27", earned: "0.1.28" })
       expect(await Bun.file(file).text()).toBe(`{"name":"probe","version":"0.1.27"}\n`)
       await writeVersion(file, "0.1.28")
@@ -297,7 +300,7 @@ describe("decideIn, against real repositories", () => {
       expect(await readVersion(join(dir, "package.json"))).toBe("0.1.27")
       expect(decideVia("--write")).toMatchObject({ moved: true, next: "0.1.28" })
       expect(await readVersion(join(dir, "package.json"))).toBe("0.1.28")
-      await Bun.$`git -C ${dir} commit -q -am ${"ci(version): bump to v0.1.28"}`
+      await $`git -C ${dir} commit -q -am ${"ci(version): bump to v0.1.28"}`
       expect(decideVia("--write")).toMatchObject({ current: "0.1.28", moved: false })
     } finally {
       cleanup(dir)
@@ -337,9 +340,9 @@ describe("decideIn, against real repositories", () => {
   test("tags that HEAD cannot reach stop the script instead of counting as no tag", async () => {
     const dir = await repo("0.1.27")
     try {
-      await Bun.$`git -C ${dir} checkout -q -b elsewhere`
+      await $`git -C ${dir} checkout -q -b elsewhere`
       await commit(dir, "chore: release elsewhere", "v0.1.27")
-      await Bun.$`git -C ${dir} checkout -q canary`
+      await $`git -C ${dir} checkout -q canary`
       await commit(dir, "feat: one")
       await expect(decideIn(dir)).rejects.toThrow("none is reachable from HEAD")
     } finally {
@@ -355,6 +358,24 @@ describe("decideIn, against real repositories", () => {
       await expect(decideIn(dir)).rejects.toThrow("below the last release v0.1.28")
     } finally {
       cleanup(dir)
+    }
+  })
+
+  test("a global tag.gpgsign does not reach the throwaway repositories", async () => {
+    const dir = await repo("0.1.27")
+    const home = mkdtempSync(join(tmpdir(), "release-version-home-"))
+    const before = process.env.GIT_CONFIG_GLOBAL
+    try {
+      await Bun.write(join(home, ".gitconfig"), "[tag]\n\tgpgsign = true\n")
+      process.env.GIT_CONFIG_GLOBAL = join(home, ".gitconfig")
+      await commit(dir, "chore: release", "v0.1.27")
+      await commit(dir, "fix: one")
+      expect(await decideIn(dir)).toMatchObject({ earned: "0.1.28", tag: "v0.1.27" })
+    } finally {
+      if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL
+      else process.env.GIT_CONFIG_GLOBAL = before
+      cleanup(dir)
+      cleanup(home)
     }
   })
 })
