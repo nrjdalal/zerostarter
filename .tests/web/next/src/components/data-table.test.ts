@@ -48,7 +48,7 @@ describe("refresh after a write", () => {
   test("no table restates its query key to invalidate it; each calls refresh()", async () => {
     const files = [
       `${TABLES.users}/data-table.tsx`,
-      `${TABLES.users}/role-select.tsx`,
+      `${TABLES.users}/user-role-select.tsx`,
       `${TABLES.allowlist}/data-table.tsx`,
       `${TABLES.waitlist}/data-table.tsx`,
     ]

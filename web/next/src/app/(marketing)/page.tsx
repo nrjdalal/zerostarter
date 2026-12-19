@@ -29,9 +29,9 @@ import { ForesightLink } from "@/components/common/foresight-link"
 import { Navbar } from "@/components/common/navbar"
 import { ApiStatus } from "@/components/marketing/api-status"
 import { AppShellDiagram } from "@/components/marketing/app-shell-diagram"
-import { MarketingBackdrops } from "@/components/marketing/backdrops"
 import { CodeCard } from "@/components/marketing/code-card"
 import { CodeWindow } from "@/components/marketing/code-window"
+import { MarketingBackdrops } from "@/components/marketing/marketing-backdrops"
 import { buttonVariants } from "@/components/ui/button"
 
 export const metadata: Metadata = {
