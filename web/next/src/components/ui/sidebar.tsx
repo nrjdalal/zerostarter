@@ -129,6 +129,7 @@ const SidebarProvider = ({
           "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
           className,
         )}
+        inert={isMobile && openMobile}
         {...props}
       >
         {children}
