@@ -1,11 +1,18 @@
 import { expect, test } from "bun:test"
 
-const source = await Bun.file(
+const sidebar = await Bun.file(
   new URL("../../../../../../web/next/src/components/ui/sidebar.tsx", import.meta.url),
 ).text()
 
+test("the page behind the open mobile sheet is inert, so a screen reader stays in the sheet", () => {
+  const wrapper = sidebar.slice(sidebar.indexOf('data-slot="sidebar-wrapper"'))
+  expect(wrapper.slice(0, wrapper.indexOf("{...props}"))).toContain(
+    "inert={isMobile && openMobile}",
+  )
+})
+
 test("a collapsed group label lets the pointer through to the icon it sits over", () => {
-  const label = source.slice(source.indexOf("const SidebarGroupLabel"))
+  const label = sidebar.slice(sidebar.indexOf("const SidebarGroupLabel"))
   const classes = label.match(/"flex h-8 shrink-0[^"]*"/)?.[0] ?? ""
   expect(classes).toContain("group-data-[collapsible=icon]:opacity-0")
   expect(classes).toContain("group-data-[collapsible=icon]:pointer-events-none")

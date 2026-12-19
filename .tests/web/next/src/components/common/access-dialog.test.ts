@@ -16,6 +16,12 @@ describe("social sign-in", () => {
   })
 })
 
+describe("focus", () => {
+  test("moves into the dialog on open, so the next Tab never lands on the page behind it", () => {
+    expect(dialog).not.toContain("initialFocus={false}")
+  })
+})
+
 test("the sign-in dialog's spinners and icons sit at their defaults", () => {
   expect(dialog).not.toContain("<Spinner className")
   expect(dialog).not.toContain('<RiGithubFill className="size-5"')

@@ -49,10 +49,10 @@ export const SidebarShell = async ({
           <SidebarFooter className="border-t">{footer}</SidebarFooter>
           <SidebarRail />
         </Sidebar>
-        <main>
+        <div>
           <SidebarFloatingTrigger docs />
           {children}
-        </main>
+        </div>
       </SidebarProvider>
     )
   }

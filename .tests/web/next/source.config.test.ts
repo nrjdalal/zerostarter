@@ -14,8 +14,8 @@ const rendered = (async () => {
   >
 })()
 
-// WHY: the code block's light background in Fumadocs' neutral theme, read from the rendered page.
-const BLOCK_LIGHT = "#f1f1f1"
+// WHY: the code block's background in Fumadocs' neutral theme, read from the rendered page in each mode.
+const BLOCK = { dark: "#191919", light: "#f1f1f1" }
 
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -37,15 +37,15 @@ describe("web/next/source.config.ts", () => {
     expect(nested).toContain('--shiki-dark:#79b8ff;--shiki-light:#005cc5 "name"')
   })
 
-  test("every punctuation token in a sample reads at 4.5:1 or more on the light block", async () => {
+  test("every token in a sample, punctuation and the comment included, reads at 4.5:1 or more on the block in both themes", async () => {
     const { tokens } = await rendered
-    const punctuation = tokens.filter((span) =>
-      /^[^\w\s"']+\s*$/.test(span.slice(span.indexOf(" ") + 1)),
-    )
-    expect(punctuation.some((span) => span.endsWith(" => "))).toBe(true)
-    for (const span of punctuation) {
-      const [, light] = span.match(/--shiki-light:(#[0-9a-f]{6})/) ?? []
-      expect(`${span} ${contrast(light, BLOCK_LIGHT) >= 4.5}`).toBe(`${span} true`)
+    expect(tokens.some((span) => span.endsWith(" => "))).toBe(true)
+    expect(tokens.some((span) => span.endsWith(" // a comment"))).toBe(true)
+    for (const span of tokens) {
+      const [, dark, light] =
+        span.match(/--shiki-dark:(#[0-9a-f]{6});--shiki-light:(#[0-9a-f]{6})/) ?? []
+      expect(`${span} ${contrast(light, BLOCK.light) >= 4.5}`).toBe(`${span} true`)
+      expect(`${span} ${contrast(dark, BLOCK.dark) >= 4.5}`).toBe(`${span} true`)
     }
   })
 })
