@@ -61,7 +61,7 @@ const sh = (cwd: string, args: string[]): string => {
   return proc.stdout.toString().trim()
 }
 
-const runHook = (cwd: string): { code: number; stderr: string } => {
+const runHook = (cwd: string): { code: number | null; stderr: string } => {
   const proc = Bun.spawnSync([process.execPath, SCRIPT, "origin"], {
     cwd,
     stderr: "pipe",
