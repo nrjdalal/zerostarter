@@ -1,7 +1,6 @@
 import { join } from "pathe"
 
 import {
-  exportAtDeclaration,
   parse,
   patchButton,
   patchCheckbox,
@@ -23,7 +22,7 @@ import { vendorShadcnCss } from "@/shadcn-css"
 //   restore, files the CLI wrote outside the ui, hooks and lib aliases (bar components.json and the Tailwind CSS file), and the utils alias file; reset to HEAD.
 //   patch  , registry components we extend; oxc-parser locates the TSX nodes by shape (not text) and each edit splices its span so attribute/param reordering can't break them.
 //   vendor , shadcn.css, the app's copy of shadcn/tailwind.css, rewritten from the package init installed (shadcn-css.ts).
-//   conform, every TS file the CLI wrote: named imports for a namespace, a const arrow for a function, an export at each declaration, no comment check-comments counts, then oxlint --fix to a fixed point and sort-check --fix.
+//   conform, every TS file the CLI wrote: named imports for a namespace, a const arrow for a function, no comment check-comments counts, then oxlint --fix to a fixed point and sort-check --fix.
 // Each step is idempotent and throws if its target is absent, so a shadcn shape change fails the sync loudly instead of silently dropping an override. A single bun fmt pass runs after.
 
 const log = (msg: string) => console.log(`[shadcn-customize] ${msg}`)
@@ -99,7 +98,7 @@ const patchGlobals = async () => {
 }
 
 const conform = async () => {
-  const found = { comments: 0, exports: 0, functions: 0, namespaces: 0 }
+  const found = { comments: 0, functions: 0, namespaces: 0 }
   for (const path of WRITTEN) {
     let text = await Bun.file(path).text()
     for (let next = unnamespace(path, text); next !== null; next = unnamespace(path, text)) {
@@ -109,14 +108,6 @@ const conform = async () => {
     for (let next = toArrow(path, text); next !== null; next = toArrow(path, text)) {
       text = next
       found.functions++
-    }
-    for (
-      let next = exportAtDeclaration(path, text);
-      next !== null;
-      next = exportAtDeclaration(path, text)
-    ) {
-      text = next
-      found.exports++
     }
     const [stripped, comments] = uncomment(path, text)
     found.comments += comments

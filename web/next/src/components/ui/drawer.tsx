@@ -24,7 +24,7 @@ const useDrawer = () => {
   return context
 }
 
-export const Drawer = ({
+const Drawer = ({
   modal = true,
   showSwipeHandle = false,
   snapPoints,
@@ -52,19 +52,19 @@ export const Drawer = ({
   )
 }
 
-export const DrawerTrigger = ({ ...props }: DrawerPrimitive.Trigger.Props) => {
+const DrawerTrigger = ({ ...props }: DrawerPrimitive.Trigger.Props) => {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />
 }
 
-export const DrawerPortal = ({ ...props }: DrawerPrimitive.Portal.Props) => {
+const DrawerPortal = ({ ...props }: DrawerPrimitive.Portal.Props) => {
   return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />
 }
 
-export const DrawerClose = ({ ...props }: DrawerPrimitive.Close.Props) => {
+const DrawerClose = ({ ...props }: DrawerPrimitive.Close.Props) => {
   return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />
 }
 
-export const DrawerOverlay = ({ className, ...props }: DrawerPrimitive.Backdrop.Props) => {
+const DrawerOverlay = ({ className, ...props }: DrawerPrimitive.Backdrop.Props) => {
   return (
     <DrawerPrimitive.Backdrop
       data-slot="drawer-overlay"
@@ -77,7 +77,7 @@ export const DrawerOverlay = ({ className, ...props }: DrawerPrimitive.Backdrop.
   )
 }
 
-export const DrawerSwipeHandle = ({ className, ...props }: ComponentProps<"div">) => {
+const DrawerSwipeHandle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="drawer-swipe-handle"
@@ -91,7 +91,7 @@ export const DrawerSwipeHandle = ({ className, ...props }: ComponentProps<"div">
   )
 }
 
-export const DrawerContent = ({ className, children, ...props }: DrawerPrimitive.Popup.Props) => {
+const DrawerContent = ({ className, children, ...props }: DrawerPrimitive.Popup.Props) => {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
   const swipeAxis = swipeDirection === "down" || swipeDirection === "up" ? "y" : "x"
 
@@ -139,7 +139,7 @@ export const DrawerContent = ({ className, children, ...props }: DrawerPrimitive
   )
 }
 
-export const DrawerHeader = ({ className, ...props }: ComponentProps<"div">) => {
+const DrawerHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="drawer-header"
@@ -152,7 +152,7 @@ export const DrawerHeader = ({ className, ...props }: ComponentProps<"div">) => 
   )
 }
 
-export const DrawerFooter = ({ className, ...props }: ComponentProps<"div">) => {
+const DrawerFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="drawer-footer"
@@ -162,7 +162,7 @@ export const DrawerFooter = ({ className, ...props }: ComponentProps<"div">) => 
   )
 }
 
-export const DrawerTitle = ({ className, ...props }: DrawerPrimitive.Title.Props) => {
+const DrawerTitle = ({ className, ...props }: DrawerPrimitive.Title.Props) => {
   return (
     <DrawerPrimitive.Title
       data-slot="drawer-title"
@@ -172,7 +172,7 @@ export const DrawerTitle = ({ className, ...props }: DrawerPrimitive.Title.Props
   )
 }
 
-export const DrawerDescription = ({ className, ...props }: DrawerPrimitive.Description.Props) => {
+const DrawerDescription = ({ className, ...props }: DrawerPrimitive.Description.Props) => {
   return (
     <DrawerPrimitive.Description
       data-slot="drawer-description"
@@ -180,4 +180,18 @@ export const DrawerDescription = ({ className, ...props }: DrawerPrimitive.Descr
       {...props}
     />
   )
+}
+
+export {
+  Drawer,
+  DrawerPortal,
+  DrawerOverlay,
+  DrawerSwipeHandle,
+  DrawerTrigger,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerFooter,
+  DrawerTitle,
+  DrawerDescription,
 }

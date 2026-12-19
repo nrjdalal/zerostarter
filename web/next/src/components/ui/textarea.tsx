@@ -1,7 +1,7 @@
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-export const Textarea = ({ className, ...props }: ComponentProps<"textarea">) => {
+const Textarea = ({ className, ...props }: ComponentProps<"textarea">) => {
   return (
     <textarea
       data-slot="textarea"
@@ -13,3 +13,5 @@ export const Textarea = ({ className, ...props }: ComponentProps<"textarea">) =>
     />
   )
 }
+
+export { Textarea }

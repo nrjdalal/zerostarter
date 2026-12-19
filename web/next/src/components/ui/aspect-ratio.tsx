@@ -1,6 +1,6 @@
 import { cn } from "cn"
 
-export const AspectRatio = ({
+const AspectRatio = ({
   ratio,
   className,
   ...props
@@ -18,3 +18,5 @@ export const AspectRatio = ({
     />
   )
 }
+
+export { AspectRatio }

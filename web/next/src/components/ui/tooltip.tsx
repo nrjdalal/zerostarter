@@ -3,19 +3,19 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { cn } from "cn"
 
-export const TooltipProvider = ({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) => {
+const TooltipProvider = ({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) => {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />
 }
 
-export const Tooltip = ({ ...props }: TooltipPrimitive.Root.Props) => {
+const Tooltip = ({ ...props }: TooltipPrimitive.Root.Props) => {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 }
 
-export const TooltipTrigger = ({ ...props }: TooltipPrimitive.Trigger.Props) => {
+const TooltipTrigger = ({ ...props }: TooltipPrimitive.Trigger.Props) => {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
 }
 
-export const TooltipContent = ({
+const TooltipContent = ({
   className,
   side = "top",
   sideOffset = 4,
@@ -49,3 +49,5 @@ export const TooltipContent = ({
     </TooltipPrimitive.Portal>
   )
 }
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }

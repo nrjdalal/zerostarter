@@ -42,7 +42,7 @@ const useChart = () => {
   return context
 }
 
-export const ChartContainer = ({
+const ChartContainer = ({
   id,
   className,
   children,
@@ -78,7 +78,7 @@ export const ChartContainer = ({
   )
 }
 
-export const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([, config]) => config.theme ?? config.color)
 
   if (!colorConfig.length) {
@@ -107,9 +107,9 @@ ${colorConfig
   )
 }
 
-export const ChartTooltip = Tooltip
+const ChartTooltip = Tooltip
 
-export const ChartTooltipContent = ({
+const ChartTooltipContent = ({
   active,
   payload,
   className,
@@ -248,9 +248,9 @@ export const ChartTooltipContent = ({
   )
 }
 
-export const ChartLegend = Legend
+const ChartLegend = Legend
 
-export const ChartLegendContent = ({
+const ChartLegendContent = ({
   className,
   hideIcon = false,
   payload,
@@ -328,4 +328,13 @@ const getPayloadConfigFromPayload = (config: ChartConfig, payload: unknown, key:
   }
 
   return configLabelKey in config ? config[configLabelKey] : config[key]
+}
+
+export {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+  ChartStyle,
 }

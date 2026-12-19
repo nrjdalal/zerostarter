@@ -3,7 +3,7 @@
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
 import { cn } from "cn"
 
-export const Separator = ({
+const Separator = ({
   className,
   orientation = "horizontal",
   ...props
@@ -20,3 +20,5 @@ export const Separator = ({
     />
   )
 }
+
+export { Separator }

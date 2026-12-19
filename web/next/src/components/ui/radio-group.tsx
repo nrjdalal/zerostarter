@@ -4,7 +4,7 @@ import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { cn } from "cn"
 
-export const RadioGroup = ({ className, ...props }: RadioGroupPrimitive.Props) => {
+const RadioGroup = ({ className, ...props }: RadioGroupPrimitive.Props) => {
   return (
     <RadioGroupPrimitive
       data-slot="radio-group"
@@ -14,7 +14,7 @@ export const RadioGroup = ({ className, ...props }: RadioGroupPrimitive.Props) =
   )
 }
 
-export const RadioGroupItem = ({ className, ...props }: RadioPrimitive.Root.Props) => {
+const RadioGroupItem = ({ className, ...props }: RadioPrimitive.Root.Props) => {
   return (
     <RadioPrimitive.Root
       data-slot="radio-group-item"
@@ -33,3 +33,5 @@ export const RadioGroupItem = ({ className, ...props }: RadioPrimitive.Root.Prop
     </RadioPrimitive.Root>
   )
 }
+
+export { RadioGroup, RadioGroupItem }

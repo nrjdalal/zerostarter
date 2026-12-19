@@ -1,7 +1,7 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { cn } from "cn"
 
-export const Slider = ({
+const Slider = ({
   className,
   defaultValue,
   value,
@@ -47,3 +47,5 @@ export const Slider = ({
     </SliderPrimitive.Root>
   )
 }
+
+export { Slider }

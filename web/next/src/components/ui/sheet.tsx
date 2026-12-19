@@ -7,15 +7,15 @@ import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-export const Sheet = ({ ...props }: SheetPrimitive.Root.Props) => {
+const Sheet = ({ ...props }: SheetPrimitive.Root.Props) => {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
-export const SheetTrigger = ({ ...props }: SheetPrimitive.Trigger.Props) => {
+const SheetTrigger = ({ ...props }: SheetPrimitive.Trigger.Props) => {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
 }
 
-export const SheetClose = ({ ...props }: SheetPrimitive.Close.Props) => {
+const SheetClose = ({ ...props }: SheetPrimitive.Close.Props) => {
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
 }
 
@@ -36,7 +36,7 @@ const SheetOverlay = ({ className, ...props }: SheetPrimitive.Backdrop.Props) =>
   )
 }
 
-export const SheetContent = ({
+const SheetContent = ({
   className,
   children,
   side = "right",
@@ -73,7 +73,7 @@ export const SheetContent = ({
   )
 }
 
-export const SheetHeader = ({ className, ...props }: ComponentProps<"div">) => {
+const SheetHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sheet-header"
@@ -83,7 +83,7 @@ export const SheetHeader = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-export const SheetFooter = ({ className, ...props }: ComponentProps<"div">) => {
+const SheetFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sheet-footer"
@@ -93,7 +93,7 @@ export const SheetFooter = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-export const SheetTitle = ({ className, ...props }: SheetPrimitive.Title.Props) => {
+const SheetTitle = ({ className, ...props }: SheetPrimitive.Title.Props) => {
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
@@ -103,7 +103,7 @@ export const SheetTitle = ({ className, ...props }: SheetPrimitive.Title.Props) 
   )
 }
 
-export const SheetDescription = ({ className, ...props }: SheetPrimitive.Description.Props) => {
+const SheetDescription = ({ className, ...props }: SheetPrimitive.Description.Props) => {
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
@@ -111,4 +111,15 @@ export const SheetDescription = ({ className, ...props }: SheetPrimitive.Descrip
       {...props}
     />
   )
+}
+
+export {
+  Sheet,
+  SheetTrigger,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetFooter,
+  SheetTitle,
+  SheetDescription,
 }

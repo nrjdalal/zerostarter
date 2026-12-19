@@ -2,7 +2,7 @@ import { cva } from "class-variance-authority"
 import type { VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-export const Empty = ({ className, ...props }: React.ComponentProps<"div">) => {
+const Empty = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="empty"
@@ -15,7 +15,7 @@ export const Empty = ({ className, ...props }: React.ComponentProps<"div">) => {
   )
 }
 
-export const EmptyHeader = ({ className, ...props }: React.ComponentProps<"div">) => {
+const EmptyHeader = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="empty-header"
@@ -40,7 +40,7 @@ const emptyMediaVariants = cva(
   },
 )
 
-export const EmptyMedia = ({
+const EmptyMedia = ({
   className,
   variant = "default",
   ...props
@@ -55,7 +55,7 @@ export const EmptyMedia = ({
   )
 }
 
-export const EmptyTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
+const EmptyTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="empty-title"
@@ -65,7 +65,7 @@ export const EmptyTitle = ({ className, ...props }: React.ComponentProps<"div">)
   )
 }
 
-export const EmptyDescription = ({ className, ...props }: React.ComponentProps<"p">) => {
+const EmptyDescription = ({ className, ...props }: React.ComponentProps<"p">) => {
   return (
     <div
       data-slot="empty-description"
@@ -78,7 +78,7 @@ export const EmptyDescription = ({ className, ...props }: React.ComponentProps<"
   )
 }
 
-export const EmptyContent = ({ className, ...props }: React.ComponentProps<"div">) => {
+const EmptyContent = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="empty-content"
@@ -90,3 +90,5 @@ export const EmptyContent = ({ className, ...props }: React.ComponentProps<"div"
     />
   )
 }
+
+export { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent, EmptyMedia }

@@ -6,7 +6,6 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import {
-  exportAtDeclaration,
   parse,
   patchButton,
   patchCheckbox,
@@ -288,57 +287,6 @@ describe("uncomment", () => {
   test("changes nothing on its own output", () => {
     const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
     expect(uncomment(PATH, once)).toEqual([once, 0])
-  })
-})
-
-describe("exportAtDeclaration", () => {
-  test("moves each name in an export list onto its declaration, and drops the list", () => {
-    const sf = [
-      "const Card = () => null",
-      "type CardProps = { id: string }",
-      "const card = cva()",
-      "const inner = 1",
-      "",
-      "export { Card, card }",
-      "export type { CardProps }",
-    ].join("\n")
-    const done = all(sf, exportAtDeclaration)
-    expect(done.count).toBe(2)
-    expect(done.text).toBe(
-      [
-        "export const Card = () => null",
-        "export type CardProps = { id: string }",
-        "export const card = cva()",
-        "const inner = 1",
-        "",
-        "",
-      ].join("\n"),
-    )
-  })
-
-  test("keeps a name an import binds in the list, since it has no declaration here", () => {
-    const sf = 'import { a, b } from "./a"\nconst C = 1\nexport { a, C, b }\n'
-    expect(all(sf, exportAtDeclaration).text).toBe(
-      'import { a, b } from "./a"\nexport const C = 1\nexport { a, b }\n',
-    )
-  })
-
-  test("finds nothing to do in a file that exports at each declaration, or re-exports", () => {
-    expect(exportAtDeclaration(PATH, "export const A = 1\n")).toBeNull()
-    expect(exportAtDeclaration(PATH, 'export { A } from "./a"\n')).toBeNull()
-    expect(exportAtDeclaration(PATH, 'import { A } from "./a"\nexport { A }\n')).toBeNull()
-  })
-
-  test.each([
-    ["an aliased name", "const A = 1\nexport { A as B }\n", "aliases"],
-    [
-      "a name declared twice",
-      "const A = 1\ntype A = number\nexport { A }\n",
-      "no single declaration",
-    ],
-    ["a declaration of two names", "const A = 1, B = 2\nexport { A, B }\n", "declares two names"],
-  ])("refuses %s", (_, sf, message) => {
-    expect(() => exportAtDeclaration(PATH, sf)).toThrow(message)
   })
 })
 

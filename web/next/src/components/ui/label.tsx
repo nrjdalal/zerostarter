@@ -3,7 +3,7 @@
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-export const Label = ({ className, ...props }: ComponentProps<"label">) => {
+const Label = ({ className, ...props }: ComponentProps<"label">) => {
   return (
     <label
       data-slot="label"
@@ -15,3 +15,5 @@ export const Label = ({ className, ...props }: ComponentProps<"label">) => {
     />
   )
 }
+
+export { Label }

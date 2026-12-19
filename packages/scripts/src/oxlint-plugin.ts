@@ -8,7 +8,7 @@ const DECLARATIONS = new Set([
   "TSTypeAliasDeclaration",
 ])
 
-export const declares = (node: Node, name: string) =>
+const declares = (node: Node, name: string) =>
   node.type === "VariableDeclaration"
     ? node.declarations.some((d: Node) => d.id.type === "Identifier" && d.id.name === name)
     : DECLARATIONS.has(node.type) && node.id?.name === name

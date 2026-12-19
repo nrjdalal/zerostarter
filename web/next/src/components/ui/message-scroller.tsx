@@ -12,13 +12,13 @@ import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-export const MessageScrollerProvider = (
+const MessageScrollerProvider = (
   props: ComponentProps<typeof MessageScrollerPrimitive.Provider>,
 ) => {
   return <MessageScrollerPrimitive.Provider {...props} />
 }
 
-export const MessageScroller = ({
+const MessageScroller = ({
   className,
   ...props
 }: ComponentProps<typeof MessageScrollerPrimitive.Root>) => {
@@ -34,7 +34,7 @@ export const MessageScroller = ({
   )
 }
 
-export const MessageScrollerViewport = ({
+const MessageScrollerViewport = ({
   className,
   ...props
 }: ComponentProps<typeof MessageScrollerPrimitive.Viewport>) => {
@@ -50,7 +50,7 @@ export const MessageScrollerViewport = ({
   )
 }
 
-export const MessageScrollerContent = ({
+const MessageScrollerContent = ({
   className,
   ...props
 }: ComponentProps<typeof MessageScrollerPrimitive.Content>) => {
@@ -63,7 +63,7 @@ export const MessageScrollerContent = ({
   )
 }
 
-export const MessageScrollerItem = ({
+const MessageScrollerItem = ({
   className,
   scrollAnchor = false,
   ...props
@@ -81,7 +81,7 @@ export const MessageScrollerItem = ({
   )
 }
 
-export const MessageScrollerButton = ({
+const MessageScrollerButton = ({
   direction = "end",
   className,
   children,
@@ -117,4 +117,14 @@ export const MessageScrollerButton = ({
   )
 }
 
-export { useMessageScroller, useMessageScrollerScrollable, useMessageScrollerVisibility }
+export {
+  MessageScrollerProvider,
+  MessageScroller,
+  MessageScrollerViewport,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerButton,
+  useMessageScroller,
+  useMessageScrollerScrollable,
+  useMessageScrollerVisibility,
+}

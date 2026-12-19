@@ -4,7 +4,7 @@ import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-export const Avatar = ({
+const Avatar = ({
   className,
   size = "default",
   ...props
@@ -24,7 +24,7 @@ export const Avatar = ({
   )
 }
 
-export const AvatarImage = ({ className, ...props }: AvatarPrimitive.Image.Props) => {
+const AvatarImage = ({ className, ...props }: AvatarPrimitive.Image.Props) => {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
@@ -34,7 +34,7 @@ export const AvatarImage = ({ className, ...props }: AvatarPrimitive.Image.Props
   )
 }
 
-export const AvatarFallback = ({ className, ...props }: AvatarPrimitive.Fallback.Props) => {
+const AvatarFallback = ({ className, ...props }: AvatarPrimitive.Fallback.Props) => {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
@@ -47,7 +47,7 @@ export const AvatarFallback = ({ className, ...props }: AvatarPrimitive.Fallback
   )
 }
 
-export const AvatarBadge = ({ className, ...props }: ComponentProps<"span">) => {
+const AvatarBadge = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="avatar-badge"
@@ -63,7 +63,7 @@ export const AvatarBadge = ({ className, ...props }: ComponentProps<"span">) => 
   )
 }
 
-export const AvatarGroup = ({ className, ...props }: ComponentProps<"div">) => {
+const AvatarGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="avatar-group"
@@ -76,7 +76,7 @@ export const AvatarGroup = ({ className, ...props }: ComponentProps<"div">) => {
   )
 }
 
-export const AvatarGroupCount = ({ className, ...props }: ComponentProps<"div">) => {
+const AvatarGroupCount = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="avatar-group-count"
@@ -88,3 +88,5 @@ export const AvatarGroupCount = ({ className, ...props }: ComponentProps<"div">)
     />
   )
 }
+
+export { Avatar, AvatarImage, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarBadge }

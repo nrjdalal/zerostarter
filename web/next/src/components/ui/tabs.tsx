@@ -5,11 +5,7 @@ import { cva } from "class-variance-authority"
 import type { VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-export const Tabs = ({
-  className,
-  orientation = "horizontal",
-  ...props
-}: TabsPrimitive.Root.Props) => {
+const Tabs = ({ className, orientation = "horizontal", ...props }: TabsPrimitive.Root.Props) => {
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
@@ -20,7 +16,7 @@ export const Tabs = ({
   )
 }
 
-export const tabsListVariants = cva(
+const tabsListVariants = cva(
   "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none",
   {
     defaultVariants: {
@@ -35,7 +31,7 @@ export const tabsListVariants = cva(
   },
 )
 
-export const TabsList = ({
+const TabsList = ({
   className,
   variant = "default",
   ...props
@@ -50,7 +46,7 @@ export const TabsList = ({
   )
 }
 
-export const TabsTrigger = ({ className, ...props }: TabsPrimitive.Tab.Props) => {
+const TabsTrigger = ({ className, ...props }: TabsPrimitive.Tab.Props) => {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
@@ -66,7 +62,7 @@ export const TabsTrigger = ({ className, ...props }: TabsPrimitive.Tab.Props) =>
   )
 }
 
-export const TabsContent = ({ className, ...props }: TabsPrimitive.Panel.Props) => {
+const TabsContent = ({ className, ...props }: TabsPrimitive.Panel.Props) => {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
@@ -75,3 +71,5 @@ export const TabsContent = ({ className, ...props }: TabsPrimitive.Panel.Props) 
     />
   )
 }
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }

@@ -5,19 +5,19 @@ import { RiArrowRightSLine, RiCheckLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-export const DropdownMenu = ({ ...props }: MenuPrimitive.Root.Props) => {
+const DropdownMenu = ({ ...props }: MenuPrimitive.Root.Props) => {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
-export const DropdownMenuPortal = ({ ...props }: MenuPrimitive.Portal.Props) => {
+const DropdownMenuPortal = ({ ...props }: MenuPrimitive.Portal.Props) => {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
 }
 
-export const DropdownMenuTrigger = ({ ...props }: MenuPrimitive.Trigger.Props) => {
+const DropdownMenuTrigger = ({ ...props }: MenuPrimitive.Trigger.Props) => {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
 
-export const DropdownMenuContent = ({
+const DropdownMenuContent = ({
   align = "start",
   alignOffset = 0,
   side = "bottom",
@@ -48,11 +48,11 @@ export const DropdownMenuContent = ({
   )
 }
 
-export const DropdownMenuGroup = ({ ...props }: MenuPrimitive.Group.Props) => {
+const DropdownMenuGroup = ({ ...props }: MenuPrimitive.Group.Props) => {
   return <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />
 }
 
-export const DropdownMenuLabel = ({
+const DropdownMenuLabel = ({
   className,
   inset,
   ...props
@@ -72,7 +72,7 @@ export const DropdownMenuLabel = ({
   )
 }
 
-export const DropdownMenuItem = ({
+const DropdownMenuItem = ({
   className,
   inset,
   variant = "default",
@@ -95,11 +95,11 @@ export const DropdownMenuItem = ({
   )
 }
 
-export const DropdownMenuSub = ({ ...props }: MenuPrimitive.SubmenuRoot.Props) => {
+const DropdownMenuSub = ({ ...props }: MenuPrimitive.SubmenuRoot.Props) => {
   return <MenuPrimitive.SubmenuRoot data-slot="dropdown-menu-sub" {...props} />
 }
 
-export const DropdownMenuSubTrigger = ({
+const DropdownMenuSubTrigger = ({
   className,
   inset,
   children,
@@ -123,7 +123,7 @@ export const DropdownMenuSubTrigger = ({
   )
 }
 
-export const DropdownMenuSubContent = ({
+const DropdownMenuSubContent = ({
   align = "start",
   alignOffset = -3,
   side = "right",
@@ -147,7 +147,7 @@ export const DropdownMenuSubContent = ({
   )
 }
 
-export const DropdownMenuCheckboxItem = ({
+const DropdownMenuCheckboxItem = ({
   className,
   children,
   checked,
@@ -180,11 +180,11 @@ export const DropdownMenuCheckboxItem = ({
   )
 }
 
-export const DropdownMenuRadioGroup = ({ ...props }: MenuPrimitive.RadioGroup.Props) => {
+const DropdownMenuRadioGroup = ({ ...props }: MenuPrimitive.RadioGroup.Props) => {
   return <MenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />
 }
 
-export const DropdownMenuRadioItem = ({
+const DropdownMenuRadioItem = ({
   className,
   children,
   inset,
@@ -215,7 +215,7 @@ export const DropdownMenuRadioItem = ({
   )
 }
 
-export const DropdownMenuSeparator = ({ className, ...props }: MenuPrimitive.Separator.Props) => {
+const DropdownMenuSeparator = ({ className, ...props }: MenuPrimitive.Separator.Props) => {
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
@@ -225,7 +225,7 @@ export const DropdownMenuSeparator = ({ className, ...props }: MenuPrimitive.Sep
   )
 }
 
-export const DropdownMenuShortcut = ({ className, ...props }: ComponentProps<"span">) => {
+const DropdownMenuShortcut = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="dropdown-menu-shortcut"
@@ -236,4 +236,22 @@ export const DropdownMenuShortcut = ({ className, ...props }: ComponentProps<"sp
       {...props}
     />
   )
+}
+
+export {
+  DropdownMenu,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
 }

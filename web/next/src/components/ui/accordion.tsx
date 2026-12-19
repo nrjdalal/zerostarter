@@ -2,7 +2,7 @@ import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
 import { RiArrowDownSLine, RiArrowUpSLine } from "@remixicon/react"
 import { cn } from "cn"
 
-export const Accordion = ({ className, ...props }: AccordionPrimitive.Root.Props) => {
+const Accordion = ({ className, ...props }: AccordionPrimitive.Root.Props) => {
   return (
     <AccordionPrimitive.Root
       data-slot="accordion"
@@ -12,7 +12,7 @@ export const Accordion = ({ className, ...props }: AccordionPrimitive.Root.Props
   )
 }
 
-export const AccordionItem = ({ className, ...props }: AccordionPrimitive.Item.Props) => {
+const AccordionItem = ({ className, ...props }: AccordionPrimitive.Item.Props) => {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
@@ -22,11 +22,7 @@ export const AccordionItem = ({ className, ...props }: AccordionPrimitive.Item.P
   )
 }
 
-export const AccordionTrigger = ({
-  className,
-  children,
-  ...props
-}: AccordionPrimitive.Trigger.Props) => {
+const AccordionTrigger = ({ className, children, ...props }: AccordionPrimitive.Trigger.Props) => {
   return (
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
@@ -51,11 +47,7 @@ export const AccordionTrigger = ({
   )
 }
 
-export const AccordionContent = ({
-  className,
-  children,
-  ...props
-}: AccordionPrimitive.Panel.Props) => {
+const AccordionContent = ({ className, children, ...props }: AccordionPrimitive.Panel.Props) => {
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
@@ -73,3 +65,5 @@ export const AccordionContent = ({
     </AccordionPrimitive.Panel>
   )
 }
+
+export { Accordion, AccordionItem, AccordionTrigger, AccordionContent }

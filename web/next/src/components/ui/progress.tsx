@@ -3,12 +3,7 @@
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
 import { cn } from "cn"
 
-export const Progress = ({
-  className,
-  children,
-  value,
-  ...props
-}: ProgressPrimitive.Root.Props) => {
+const Progress = ({ className, children, value, ...props }: ProgressPrimitive.Root.Props) => {
   return (
     <ProgressPrimitive.Root
       value={value}
@@ -24,7 +19,7 @@ export const Progress = ({
   )
 }
 
-export const ProgressTrack = ({ className, ...props }: ProgressPrimitive.Track.Props) => {
+const ProgressTrack = ({ className, ...props }: ProgressPrimitive.Track.Props) => {
   return (
     <ProgressPrimitive.Track
       className={cn(
@@ -37,7 +32,7 @@ export const ProgressTrack = ({ className, ...props }: ProgressPrimitive.Track.P
   )
 }
 
-export const ProgressIndicator = ({ className, ...props }: ProgressPrimitive.Indicator.Props) => {
+const ProgressIndicator = ({ className, ...props }: ProgressPrimitive.Indicator.Props) => {
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
@@ -47,7 +42,7 @@ export const ProgressIndicator = ({ className, ...props }: ProgressPrimitive.Ind
   )
 }
 
-export const ProgressLabel = ({ className, ...props }: ProgressPrimitive.Label.Props) => {
+const ProgressLabel = ({ className, ...props }: ProgressPrimitive.Label.Props) => {
   return (
     <ProgressPrimitive.Label
       className={cn("text-sm font-medium", className)}
@@ -57,7 +52,7 @@ export const ProgressLabel = ({ className, ...props }: ProgressPrimitive.Label.P
   )
 }
 
-export const ProgressValue = ({ className, ...props }: ProgressPrimitive.Value.Props) => {
+const ProgressValue = ({ className, ...props }: ProgressPrimitive.Value.Props) => {
   return (
     <ProgressPrimitive.Value
       className={cn("ml-auto text-sm text-muted-foreground tabular-nums", className)}
@@ -66,3 +61,5 @@ export const ProgressValue = ({ className, ...props }: ProgressPrimitive.Value.P
     />
   )
 }
+
+export { Progress, ProgressTrack, ProgressIndicator, ProgressLabel, ProgressValue }

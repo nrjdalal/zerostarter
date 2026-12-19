@@ -1,7 +1,7 @@
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-export const MessageGroup = ({ className, ...props }: ComponentProps<"div">) => {
+const MessageGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="message-group"
@@ -11,7 +11,7 @@ export const MessageGroup = ({ className, ...props }: ComponentProps<"div">) => 
   )
 }
 
-export const Message = ({
+const Message = ({
   className,
   align = "start",
   ...props
@@ -29,7 +29,7 @@ export const Message = ({
   )
 }
 
-export const MessageAvatar = ({ className, ...props }: ComponentProps<"div">) => {
+const MessageAvatar = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="message-avatar"
@@ -42,7 +42,7 @@ export const MessageAvatar = ({ className, ...props }: ComponentProps<"div">) =>
   )
 }
 
-export const MessageContent = ({ className, ...props }: ComponentProps<"div">) => {
+const MessageContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="message-content"
@@ -55,7 +55,7 @@ export const MessageContent = ({ className, ...props }: ComponentProps<"div">) =
   )
 }
 
-export const MessageHeader = ({ className, ...props }: ComponentProps<"div">) => {
+const MessageHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="message-header"
@@ -68,7 +68,7 @@ export const MessageHeader = ({ className, ...props }: ComponentProps<"div">) =>
   )
 }
 
-export const MessageFooter = ({ className, ...props }: ComponentProps<"div">) => {
+const MessageFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="message-footer"
@@ -80,3 +80,5 @@ export const MessageFooter = ({ className, ...props }: ComponentProps<"div">) =>
     />
   )
 }
+
+export { MessageGroup, Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader }

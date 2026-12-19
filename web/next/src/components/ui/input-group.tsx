@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
-export const InputGroup = ({ className, ...props }: ComponentProps<"div">) => {
+const InputGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="input-group"
@@ -42,7 +42,7 @@ const inputGroupAddonVariants = cva(
   },
 )
 
-export const InputGroupAddon = ({
+const InputGroupAddon = ({
   className,
   align = "inline-start",
   ...props
@@ -78,7 +78,7 @@ const inputGroupButtonVariants = cva("flex items-center gap-2 text-sm shadow-non
   },
 })
 
-export const InputGroupButton = ({
+const InputGroupButton = ({
   className,
   type = "button",
   variant = "ghost",
@@ -99,7 +99,7 @@ export const InputGroupButton = ({
   )
 }
 
-export const InputGroupText = ({ className, ...props }: ComponentProps<"span">) => {
+const InputGroupText = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       className={cn(
@@ -111,7 +111,7 @@ export const InputGroupText = ({ className, ...props }: ComponentProps<"span">) 
   )
 }
 
-export const InputGroupInput = ({ className, ...props }: ComponentProps<"input">) => {
+const InputGroupInput = ({ className, ...props }: ComponentProps<"input">) => {
   return (
     <Input
       data-slot="input-group-control"
@@ -124,7 +124,7 @@ export const InputGroupInput = ({ className, ...props }: ComponentProps<"input">
   )
 }
 
-export const InputGroupTextarea = ({ className, ...props }: ComponentProps<"textarea">) => {
+const InputGroupTextarea = ({ className, ...props }: ComponentProps<"textarea">) => {
   return (
     <Textarea
       data-slot="input-group-control"
@@ -135,4 +135,13 @@ export const InputGroupTextarea = ({ className, ...props }: ComponentProps<"text
       {...props}
     />
   )
+}
+
+export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupText,
+  InputGroupInput,
+  InputGroupTextarea,
 }

@@ -6,22 +6,19 @@ import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-export const AlertDialog = ({ ...props }: AlertDialogPrimitive.Root.Props) => {
+const AlertDialog = ({ ...props }: AlertDialogPrimitive.Root.Props) => {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
-export const AlertDialogTrigger = ({ ...props }: AlertDialogPrimitive.Trigger.Props) => {
+const AlertDialogTrigger = ({ ...props }: AlertDialogPrimitive.Trigger.Props) => {
   return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
 }
 
-export const AlertDialogPortal = ({ ...props }: AlertDialogPrimitive.Portal.Props) => {
+const AlertDialogPortal = ({ ...props }: AlertDialogPrimitive.Portal.Props) => {
   return <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
 }
 
-export const AlertDialogOverlay = ({
-  className,
-  ...props
-}: AlertDialogPrimitive.Backdrop.Props) => {
+const AlertDialogOverlay = ({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) => {
   return (
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
@@ -34,7 +31,7 @@ export const AlertDialogOverlay = ({
   )
 }
 
-export const AlertDialogContent = ({
+const AlertDialogContent = ({
   className,
   size = "default",
   ...props
@@ -57,7 +54,7 @@ export const AlertDialogContent = ({
   )
 }
 
-export const AlertDialogHeader = ({ className, ...props }: ComponentProps<"div">) => {
+const AlertDialogHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-dialog-header"
@@ -70,7 +67,7 @@ export const AlertDialogHeader = ({ className, ...props }: ComponentProps<"div">
   )
 }
 
-export const AlertDialogFooter = ({ className, ...props }: ComponentProps<"div">) => {
+const AlertDialogFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-dialog-footer"
@@ -83,7 +80,7 @@ export const AlertDialogFooter = ({ className, ...props }: ComponentProps<"div">
   )
 }
 
-export const AlertDialogMedia = ({ className, ...props }: ComponentProps<"div">) => {
+const AlertDialogMedia = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="alert-dialog-media"
@@ -96,7 +93,7 @@ export const AlertDialogMedia = ({ className, ...props }: ComponentProps<"div">)
   )
 }
 
-export const AlertDialogTitle = ({
+const AlertDialogTitle = ({
   className,
   ...props
 }: ComponentProps<typeof AlertDialogPrimitive.Title>) => {
@@ -112,7 +109,7 @@ export const AlertDialogTitle = ({
   )
 }
 
-export const AlertDialogDescription = ({
+const AlertDialogDescription = ({
   className,
   ...props
 }: ComponentProps<typeof AlertDialogPrimitive.Description>) => {
@@ -128,11 +125,11 @@ export const AlertDialogDescription = ({
   )
 }
 
-export const AlertDialogAction = ({ className, ...props }: ComponentProps<typeof Button>) => {
+const AlertDialogAction = ({ className, ...props }: ComponentProps<typeof Button>) => {
   return <Button data-slot="alert-dialog-action" className={cn(className)} {...props} />
 }
 
-export const AlertDialogCancel = ({
+const AlertDialogCancel = ({
   className,
   variant = "outline",
   size = "default",
@@ -146,4 +143,19 @@ export const AlertDialogCancel = ({
       {...props}
     />
   )
+}
+
+export {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogOverlay,
+  AlertDialogPortal,
+  AlertDialogTitle,
+  AlertDialogTrigger,
 }

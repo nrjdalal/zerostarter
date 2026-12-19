@@ -3,7 +3,7 @@ import { RiArrowDownSLine } from "@remixicon/react"
 import { cva } from "class-variance-authority"
 import { cn } from "cn"
 
-export const NavigationMenu = ({
+const NavigationMenu = ({
   align = "start",
   className,
   children,
@@ -25,7 +25,7 @@ export const NavigationMenu = ({
   )
 }
 
-export const NavigationMenuList = ({
+const NavigationMenuList = ({
   className,
   ...props
 }: React.ComponentPropsWithRef<typeof NavigationMenuPrimitive.List>) => {
@@ -38,7 +38,7 @@ export const NavigationMenuList = ({
   )
 }
 
-export const NavigationMenuItem = ({
+const NavigationMenuItem = ({
   className,
   ...props
 }: React.ComponentPropsWithRef<typeof NavigationMenuPrimitive.Item>) => {
@@ -51,11 +51,11 @@ export const NavigationMenuItem = ({
   )
 }
 
-export const navigationMenuTriggerStyle = cva(
+const navigationMenuTriggerStyle = cva(
   "group/navigation-menu-trigger inline-flex h-9 w-max items-center justify-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-all outline-none hover:bg-muted focus:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-popup-open:bg-muted/50 data-popup-open:hover:bg-muted data-open:bg-muted/50 data-open:hover:bg-muted data-open:focus:bg-muted",
 )
 
-export const NavigationMenuTrigger = ({
+const NavigationMenuTrigger = ({
   className,
   children,
   ...props
@@ -75,10 +75,7 @@ export const NavigationMenuTrigger = ({
   )
 }
 
-export const NavigationMenuContent = ({
-  className,
-  ...props
-}: NavigationMenuPrimitive.Content.Props) => {
+const NavigationMenuContent = ({ className, ...props }: NavigationMenuPrimitive.Content.Props) => {
   return (
     <NavigationMenuPrimitive.Content
       data-slot="navigation-menu-content"
@@ -91,7 +88,7 @@ export const NavigationMenuContent = ({
   )
 }
 
-export const NavigationMenuPositioner = ({
+const NavigationMenuPositioner = ({
   className,
   side = "bottom",
   sideOffset = 8,
@@ -120,7 +117,7 @@ export const NavigationMenuPositioner = ({
   )
 }
 
-export const NavigationMenuLink = ({ className, ...props }: NavigationMenuPrimitive.Link.Props) => {
+const NavigationMenuLink = ({ className, ...props }: NavigationMenuPrimitive.Link.Props) => {
   return (
     <NavigationMenuPrimitive.Link
       data-slot="navigation-menu-link"
@@ -133,7 +130,7 @@ export const NavigationMenuLink = ({ className, ...props }: NavigationMenuPrimit
   )
 }
 
-export const NavigationMenuIndicator = ({
+const NavigationMenuIndicator = ({
   className,
   ...props
 }: React.ComponentPropsWithRef<typeof NavigationMenuPrimitive.Icon>) => {
@@ -149,4 +146,16 @@ export const NavigationMenuIndicator = ({
       <div className="relative top-[60%] h-2 w-2 rotate-45 rounded-tl-sm bg-border shadow-md" />
     </NavigationMenuPrimitive.Icon>
   )
+}
+
+export {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuIndicator,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  navigationMenuTriggerStyle,
+  NavigationMenuPositioner,
 }

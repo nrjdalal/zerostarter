@@ -42,7 +42,7 @@ type SidebarContextProps = {
 
 const SidebarContext = createContext<SidebarContextProps | null>(null)
 
-export const useSidebar = () => {
+const useSidebar = () => {
   const context = useContext(SidebarContext)
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.")
@@ -51,7 +51,7 @@ export const useSidebar = () => {
   return context
 }
 
-export const SidebarProvider = ({
+const SidebarProvider = ({
   defaultOpen = true,
   open: openProp,
   onOpenChange: setOpenProp,
@@ -137,7 +137,7 @@ export const SidebarProvider = ({
   )
 }
 
-export const Sidebar = ({
+const Sidebar = ({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
@@ -237,7 +237,7 @@ export const Sidebar = ({
   )
 }
 
-export const SidebarTrigger = ({
+const SidebarTrigger = ({
   className,
   onClick,
   children,
@@ -265,7 +265,7 @@ export const SidebarTrigger = ({
   )
 }
 
-export const SidebarRail = ({ className, ...props }: ComponentProps<"button">) => {
+const SidebarRail = ({ className, ...props }: ComponentProps<"button">) => {
   const { toggleSidebar } = useSidebar()
 
   return (
@@ -290,7 +290,7 @@ export const SidebarRail = ({ className, ...props }: ComponentProps<"button">) =
   )
 }
 
-export const SidebarInset = ({ className, ...props }: ComponentProps<"main">) => {
+const SidebarInset = ({ className, ...props }: ComponentProps<"main">) => {
   return (
     <main
       data-slot="sidebar-inset"
@@ -303,7 +303,7 @@ export const SidebarInset = ({ className, ...props }: ComponentProps<"main">) =>
   )
 }
 
-export const SidebarInput = ({ className, ...props }: ComponentProps<typeof Input>) => {
+const SidebarInput = ({ className, ...props }: ComponentProps<typeof Input>) => {
   return (
     <Input
       data-slot="sidebar-input"
@@ -314,7 +314,7 @@ export const SidebarInput = ({ className, ...props }: ComponentProps<typeof Inpu
   )
 }
 
-export const SidebarHeader = ({ className, ...props }: ComponentProps<"div">) => {
+const SidebarHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sidebar-header"
@@ -325,7 +325,7 @@ export const SidebarHeader = ({ className, ...props }: ComponentProps<"div">) =>
   )
 }
 
-export const SidebarFooter = ({ className, ...props }: ComponentProps<"div">) => {
+const SidebarFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sidebar-footer"
@@ -336,7 +336,7 @@ export const SidebarFooter = ({ className, ...props }: ComponentProps<"div">) =>
   )
 }
 
-export const SidebarSeparator = ({ className, ...props }: ComponentProps<typeof Separator>) => {
+const SidebarSeparator = ({ className, ...props }: ComponentProps<typeof Separator>) => {
   return (
     <Separator
       data-slot="sidebar-separator"
@@ -347,7 +347,7 @@ export const SidebarSeparator = ({ className, ...props }: ComponentProps<typeof 
   )
 }
 
-export const SidebarContent = ({ className, ...props }: ComponentProps<"div">) => {
+const SidebarContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sidebar-content"
@@ -361,7 +361,7 @@ export const SidebarContent = ({ className, ...props }: ComponentProps<"div">) =
   )
 }
 
-export const SidebarGroup = ({ className, ...props }: ComponentProps<"div">) => {
+const SidebarGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sidebar-group"
@@ -372,7 +372,7 @@ export const SidebarGroup = ({ className, ...props }: ComponentProps<"div">) => 
   )
 }
 
-export const SidebarGroupLabel = ({
+const SidebarGroupLabel = ({
   className,
   render,
   ...props
@@ -396,7 +396,7 @@ export const SidebarGroupLabel = ({
   })
 }
 
-export const SidebarGroupAction = ({
+const SidebarGroupAction = ({
   className,
   render,
   ...props
@@ -420,7 +420,7 @@ export const SidebarGroupAction = ({
   })
 }
 
-export const SidebarGroupContent = ({ className, ...props }: ComponentProps<"div">) => {
+const SidebarGroupContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sidebar-group-content"
@@ -431,7 +431,7 @@ export const SidebarGroupContent = ({ className, ...props }: ComponentProps<"div
   )
 }
 
-export const SidebarMenu = ({ className, ...props }: ComponentProps<"ul">) => {
+const SidebarMenu = ({ className, ...props }: ComponentProps<"ul">) => {
   return (
     <ul
       data-slot="sidebar-menu"
@@ -442,7 +442,7 @@ export const SidebarMenu = ({ className, ...props }: ComponentProps<"ul">) => {
   )
 }
 
-export const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">) => {
+const SidebarMenuItem = ({ className, ...props }: ComponentProps<"li">) => {
   return (
     <li
       data-slot="sidebar-menu-item"
@@ -475,7 +475,7 @@ const sidebarMenuButtonVariants = cva(
   },
 )
 
-export const SidebarMenuButton = ({
+const SidebarMenuButton = ({
   render,
   isActive = false,
   variant = "default",
@@ -529,7 +529,7 @@ export const SidebarMenuButton = ({
   )
 }
 
-export const SidebarMenuAction = ({
+const SidebarMenuAction = ({
   className,
   render,
   showOnHover = false,
@@ -559,7 +559,7 @@ export const SidebarMenuAction = ({
   })
 }
 
-export const SidebarMenuBadge = ({ className, ...props }: ComponentProps<"div">) => {
+const SidebarMenuBadge = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="sidebar-menu-badge"
@@ -573,7 +573,7 @@ export const SidebarMenuBadge = ({ className, ...props }: ComponentProps<"div">)
   )
 }
 
-export const SidebarMenuSkeleton = ({
+const SidebarMenuSkeleton = ({
   className,
   showIcon = false,
   ...props
@@ -605,7 +605,7 @@ export const SidebarMenuSkeleton = ({
   )
 }
 
-export const SidebarMenuSub = ({ className, ...props }: ComponentProps<"ul">) => {
+const SidebarMenuSub = ({ className, ...props }: ComponentProps<"ul">) => {
   return (
     <ul
       data-slot="sidebar-menu-sub"
@@ -619,7 +619,7 @@ export const SidebarMenuSub = ({ className, ...props }: ComponentProps<"ul">) =>
   )
 }
 
-export const SidebarMenuSubItem = ({ className, ...props }: ComponentProps<"li">) => {
+const SidebarMenuSubItem = ({ className, ...props }: ComponentProps<"li">) => {
   return (
     <li
       data-slot="sidebar-menu-sub-item"
@@ -630,7 +630,7 @@ export const SidebarMenuSubItem = ({ className, ...props }: ComponentProps<"li">
   )
 }
 
-export const SidebarMenuSubButton = ({
+const SidebarMenuSubButton = ({
   render,
   size = "md",
   isActive = false,
@@ -660,4 +660,31 @@ export const SidebarMenuSubButton = ({
       slot: "sidebar-menu-sub-button",
     },
   })
+}
+
+export {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupAction,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInput,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
 }

@@ -5,9 +5,9 @@ import { RiArrowDownSLine, RiCheckLine, RiArrowUpSLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-export const Select = SelectPrimitive.Root
+const Select = SelectPrimitive.Root
 
-export const SelectGroup = ({ className, ...props }: SelectPrimitive.Group.Props) => {
+const SelectGroup = ({ className, ...props }: SelectPrimitive.Group.Props) => {
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
@@ -17,7 +17,7 @@ export const SelectGroup = ({ className, ...props }: SelectPrimitive.Group.Props
   )
 }
 
-export const SelectValue = ({ className, ...props }: SelectPrimitive.Value.Props) => {
+const SelectValue = ({ className, ...props }: SelectPrimitive.Value.Props) => {
   return (
     <SelectPrimitive.Value
       data-slot="select-value"
@@ -27,7 +27,7 @@ export const SelectValue = ({ className, ...props }: SelectPrimitive.Value.Props
   )
 }
 
-export const SelectTrigger = ({
+const SelectTrigger = ({
   className,
   size = "default",
   children,
@@ -53,7 +53,7 @@ export const SelectTrigger = ({
   )
 }
 
-export const SelectContent = ({
+const SelectContent = ({
   className,
   children,
   side = "bottom",
@@ -95,7 +95,7 @@ export const SelectContent = ({
   )
 }
 
-export const SelectLabel = ({ className, ...props }: SelectPrimitive.GroupLabel.Props) => {
+const SelectLabel = ({ className, ...props }: SelectPrimitive.GroupLabel.Props) => {
   return (
     <SelectPrimitive.GroupLabel
       data-slot="select-label"
@@ -105,7 +105,7 @@ export const SelectLabel = ({ className, ...props }: SelectPrimitive.GroupLabel.
   )
 }
 
-export const SelectItem = ({ className, children, ...props }: SelectPrimitive.Item.Props) => {
+const SelectItem = ({ className, children, ...props }: SelectPrimitive.Item.Props) => {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -129,7 +129,7 @@ export const SelectItem = ({ className, children, ...props }: SelectPrimitive.It
   )
 }
 
-export const SelectSeparator = ({ className, ...props }: SelectPrimitive.Separator.Props) => {
+const SelectSeparator = ({ className, ...props }: SelectPrimitive.Separator.Props) => {
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
@@ -139,7 +139,7 @@ export const SelectSeparator = ({ className, ...props }: SelectPrimitive.Separat
   )
 }
 
-export const SelectScrollUpButton = ({
+const SelectScrollUpButton = ({
   className,
   ...props
 }: ComponentProps<typeof SelectPrimitive.ScrollUpArrow>) => {
@@ -157,7 +157,7 @@ export const SelectScrollUpButton = ({
   )
 }
 
-export const SelectScrollDownButton = ({
+const SelectScrollDownButton = ({
   className,
   ...props
 }: ComponentProps<typeof SelectPrimitive.ScrollDownArrow>) => {
@@ -173,4 +173,17 @@ export const SelectScrollDownButton = ({
       <RiArrowDownSLine />
     </SelectPrimitive.ScrollDownArrow>
   )
+}
+
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectScrollDownButton,
+  SelectScrollUpButton,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
 }

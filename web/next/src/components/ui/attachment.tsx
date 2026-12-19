@@ -25,7 +25,7 @@ const attachmentVariants = cva(
   },
 )
 
-export const Attachment = ({
+const Attachment = ({
   className,
   state = "done",
   size = "default",
@@ -63,7 +63,7 @@ const attachmentMediaVariants = cva(
   },
 )
 
-export const AttachmentMedia = ({
+const AttachmentMedia = ({
   className,
   variant = "icon",
   ...props
@@ -78,7 +78,7 @@ export const AttachmentMedia = ({
   )
 }
 
-export const AttachmentContent = ({ className, ...props }: ComponentProps<"div">) => {
+const AttachmentContent = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="attachment-content"
@@ -91,7 +91,7 @@ export const AttachmentContent = ({ className, ...props }: ComponentProps<"div">
   )
 }
 
-export const AttachmentTitle = ({ className, ...props }: ComponentProps<"span">) => {
+const AttachmentTitle = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="attachment-title"
@@ -104,7 +104,7 @@ export const AttachmentTitle = ({ className, ...props }: ComponentProps<"span">)
   )
 }
 
-export const AttachmentDescription = ({ className, ...props }: ComponentProps<"span">) => {
+const AttachmentDescription = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="attachment-description"
@@ -118,7 +118,7 @@ export const AttachmentDescription = ({ className, ...props }: ComponentProps<"s
   )
 }
 
-export const AttachmentActions = ({ className, ...props }: ComponentProps<"div">) => {
+const AttachmentActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="attachment-actions"
@@ -131,7 +131,7 @@ export const AttachmentActions = ({ className, ...props }: ComponentProps<"div">
   )
 }
 
-export const AttachmentAction = ({
+const AttachmentAction = ({
   className,
   variant,
   size = "icon-xs",
@@ -148,7 +148,7 @@ export const AttachmentAction = ({
   )
 }
 
-export const AttachmentTrigger = ({
+const AttachmentTrigger = ({
   className,
   render,
   type,
@@ -170,7 +170,7 @@ export const AttachmentTrigger = ({
   })
 }
 
-export const AttachmentGroup = ({ className, ...props }: ComponentProps<"div">) => {
+const AttachmentGroup = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="attachment-group"
@@ -181,4 +181,16 @@ export const AttachmentGroup = ({ className, ...props }: ComponentProps<"div">) 
       {...props}
     />
   )
+}
+
+export {
+  Attachment,
+  AttachmentGroup,
+  AttachmentMedia,
+  AttachmentContent,
+  AttachmentTitle,
+  AttachmentDescription,
+  AttachmentActions,
+  AttachmentAction,
+  AttachmentTrigger,
 }

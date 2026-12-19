@@ -14,17 +14,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 
-export const Combobox = ComboboxPrimitive.Root
+const Combobox = ComboboxPrimitive.Root
 
-export const ComboboxValue = ({ ...props }: ComboboxPrimitive.Value.Props) => {
+const ComboboxValue = ({ ...props }: ComboboxPrimitive.Value.Props) => {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />
 }
 
-export const ComboboxTrigger = ({
-  className,
-  children,
-  ...props
-}: ComboboxPrimitive.Trigger.Props) => {
+const ComboboxTrigger = ({ className, children, ...props }: ComboboxPrimitive.Trigger.Props) => {
   return (
     <ComboboxPrimitive.Trigger
       data-slot="combobox-trigger"
@@ -50,7 +46,7 @@ const ComboboxClear = ({ className, ...props }: ComboboxPrimitive.Clear.Props) =
   )
 }
 
-export const ComboboxInput = ({
+const ComboboxInput = ({
   className,
   children,
   disabled = false,
@@ -82,7 +78,7 @@ export const ComboboxInput = ({
   )
 }
 
-export const ComboboxContent = ({
+const ComboboxContent = ({
   className,
   side = "bottom",
   sideOffset = 6,
@@ -119,7 +115,7 @@ export const ComboboxContent = ({
   )
 }
 
-export const ComboboxList = ({ className, ...props }: ComboboxPrimitive.List.Props) => {
+const ComboboxList = ({ className, ...props }: ComboboxPrimitive.List.Props) => {
   return (
     <ComboboxPrimitive.List
       data-slot="combobox-list"
@@ -132,7 +128,7 @@ export const ComboboxList = ({ className, ...props }: ComboboxPrimitive.List.Pro
   )
 }
 
-export const ComboboxItem = ({ className, children, ...props }: ComboboxPrimitive.Item.Props) => {
+const ComboboxItem = ({ className, children, ...props }: ComboboxPrimitive.Item.Props) => {
   return (
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
@@ -154,11 +150,11 @@ export const ComboboxItem = ({ className, children, ...props }: ComboboxPrimitiv
   )
 }
 
-export const ComboboxGroup = ({ className, ...props }: ComboboxPrimitive.Group.Props) => {
+const ComboboxGroup = ({ className, ...props }: ComboboxPrimitive.Group.Props) => {
   return <ComboboxPrimitive.Group data-slot="combobox-group" className={cn(className)} {...props} />
 }
 
-export const ComboboxLabel = ({ className, ...props }: ComboboxPrimitive.GroupLabel.Props) => {
+const ComboboxLabel = ({ className, ...props }: ComboboxPrimitive.GroupLabel.Props) => {
   return (
     <ComboboxPrimitive.GroupLabel
       data-slot="combobox-label"
@@ -168,11 +164,11 @@ export const ComboboxLabel = ({ className, ...props }: ComboboxPrimitive.GroupLa
   )
 }
 
-export const ComboboxCollection = ({ ...props }: ComboboxPrimitive.Collection.Props) => {
+const ComboboxCollection = ({ ...props }: ComboboxPrimitive.Collection.Props) => {
   return <ComboboxPrimitive.Collection data-slot="combobox-collection" {...props} />
 }
 
-export const ComboboxEmpty = ({ className, ...props }: ComboboxPrimitive.Empty.Props) => {
+const ComboboxEmpty = ({ className, ...props }: ComboboxPrimitive.Empty.Props) => {
   return (
     <ComboboxPrimitive.Empty
       data-slot="combobox-empty"
@@ -185,7 +181,7 @@ export const ComboboxEmpty = ({ className, ...props }: ComboboxPrimitive.Empty.P
   )
 }
 
-export const ComboboxSeparator = ({ className, ...props }: ComboboxPrimitive.Separator.Props) => {
+const ComboboxSeparator = ({ className, ...props }: ComboboxPrimitive.Separator.Props) => {
   return (
     <ComboboxPrimitive.Separator
       data-slot="combobox-separator"
@@ -195,7 +191,7 @@ export const ComboboxSeparator = ({ className, ...props }: ComboboxPrimitive.Sep
   )
 }
 
-export const ComboboxChips = ({
+const ComboboxChips = ({
   className,
   ...props
 }: ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> & ComboboxPrimitive.Chips.Props) => {
@@ -211,7 +207,7 @@ export const ComboboxChips = ({
   )
 }
 
-export const ComboboxChip = ({
+const ComboboxChip = ({
   className,
   children,
   showRemove = true,
@@ -242,7 +238,7 @@ export const ComboboxChip = ({
   )
 }
 
-export const ComboboxChipsInput = ({ className, ...props }: ComboboxPrimitive.Input.Props) => {
+const ComboboxChipsInput = ({ className, ...props }: ComboboxPrimitive.Input.Props) => {
   return (
     <ComboboxPrimitive.Input
       data-slot="combobox-chip-input"
@@ -252,6 +248,25 @@ export const ComboboxChipsInput = ({ className, ...props }: ComboboxPrimitive.In
   )
 }
 
-export const useComboboxAnchor = () => {
+const useComboboxAnchor = () => {
   return useRef<HTMLDivElement | null>(null)
+}
+
+export {
+  Combobox,
+  ComboboxInput,
+  ComboboxContent,
+  ComboboxList,
+  ComboboxItem,
+  ComboboxGroup,
+  ComboboxLabel,
+  ComboboxCollection,
+  ComboboxEmpty,
+  ComboboxSeparator,
+  ComboboxChips,
+  ComboboxChip,
+  ComboboxChipsInput,
+  ComboboxTrigger,
+  ComboboxValue,
+  useComboboxAnchor,
 }

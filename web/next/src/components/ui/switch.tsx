@@ -3,7 +3,7 @@
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "cn"
 
-export const Switch = ({
+const Switch = ({
   className,
   size = "default",
   ...props
@@ -27,3 +27,5 @@ export const Switch = ({
     </SwitchPrimitive.Root>
   )
 }
+
+export { Switch }

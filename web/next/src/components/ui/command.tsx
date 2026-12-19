@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group"
 
-export const Command = ({ className, ...props }: ComponentProps<typeof CommandPrimitive>) => {
+const Command = ({ className, ...props }: ComponentProps<typeof CommandPrimitive>) => {
   return (
     <CommandPrimitive
       data-slot="command"
@@ -27,7 +27,7 @@ export const Command = ({ className, ...props }: ComponentProps<typeof CommandPr
   )
 }
 
-export const CommandDialog = ({
+const CommandDialog = ({
   title = "Command Palette",
   description = "Search for a command to run...",
   children,
@@ -57,10 +57,7 @@ export const CommandDialog = ({
   )
 }
 
-export const CommandInput = ({
-  className,
-  ...props
-}: ComponentProps<typeof CommandPrimitive.Input>) => {
+const CommandInput = ({ className, ...props }: ComponentProps<typeof CommandPrimitive.Input>) => {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
       <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
@@ -80,10 +77,7 @@ export const CommandInput = ({
   )
 }
 
-export const CommandList = ({
-  className,
-  ...props
-}: ComponentProps<typeof CommandPrimitive.List>) => {
+const CommandList = ({ className, ...props }: ComponentProps<typeof CommandPrimitive.List>) => {
   return (
     <CommandPrimitive.List
       data-slot="command-list"
@@ -96,10 +90,7 @@ export const CommandList = ({
   )
 }
 
-export const CommandEmpty = ({
-  className,
-  ...props
-}: ComponentProps<typeof CommandPrimitive.Empty>) => {
+const CommandEmpty = ({ className, ...props }: ComponentProps<typeof CommandPrimitive.Empty>) => {
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
@@ -109,10 +100,7 @@ export const CommandEmpty = ({
   )
 }
 
-export const CommandGroup = ({
-  className,
-  ...props
-}: ComponentProps<typeof CommandPrimitive.Group>) => {
+const CommandGroup = ({ className, ...props }: ComponentProps<typeof CommandPrimitive.Group>) => {
   return (
     <CommandPrimitive.Group
       data-slot="command-group"
@@ -125,7 +113,7 @@ export const CommandGroup = ({
   )
 }
 
-export const CommandSeparator = ({
+const CommandSeparator = ({
   className,
   ...props
 }: ComponentProps<typeof CommandPrimitive.Separator>) => {
@@ -138,7 +126,7 @@ export const CommandSeparator = ({
   )
 }
 
-export const CommandItem = ({
+const CommandItem = ({
   className,
   children,
   ...props
@@ -158,7 +146,7 @@ export const CommandItem = ({
   )
 }
 
-export const CommandShortcut = ({ className, ...props }: ComponentProps<"span">) => {
+const CommandShortcut = ({ className, ...props }: ComponentProps<"span">) => {
   return (
     <span
       data-slot="command-shortcut"
@@ -169,4 +157,16 @@ export const CommandShortcut = ({ className, ...props }: ComponentProps<"span">)
       {...props}
     />
   )
+}
+
+export {
+  Command,
+  CommandDialog,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandShortcut,
+  CommandSeparator,
 }

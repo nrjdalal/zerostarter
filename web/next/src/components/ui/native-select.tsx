@@ -6,7 +6,7 @@ type NativeSelectProps = Omit<ComponentProps<"select">, "size"> & {
   size?: "sm" | "default"
 }
 
-export const NativeSelect = ({ className, size = "default", ...props }: NativeSelectProps) => {
+const NativeSelect = ({ className, size = "default", ...props }: NativeSelectProps) => {
   return (
     <div
       className={cn(
@@ -31,7 +31,7 @@ export const NativeSelect = ({ className, size = "default", ...props }: NativeSe
   )
 }
 
-export const NativeSelectOption = ({ className, ...props }: ComponentProps<"option">) => {
+const NativeSelectOption = ({ className, ...props }: ComponentProps<"option">) => {
   return (
     <option
       data-slot="native-select-option"
@@ -41,7 +41,7 @@ export const NativeSelectOption = ({ className, ...props }: ComponentProps<"opti
   )
 }
 
-export const NativeSelectOptGroup = ({ className, ...props }: ComponentProps<"optgroup">) => {
+const NativeSelectOptGroup = ({ className, ...props }: ComponentProps<"optgroup">) => {
   return (
     <optgroup
       data-slot="native-select-optgroup"
@@ -50,3 +50,5 @@ export const NativeSelectOptGroup = ({ className, ...props }: ComponentProps<"op
     />
   )
 }
+
+export { NativeSelect, NativeSelectOptGroup, NativeSelectOption }

@@ -3,15 +3,15 @@
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card"
 import { cn } from "cn"
 
-export const HoverCard = ({ ...props }: PreviewCardPrimitive.Root.Props) => {
+const HoverCard = ({ ...props }: PreviewCardPrimitive.Root.Props) => {
   return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
 }
 
-export const HoverCardTrigger = ({ ...props }: PreviewCardPrimitive.Trigger.Props) => {
+const HoverCardTrigger = ({ ...props }: PreviewCardPrimitive.Trigger.Props) => {
   return <PreviewCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
 }
 
-export const HoverCardContent = ({
+const HoverCardContent = ({
   className,
   side = "bottom",
   sideOffset = 4,
@@ -41,3 +41,5 @@ export const HoverCardContent = ({
     </PreviewCardPrimitive.Portal>
   )
 }
+
+export { HoverCard, HoverCardTrigger, HoverCardContent }

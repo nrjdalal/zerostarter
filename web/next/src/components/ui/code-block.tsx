@@ -25,7 +25,7 @@ const codeBlockVariants = cva(
   },
 )
 
-export const CodeBlock = ({
+const CodeBlock = ({
   className,
   variant = "default",
   size = "default",
@@ -43,7 +43,7 @@ export const CodeBlock = ({
   )
 }
 
-export const CodeBlockHeader = ({ className, ...props }: ComponentProps<"div">) => {
+const CodeBlockHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-header"
@@ -56,7 +56,7 @@ export const CodeBlockHeader = ({ className, ...props }: ComponentProps<"div">) 
   )
 }
 
-export const CodeBlockTitle = ({ className, ...props }: ComponentProps<"div">) => {
+const CodeBlockTitle = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-title"
@@ -69,7 +69,7 @@ export const CodeBlockTitle = ({ className, ...props }: ComponentProps<"div">) =
   )
 }
 
-export const CodeBlockActions = ({ className, ...props }: ComponentProps<"div">) => {
+const CodeBlockActions = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-actions"
@@ -82,7 +82,7 @@ export const CodeBlockActions = ({ className, ...props }: ComponentProps<"div">)
   )
 }
 
-export const CodeBlockCopyButton = ({
+const CodeBlockCopyButton = ({
   value,
   variant = "ghost",
   size = "icon-xs",
@@ -128,7 +128,7 @@ export const CodeBlockCopyButton = ({
   )
 }
 
-export const CodeBlockContent = ({
+const CodeBlockContent = ({
   className,
   children,
   style,
@@ -187,7 +187,7 @@ const codeBlockLineVariants = cva(
   },
 )
 
-export const CodeBlockLine = ({
+const CodeBlockLine = ({
   className,
   variant = "default",
   children,
@@ -213,7 +213,7 @@ export const CodeBlockLine = ({
   )
 }
 
-export const CodeBlockFooter = ({ className, ...props }: ComponentProps<"div">) => {
+const CodeBlockFooter = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="code-block-footer"
@@ -224,4 +224,15 @@ export const CodeBlockFooter = ({ className, ...props }: ComponentProps<"div">) 
       {...props}
     />
   )
+}
+
+export {
+  CodeBlock,
+  CodeBlockHeader,
+  CodeBlockTitle,
+  CodeBlockActions,
+  CodeBlockCopyButton,
+  CodeBlockContent,
+  CodeBlockLine,
+  CodeBlockFooter,
 }

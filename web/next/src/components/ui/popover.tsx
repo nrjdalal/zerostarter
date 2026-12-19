@@ -4,15 +4,15 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
 import type { ComponentProps } from "react"
 
-export const Popover = ({ ...props }: PopoverPrimitive.Root.Props) => {
+const Popover = ({ ...props }: PopoverPrimitive.Root.Props) => {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
-export const PopoverTrigger = ({ ...props }: PopoverPrimitive.Trigger.Props) => {
+const PopoverTrigger = ({ ...props }: PopoverPrimitive.Trigger.Props) => {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
-export const PopoverContent = ({
+const PopoverContent = ({
   className,
   align = "center",
   alignOffset = 0,
@@ -43,7 +43,7 @@ export const PopoverContent = ({
   )
 }
 
-export const PopoverHeader = ({ className, ...props }: ComponentProps<"div">) => {
+const PopoverHeader = ({ className, ...props }: ComponentProps<"div">) => {
   return (
     <div
       data-slot="popover-header"
@@ -53,7 +53,7 @@ export const PopoverHeader = ({ className, ...props }: ComponentProps<"div">) =>
   )
 }
 
-export const PopoverTitle = ({ className, ...props }: PopoverPrimitive.Title.Props) => {
+const PopoverTitle = ({ className, ...props }: PopoverPrimitive.Title.Props) => {
   return (
     <PopoverPrimitive.Title
       data-slot="popover-title"
@@ -63,7 +63,7 @@ export const PopoverTitle = ({ className, ...props }: PopoverPrimitive.Title.Pro
   )
 }
 
-export const PopoverDescription = ({ className, ...props }: PopoverPrimitive.Description.Props) => {
+const PopoverDescription = ({ className, ...props }: PopoverPrimitive.Description.Props) => {
   return (
     <PopoverPrimitive.Description
       data-slot="popover-description"
@@ -72,3 +72,5 @@ export const PopoverDescription = ({ className, ...props }: PopoverPrimitive.Des
     />
   )
 }
+
+export { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger }

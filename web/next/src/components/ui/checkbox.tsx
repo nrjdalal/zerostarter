@@ -4,7 +4,7 @@ import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 import { RiCheckLine, RiSubtractLine } from "@remixicon/react"
 import { cn } from "cn"
 
-export const Checkbox = ({ className, ...props }: CheckboxPrimitive.Root.Props) => {
+const Checkbox = ({ className, ...props }: CheckboxPrimitive.Root.Props) => {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -26,3 +26,5 @@ export const Checkbox = ({ className, ...props }: CheckboxPrimitive.Root.Props) 
     </CheckboxPrimitive.Root>
   )
 }
+
+export { Checkbox }

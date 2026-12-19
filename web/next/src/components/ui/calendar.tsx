@@ -9,7 +9,7 @@ import type { DayButton, Locale } from "react-day-picker"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 
-export const Calendar = ({
+const Calendar = ({
   className,
   classNames,
   showOutsideDays = true,
@@ -146,7 +146,7 @@ export const Calendar = ({
   )
 }
 
-export const CalendarDayButton = ({
+const CalendarDayButton = ({
   className,
   day,
   modifiers,
@@ -183,3 +183,5 @@ export const CalendarDayButton = ({
     />
   )
 }
+
+export { Calendar, CalendarDayButton }

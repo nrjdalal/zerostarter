@@ -9,7 +9,7 @@ import type { ComponentProps, KeyboardEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 
-export type CarouselApi = UseEmblaCarouselType[1]
+type CarouselApi = UseEmblaCarouselType[1]
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>
 type CarouselOptions = UseCarouselParameters[0]
 type CarouselPlugin = UseCarouselParameters[1]
@@ -32,7 +32,7 @@ type CarouselContextProps = {
 
 const CarouselContext = createContext<CarouselContextProps | null>(null)
 
-export const useCarousel = () => {
+const useCarousel = () => {
   const context = useContext(CarouselContext)
 
   if (!context) {
@@ -42,7 +42,7 @@ export const useCarousel = () => {
   return context
 }
 
-export const Carousel = ({
+const Carousel = ({
   orientation = "horizontal",
   opts,
   setApi,
@@ -131,7 +131,7 @@ export const Carousel = ({
   )
 }
 
-export const CarouselContent = ({ className, ...props }: ComponentProps<"div">) => {
+const CarouselContent = ({ className, ...props }: ComponentProps<"div">) => {
   const { carouselRef, orientation } = useCarousel()
 
   return (
@@ -144,7 +144,7 @@ export const CarouselContent = ({ className, ...props }: ComponentProps<"div">) 
   )
 }
 
-export const CarouselItem = ({ className, ...props }: ComponentProps<"div">) => {
+const CarouselItem = ({ className, ...props }: ComponentProps<"div">) => {
   const { orientation } = useCarousel()
 
   return (
@@ -162,7 +162,7 @@ export const CarouselItem = ({ className, ...props }: ComponentProps<"div">) => 
   )
 }
 
-export const CarouselPrevious = ({
+const CarouselPrevious = ({
   className,
   variant = "outline",
   size = "icon-sm",
@@ -192,7 +192,7 @@ export const CarouselPrevious = ({
   )
 }
 
-export const CarouselNext = ({
+const CarouselNext = ({
   className,
   variant = "outline",
   size = "icon-sm",
@@ -220,4 +220,14 @@ export const CarouselNext = ({
       <span className="sr-only">Next slide</span>
     </Button>
   )
+}
+
+export {
+  type CarouselApi,
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  useCarousel,
 }

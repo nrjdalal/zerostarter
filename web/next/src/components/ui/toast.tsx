@@ -14,17 +14,17 @@ import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 
-export const toast = ToastPrimitive.createToastManager()
+const toast = ToastPrimitive.createToastManager()
 
-export const ToastProvider = ({ ...props }: ToastPrimitive.Provider.Props) => {
+const ToastProvider = ({ ...props }: ToastPrimitive.Provider.Props) => {
   return <ToastPrimitive.Provider {...props} />
 }
 
-export const ToastPortal = ({ ...props }: ToastPrimitive.Portal.Props) => {
+const ToastPortal = ({ ...props }: ToastPrimitive.Portal.Props) => {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-export const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.Props) => {
+const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.Props) => {
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
@@ -37,7 +37,7 @@ export const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.P
   )
 }
 
-export const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
+const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
   return (
     <ToastPrimitive.Root
       data-slot="toast"
@@ -64,7 +64,7 @@ export const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
   )
 }
 
-export const ToastContent = ({ className, ...props }: ToastPrimitive.Content.Props) => {
+const ToastContent = ({ className, ...props }: ToastPrimitive.Content.Props) => {
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
@@ -77,7 +77,7 @@ export const ToastContent = ({ className, ...props }: ToastPrimitive.Content.Pro
   )
 }
 
-export const ToastTitle = ({ className, ...props }: ToastPrimitive.Title.Props) => {
+const ToastTitle = ({ className, ...props }: ToastPrimitive.Title.Props) => {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
@@ -87,7 +87,7 @@ export const ToastTitle = ({ className, ...props }: ToastPrimitive.Title.Props) 
   )
 }
 
-export const ToastDescription = ({ className, ...props }: ToastPrimitive.Description.Props) => {
+const ToastDescription = ({ className, ...props }: ToastPrimitive.Description.Props) => {
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
@@ -97,7 +97,7 @@ export const ToastDescription = ({ className, ...props }: ToastPrimitive.Descrip
   )
 }
 
-export const ToastAction = ({
+const ToastAction = ({
   className,
   render = <Button variant="outline" size="sm" />,
   ...props
@@ -112,7 +112,7 @@ export const ToastAction = ({
   )
 }
 
-export const ToastClose = ({
+const ToastClose = ({
   className,
   children,
   render = <Button variant="ghost" size="icon-sm" />,
@@ -190,11 +190,7 @@ const ToastList = () => {
   ))
 }
 
-export const Toaster = ({
-  children,
-  toastManager = toast,
-  ...props
-}: ToastPrimitive.Provider.Props) => {
+const Toaster = ({ children, toastManager = toast, ...props }: ToastPrimitive.Provider.Props) => {
   return (
     <ToastProvider toastManager={toastManager} {...props}>
       {children}
@@ -207,5 +203,21 @@ export const Toaster = ({
   )
 }
 
-export const createToastManager = ToastPrimitive.createToastManager
-export const useToastManager = ToastPrimitive.useToastManager
+const createToastManager = ToastPrimitive.createToastManager
+const useToastManager = ToastPrimitive.useToastManager
+
+export {
+  Toaster,
+  Toast,
+  ToastAction,
+  ToastClose,
+  ToastContent,
+  ToastDescription,
+  ToastPortal,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+  createToastManager,
+  toast,
+  useToastManager,
+}

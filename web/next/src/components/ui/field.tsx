@@ -8,7 +8,7 @@ import { useMemo } from "react"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
-export const FieldSet = ({ className, ...props }: React.ComponentProps<"fieldset">) => {
+const FieldSet = ({ className, ...props }: React.ComponentProps<"fieldset">) => {
   return (
     <fieldset
       data-slot="field-set"
@@ -21,7 +21,7 @@ export const FieldSet = ({ className, ...props }: React.ComponentProps<"fieldset
   )
 }
 
-export const FieldLegend = ({
+const FieldLegend = ({
   className,
   variant = "legend",
   ...props
@@ -39,7 +39,7 @@ export const FieldLegend = ({
   )
 }
 
-export const FieldGroup = ({ className, ...props }: React.ComponentProps<"div">) => {
+const FieldGroup = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="field-group"
@@ -67,7 +67,7 @@ const fieldVariants = cva("group/field flex w-full gap-2 data-[invalid=true]:tex
   },
 })
 
-export const Field = ({
+const Field = ({
   className,
   orientation = "vertical",
   ...props
@@ -83,7 +83,7 @@ export const Field = ({
   )
 }
 
-export const FieldContent = ({ className, ...props }: React.ComponentProps<"div">) => {
+const FieldContent = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="field-content"
@@ -93,7 +93,7 @@ export const FieldContent = ({ className, ...props }: React.ComponentProps<"div"
   )
 }
 
-export const FieldLabel = ({ className, ...props }: React.ComponentProps<typeof Label>) => {
+const FieldLabel = ({ className, ...props }: React.ComponentProps<typeof Label>) => {
   return (
     <Label
       data-slot="field-label"
@@ -107,7 +107,7 @@ export const FieldLabel = ({ className, ...props }: React.ComponentProps<typeof 
   )
 }
 
-export const FieldTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
+const FieldTitle = ({ className, ...props }: React.ComponentProps<"div">) => {
   return (
     <div
       data-slot="field-label"
@@ -120,7 +120,7 @@ export const FieldTitle = ({ className, ...props }: React.ComponentProps<"div">)
   )
 }
 
-export const FieldDescription = ({ className, ...props }: React.ComponentProps<"p">) => {
+const FieldDescription = ({ className, ...props }: React.ComponentProps<"p">) => {
   return (
     <p
       data-slot="field-description"
@@ -135,7 +135,7 @@ export const FieldDescription = ({ className, ...props }: React.ComponentProps<"
   )
 }
 
-export const FieldSeparator = ({
+const FieldSeparator = ({
   children,
   className,
   ...props
@@ -165,7 +165,7 @@ export const FieldSeparator = ({
   )
 }
 
-export const FieldError = ({
+const FieldError = ({
   className,
   children,
   errors,
@@ -209,4 +209,17 @@ export const FieldError = ({
       {content}
     </div>
   )
+}
+
+export {
+  Field,
+  FieldLabel,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldContent,
+  FieldTitle,
 }
