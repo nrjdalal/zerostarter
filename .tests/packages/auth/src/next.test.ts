@@ -1,18 +1,33 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
+import { createRequire } from "node:module"
 
 import { join } from "pathe"
 
 import { scan } from "../../../glob"
 
-const features = { organizations: true }
+process.env.SKIP_ENV_VALIDATION = "true"
 
-mock.module("@packages/config/site", () => ({ features }))
+// WHY: Bun applies a mock.module to every test file in the run, so each mock keeps the real module's exports and replaces only what this file needs.
+const auth = createRequire(join(import.meta.dir, "../../../../packages/auth/package.json"))
+const web = createRequire(join(import.meta.dir, "../../../../web/next/package.json"))
+const site = { ...(await import(auth.resolve("@packages/config/site"))) }
+const nextHeaders = { ...(await import(web.resolve("next/headers"))) }
+const webEnv = { ...(await import(auth.resolve("@packages/env/web-next"))) }
+const features = { ...site.features, organizations: true }
+
+mock.module("@packages/config/site", () => ({ ...site, features }))
 mock.module("next/headers", () => ({
+  ...nextHeaders,
   cookies: async () => ({ get: () => ({ value: "org-1" }) }),
   headers: async () => new Headers(),
 }))
 mock.module("@packages/env/web-next", () => ({
-  env: { NEXT_PUBLIC_API_URL: "http://api.test", NEXT_PUBLIC_APP_URL: "http://app.test" },
+  ...webEnv,
+  env: {
+    ...webEnv.env,
+    NEXT_PUBLIC_API_URL: "http://api.test",
+    NEXT_PUBLIC_APP_URL: "http://app.test",
+  },
 }))
 
 const entry = await import("../../../../packages/auth/src/next")
