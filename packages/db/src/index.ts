@@ -9,7 +9,7 @@ declare global {
   var db: Database
 }
 
-let db: Database
+export let db: Database
 
 if (env.NODE_ENV === "production") {
   const client = new SQL(env.POSTGRES_URL, {
@@ -33,7 +33,6 @@ if (env.NODE_ENV === "production") {
   db = global.db
 }
 
-export { db }
 export * from "@/console"
 export * from "@/schema"
 export type * from "@/types"

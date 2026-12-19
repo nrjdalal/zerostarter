@@ -35,6 +35,7 @@ export const shadcnPaths = async (web: string) => {
   return {
     components,
     css: join(web, config.tailwind.css),
+    hooks: resolve(config.aliases.hooks),
     owned: [config.aliases.hooks, config.aliases.lib, config.aliases.ui].map(resolve),
     ui: resolve(config.aliases.ui),
     utils: resolve(config.aliases.utils),
@@ -429,7 +430,7 @@ export const patchSpinner = (tree: Tree, path: string) => {
   ]
 }
 
-// WHY: sidebar.tsx: SidebarTrigger gains an optional children label.
+// WHY: sidebar.tsx: SidebarTrigger gains an optional children label, and the wrapper goes inert while the mobile sheet is open, since Base UI hides the page behind it with aria-hidden, which misses nodes React mounts after it opens.
 export const patchSidebar = (tree: Tree, path: string) => {
   const icon = elements(tree, "RiSideBarLine")[0]
   if (!icon) throw shapeChanged("<RiSideBarLine />", path)
@@ -438,7 +439,17 @@ export const patchSidebar = (tree: Tree, path: string) => {
     ?.children?.some(
       (c: Node) => c.type === "JSXExpressionContainer" && c.expression.name === "children",
     )
+  const wrapper = elements(tree, "div").find((el) =>
+    el.openingElement.attributes.some(
+      (a: Node) => a.name?.name === "data-slot" && a.value?.value === "sidebar-wrapper",
+    ),
+  )?.openingElement
+  if (!wrapper) throw shapeChanged('<div data-slot="sidebar-wrapper">', path)
+  const inert = wrapper.attributes.some((a: Node) => a.name?.name === "inert")
+  const spread = wrapper.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
+  if (!inert && !spread) throw shapeChanged("a `{...props}` spread on the sidebar wrapper", path)
   return [
+    ...(inert ? [] : [[spread.start, spread.start, "inert={isMobile && openMobile} "] as Edit]),
     ...addParam(tree, path, "SidebarTrigger", "children"),
     ...(already ? [] : [[icon.end, icon.end, "\n{children}"] as Edit]),
     ...passLabelPointer(tree, path),
@@ -476,4 +487,31 @@ export const patchToast = (tree: Tree, path: string) => {
   const spread = el.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
   if (!spread) throw shapeChanged("a `{...props}` spread on <ToastPrimitive.Close>", path)
   return [[spread.start, spread.start, "aria-hidden={undefined} "] as Edit]
+}
+
+const SUBSCRIBE_MOBILE = `const subscribeMobile = (onChange: () => void) => {
+  const mql = window.matchMedia(\`(max-width: \${MOBILE_BREAKPOINT - 1}px)\`)
+  mql.addEventListener("change", onChange)
+  return () => mql.removeEventListener("change", onChange)
+}
+
+`
+const READ_MOBILE =
+  "{\n  return React.useSyncExternalStore(subscribeMobile, () => window.innerWidth < MOBILE_BREAKPOINT, () => false)\n}"
+
+// WHY: use-mobile.ts: the registry copies the breakpoint into state from an effect; useSyncExternalStore reads the media query itself, with false as the server's answer, as the effect's first render gave.
+export const patchUseMobile = (tree: Tree, path: string): Edit[] => {
+  if (tree.text.includes("useSyncExternalStore")) return []
+  const fn = tree.nodes.find(
+    (n) => n.type === "FunctionDeclaration" && n.id?.name === "useIsMobile",
+  )
+  const reads = fn ? source(tree, fn) : ""
+  if (!fn || !reads.includes("React.useEffect(") || !reads.includes("window.matchMedia("))
+    throw shapeChanged("useIsMobile's React.useEffect on window.matchMedia", path)
+  const parent = tree.parent.get(fn)
+  const statement = parent?.type === "ExportNamedDeclaration" ? parent : fn
+  return [
+    [statement.start, statement.start, SUBSCRIBE_MOBILE],
+    [fn.body.start, fn.body.end, READ_MOBILE],
+  ]
 }

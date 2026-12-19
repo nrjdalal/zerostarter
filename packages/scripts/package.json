@@ -10,7 +10,6 @@
     "@packages/config": "workspace:*",
     "@packages/env": "workspace:*",
     "@types/bun": "catalog:",
-    "@types/fontkit": "catalog:",
     "@types/node": "catalog:",
     "@viz-js/viz": "catalog:",
     "changelogen": "catalog:",
@@ -20,7 +19,6 @@
     "sharp": "catalog:",
     "svgo": "catalog:",
     "tldts": "catalog:",
-    "typescript": "catalog:",
-    "wawoff2": "catalog:"
+    "typescript": "catalog:"
   }
 }

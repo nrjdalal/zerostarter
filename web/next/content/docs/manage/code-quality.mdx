@@ -10,23 +10,24 @@ Oxlint lints and `bun fmt` formats the whole monorepo, and [Lefthook](https://gi
 
 [Oxlint](https://oxc.rs) replaces ESLint, and [`bun fmt`](https://bun.com/docs/format), the formatter built into Bun, replaces Prettier. Both are native code, so they finish in a fraction of the time, fast enough to run on every commit without you noticing. That speed is the whole reason to switch.
 
-The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin, and adds these rules:
+The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its default, turns on the import plugin and the nextjs plugin (Next.js's own lint rules, such as `no-img-element` and `no-html-link-for-pages`, at their default level), and adds these rules:
 
 - `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
+- `local/export-at-declaration`, a rule of the repo's own JS plugin (`packages/scripts/src/oxlint-plugin.ts`), asks for an export where the name is declared (`export const Card = ...`), never in an `export { Card }` list. A name the file imports stays in a list (`export { features }`), and so does a re-export (`export { X } from "..."`), since neither has a declaration to sit on. It is off for `web/next/src/components/ui/**`: ui/ is vendored shadcn code that the sync keeps as close to the registry as it can, so its `export { ... }` lists stay as the registry writes them.
 - `no-console` across `web/next/src`, so client code reports an error with a toast alone. A line that logs on purpose, in the two server files and the error boundary, takes a `// oxlint-disable-next-line no-console` line right above it.
 - `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows. Under `web/next/src` it also refuses `zod` and `zod/*` with "Import Zod from @/lib/zod": `lib/zod.ts` sets Zod Mini's English messages before any form reads them, so it is the one web file that imports Zod itself. An override's `no-restricted-imports` replaces the root one for its files, so both web overrides repeat the pathe ban.
 - [perfectionist](https://perfectionist.dev)'s `sort-objects`, through oxlint's JS plugins, holds an object's keys in groups: `id`, then the ids it points at (`userId`), then `title`, then `name`, then the rest A to Z, then the timestamps (`createdAt`). A group is one line in `customGroups` plus its name in `groups`, and `oxlint --fix` sorts to it. A destructuring pattern keeps its order. A key whose place means something takes a `// oxlint-disable-next-line perfectionist/sort-objects -- <reason>` line above it, and a flat object an `oxlint-disable` and `oxlint-enable` pair around it.
 - `typescript/consistent-type-definitions` holds the house style, an object type written as a `type`, not an `interface`.
 - `typescript/consistent-type-imports` asks for `import type` on a name used only as a type.
 
-The rules hold for every file, shadcn's included. `bun run sync:shadcn` writes the registry's files, then `packages/scripts/src/shadcn-customize.ts` holds them to these rules (named imports, `const` arrows, no counted comment, then `oxlint --fix` and the sort fixer), so a sync writes the same files twice in a row and the config has no override:
+The rules hold for every file, shadcn's included, but `local/export-at-declaration` in `web/next/src/components/ui/**`. `bun run sync:shadcn` writes the registry's files, then `packages/scripts/src/shadcn-customize.ts` holds them to the rest (named imports, `const` arrows, no counted comment, then `oxlint --fix` and the sort fixer), so a sync writes the same files twice in a row, and ui/ keeps shadcn's export lists through one override:
 
 ```jsonc
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "jsPlugins": ["eslint-plugin-perfectionist"],
+  "jsPlugins": ["./packages/scripts/src/oxlint-plugin.ts", "eslint-plugin-perfectionist"],
   "overrides": [
     {
       "files": ["web/next/src/**"],
@@ -55,6 +56,10 @@ The rules hold for every file, shadcn's included. `bun run sync:shadcn` writes t
       },
     },
     {
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "local/export-at-declaration": "off" },
+    },
+    {
       "files": ["web/next/src/lib/zod.ts"],
       "rules": {
         "no-restricted-imports": [
@@ -70,11 +75,12 @@ The rules hold for every file, shadcn's included. `bun run sync:shadcn` writes t
       },
     },
   ],
-  "plugins": ["import", "oxc", "typescript", "unicorn"],
+  "plugins": ["import", "nextjs", "oxc", "typescript", "unicorn"],
   "rules": {
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
+    "local/export-at-declaration": "error",
     "no-restricted-imports": [
       "error",
       {
@@ -113,7 +119,7 @@ TanStack's `ColumnMeta` augmentation in `lib/data-table-layout.ts` stays an `int
 
 ```jsonc
 {
-  "$schema": "https://unpkg.com/oxfmt@0.82.0/configuration_schema.json",
+  "$schema": "https://unpkg.com/oxfmt@0.83.0/configuration_schema.json",
   "ignorePatterns": [".agents/**", ".claude/skills/**", ".github/skills/**"],
   "semi": false,
   "sortImports": true,
@@ -171,8 +177,7 @@ pre-commit:
       run: bun packages/scripts/src/sync-ignore.ts && git add .dockerignore
     format:
       priority: 4
-      run: bun fmt --no-error-on-unmatched-pattern {staged_files}
-      stage_fixed: true
+      run: bun fmt --staged
     lint:
       priority: 5
       run: bunx oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
@@ -199,13 +204,15 @@ pre-push:
       run: bun packages/scripts/src/ensure-remote-branches.ts {1}
 ```
 
-**pre-commit**: when a skill changed, `skills-manager` regenerates the AGENTS.md skills tables first. Then lefthook's own jobs run on your staged files (`{staged_files}`): `deps-manager` when a `package.json` is staged, `sync-ignore` when `.gitignore` is staged (it writes `.dockerignore` from it and stages that), `bun fmt`, `oxlint`, then `compress-images.ts` when an image under `web/next/public` is staged, and `stage_fixed` stages their fixes again, so they ride along in the same commit. A file with both staged and unstaged changes is fine: lefthook hides the unstaged part while the jobs run. A commit that lands is formatted and linted. The hook leaves the build to CI, which builds every push to a pull request (below), so a commit takes well under a second rather than a full build.
+**pre-commit**: when a skill changed, `skills-manager` regenerates the AGENTS.md skills tables first. Then lefthook's own jobs run on your staged files (`{staged_files}`): `deps-manager` when a `package.json` is staged, `sync-ignore` when `.gitignore` is staged (it writes `.dockerignore` from it and stages that), `bun fmt --staged`, `oxlint`, then `compress-images.ts` when an image under `web/next/public` is staged. Each fix rides along in the same commit: `bun fmt --staged` stages its own, and `stage_fixed` stages the rest. A file with both staged and unstaged changes is fine: lefthook hides the unstaged part while the jobs run. A commit that lands is formatted and linted. The hook leaves the build to CI, which builds every push to a pull request (below), so a commit takes well under a second rather than a full build.
 
 **commit-msg**: `packages/scripts/src/commit-msg.ts` checks the message against Conventional Commits (below), with the 13 rules of commitlint's [`config-conventional`](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional) and no dependency.
 
 **pre-push**: `bun audit --audit-level high` runs, but only from `canary` (`only: ref: canary`), so a vulnerable dependency is caught before the branch leaves your machine without blocking your offline commits. `ensure-remote-branches.ts` seeds the release branches (default `main`) that drive the release PR (see [Releases](/docs/manage/release)).
 
 **On a pull request**, the `auto-check-build` workflow re-runs the full gate on GitHub: `bun audit`, `bun run format:check`, `bun run lint`, `bun run sync:skills --check`, `bun run sync:config --check`, `bun run sync:ignore --check`, `bun run check-types`, `bun run test`, and `bun run build`. A failing type error or test blocks the merge, so what the hooks leave out (the build, the type check and the tests) still has to pass before a change reaches `canary`. It runs once per commit on the pull-request events, with no review trigger: a review cannot change the result for a commit that is already built, and a second run on the same commit would cancel the first through the workflow's concurrency group, which shows on the pull request as a cancelled check. It also runs on each push to `canary`, which saves Next's build cache (`web/next/.next/cache`) for each pull request's first run to restore.
+
+**Every workflow runs locked actions**: `.github/workflows/actions.lock`, written by GitHub's [`gh actions-lock`](https://github.com/github/gh-actions-lock) extension, records the commit each action's tag (`actions/checkout@v7`) pointed at, and the runner runs that commit and checks the action's repository before the job starts, so a tag moved forward runs the locked commit until the lockfile moves too, and one repointed off its history fails the job. A workflow that adds an action, or moves one to a new major, fails until you run `gh actions-lock --no-narrow` (or `--relock --no-narrow` for a move) and commit the lockfile it writes.
 
 **Comments** are held by a ratchet: `bun run lint` also runs `packages/scripts/src/check-comments.ts`, which counts the comment lines of each tracked source file and fails a file that holds more than the same file on `origin/canary`, where a file new to `canary` holds none. Without an `origin/canary`, or in a fork (which has no `.gitpickignore`), it prints one line and skips. It holds every file, shadcn's included, since the sync drops what it would count. Directives and the Apache licence block are not counted, and neither is a marker on one line: a local why as `// WHY: <fact>`, or a kept order as `// KEEP ORDER: <reason>` (below), each also as `{/* ... */}` in JSX. A marker is case-sensitive and needs its text after the colon, so a lowercase `// why:` or a bare `// KEEP ORDER:` counts as a plain comment. A decision that spans files lives in an ADR under `.github/notes/adr/`, and the `delete-comment` skill repeats the sweep.
 

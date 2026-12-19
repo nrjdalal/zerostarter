@@ -32,13 +32,15 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 - `button.tsx`, Base UI render wiring (`render`, `nativeButton={!render}`, `render={render}`), and `aria-disabled:pointer-events-none aria-disabled:opacity-50` in `buttonVariants`, so a `focusableWhenDisabled` button, which Base UI marks `aria-disabled` in place of `disabled`, keeps the disabled look
 - `checkbox.tsx`, the indeterminate state: Base UI sets `data-indeterminate` (never `data-checked`), so the registry's check-only indicator paints a partial selection identically to a checked one. Fills the box on `data-indeterminate` and swaps the glyph to a minus. The guard tests for the patch before the target, since the swapped-in ternary still contains the `<RiCheckLine />` it replaced.
 - `spinner.tsx`, `React.ComponentProps<RemixiconComponentType>` typing
+- `sidebar.tsx`, optional `children` label on `SidebarTrigger`, and `inert={isMobile && openMobile}` on the `sidebar-wrapper` div: the mobile sidebar is a modal sheet, so the page behind it leaves the tab order and the accessibility tree while it is open
 - `sidebar.tsx`, optional `children` label on `SidebarTrigger`, and `group-data-[collapsible=icon]:pointer-events-none` on `SidebarGroupLabel`: a collapsed rail hides each group label by opacity over the group's first icon, where it still takes the pointer and that icon's tooltip never opens
 - `toast.tsx`, `aria-hidden={undefined}` on `ToastPrimitive.Close`: Base UI's `Toast.Close` sets `aria-hidden` while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips it. The explicit `undefined` wins Base UI's prop merge and drops the attribute; the icon keeps its own `aria-hidden`.
+- `use-mobile.ts`, `useIsMobile` on `useSyncExternalStore` (`patchUseMobile`): the registry copies the media query into state from an effect, so each mount renders twice and the first render reads desktop. The patch subscribes to the query and reads `window.innerWidth` in render, `false` on the server. It is the one patch in the `hooks` alias folder, so `shadcnPaths` returns that folder too.
 - `globals.css`, `--font-sans` repointed at the brand DM Sans variable (`--font-dm-sans`), and both `--sidebar` lines (`:root` + `.dark`) flushed to `var(--background)`
 
 **Vendor**, `shadcn.css` beside the Tailwind CSS file `components.json` names, `web/next/src/app/shadcn.css` today (`packages/scripts/src/shadcn-css.ts`): the app's own copy of `shadcn/tailwind.css`, so the app has no `shadcn` dependency. Each run rewrites it from the shadcn package `init` installed, with that version, licence and copyright in its header. It points the `@import "shadcn/tailwind.css"` that `init` re-adds at `./shadcn.css`, or drops it when that import is already there, so one copy stays. Then it removes the package from `node_modules`. It throws when the package no longer exports `tailwind.css` or is no longer MIT. Its usual diff is the header's version line.
 
-**Conform**, every `.ts`/`.tsx` file the CLI wrote in the alias folders (`shadcn-conform.ts`), so the lint rules hold for shadcn's files as for the rest of the repo, with no override:
+**Conform**, every `.ts`/`.tsx` file the CLI wrote in the alias folders (`shadcn-conform.ts`), so the lint rules hold for shadcn's files as for the rest of the repo, but for the one `ui/` override below:
 
 - a namespace import (`import * as React`) becomes named imports, `import type { ... }` for a name used only as a type; it throws when the namespace is used whole, another name is imported beside it, or a member's name clashes with a local
 - a function declaration becomes a `const` arrow; it throws on a generator, an overload, `this` or `arguments`, or a call its own scope makes before the declaration (a `const` would not be ready yet); a call from a nested function that runs at load is outside that check
@@ -46,6 +48,8 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 - then `oxlint --fix` runs to a fixed point (it throws after 5 passes, or when a rule it cannot fix still fails), then `sort-check.ts --fix`, which also sorts `components.json`
 
 Each of the three transforms throws when the CLI wrote nothing for it, so a registry that drops a form fails the sync and the step can go. A file the CLI writes identical to HEAD is left alone: HEAD already passes lint.
+
+ui/ keeps shadcn's `export { ... }` lists: `local/export-at-declaration` is off for `web/next/src/components/ui/**` in `.oxlintrc.jsonc`, since ui/ is vendored code that the sync keeps as close to the registry as it can, so no step moves an export onto its declaration.
 
 `calendar.tsx` carries no override and tracks the registry as-is (we pin `react-day-picker` to `^10`; the registry component is v10-compatible).
 

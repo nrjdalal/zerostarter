@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { queryOptions, useQuery } from "@tanstack/react-query"
 import { cn } from "cn"
 import { useEffect, useState } from "react"
 
@@ -22,20 +22,21 @@ const isOperational = (raw: unknown): boolean => {
   }
 }
 
+export const healthQuery = queryOptions({
+  queryFn: async () => {
+    const { data, error } = await unwrap(apiClient.health.$get())
+    if (error) throw new Error(error.message)
+    return data
+  },
+  queryKey: ["api-health"],
+  refetchInterval: 30000,
+})
+
 export const ApiStatus = () => {
   // REST is the always-honest baseline (polled whenever no frame is live); the socket only overlays a live pulse and faster updates. wsFrame is the latest frame's health, or null when nothing is currently streaming.
   const [wsFrame, setWsFrame] = useState<boolean | null>(null)
 
-  const rest = useQuery({
-    enabled: wsFrame === null,
-    queryFn: async () => {
-      const { data, error } = await unwrap(apiClient.health.$get())
-      if (error) throw new Error(error.message)
-      return data
-    },
-    queryKey: ["api-health"],
-    refetchInterval: 30000,
-  })
+  const rest = useQuery({ ...healthQuery, enabled: wsFrame === null })
 
   useEffect(() => {
     let socket: WebSocket | null = null
