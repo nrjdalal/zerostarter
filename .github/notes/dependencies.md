@@ -30,8 +30,8 @@ Enforcement is only partial by design. Specs the rule cannot convert are reporte
 
 A version the catalog range admits but the lock keeps back, because the newer one breaks the build. The range stays a caret; the hold lives in `bun.lock` alone, so a refresh (`bun update -r --latest`) moves past it and hits the break. Read each entry before a refresh, and move the group forward only with its fix.
 
-- **`typescript` held at 7.0.2** (latest 7.1.2; the `^7.0.2` range admits it, so put the lock back after a refresh): tsdown emits `api/hono/dist/index.d.mts` through it, and `web/next` reads the API's route types from that file. With 7.1.2 the emit drops the `/api/auth/get-session` route and widens some fields to `any` (the audit log's `actor`, the session rows' columns), so `apiClient.auth["get-session"]` in `web/next/src/lib/auth/index.ts` fails `bun run check-types` with TS7053. With tsdown 0.23.9 and 7.1.2 the emit breaks the same way, so the cause is TypeScript, not tsdown.
-  - **Exit criteria:** a TypeScript whose `api/hono/dist/index.d.mts` still holds the `/get-session` route, checked by `bun run check-types`.
+- **`typescript` held at 7.0.2** (latest 7.1.2; the `^7.0.2` range admits it, so put the lock back after a refresh): tsdown emits `api/hono/dist/index.d.mts` through it, and `web/next` reads the API's route types from that file. With 7.1.2 the emit drops the `/api/auth/get-session` route and widens some fields to `any` (the audit log's `actor`, the session rows' columns), so the web's typed client loses those types. `bun run check-types` still passes with 7.1.2, since no web code reads that route through the typed client: `getSession` in `@packages/auth/next` fetches it. With tsdown 0.23.9 and 7.1.2 the emit breaks the same way, so the cause is TypeScript, not tsdown.
+  - **Exit criteria:** a TypeScript whose `api/hono/dist/index.d.mts` still holds the `/get-session` route and keeps those fields typed (no `actor: any`), checked by reading the emit after `bun run build`, since `bun run check-types` no longer catches it.
 
 ## Patched dependencies
 
