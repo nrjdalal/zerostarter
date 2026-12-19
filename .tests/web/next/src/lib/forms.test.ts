@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test"
 
+import { join } from "pathe"
+
 import { MAX_EMAIL_LENGTH } from "../../../../../packages/config/src/limits"
-import { emailField, formValidators, submitError } from "../../../../../web/next/src/lib/forms"
+import {
+  emailField,
+  formValidators,
+  showsError,
+  submitError,
+} from "../../../../../web/next/src/lib/forms"
 import { z } from "../../../../../web/next/src/lib/zod"
 
 type RealForm = Parameters<typeof submitError>[0] & {
@@ -38,6 +45,34 @@ describe("the shared email field", () => {
 describe("formValidators", () => {
   test("validates from onBlur alone", () => {
     expect(Object.keys(formValidators(z.string()))).toEqual(["onBlur"])
+  })
+})
+
+describe("showsError", () => {
+  const meta = { isDirty: false, isTouched: true, isValid: false }
+  const form = (submissionAttempts: number) => ({ state: { submissionAttempts } }) as never
+
+  test("keeps a blur error hidden on a field the visitor never typed in, so a dialog does not grow under the pointer", () => {
+    expect(showsError(meta, form(0))).toBe(false)
+  })
+
+  test("shows the error once the field holds a typed value or a submit was tried", () => {
+    expect(showsError({ ...meta, isDirty: true }, form(0))).toBe(true)
+    expect(showsError(meta, form(1))).toBe(true)
+  })
+
+  test("shows nothing for a valid or untouched field", () => {
+    expect(showsError({ ...meta, isDirty: true, isValid: true }, form(1))).toBe(false)
+    expect(showsError({ ...meta, isDirty: true, isTouched: false }, form(1))).toBe(false)
+  })
+
+  test("every web form field decides its error through it", async () => {
+    const root = join(import.meta.dir, "../../../../../web/next/src")
+    const raw: string[] = []
+    for await (const file of new Bun.Glob("**/*.tsx").scan({ cwd: root })) {
+      if ((await Bun.file(join(root, file)).text()).includes("meta.isTouched && !")) raw.push(file)
+    }
+    expect(raw).toEqual([])
   })
 })
 
