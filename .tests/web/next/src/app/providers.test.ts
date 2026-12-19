@@ -14,7 +14,7 @@ test("a touch screen warms each ForesightJS trigger when it comes into view", ()
   )
 })
 
-test("ForesightJS sets no data-* attributes, since SidebarMenuButton styles data-active", () => {
+test("ForesightJS sets no data-foresight-* attributes, since nothing styles them", () => {
   expect(providers).toContain(`setDataAttributes: false`)
 })
 

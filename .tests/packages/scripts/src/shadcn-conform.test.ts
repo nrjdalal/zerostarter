@@ -396,8 +396,14 @@ describe("patches", () => {
     expect(() => patch(patchSpinner, raw.replace('"svg"', '"div"'))).toThrow("shape changed")
   })
 
-  test("patchSidebar gives SidebarTrigger a children label once", () => {
+  test("patchSidebar gives SidebarTrigger a children label and makes the page inert behind the mobile sheet once", () => {
+    const provider = [
+      "function SidebarProvider({ ...props }: Props) {",
+      '  return <div data-slot="sidebar-wrapper" {...props} />',
+      "}",
+    ]
     const raw = [
+      ...provider,
       "function SidebarTrigger({ onClick, ...props }: Props) {",
       "  return <Button {...props}><RiSideBarLine /></Button>",
       "}",
@@ -406,6 +412,9 @@ describe("patches", () => {
     const once = patch(patchSidebar, raw)
     expect(once).toBe(
       [
+        "function SidebarProvider({ ...props }: Props) {",
+        '  return <div data-slot="sidebar-wrapper" inert={isMobile && openMobile} {...props} />',
+        "}",
         "function SidebarTrigger({ onClick, children, ...props }: Props) {",
         "  return <Button {...props}><RiSideBarLine />",
         "{children}</Button>",
@@ -417,10 +426,16 @@ describe("patches", () => {
     expect(() => patch(patchSidebar, raw.replace("RiSideBarLine", "RiMenuLine"))).toThrow(
       "shape changed",
     )
+    expect(() => patch(patchSidebar, raw.replace("sidebar-wrapper", "sidebar-shell"))).toThrow(
+      "shape changed",
+    )
   })
 
   test("patchSidebar lets the pointer through a collapsed group label once", () => {
     const trigger = [
+      "function SidebarProvider({ ...props }: Props) {",
+      '  return <div data-slot="sidebar-wrapper" {...props} />',
+      "}",
       "function SidebarTrigger({ onClick, ...props }: Props) {",
       "  return <Button {...props}><RiSideBarLine /></Button>",
       "}",

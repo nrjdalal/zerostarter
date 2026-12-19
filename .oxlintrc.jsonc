@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "jsPlugins": ["eslint-plugin-perfectionist"],
+  "jsPlugins": ["./packages/scripts/src/oxlint-plugin.ts", "eslint-plugin-perfectionist"],
   "overrides": [
     {
       "files": ["web/next/src/**"],
@@ -29,6 +29,10 @@
       },
     },
     {
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "local/export-at-declaration": "off" },
+    },
+    {
       "files": ["web/next/src/lib/zod.ts"],
       "rules": {
         "no-restricted-imports": [
@@ -49,6 +53,7 @@
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
+    "local/export-at-declaration": "error",
     "no-restricted-imports": [
       "error",
       {

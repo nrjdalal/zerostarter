@@ -9,11 +9,11 @@ const consoleDocs = contentSource("console")
 const Layout = async ({ children }: { children: ReactNode }) => {
   await assertConsoleAccess()
   return (
-    <main className="console-docs">
+    <div className="console-docs">
       <ContentLayout source={consoleDocs} search={{ options: { api: "/api/console/search" } }}>
         {children}
       </ContentLayout>
-    </main>
+    </div>
   )
 }
 

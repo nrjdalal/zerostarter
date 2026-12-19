@@ -2,9 +2,15 @@ import { rehypeCodeDefaultOptions } from "fumadocs-core/mdx-plugins"
 import { defineConfig } from "fumadocs-mdx/config"
 import { guessEmbeddedLanguages } from "shiki/core"
 
-// WHY: Highlights colours punctuation, like keywords, in GitHub light's keyword red, which reads under 4.5:1 on Fumadocs' code block background, so it takes the nearest Primer shade that passes.
+// WHY: these GitHub theme colours, punctuation and keywords' red among them, read under 4.5:1 on Fumadocs' code block background, so each takes the nearest Primer shade that passes.
 const colorReplacements: Record<string, Record<string, string>> = {
-  light: { "#d73a49": "#cf222e" },
+  dark: { "#6a737d": "#8b949e" },
+  light: {
+    "#22863a": "#116329",
+    "#6a737d": "#57606a",
+    "#d73a49": "#cf222e",
+    "#e36209": "#953800",
+  },
 }
 
 export default defineConfig({

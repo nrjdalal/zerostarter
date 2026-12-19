@@ -1,8 +1,7 @@
 import { create } from "fontkit"
 import { join, resolve } from "pathe"
-import wawoff2 from "wawoff2"
 
-// Generates the data-table font metrics: per-character advances for the app header font's whole character set plus a sparse kerning-pair table, in px at 500 14px, so any header label (current or future) measures by pure arithmetic on the server and the client alike; nothing touches a canvas and SSR ships final widths. wawoff2 decompresses the woff2 first: fontkit's own woff2 path loses the cmap under getVariation, while the decompressed TTF at wght 500 matches browser canvas metrics exactly.
+// Generates the data-table font metrics: per-character advances for the app header font's whole character set plus a sparse kerning-pair table, in px at 500 14px, so any header label (current or future) measures by pure arithmetic on the server and the client alike; nothing touches a canvas and SSR ships final widths. fontkit reads the woff2 directly and rounds varied advances and kerning to whole font units like HarfBuzz, which matches Chrome's canvas.
 // Runs in the web/next build, dev, and check-types chains; the output lands in repo-root .generated/ (git-ignored) and is regenerated on every run, so swapping the sans font (see the fonts skill) re-measures automatically. Output depends only on the font file and this script.
 
 const WEB = resolve(import.meta.dir, "../../../web/next")
@@ -12,8 +11,7 @@ const HEADER_FONT_PX = 14
 const HEADER_FONT_WEIGHT = 500
 const OUT = resolve(import.meta.dir, "../../../.generated/data-table-metrics.json")
 
-const ttf = Buffer.from(await wawoff2.decompress(await Bun.file(FONT).bytes()))
-const base = create(ttf)
+const base = create(Buffer.from(await Bun.file(FONT).bytes()))
 if ("fonts" in base) throw new Error(`Expected a single font, got a collection: ${FONT}`)
 const font = base.getVariation({ wght: HEADER_FONT_WEIGHT })
 const shapedPx = (text: string) =>
@@ -23,7 +21,7 @@ const round = (px: number) => Math.round(px * 100) / 100
 // Every codepoint the font maps, so the calculator covers the full latin subset, not a guessed label list. Full precision internally; rounding happens once at emit.
 const exact: Record<string, number> = {}
 const advances: Record<string, number> = {}
-for (const codePoint of [...base.characterSet].sort((a, b) => a - b)) {
+for (const codePoint of base.characterSet.toSorted((a, b) => a - b)) {
   const char = String.fromCodePoint(codePoint)
   // Zero-advance glyphs (combining marks) are kept as 0; dropping them would fall back to the average and overstate any label that used one.
   const px = shapedPx(char)
