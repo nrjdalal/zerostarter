@@ -56,7 +56,7 @@ test("the sign-in panel sends its email form through submitError, so a thrown re
   expect(panel).toContain("const failed = await submitError(form)")
   expect(panel).not.toContain("form.handleSubmit()")
   expect(panel).toMatch(/finally \{\s*setLoader\(null\)/)
-  expect(panel).toContain('throw new Error(res.error.message || "Provider not found")')
+  expect(panel).toContain('throw new Error(res.error.message || "Provider Not Found")')
   expect(panel).toMatch(
     /onOpenChangeComplete=\{\(next\) => \{\s*if \(next\) return\s*opening\.current \+= 1\s*form\.reset\(\)\s*setError\(null\)/,
   )
