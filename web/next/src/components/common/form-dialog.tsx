@@ -44,7 +44,10 @@ export const FormDialog = ({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        // WHY: closing resets the form, which clears isSubmitting, so a dialog reopened while its request runs would send again; the X, Escape and an outside click wait as Cancel does.
+        if (next || !pending) onOpenChange(next)
+      }}
       onOpenChangeComplete={(next) => {
         if (next) return
         opening.current += 1
