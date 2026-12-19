@@ -16,35 +16,6 @@ import { Button } from "@/components/ui/button"
 
 export const toast = ToastPrimitive.createToastManager()
 
-const toastClassName = cn(
-  "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-2xl border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-  "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
-  "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
-  "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
-  "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
-  "data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]",
-  "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
-  "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-  "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
-  "data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
-  "data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
-  "data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-  "data-expanded:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
-  "data-expanded:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
-  "data-expanded:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
-)
-const toastCloseClassName =
-  "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground"
-const toastContentClassName =
-  "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100"
-const toastTitleClassName = "text-sm font-medium"
-const toastViewportClassName =
-  "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full"
-const toastTextClassName = "flex min-w-0 flex-1 flex-col gap-1"
-const toastCloseLabel = "Close toast"
-const toastCloseIcon = <RiCloseLine aria-hidden="true" />
-const toastCloseButton = { size: "icon-sm", variant: "ghost" } as const
-
 export const ToastProvider = ({ ...props }: ToastPrimitive.Provider.Props) => {
   return <ToastPrimitive.Provider {...props} />
 }
@@ -57,7 +28,10 @@ export const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.P
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
-      className={cn(toastViewportClassName, className)}
+      className={cn(
+        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        className,
+      )}
       {...props}
     />
   )
@@ -65,7 +39,28 @@ export const ToastViewport = ({ className, ...props }: ToastPrimitive.Viewport.P
 
 export const Toast = ({ className, ...props }: ToastPrimitive.Root.Props) => {
   return (
-    <ToastPrimitive.Root data-slot="toast" className={cn(toastClassName, className)} {...props} />
+    <ToastPrimitive.Root
+      data-slot="toast"
+      className={cn(
+        "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-2xl border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
+        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
+        "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
+        "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
+        "data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]",
+        "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
+        "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
+        "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
+        "data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
+        "data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
+        "data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
+        "data-expanded:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
+        "data-expanded:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
+        "data-expanded:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
+        className,
+      )}
+      {...props}
+    />
   )
 }
 
@@ -73,7 +68,10 @@ export const ToastContent = ({ className, ...props }: ToastPrimitive.Content.Pro
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
-      className={cn(toastContentClassName, className)}
+      className={cn(
+        "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
+        className,
+      )}
       {...props}
     />
   )
@@ -83,7 +81,7 @@ export const ToastTitle = ({ className, ...props }: ToastPrimitive.Title.Props) 
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn(toastTitleClassName, className)}
+      className={cn("text-sm font-medium", className)}
       {...props}
     />
   )
@@ -117,19 +115,22 @@ export const ToastAction = ({
 export const ToastClose = ({
   className,
   children,
-  render = <Button {...toastCloseButton} />,
+  render = <Button variant="ghost" size="icon-sm" />,
   ...props
 }: ToastPrimitive.Close.Props) => {
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label={toastCloseLabel}
+      aria-label="Close toast"
       render={render}
-      className={cn(toastCloseClassName, className)}
+      className={cn(
+        "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
+        className,
+      )}
       aria-hidden={undefined}
       {...props}
     >
-      {children ?? toastCloseIcon}
+      {children ?? <RiCloseLine aria-hidden="true" />}
     </ToastPrimitive.Close>
   )
 }
@@ -178,7 +179,7 @@ const ToastList = () => {
     <Toast key={toastItem.id} toast={toastItem}>
       <ToastContent>
         <ToastIcon type={toastItem.type} />
-        <div className={toastTextClassName}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <ToastTitle />
           <ToastDescription />
         </div>
@@ -208,42 +209,3 @@ export const Toaster = ({
 
 export const createToastManager = ToastPrimitive.createToastManager
 export const useToastManager = ToastPrimitive.useToastManager
-
-export const ToastStatic = ({
-  onClose,
-  title,
-  type,
-}: {
-  onClose: () => void
-  title: string
-  type?: string
-}) => (
-  <div data-slot="toast-static" className={toastViewportClassName}>
-    <div
-      data-slot="toast"
-      role="alert"
-      className={cn(
-        toastClassName,
-        "[body:has([data-slot=toast-viewport]_[data-slot=toast])_&]:[transform:translateY(calc(-1*var(--gap)-10%))_scale(0.9)]",
-      )}
-    >
-      <div data-slot="toast-content" className={toastContentClassName}>
-        <ToastIcon type={type} />
-        <div className={toastTextClassName}>
-          <div data-slot="toast-title" className={toastTitleClassName}>
-            {title}
-          </div>
-        </div>
-        <Button
-          {...toastCloseButton}
-          data-slot="toast-close"
-          aria-label={toastCloseLabel}
-          className={toastCloseClassName}
-          onClick={onClose}
-        >
-          {toastCloseIcon}
-        </Button>
-      </div>
-    </div>
-  </div>
-)

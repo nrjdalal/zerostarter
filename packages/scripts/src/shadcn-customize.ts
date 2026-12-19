@@ -8,7 +8,7 @@ import {
   patchSidebar,
   patchSpinner,
   patchToast,
-  patchToastStatic,
+  patchUseMobile,
   shadcnPaths,
   splice,
   toArrow,
@@ -32,6 +32,7 @@ const WEB = "web/next"
 const {
   components: COMPONENTS,
   css: GLOBALS,
+  hooks: HOOKS,
   owned: OWNED,
   ui: UI,
   utils: UTILS,
@@ -41,6 +42,7 @@ const CHECKBOX = `${UI}/checkbox.tsx`
 const SPINNER = `${UI}/spinner.tsx`
 const SIDEBAR = `${UI}/sidebar.tsx`
 const TOAST = `${UI}/toast.tsx`
+const MOBILE = `${HOOKS}/use-mobile.ts`
 
 const git = (...args: string[]) => {
   const run = Bun.spawnSync(["git", ...args], { stderr: "inherit" })
@@ -154,7 +156,7 @@ await edit(CHECKBOX, patchCheckbox)
 await edit(SPINNER, patchSpinner)
 await edit(SIDEBAR, patchSidebar)
 await edit(TOAST, patchToast)
-await edit(TOAST, patchToastStatic)
+await edit(MOBILE, patchUseMobile)
 await patchGlobals()
 log(`vendored: ${await vendorShadcnCss(WEB, GLOBALS)}`)
 await conform()
