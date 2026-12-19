@@ -3,7 +3,7 @@ import type { AnyFormApi } from "@tanstack/react-form"
 
 import { z } from "@/lib/zod"
 
-export type SubmitForm = Pick<AnyFormApi, "handleSubmit" | "reset" | "store" | "validate">
+export type SubmitForm = Pick<AnyFormApi, "handleSubmit" | "reset" | "state" | "store" | "validate">
 
 // WHY: TanStack Form keeps one error per validator source and lists them all, so a schema on both onBlur and onChange shows a corrected field's old error; onBlur alone stays quiet while typing and still runs on submit.
 export const formValidators = <TSchema>(schema: TSchema) => ({ onBlur: schema })
@@ -22,11 +22,15 @@ export const emailField = z
   })
   .check(z.maxLength(MAX_EMAIL_LENGTH))
 
-export const submitError = async (form: Pick<SubmitForm, "handleSubmit" | "validate">) => {
+export const submitError = async (
+  form: Pick<SubmitForm, "handleSubmit" | "state" | "validate">,
+) => {
   try {
     // WHY: a first submit stops without validating while an old blur error stands, so a value corrected before the field loses focus would not send; validating first clears that error.
     await form.validate("blur")
     await form.handleSubmit()
+    // WHY: a refused first submit gives a field touched by an earlier blur no new meta, so it would not re-render to show the error showsError now allows; validating again re-renders it.
+    if (!form.state.isValid) await form.validate("blur")
     return null
   } catch (error) {
     return error instanceof Error && error.message
