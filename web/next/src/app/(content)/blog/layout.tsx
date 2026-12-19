@@ -13,11 +13,9 @@ const Layout = async ({ children }: { children: ReactNode }) => {
   return (
     <>
       <Navbar active="/blog" />
-      <main>
-        <ContentLayout source={blog} search={{ enabled: false }}>
-          {children}
-        </ContentLayout>
-      </main>
+      <ContentLayout source={blog} search={{ enabled: false }}>
+        {children}
+      </ContentLayout>
     </>
   )
 }

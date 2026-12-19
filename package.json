@@ -1,6 +1,6 @@
 {
   "name": "zerostarter",
-  "version": "0.1.60",
+  "version": "0.1.61",
   "private": true,
   "homepage": "https://github.com/nrjdalal/zerostarter#readme",
   "bugs": "https://github.com/nrjdalal/zerostarter/issues",
@@ -43,7 +43,7 @@
     "sync:ignore": "bun packages/scripts/src/sync-ignore.ts",
     "sync:shadcn": "bun packages/scripts/src/sync-shadcn.ts && bun i",
     "sync:skills": "bun packages/scripts/src/skills-manager.ts",
-    "test": "if [ -d .tests ]; then turbo run build --filter='./packages/*' && bun packages/scripts/src/data-table-metrics.ts && bun test --timeout 30000 ./.tests; fi",
+    "test": "if [ -d .tests ]; then turbo run build --filter='./packages/*' && bun packages/scripts/src/data-table-metrics.ts && bun test --timeout 30000 --parallel ./.tests; fi",
     "test:e2e": "[ ! -d .tests ] || E2E_API_URL=${E2E_API_URL:-http://localhost:4000} E2E_WEB_URL=${E2E_WEB_URL:-http://localhost:3000} bun test --timeout 30000 $(find ./.tests -name '*.e2e.test.ts')"
   },
   "devDependencies": {
@@ -58,7 +58,7 @@
     "turbo": "catalog:",
     "typescript": "catalog:"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "catalog": {
     "@arcjet/ip": "^1.17.0",
     "@base-ui/react": "^1.9.0",
@@ -82,7 +82,7 @@
     "@tanstack/react-query-devtools": "^5.108.7",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.32",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/fontkit": "^2.0.9",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.11",
@@ -103,9 +103,9 @@
     "embla-carousel-react": "^8.6.0",
     "eslint-plugin-perfectionist": "^5.14.0",
     "fontkit": "^2.0.4",
-    "fumadocs-core": "^16.20.5",
-    "fumadocs-mdx": "^16.1.2",
-    "fumadocs-ui": "^16.20.5",
+    "fumadocs-core": "^17.0.1",
+    "fumadocs-mdx": "^16.1.4",
+    "fumadocs-ui": "^17.0.1",
     "hono": "^5.0.0",
     "hono-openapi": "^1.6.0",
     "hono-rate-limiter": "^0.5.4",

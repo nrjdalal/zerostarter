@@ -98,7 +98,7 @@ export const AccessDialog = ({
         setError(null)
       }}
     >
-      <DialogContent className="max-w-md" initialFocus={false} finalFocus={triggerRef}>
+      <DialogContent className="max-w-md" finalFocus={triggerRef}>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-2">
             <div className="flex flex-col items-center gap-2 font-medium">

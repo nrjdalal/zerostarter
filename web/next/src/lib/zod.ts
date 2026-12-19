@@ -12,5 +12,5 @@ config({
   },
 })
 
-// WHY: a named re-export, since Bun.build drops the binding of `export *` from an external module (still so in Bun 1.4) and fumadocs-mdx bundles src/lib/source.ts with it on Bun.
+// WHY: a named re-export, since Bun.build drops the binding of `export *` from an external module (fixed in Bun 1.5, but Vercel still builds on 1.4.x) and fumadocs-mdx bundles src/lib/source.ts with it on Bun.
 export { z } from "zod/mini"

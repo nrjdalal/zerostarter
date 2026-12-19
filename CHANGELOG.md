@@ -1,3 +1,43 @@
+## v0.1.60
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.59...v0.1.60)
+
+### 🚀 Enhancements
+
+- **web:** Docs on fumadocs 17, whose highlights colours the code blocks ([#1183](https://github.com/nrjdalal/zerostarter/pull/1183))
+
+### 🩹 Fixes
+
+- **web:** Close the sidebar menu at once on a link item, so it does not flash on the next page ([#1156](https://github.com/nrjdalal/zerostarter/pull/1156))
+- **cli:** Sync adds each new features key to a fork's site.ts, with the starter's value ([#1163](https://github.com/nrjdalal/zerostarter/pull/1163))
+- **test:** Keep the real exports in the auth test's mocks, so api-status finds unwrap ([#1181](https://github.com/nrjdalal/zerostarter/pull/1181))
+- **ci:** Lock every workflow's actions in GitHub's workflow lockfile ([#1165](https://github.com/nrjdalal/zerostarter/pull/1165))
+- **ci:** Read bun from packageManager in every workflow ([#1182](https://github.com/nrjdalal/zerostarter/pull/1182))
+- **test:** Run release-version's throwaway git calls with no global git config ([#1187](https://github.com/nrjdalal/zerostarter/pull/1187))
+
+### 💅 Refactors
+
+- **web:** Move three effects out of useEffect ([#1179](https://github.com/nrjdalal/zerostarter/pull/1179))
+- **web:** Name each single-component file for its export, and lint with next's rules ([#1177](https://github.com/nrjdalal/zerostarter/pull/1177))
+
+### 📖 Documentation
+
+- **agents:** Load codebase-map only for an unknown area ([#1174](https://github.com/nrjdalal/zerostarter/pull/1174))
+
+### 📦 Build
+
+- **deps:** Bump next to 16.5.2 and move its patch with it ([#1184](https://github.com/nrjdalal/zerostarter/pull/1184))
+- **hooks:** Format staged files with bun fmt --staged ([#1189](https://github.com/nrjdalal/zerostarter/pull/1189))
+- **deps:** Move to bun 1.5.0 ([#1188](https://github.com/nrjdalal/zerostarter/pull/1188))
+
+### ✅ Tests
+
+- Run the suite's files in parallel on bun 1.5 ([#1190](https://github.com/nrjdalal/zerostarter/pull/1190))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.59
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.58...v0.1.59)

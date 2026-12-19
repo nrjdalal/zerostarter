@@ -15,6 +15,16 @@ describe("SidebarShell modes", () => {
     expect(shell).toContain('mode === "docs" || ')
   })
 
+  test("docs mode renders no main of its own, since Fumadocs' DocsLayout inside it is the page's one main", async () => {
+    const shell = await read("components/shell/sidebar-shell.tsx")
+    const docsMode = shell.slice(
+      shell.indexOf('if (mode === "docs")'),
+      shell.indexOf("<SidebarAdaptive>"),
+    )
+    expect(docsMode).toContain("<SidebarFloatingTrigger docs />")
+    expect(docsMode).not.toContain("<main")
+  })
+
   test("the floating trigger takes its docs placement from the shell, not from the URL", async () => {
     const trigger = await read("components/shell/sidebar-floating-trigger.tsx")
     expect(trigger).not.toContain("usePathname")
