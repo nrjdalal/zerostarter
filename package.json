@@ -113,7 +113,7 @@
     "js.foresight": "^4.2.1",
     "lefthook": "^2.3.2",
     "nanoid": "^6.0.2",
-    "next": "^16.5.1",
+    "next": "^16.5.2",
     "next-themes": "^0.4.6",
     "nuqs": "^2.10.3",
     "oxc-parser": "^0.162.0",
@@ -144,6 +144,6 @@
   "patchedDependencies": {
     "@standard-community/standard-json@0.4.1": ".github/patches/@standard-community%2Fstandard-json@0.4.1.patch",
     "hono-openapi@1.6.0": ".github/patches/hono-openapi@1.6.0.patch",
-    "next@16.5.1": ".github/patches/next@16.5.1.patch"
+    "next@16.5.2": ".github/patches/next@16.5.2.patch"
   }
 }
