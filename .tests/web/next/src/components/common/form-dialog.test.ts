@@ -19,6 +19,14 @@ describe("FormDialog", () => {
     expect(dialog).not.toContain("useEffect")
   })
 
+  test("stays open while a submit runs, since a reset on close clears isSubmitting and a reopened dialog would send again", async () => {
+    const dialog = await read("components/common/form-dialog.tsx")
+    expect(dialog).toMatch(
+      /onOpenChange=\{\(next\) => \{\s*(\/\/[^\n]*\s*)?if \(next \|\| !pending\) onOpenChange\(next\)/,
+    )
+    expect(dialog).toContain("<DialogClose disabled={pending}")
+  })
+
   test("closes with an outline Cancel beside the primary submit, as shadcn's dialog demo", async () => {
     const dialog = await read("components/common/form-dialog.tsx")
     const footer = dialog.slice(dialog.indexOf("<DialogFooter>"), dialog.indexOf("</DialogFooter>"))
