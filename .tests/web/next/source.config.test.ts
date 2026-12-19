@@ -40,7 +40,7 @@ describe("web/next/source.config.ts", () => {
   test("every punctuation token in a sample reads at 4.5:1 or more on the light block", async () => {
     const { tokens } = await rendered
     const punctuation = tokens.filter((span) =>
-      /^[^\w\s"'/]+\s*$/.test(span.slice(span.indexOf(" ") + 1)),
+      /^[^\w\s"']+\s*$/.test(span.slice(span.indexOf(" ") + 1)),
     )
     expect(punctuation.some((span) => span.endsWith(" => "))).toBe(true)
     for (const span of punctuation) {
