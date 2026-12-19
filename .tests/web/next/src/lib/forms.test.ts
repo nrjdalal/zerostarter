@@ -18,8 +18,17 @@ type RealForm = Parameters<typeof submitError>[0] & {
 }
 
 // WHY: the type check does not follow react-form's re-export of form-core through the workspace link, so the real class is typed by the members the test uses.
-const { FormApi } =
+type RealField = {
+  form: RealForm
+  handleBlur: () => void
+  mount: () => void
+  state: { meta: { isDirty: boolean; isTouched: boolean; isValid: boolean } }
+  store: { subscribe: (listener: () => void) => void }
+}
+
+const { FieldApi, FormApi } =
   (await import("../../../../../web/next/node_modules/@tanstack/react-form")) as unknown as {
+    FieldApi: new (options: object) => RealField
     FormApi: new (options: object) => RealForm
   }
 
@@ -66,6 +75,25 @@ describe("showsError", () => {
     expect(showsError({ ...meta, isDirty: true, isTouched: false }, form(1))).toBe(false)
   })
 
+  test("shows a blurred empty field's error on the first submit, since the field re-renders once the attempt counts", async () => {
+    const sent: string[] = []
+    const real = new FormApi({
+      defaultValues: { email: "" },
+      onSubmit: ({ value }: { value: { email: string } }) => void sent.push(value.email),
+      validators: formValidators(z.object({ email: emailField })),
+    })
+    real.mount()
+    const field = new FieldApi({ name: "email", form: real })
+    field.mount()
+    field.handleBlur()
+    await Promise.resolve()
+    const shown: boolean[] = []
+    field.store.subscribe(() => void shown.push(showsError(field.state.meta, field.form as never)))
+    expect(await submitError(real)).toBeNull()
+    expect(sent).toEqual([])
+    expect(shown.at(-1)).toBe(true)
+  })
+
   test("every web form field decides its error through it", async () => {
     const root = join(import.meta.dir, "../../../../../web/next/src")
     const raw: string[] = []
@@ -77,7 +105,12 @@ describe("showsError", () => {
 })
 
 describe("submitError", () => {
-  const form = (handleSubmit: () => Promise<void>) => ({ handleSubmit, validate: async () => ({}) })
+  const form = (handleSubmit: () => Promise<void>) =>
+    ({
+      handleSubmit,
+      state: { isValid: true },
+      validate: async () => ({}),
+    }) as unknown as Parameters<typeof submitError>[0]
 
   test("submits a value corrected after its blur error, while the field keeps focus", async () => {
     const sent: string[] = []
