@@ -5,7 +5,7 @@ import { refuseBan } from "@packages/auth/access"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
-import { UserRoleSelect } from "@/app/(console)/console/(access)/users/components/role-select"
+import { UserRoleSelect } from "@/app/(console)/console/(access)/users/components/user-role-select"
 import { useConsoleRole } from "@/components/console/role"
 import {
   DataTableCellText,

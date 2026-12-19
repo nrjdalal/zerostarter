@@ -78,6 +78,7 @@ export const features = {
   blog: true,
   docs: true,
   internalDocs: true,
+  organizations: true,
   waitlist: true,
 }
 
