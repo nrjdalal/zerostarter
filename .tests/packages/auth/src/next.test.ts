@@ -4,8 +4,11 @@ import { join } from "pathe"
 
 import { scan } from "../../../glob"
 
+const features = { organizations: true }
+
+mock.module("@packages/config/site", () => ({ features }))
 mock.module("next/headers", () => ({
-  cookies: async () => ({}),
+  cookies: async () => ({ get: () => ({ value: "org-1" }) }),
   headers: async () => new Headers(),
 }))
 mock.module("@packages/env/web-next", () => ({
@@ -13,7 +16,7 @@ mock.module("@packages/env/web-next", () => ({
 }))
 
 const entry = await import("../../../../packages/auth/src/next")
-const { getSession } = entry
+const { assertDashboardAccess, getSession } = entry
 
 const realFetch = globalThis.fetch
 const answer = (response: () => Promise<Response>) => {
@@ -93,6 +96,23 @@ describe("getSession", () => {
     await expect(getSession()).rejects.toThrow()
     expect(performance.now() - started).toBeLessThan(6000)
   }, 8000)
+})
+
+describe("assertDashboardAccess", () => {
+  test("restores the last active org only while features.organizations is on, so a flag-off load calls no route that 404s", async () => {
+    for (const organizations of [true, false]) {
+      features.organizations = organizations
+      const urls: string[] = []
+      globalThis.fetch = (async (url: URL | string) => {
+        urls.push(String(url))
+        return Response.json({ session: { activeOrganizationId: null }, user: { id: "u" } })
+      }) as unknown as typeof fetch
+      await assertDashboardAccess()
+      expect(urls.some((url) => url.endsWith("/api/auth/organization/set-active"))).toBe(
+        organizations,
+      )
+    }
+  })
 })
 
 describe("the pages behind the session gate", () => {
