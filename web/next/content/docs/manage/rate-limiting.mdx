@@ -15,7 +15,7 @@ The limiter buckets each request by the first of these it can resolve:
 3. **IP address**, detected from request headers with [`@arcjet/ip`](https://github.com/arcjet/arcjet-js) (`ip:<addr>`).
 4. A **random per-request id** if no IP can be found, which effectively leaves that request unbounded.
 
-The global limiter passes no user or key resolver, so it always falls to the IP (or random) tier. The auth middleware installs the per-user limiter that supplies the session's user id, so authenticated traffic is bucketed by account rather than by shared network address.
+The global limiter passes no user or key resolver, so it always falls to the IP (or random) tier. The per-user limiter, `userRateLimiter`, runs right after `authMiddleware` on `/api/v1/*` and supplies the session's user id, so authenticated traffic is bucketed by account rather than by shared network address.
 
 ## Limits and window
 
@@ -26,7 +26,7 @@ Two environment variables set the budget, both read in `packages/env/src/api-hon
 | `HONO_RATE_LIMIT`           | `60`    | Requests allowed per window (anonymous).  |
 | `HONO_RATE_LIMIT_WINDOW_MS` | `60000` | Window length in milliseconds (1 minute). |
 
-Authenticated users get **twice** the base limit: the auth middleware constructs its per-user limiter with `HONO_RATE_LIMIT * 2`. So out of the box an anonymous caller gets 60 requests per minute per IP, and a signed-in user gets 120 per minute for their account.
+Authenticated users get **twice** the base limit: the per-user limiter is constructed with `HONO_RATE_LIMIT * 2`. So out of the box an anonymous caller gets 60 requests per minute per IP, and a signed-in user gets 120 per minute for their account.
 
 ## What a throttled request sees
 

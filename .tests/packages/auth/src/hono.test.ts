@@ -22,8 +22,8 @@ const out = {
 console.log(JSON.stringify(out))
 `
 
-test("@packages/auth/hono's guards answer 401 to a request with no session", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
+const probe = async (source: string) => {
+  const proc = Bun.spawn([process.execPath, "-e", source], {
     cwd: API,
     env: {
       ...process.env,
@@ -43,7 +43,37 @@ test("@packages/auth/hono's guards answer 401 to a request with no session", asy
   ])
   expect(err).toBe("")
   expect(code).toBe(0)
-  expect(JSON.parse(out.trim().split("\n").at(-1)!)).toEqual({ admin: 401, member: 401 })
+  return JSON.parse(out.trim().split("\n").at(-1)!)
+}
+
+test("@packages/auth/hono's guards answer 401 to a request with no session", async () => {
+  expect(await probe(PROBE)).toEqual({ admin: 401, member: 401 })
+})
+
+// WHY: the guards throw a plain HTTPException, so the API's errorHandler must still answer the ApiError envelope the routes answered before the guards moved.
+const BODIES = `
+import { auth } from "@packages/auth"
+import { authMiddleware, requireConsoleRole } from "@packages/auth/hono"
+import { Hono } from "hono"
+import { ApiError, errorHandler } from "./src/lib/error"
+
+const body = async (app) => (await app.request("/x")).text()
+const guarded = (guard) => new Hono().onError(errorHandler).use("/*", guard).get("/x", (c) => c.text("ok"))
+const thrown = (err) => new Hono().onError(errorHandler).get("/x", () => { throw err })
+
+const unauthorized = [await body(guarded(authMiddleware)), await body(thrown(new ApiError(401, "UNAUTHORIZED", "Unauthorized")))]
+auth.api.getSession = async () => ({ session: { userId: "u1" }, user: { id: "u1", role: "user" } })
+const forbidden = [await body(guarded(requireConsoleRole("admin"))), await body(thrown(new ApiError(403, "FORBIDDEN", "Console access required")))]
+console.log(JSON.stringify({ forbidden, unauthorized }))
+`
+
+test("the guards' 401 and 403 bodies are byte-identical to the API's ApiError envelope", async () => {
+  const unauthorized = '{"error":{"code":"UNAUTHORIZED","message":"Unauthorized"}}'
+  const forbidden = '{"error":{"code":"FORBIDDEN","message":"Console access required"}}'
+  expect(await probe(BODIES)).toEqual({
+    forbidden: [forbidden, forbidden],
+    unauthorized: [unauthorized, unauthorized],
+  })
 })
 
 const externalImports = async (entry: string) => {
@@ -64,8 +94,7 @@ test("the hono entry's import graph reaches neither next nor react, so the API b
   expect(imports.filter((path) => /^(next|react)(\/|$)/.test(path))).toEqual([])
 })
 
-test("each entry imports the workspace packages that hold state or config, so the app shares one copy", async () => {
-  expect(await externalImports("hono.mjs")).toContain("@packages/rate-limit")
+test("the next entry imports the workspace packages that hold config, so the app shares one copy", async () => {
   const next = await externalImports("next.mjs")
   expect(next).toContain("@packages/config/site")
   expect(next).toContain("@packages/env/web-next")

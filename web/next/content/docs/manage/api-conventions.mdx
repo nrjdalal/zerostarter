@@ -164,7 +164,7 @@ The limiter keys each request by user id, then API key, then IP, and gives authe
 
 ### Auth
 
-`authMiddleware` from `@packages/auth/hono` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter.
+`authMiddleware` from `@packages/auth/hono` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. `v1.ts` chains `userRateLimiter` from `api/hono/src/middlewares/rate-limiter.ts` right after it, the 2× per-user rate limiter.
 
 ### The console gate
 

@@ -1,5 +1,3 @@
-import { rateLimit } from "@packages/rate-limit"
-import type { Context, Next } from "hono"
 import { createMiddleware } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
 
@@ -7,8 +5,6 @@ import { isBanned, reachesConsole } from "@/access"
 import type { ConsoleRole } from "@/access"
 import { auth } from "@/index"
 import type { Session } from "@/index"
-
-const userRateLimit = rateLimit({ by: (c) => c.get("session")?.userId, factor: 2 })
 
 export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c, next) => {
   const { headers, response: session } = await auth.api.getSession({
@@ -28,7 +24,7 @@ export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c,
   c.set("session", session.session)
   c.set("user", session.user)
 
-  return userRateLimit(c as Context, next as Next)
+  return next()
 })
 
 // WHY: the uncached read makes a grant, demotion or ban count on the next request, and the ban check covers one written straight to the database

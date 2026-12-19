@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { authErrorResponses } from "@/lib/error"
 import { isoTimestamp } from "@/lib/schema"
+import { userRateLimiter } from "@/middlewares"
 import { adminRouter } from "@/routers/admin"
 
 const sessionSchema = z.object({
@@ -32,7 +33,7 @@ const userSchema = z.object({
 export const v1Router = new Hono<{
   Variables: Session
 }>()
-  .use("/*", authMiddleware)
+  .use("/*", authMiddleware, userRateLimiter)
   .get(
     "/session",
     describeRoute({

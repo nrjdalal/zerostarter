@@ -42,3 +42,10 @@ export const rateLimiterMiddleware = createRateLimiter({
   limit: env.HONO_RATE_LIMIT,
   windowMs: env.HONO_RATE_LIMIT_WINDOW_MS,
 })
+
+// WHY: chained after authMiddleware, so a signed-in user gets twice the per-address limit, counted by user.
+export const userRateLimiter = createRateLimiter({
+  getUserId: (c) => c.get("session")?.userId,
+  limit: env.HONO_RATE_LIMIT * 2,
+  windowMs: env.HONO_RATE_LIMIT_WINDOW_MS,
+})
