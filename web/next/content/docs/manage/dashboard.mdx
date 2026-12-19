@@ -33,7 +33,7 @@ The layout renders that check under `<Suspense>` with no fallback, so the themed
 
 The chrome is not inlined in the layout. It lives in `SidebarShell` (`web/next/src/components/shell/sidebar-shell.tsx`), a shadcn/ui `Sidebar` shared by the dashboard, console and docs layouts. In its default app mode the sidebar sits in `SidebarAdaptive`, an icon rail that turns offcanvas inside the console's docs; in docs mode (`mode="docs"`) it is offcanvas and open by default, and reads no saved open state, since every docs page is prerendered whole. Every sidebar's links go through `SidebarNav` (`web/next/src/components/shell/sidebar-nav.tsx`), which marks the active link and closes the mobile sidebar on a click. The layout fills three slots:
 
-- **Header**: the brand (`site.name`, linking to `homeHref`, which stays inside the app: `/dashboard` by default), the collapse trigger, and a caller node: for the dashboard, the org switcher.
+- **Header**: the brand (`site.name`, linking to `homeHref`, which stays inside the app: `/dashboard` by default), the collapse trigger, and a caller node: for the dashboard, the org switcher while `features.organizations` is on.
 - **Content**: a caller `nav` node. Empty for the dashboard; add your navigation items here.
 - **Footer**: a caller node: for the dashboard, the user actions.
 
@@ -41,7 +41,7 @@ The console layout is the same shell with two props flipped: a `badge` ("Console
 
 ### Org switcher and active-org persistence
 
-The org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the user's organizations, switches between them, and offers a Create Organization dialog (`web/next/src/components/dashboard/create-org-dialog.tsx`, warmed when the pointer heads for the org switcher, or when the switcher comes into view on a touch screen, and loaded at the latest on the first click that opens it; the slug is auto-generated from the name). The active org survives reloads:
+With `features.organizations` on ([Features](/docs/manage/features)), the org switcher (`web/next/src/components/dashboard/sidebar.tsx`) lists the user's organizations, switches between them, and offers a Create Organization dialog (`web/next/src/components/dashboard/create-org-dialog.tsx`, warmed when the pointer heads for the org switcher, or when the switcher comes into view on a touch screen, and loaded at the latest on the first click that opens it; the slug is auto-generated from the name). The active org survives reloads:
 
 1. On switch, the component writes a `last-active-org_{userId}` cookie.
 2. On load, the dashboard reads that cookie and calls `POST /api/auth/organization/set-active` to restore it.

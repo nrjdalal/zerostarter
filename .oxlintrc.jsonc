@@ -44,7 +44,7 @@
       },
     },
   ],
-  "plugins": ["import", "oxc", "typescript", "unicorn"],
+  "plugins": ["import", "nextjs", "oxc", "typescript", "unicorn"],
   "rules": {
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
