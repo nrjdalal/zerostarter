@@ -27,7 +27,7 @@ const lint = async (source: string, rule: string) => {
   return matching(proc.stdout, rule)
 }
 
-const lintTree = async (files: Record<string, string>) => {
+const lintTree = async (files: Record<string, string>, rule = "eslint(no-restricted-imports)") => {
   const tree = join(dir, crypto.randomUUID())
   await Bun.write(join(tree, ".oxlintrc.jsonc"), Bun.file(config))
   symlinkSync(join(root, "node_modules"), join(tree, "node_modules"))
@@ -44,7 +44,7 @@ const lintTree = async (files: Record<string, string>) => {
     ],
     { cwd: tree, stderr: "pipe", stdout: "pipe" },
   )
-  return matching(proc.stdout, "eslint(no-restricted-imports)")
+  return matching(proc.stdout, rule)
     .map(({ filename, help }) => `${filename}: ${help}`)
     .sort()
 }
@@ -95,6 +95,22 @@ describe(".oxlintrc.jsonc", () => {
     ).toEqual([
       `web/next/src/app/probe.tsx: ${ZOD_HELP}`,
       `web/next/src/components/probe-mini.tsx: ${ZOD_HELP}`,
+    ])
+  })
+
+  test("ui/ keeps shadcn's export lists, and every other file exports at the declaration", async () => {
+    const source = "const Card = () => null\nexport { Card }\n"
+    const found = await lintTree(
+      {
+        "api/hono/src/probe.ts": source,
+        "web/next/src/components/probe.tsx": source,
+        "web/next/src/components/ui/probe.tsx": source,
+      },
+      "local(export-at-declaration)",
+    )
+    expect(found.map((line) => line.split(":")[0])).toEqual([
+      "api/hono/src/probe.ts",
+      "web/next/src/components/probe.tsx",
     ])
   })
 

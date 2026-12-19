@@ -29,6 +29,10 @@
       },
     },
     {
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "local/export-at-declaration": "off" },
+    },
+    {
       "files": ["web/next/src/lib/zod.ts"],
       "rules": {
         "no-restricted-imports": [
