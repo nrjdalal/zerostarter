@@ -21,7 +21,9 @@ export const legCount = (
 
 const readTimings = (dir: string) => {
   const merged: Record<string, number> = {}
-  for (const name of readdirSync(dir).filter((entry) => entry.endsWith(".json"))) {
+  for (const name of readdirSync(dir, { recursive: true }).filter((entry) =>
+    String(entry).endsWith(".json"),
+  )) {
     const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as {
       files?: Record<string, number>
     }
