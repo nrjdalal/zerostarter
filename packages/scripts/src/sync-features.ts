@@ -86,29 +86,34 @@ if (import.meta.main) {
       targets.push({ path: join(root, SITE), want: site })
     } else console.log(`sync-features: skipped ${SITE}, which has no typed features export`)
   }
-  const docs: [string, (doc: string) => string, "mdx" | "md"][] = [
+  const docs: [string, string, (doc: string) => string, "mdx" | "md"][] = [
     [
       FEATURES_DOC,
+      "{/* features:code */}",
       (doc) => region(region(doc, "code", renderCode(values)), "table", renderTable(entries)),
       "mdx",
     ],
-    [CLI_DOC, (doc) => region(doc, "flags", renderFlags(entries)), "mdx"],
+    [CLI_DOC, "{/* features:flags */}", (doc) => region(doc, "flags", renderFlags(entries)), "mdx"],
+    [
+      README,
+      "<!-- features -->",
+      (doc) => replaceInline(doc, "<!-- features -->", "<!-- /features -->", renderList(entries)),
+      "md",
+    ],
   ]
-  for (const [path, render, ext] of docs)
-    if (await exists(path))
-      targets.push({
-        path: join(root, path),
-        want: await formatText(render(await read(path)), ext),
-      })
-  if (await exists(README))
-    targets.push({
-      path: join(root, README),
-      want: replaceInline(
-        await read(README),
-        "<!-- features -->",
-        "<!-- /features -->",
-        renderList(entries),
-      ),
-    })
+  for (const [path, marker, render, ext] of docs) {
+    if (!(await exists(path))) console.log(`sync-features: skipped ${path}, not found`)
+    else {
+      const doc = await read(path)
+      if (!doc.includes(marker)) console.log(`sync-features: skipped ${path}, no features markers`)
+      else {
+        const want = render(doc)
+        targets.push({
+          path: join(root, path),
+          want: path === README ? want : await formatText(want, ext),
+        })
+      }
+    }
+  }
   await syncFiles(targets, { fix: "bun run sync" })
 }
