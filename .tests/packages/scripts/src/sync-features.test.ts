@@ -67,11 +67,12 @@ test("sync-features --check passes on the repo", () => {
   expect(run.exitCode).toBe(0)
 })
 
-const inFork = async (site: string, readme?: string) => {
+const inFork = async (site: string, readme?: string, starter = false) => {
   const dir = mkdtempSync(join(tmpdir(), "sync-features-fork-"))
   try {
     mkdirSync(join(dir, "packages/config/src"), { recursive: true })
     writeFileSync(join(dir, "packages/config/src/site.ts"), site)
+    if (starter) writeFileSync(join(dir, ".gitpickignore"), "")
     if (readme !== undefined) writeFileSync(join(dir, "README.md"), readme)
     const run = Bun.spawn(
       [process.execPath, join(root, "packages/scripts/src/sync-features.ts"), "--check"],
@@ -98,6 +99,12 @@ test("sync-features skips a fork's README that has no markers, with one printed 
   )
   expect(run.code).toBe(0)
   expect(run.out).toContain("sync-features: skipped README.md")
+})
+
+test("sync-features fails in the starter when a marker or a docs file is gone", async () => {
+  const site = siteTemplate({ name: "acme" }, DEFAULT_FEATURES)
+  expect((await inFork(site, readmeTemplate({ name: "acme" }), true)).code).toBe(1)
+  expect((await inFork(site, undefined, true)).code).toBe(1)
 })
 
 test("sync-features names each docs file it skips", async () => {

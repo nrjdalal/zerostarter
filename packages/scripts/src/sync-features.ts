@@ -73,11 +73,12 @@ if (import.meta.main) {
   const exists = (path: string) => Bun.file(join(root, path)).exists()
   const read = (path: string) => Bun.file(join(root, path)).text()
   const entries: readonly Entry[] = FEATURES
+  const fork = !(await exists(".gitpickignore"))
   const targets: { path: string; want: string }[] = []
   let values: Record<string, boolean> = Object.fromEntries(entries.map((e) => [e.key, true]))
   if (await exists(SITE)) {
     const have = await read(SITE)
-    if (siteRe.test(have)) {
+    if (!fork || siteRe.test(have)) {
       const site = siteWant(
         have,
         entries.map((e) => e.key),
@@ -102,10 +103,11 @@ if (import.meta.main) {
     ],
   ]
   for (const [path, marker, render, ext] of docs) {
-    if (!(await exists(path))) console.log(`sync-features: skipped ${path}, not found`)
+    if (fork && !(await exists(path))) console.log(`sync-features: skipped ${path}, not found`)
     else {
       const doc = await read(path)
-      if (!doc.includes(marker)) console.log(`sync-features: skipped ${path}, no features markers`)
+      if (fork && !doc.includes(marker))
+        console.log(`sync-features: skipped ${path}, no features markers`)
       else {
         const want = render(doc)
         targets.push({
