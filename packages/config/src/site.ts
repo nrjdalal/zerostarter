@@ -1,3 +1,5 @@
+import type { FeatureKey } from "./features"
+
 // Brand identity for this app: the single source a fork edits to rebrand. web reads it via lib/config.ts.
 export const site = {
   name: "ZeroStarter",
@@ -72,7 +74,7 @@ Major versions are listed where they matter; see the root \`package.json\` catal
 export type Site = typeof site
 
 // Optional surfaces a fork enables or disables. Typed boolean (not `as const`) so a fork can flip them and the runtime gates are not dead code. Off means the routes 404 and the links, nav, sitemap, llms, and search drop the surface; the CLI init sets these per fork, and any can be turned back on later. waitlist off makes the home a plain landing page.
-export const features = {
+export const features: Record<FeatureKey, boolean> = {
   allowlist: true,
   apiDocs: true,
   blog: true,
