@@ -20,10 +20,13 @@ const run = (args: string[]) =>
 describe("generators", () => {
   const names = generators(join(root, "packages/scripts/src"))
 
-  test.each(["skills-manager.ts", "sync-auth-schema.ts", "sync-config.ts", "sync-ignore.ts"])(
-    "holds %s",
-    (name) => expect(names).toContain(name),
-  )
+  test.each([
+    "skills-manager.ts",
+    "sync-auth-schema.ts",
+    "sync-config.ts",
+    "sync-ignore.ts",
+    "sync-schema.ts",
+  ])("holds %s", (name) => expect(names).toContain(name))
 
   test.each(["sync-deps.ts", "sync-shadcn.ts"])("leaves out %s", (name) =>
     expect(names).not.toContain(name),
