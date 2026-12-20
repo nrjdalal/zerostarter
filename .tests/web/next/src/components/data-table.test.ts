@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
 
 import { keepSelection, selectionKey } from "../../../../../web/next/src/components/data-table"
+import { fromRoot } from "../../../../root"
 
-const read = (path: string) =>
-  Bun.file(new URL(`../../../../../web/next/src/${path}`, import.meta.url)).text()
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 const CONSOLE = "app/(console)/console"
 const TABLES = {

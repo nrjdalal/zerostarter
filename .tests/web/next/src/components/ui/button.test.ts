@@ -5,8 +5,9 @@ import { join } from "pathe"
 
 import { Button } from "../../../../../../web/next/src/components/ui/button"
 import { scan } from "../../../../../glob"
+import { fromRoot } from "../../../../../root"
 
-const src = join(import.meta.dir, "../../../../../../web/next/src")
+const src = fromRoot("web/next/src")
 const web = createRequire(join(src, "../package.json"))
 const { createElement: h } = await import(web.resolve("react"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))

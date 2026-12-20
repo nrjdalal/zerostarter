@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test"
 
-import { join } from "pathe"
-
 import { allowlistColumns } from "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-columns"
+import { fromRoot } from "../../../../../../../../../root"
 
-const TABLE = join(
-  import.meta.dir,
-  "../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/data-table.tsx",
+const TABLE = fromRoot(
+  "web/next/src/app/(console)/console/(access)/allowlist/components/data-table.tsx",
 )
 
 const sortFieldKeysFromSource = async () => {

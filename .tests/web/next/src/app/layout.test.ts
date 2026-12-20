@@ -3,8 +3,9 @@ import { describe, expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { scan } from "../../../../glob"
+import { fromRoot } from "../../../../root"
 
-const app = join(import.meta.dir, "../../../../../web/next/src")
+const app = fromRoot("web/next/src")
 const read = (path: string) => Bun.file(join(app, path)).text()
 const layout = await read("app/layout.tsx")
 

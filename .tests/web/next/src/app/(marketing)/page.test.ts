@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-const source = await Bun.file(
-  new URL("../../../../../../web/next/src/app/(marketing)/page.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../root"
+
+const source = await Bun.file(fromRoot("web/next/src/app/(marketing)/page.tsx")).text()
 
 test("the landing page's /docs links predict their prefetch with a ForesightLink", () => {
   const links = source.match(/<ForesightLink\b[^<]*?href="\/docs"[^>]*>/g) ?? []
