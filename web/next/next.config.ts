@@ -167,6 +167,7 @@ const nextConfig: NextConfig = {
     beforeFiles: [{ destination: "/_404", missing: signedOut, source: "/console/:path*" }],
   }),
   serverExternalPackages: ["@takumi-rs/core", "takumi-js"],
+  typedRoutes: true,
 }
 
 const withMDX = createMDX()

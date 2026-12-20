@@ -33,9 +33,9 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
   // The user menu is shared, so the cross-link points at the other workspace: dashboard -> console, console -> dashboard.
   const crossLink =
     area === "dashboard"
-      ? { href: "/console", icon: <RiTerminalBoxLine />, label: "Console" }
+      ? { href: "/console" as const, icon: <RiTerminalBoxLine />, label: "Console" }
       : area === "console"
-        ? { href: "/dashboard", icon: <RiDashboardLine />, label: "Dashboard" }
+        ? { href: "/dashboard" as const, icon: <RiDashboardLine />, label: "Dashboard" }
         : null
 
   const avatar = (
@@ -70,7 +70,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
-              <Link
+              <a
                 href={env.NEXT_PUBLIC_USERJOT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
