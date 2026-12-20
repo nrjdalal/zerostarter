@@ -6,7 +6,7 @@ import { lf, syncFiles } from "./lib/generated"
 
 // WHY: writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. Runs from the repo root (cwd).
 
-const SLICES = ["api-hono", "auth", "db", "web-next"]
+const SLICES = ["api-hono", "auth", "db", "lib/origins", "web-next"]
 const DOCS = "web/next/content/docs/manage/environment.mdx"
 const EXAMPLE = ".env.example"
 // WHY: turbo.json lists HOST under globalPassThroughEnv, so it never joins globalEnv.
@@ -26,7 +26,7 @@ const blockKeys = (source: string, name: "client" | "server"): string[] => {
 }
 
 export const envKeys = (root: string): Keys => {
-  const server = new Set<string>()
+  const server = new Set<string>(["NODE_ENV"])
   const client = new Set<string>()
   for (const slice of SLICES) {
     const source = lf(readFileSync(join(root, "packages/env/src", `${slice}.ts`), "utf8"))
@@ -92,18 +92,16 @@ if (import.meta.main) {
   const root = process.cwd()
   const keys = envKeys(root)
   const turbo = await Bun.file(join(root, "turbo.json")).text()
-  await syncFiles([{ path: join(root, "turbo.json"), want: turboWant(turbo, keys) }], {
-    fix: "bun packages/scripts/src/sync-env.ts",
-    message:
-      "turbo.json's env lists differ from packages/env/src; run: bun packages/scripts/src/sync-env.ts",
-  })
   const drift = envDrift({
     docs: await Bun.file(join(root, DOCS)).text(),
     example: await Bun.file(join(root, EXAMPLE)).text(),
     keys: [...keys.server, ...keys.client],
   })
-  if (drift.length) {
-    console.error(drift.join("\n"))
-    process.exit(1)
-  }
+  if (drift.length) console.error(drift.join("\n"))
+  await syncFiles([{ path: join(root, "turbo.json"), want: turboWant(turbo, keys) }], {
+    fix: "bun packages/scripts/src/sync-env.ts",
+    message:
+      "turbo.json's env lists differ from packages/env/src; run: bun packages/scripts/src/sync-env.ts",
+  })
+  if (drift.length) process.exit(1)
 }
