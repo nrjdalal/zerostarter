@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
+import { fromRoot } from "../../../../root"
 
 const planFor = async (args: string[], setup?: (dir: string) => void): Promise<string> => {
   const dir = mkdtempSync(join(tmpdir(), "zs-init-"))
@@ -111,7 +112,7 @@ describe("init --dry-run plan", () => {
 describe("insideExistingProject", () => {
   // WHY: a walk that never reaches its root spins in a sync loop no test timeout can stop, so it runs in a child with a kill timer.
   test("a Windows drive root ends the walk up", () => {
-    const script = `import { insideExistingProject } from ${JSON.stringify(join(import.meta.dir, "../../../../../packages/cli/bin/commands/init.ts"))}\nconsole.log(insideExistingProject("C:\\\\"))`
+    const script = `import { insideExistingProject } from ${JSON.stringify(fromRoot("packages/cli/bin/commands/init.ts"))}\nconsole.log(insideExistingProject("C:\\\\"))`
     const proc = Bun.spawnSync([process.execPath, "-e", script], {
       stderr: "pipe",
       stdout: "pipe",

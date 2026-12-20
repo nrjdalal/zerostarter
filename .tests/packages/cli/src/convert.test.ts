@@ -11,6 +11,7 @@ import {
 } from "../../../../packages/cli/src/convert"
 import { exists, read, readJson, write } from "../../../../packages/cli/src/io"
 import { SKILL_LEDGER } from "../../../../packages/cli/src/skills"
+import { fromRoot } from "../../../root"
 
 let dir: string
 beforeEach(() => {
@@ -162,7 +163,7 @@ describe("convertRepo (in-place)", () => {
 
   // The ledger is per-fork state: a fork that received the starter's would read every skill as untracked and lose the edits sync is meant to preserve. Guards the shipped .gitpickignore, not a fixture, since that file is what gitpick actually reads.
   test("never carries a starter sync ledger into the fork", () => {
-    const shipped = readFileSync(join(import.meta.dir, "../../../../.gitpickignore"), "utf8")
+    const shipped = readFileSync(fromRoot(".gitpickignore"), "utf8")
     expect(shipped).toContain(SKILL_LEDGER)
     scaffold()
     write(join(dir, ".gitpickignore"), shipped)
@@ -295,7 +296,7 @@ describe("convertRepo (in-place)", () => {
   })
 
   test("the shipped .gitpickignore lets the agent guide through an in-place convert", () => {
-    const shipped = readFileSync(join(import.meta.dir, "../../../../.gitpickignore"), "utf8")
+    const shipped = readFileSync(fromRoot(".gitpickignore"), "utf8")
     scaffold()
     write(join(dir, ".gitpickignore"), shipped)
     write(join(dir, "AGENTS.md"), "# AGENTS.md\n\n- ALWAYS: A rule from the starter.\n")

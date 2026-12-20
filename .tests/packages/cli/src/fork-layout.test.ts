@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 
-import { join } from "pathe"
-
 import { parseForkLayout } from "../../../../packages/cli/src/fork-layout"
+import { fromRoot } from "../../../root"
 
 describe("parseForkLayout", () => {
   test("collects the literal exclude paths, skipping comments and blank lines", () => {
@@ -54,9 +53,7 @@ describe("parseForkLayout", () => {
   })
 
   test("the checked-in .gitpickignore has only literal excludes and the expected preserve set", () => {
-    const { excludes, preserve } = parseForkLayout(
-      readFileSync(join(import.meta.dir, "../../../../.gitpickignore"), "utf8"),
-    )
+    const { excludes, preserve } = parseForkLayout(readFileSync(fromRoot(".gitpickignore"), "utf8"))
     // A glob exclude would make fork `init` throw at the guard in convert.ts; catch it in CI, not on a fork user's machine.
     for (const path of excludes) expect(path).not.toMatch(/[*?![\]]/)
     // The fork-owned paths sync restores after the overlay; drift here silently overwrites a fork's own DB state, lockfile, or docs config.
