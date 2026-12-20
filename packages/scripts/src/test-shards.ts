@@ -1,11 +1,11 @@
 import { join, resolve } from "pathe"
 
-// WHY: e2e legs pay about 100s of image build and start, so 90s of tests keeps a leg near 3 minutes
-// WHY: a unit leg pays about 40s of install and build, so 120s of tests keeps a leg near 3 minutes
+// WHY: e2e shards pay about 100s of image build and start, so 90s of tests keeps a shard near 3 minutes
+// WHY: a unit shard pays about 40s of install and build, so 120s of tests keeps a shard near 3 minutes
 const BUDGETS_MS = { e2e: 90_000, unit: 120_000 }
 const GLOBS = { e2e: ".tests/**/*.e2e.test.ts", unit: ".tests/**/*.test.{ts,tsx}" }
 
-export const legCount = (
+export const shardCount = (
   timings: Record<string, number>,
   files: string[],
   budgetMs: number,
@@ -31,7 +31,7 @@ const readTimings = async (dir: string) => {
 if (import.meta.main) {
   const suite = process.argv[2]
   if (suite !== "e2e" && suite !== "unit") {
-    console.error("usage: test-legs.ts <e2e|unit> <timings dir>")
+    console.error("usage: test-shards.ts <e2e|unit> <timings dir>")
     process.exit(1)
   }
   const root = resolve(import.meta.dir, "../../..")
@@ -40,8 +40,10 @@ if (import.meta.main) {
     .sort()
   const dir = process.argv[3] ?? ""
   const timings = dir ? await readTimings(dir) : {}
-  // WHY: LEGS forces the count so a run can measure a split the budget would not pick
-  const forced = Number(process.env.LEGS)
-  const legs = forced >= 1 ? Math.floor(forced) : legCount(timings, files, BUDGETS_MS[suite])
-  console.log(JSON.stringify({ leg: Array.from({ length: legs }, (_, i) => i + 1), of: [legs] }))
+  // WHY: SHARDS forces the count so a run can measure a split the budget would not pick
+  const forced = Number(process.env.SHARDS)
+  const shards = forced >= 1 ? Math.floor(forced) : shardCount(timings, files, BUDGETS_MS[suite])
+  console.log(
+    JSON.stringify({ of: [shards], shard: Array.from({ length: shards }, (_, i) => i + 1) }),
+  )
 }

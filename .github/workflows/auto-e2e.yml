@@ -23,7 +23,7 @@ jobs:
       actions: read
       contents: read
     outputs:
-      matrix: ${{ steps.legs.outputs.matrix }}
+      matrix: ${{ steps.shards.outputs.matrix }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -47,17 +47,17 @@ jobs:
               break
             fi
           done
-          [ -n "$found" ] || echo "plan found no timings, so the suite runs as one leg"
-          # WHY: an empty file keeps the leg's download and --timings list valid when no run has timings yet
+          [ -n "$found" ] || echo "plan found no timings, so the suite runs as one shard"
+          # WHY: an empty file keeps the shard's download and --timings list valid when no run has timings yet
           echo '{"files":{},"version":1}' > plan/base.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Pick the leg count
-        id: legs
+      - name: Pick the shard count
+        id: shards
         run: |
-          matrix=$(bun packages/scripts/src/test-legs.ts e2e plan)
+          matrix=$(bun packages/scripts/src/test-shards.ts e2e plan)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
       - name: Upload the plan
@@ -67,8 +67,8 @@ jobs:
           path: plan
           retention-days: 1
 
-  e2e-leg:
-    name: e2e-leg (${{ matrix.leg }}/${{ matrix.of }})
+  e2e-shard:
+    name: e2e-shard (${{ matrix.shard }}/${{ matrix.of }})
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -109,19 +109,19 @@ jobs:
         run: |
           set -o pipefail
           timings=$(for file in $(find plan -name '*.json'); do printf -- '--timings=%s ' "$file"; done)
-          E2E_POSTGRES_URL=postgres://postgres@localhost:5432/postgres bun run test:e2e --shard=${{ matrix.leg }}/${{ matrix.of }} --timings=leg.json $timings --update-timings 2>&1 | tee e2e.log
+          E2E_POSTGRES_URL=postgres://postgres@localhost:5432/postgres bun run test:e2e --shard=${{ matrix.shard }}/${{ matrix.of }} --timings=shard.json $timings --update-timings 2>&1 | tee e2e.log
           # WHY: a file that skips itself passes, so a run that skipped anything is a failed run
           if grep -Eq '^ *[1-9][0-9]* skip' e2e.log; then
             echo "the e2e suite skipped tests"
             exit 1
           fi
 
-      - name: Upload this leg's timings
+      - name: Upload this shard's timings
         if: success()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: e2e-timings-${{ matrix.leg }}
-          path: leg.json
+          name: e2e-timings-${{ matrix.shard }}
+          path: shard.json
           retention-days: 7
 
       - name: Container logs
@@ -136,11 +136,11 @@ jobs:
 
   e2e:
     name: e2e
-    needs: [plan, e2e-leg]
+    needs: [plan, e2e-shard]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every leg passed
+      - name: Every shard passed
         run: |
-          [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.e2e-leg.result }}" = success ]
+          [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.e2e-shard.result }}" = success ]
