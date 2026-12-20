@@ -55,15 +55,15 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 
 ## The packages
 
-| Package   | Holds                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `auth`    | The Better Auth config and the console's access rules. Exports session types                                             |
-| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                        |
-| `config`  | The TypeScript base every package extends, the `tsdown` factory, and `src/site.ts`, the one file a fork edits to rebrand |
-| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                     |
-| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                  |
-| `files`   | The files-sdk instance for stored files, over an S3-compatible bucket or the local disk                                  |
-| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                              |
+| Package   | Holds                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`    | The Better Auth config and the console's access rules. Exports session types                                                    |
+| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                               |
+| `config`  | The TypeScript base every package extends, the `tsdown` factory, and `src/site.ts`, the one file a fork edits to rebrand        |
+| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                            |
+| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                         |
+| `files`   | The files-sdk instance for stored files, over an S3-compatible bucket or the local disk, and the file rows, store and transform |
+| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                                     |
 
 Some have a detail worth knowing before you edit:
 

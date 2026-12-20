@@ -68,7 +68,7 @@ Done when the health curl prints `"message":"ok"` and `http://zerostarter-docker
 
 ## Self-containment check (catches runtime auto-install)
 
-The api runner ships only `bundle/`, so the bundle must resolve every import with no `node_modules`. When one is missing, Bun's runtime auto-install fetches it from npm, so a container that "works" online may be downloading packages at cold start or on a later request. The image runs `bun --no-install`, which turns that off: a missing import fails at once instead. Two probes prove both halves, offline:
+The api runner ships `bundle/` and a `node_modules` holding only `sharp`, which is native, so the bundle must resolve every other import itself. When one is missing, Bun's runtime auto-install fetches it from npm, so a container that "works" online may be downloading packages at cold start or on a later request. The image runs `bun --no-install`, which turns that off: a missing import fails at once instead. Two probes prove both halves, offline:
 
 ```bash
 # its own database host and origin: the end-to-end .env's host.docker.internal stalls every database call about 5 s with no network (sign-in measured 5.1 s, against 0.04 s for localhost), and a named-URL origin refuses the probe's sign-in before the import it tests

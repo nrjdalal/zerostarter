@@ -17,9 +17,13 @@
     "check-types": "bun check"
   },
   "dependencies": {
+    "@packages/db": "workspace:*",
     "@packages/env": "workspace:*",
+    "@vercel/functions": "catalog:",
+    "drizzle-orm": "catalog:",
     "files-sdk": "catalog:",
-    "pathe": "catalog:"
+    "pathe": "catalog:",
+    "sharp": "catalog:"
   },
   "devDependencies": {
     "@packages/config": "workspace:*",

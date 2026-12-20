@@ -17,8 +17,10 @@ export const ERROR_CODES = [
   "FORBIDDEN",
   "INTERNAL_SERVER_ERROR",
   "NOT_FOUND",
+  "PAYLOAD_TOO_LARGE",
   "TOO_MANY_REQUESTS",
   "UNAUTHORIZED",
+  "UNSUPPORTED_MEDIA_TYPE",
   "VALIDATION_ERROR",
 ] as const
 
@@ -142,6 +144,12 @@ export const forbiddenErrorResponses: ResponsesWithResolver = {
 }
 export const notFoundErrorResponses: ResponsesWithResolver = {
   404: errorResponse("NOT_FOUND", "Not found"),
+}
+export const payloadTooLargeErrorResponses: ResponsesWithResolver = {
+  413: errorResponse("PAYLOAD_TOO_LARGE", "Payload Too Large"),
+}
+export const unsupportedMediaTypeErrorResponses: ResponsesWithResolver = {
+  415: errorResponse("UNSUPPORTED_MEDIA_TYPE", "Unsupported Media Type"),
 }
 // Add to routes with a request validator, the only thing that returns 400; the 400 also carries the per-field issues.
 export const validationErrorResponses: ResponsesWithResolver = {

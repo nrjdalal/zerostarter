@@ -115,18 +115,20 @@ A 500's real message is surfaced only when `NODE_ENV === "local"`. Every other e
 
 The codes are the `ErrorCode` union in `api/hono/src/lib/error.ts`: the single source of truth, re-exported to the web client so both ends share one closed set. Adding a code means extending that union, which keeps the throw site, the client type, and this table in sync.
 
-| Code                    | Status   | When                                                         |
-| ----------------------- | -------- | ------------------------------------------------------------ |
-| `AGENT_LOGIN_FAILED`    | 500      | Local agent sign-in failed (`agents.ts`)                     |
-| `BAD_REQUEST`           | 400      | Malformed JSON / form-data body (Hono `HTTPException`)       |
-| `CONFLICT`              | 409      | The value already exists, or the row changed mid-request     |
-| `ERROR`                 | (varies) | `HTTPException` whose status isn't mapped to a code          |
-| `FORBIDDEN`             | 403      | Insufficient permissions (e.g. `/headers` outside local/dev) |
-| `INTERNAL_SERVER_ERROR` | 500      | Unhandled server error                                       |
-| `NOT_FOUND`             | 404      | The route or the addressed resource does not exist           |
-| `TOO_MANY_REQUESTS`     | 429      | Rate limit exceeded                                          |
-| `UNAUTHORIZED`          | 401      | Missing or invalid session                                   |
-| `VALIDATION_ERROR`      | 400      | Zod schema validation failed                                 |
+| Code                     | Status   | When                                                         |
+| ------------------------ | -------- | ------------------------------------------------------------ |
+| `AGENT_LOGIN_FAILED`     | 500      | Local agent sign-in failed (`agents.ts`)                     |
+| `BAD_REQUEST`            | 400      | Malformed JSON / form-data body (Hono `HTTPException`)       |
+| `CONFLICT`               | 409      | The value already exists, or the row changed mid-request     |
+| `ERROR`                  | (varies) | `HTTPException` whose status isn't mapped to a code          |
+| `FORBIDDEN`              | 403      | Insufficient permissions (e.g. `/headers` outside local/dev) |
+| `INTERNAL_SERVER_ERROR`  | 500      | Unhandled server error                                       |
+| `NOT_FOUND`              | 404      | The route or the addressed resource does not exist           |
+| `PAYLOAD_TOO_LARGE`      | 413      | An upload over its size limit                                |
+| `TOO_MANY_REQUESTS`      | 429      | Rate limit exceeded                                          |
+| `UNAUTHORIZED`           | 401      | Missing or invalid session                                   |
+| `UNSUPPORTED_MEDIA_TYPE` | 415      | An upload that is not an accepted file type                  |
+| `VALIDATION_ERROR`       | 400      | Zod schema validation failed                                 |
 
 ### Validation errors
 

@@ -113,13 +113,17 @@ test("the OpenAPI spec documents the query params and the body of every validate
   expect(await runProbe(SPEC_PROBE)).toEqual({
     "DELETE /api/v1/admin/allowlist": json,
     "DELETE /api/v1/admin/waitlist": json,
+    "DELETE /api/v1/files/{id}": ["path:id"],
     "GET /api/v1/admin/activity": query("dir", "page", "perPage", "q", "action"),
     "GET /api/v1/admin/allowlist": query("dir", "page", "perPage", "q", "kind", "sort"),
     "GET /api/v1/admin/users": query("dir", "page", "perPage", "q", "role", "sort"),
     "GET /api/v1/admin/waitlist": query("dir", "page", "perPage", "q", "sort"),
+    "GET /api/v1/files/{id}": ["path:id"],
+    "GET /api/v1/files/private/{id}": ["path:id"],
     "PATCH /api/v1/admin/users/role": json,
     "PATCH /api/v1/admin/users/status": json,
     "POST /api/v1/admin/allowlist": json,
+    "POST /api/v1/files": ["body:application/x-www-form-urlencoded", "body:multipart/form-data"],
     "POST /api/waitlist": json,
   })
 })
@@ -190,7 +194,7 @@ const spec = await (await fetch(server.url + "api/openapi.json")).json()
 server.stop(true)
 const exposed = routes.routes
   .filter((route) => route.method !== "ALL" && route.path.startsWith("/api/"))
-  .map((route) => route.method + " " + route.path.replace(/:(\\w+)/g, "{$1}"))
+  .map((route) => route.method + " " + route.path.replace(/:(\\w+)(\\{[^/]+\\})?/g, "{$1}"))
 console.log(JSON.stringify({ exposed: [...new Set(exposed)], spec }))
 `
 

@@ -68,6 +68,7 @@ test("every wildcard route matches its prefix itself, a one-segment path and a d
     "ALL /api/v1/admin/*": tails,
     "ALL /api/v1/admin/allowlist/*": tails,
     "ALL /api/v1/admin/waitlist/*": tails,
+    "ALL /api/v1/files/*": tails,
     "ALL /api/waitlist/*": tails,
     "GET /api/auth/*": tails,
     "POST /api/auth/*": tails,

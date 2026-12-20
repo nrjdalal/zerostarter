@@ -28,6 +28,8 @@ Two environment variables set the budget, both read in `packages/env/src/api-hon
 
 Authenticated users get **twice** the base limit: the auth middleware constructs its per-user limiter with `HONO_RATE_LIMIT * 2`. So out of the box an anonymous caller gets 60 requests per minute per IP, and a signed-in user gets 120 per minute for their account.
 
+Two kinds of upload traffic count apart. Public reads of stored files (`GET` and `HEAD` on `/api/v1/files/<id>`) skip the global limiter, so a page of avatars does not spend the API's budget, and have their own 600 per minute per IP. Uploads are capped per user and preset, 10 per 10 minutes for an avatar.
+
 ## What a throttled request sees
 
 Exceeding a limit returns `429` in the standard [error envelope](/docs/manage/api-conventions):

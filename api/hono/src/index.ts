@@ -1,8 +1,10 @@
+import { PUBLIC_FILES_PATH, PUBLIC_FILES_ROUTE, USER_FILE_ID } from "@packages/auth"
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env"
 import { env } from "@packages/env/api-hono"
 import { Hono } from "hono"
 import { describeRoute, generateSpecs, resolver } from "hono-openapi"
+import { except } from "hono/combine"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import { z } from "zod"
@@ -16,7 +18,7 @@ import {
   securityHeaderMap,
   securityHeadersMiddleware,
 } from "@/middlewares"
-import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
+import { agentsRouter, authRouter, publicFilesRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
 
@@ -36,7 +38,14 @@ app.use(
   }),
   securityHeadersMiddleware,
   logger(),
-  rateLimiterMiddleware,
+  // WHY: reads of stored files have their own budget, set on their route, and no write does
+  except(
+    (c) =>
+      (c.req.method === "GET" || c.req.method === "HEAD") &&
+      c.req.path.startsWith(PUBLIC_FILES_PATH) &&
+      USER_FILE_ID.test(c.req.path.slice(PUBLIC_FILES_PATH.length)),
+    rateLimiterMiddleware,
+  ),
 )
 
 app.onError(errorHandler)
@@ -145,6 +154,8 @@ socket.addEventListener("message", (event) => {
   )
   .route("/agents", agentsRouter)
   .route("/auth", authRouter)
+  // WHY: before /v1, whose session check would otherwise refuse a visitor
+  .route(PUBLIC_FILES_ROUTE, publicFilesRouter)
   .route("/v1", v1Router)
   .route("/waitlist", waitlistRouter)
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.

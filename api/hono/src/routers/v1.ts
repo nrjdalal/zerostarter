@@ -7,6 +7,7 @@ import { authErrorResponses } from "@/lib/error"
 import { isoTimestamp } from "@/lib/schema"
 import { authMiddleware } from "@/middlewares"
 import { adminRouter } from "@/routers/admin"
+import { userFilesRouter } from "@/routers/files"
 
 const sessionSchema = z.object({
   id: z.string().meta({ example: "6kpGKXeJAKfB4MERWrfdyFdKd1ZB0Czo" }),
@@ -121,3 +122,4 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())`,
     },
   )
   .route("/admin", adminRouter)
+  .route("/files", userFilesRouter)

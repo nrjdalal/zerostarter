@@ -113,8 +113,10 @@ exports[`api/hono/src/index.ts the OpenAPI document is the contract 1`] = `
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -163,8 +165,10 @@ exports[`api/hono/src/index.ts the OpenAPI document is the contract 1`] = `
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -281,8 +285,10 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -331,8 +337,10 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -584,8 +592,10 @@ socket.addEventListener("message", (event) => {
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -659,8 +669,10 @@ socket.addEventListener("message", (event) => {
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -709,8 +721,10 @@ socket.addEventListener("message", (event) => {
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -759,8 +773,10 @@ socket.addEventListener("message", (event) => {
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -809,8 +825,10 @@ socket.addEventListener("message", (event) => {
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1003,8 +1021,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1078,8 +1098,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1128,8 +1150,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1178,8 +1202,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1228,8 +1254,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1475,8 +1503,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1550,8 +1580,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1600,8 +1632,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1650,8 +1684,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1700,8 +1736,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1875,8 +1913,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -1950,8 +1990,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2000,8 +2042,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2050,8 +2094,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2100,8 +2146,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2150,8 +2198,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2422,8 +2472,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2497,8 +2549,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2547,8 +2601,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2597,8 +2653,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2647,8 +2705,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2852,8 +2912,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2927,8 +2989,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -2977,8 +3041,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3027,8 +3093,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3077,8 +3145,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3276,8 +3346,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3351,8 +3423,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3401,8 +3475,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3451,8 +3527,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3501,8 +3579,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3695,8 +3775,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3770,8 +3852,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3820,8 +3904,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3870,8 +3956,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -3920,8 +4008,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4130,8 +4220,10 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4205,8 +4297,10 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4255,8 +4349,10 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4305,8 +4401,10 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4355,8 +4453,10 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4395,6 +4495,1231 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
 const { data, error } = await unwrap(
   apiClient.v1.admin.waitlist.$get({ query: { page: "1", perPage: "25" } }),
 )"
+,
+          },
+        ],
+      },
+    },
+    "/api/v1/files": {
+      "post": {
+        "description": "Upload a file under a preset: user-avatar takes a JPEG, PNG, WebP or AVIF up to 4 MB and stores it as a 256px AVIF and WebP. Answers at once with the id the file will have, readable once processed",
+        "operationId": "postApiV1Files",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "example": "avatar.png",
+                    "format": "binary",
+                    "type": "string",
+                  },
+                  "preset": {
+                    "enum": [
+                      "user-avatar",
+                    ],
+                    "example": "user-avatar",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "file",
+                  "preset",
+                ],
+                "type": "object",
+              },
+            },
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "example": "avatar.png",
+                    "format": "binary",
+                    "type": "string",
+                  },
+                  "preset": {
+                    "enum": [
+                      "user-avatar",
+                    ],
+                    "example": "user-avatar",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "file",
+                  "preset",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "example": "<uuid>",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "id",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Accepted",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "issues": [
+                      {
+                        "message": "Invalid email address",
+                        "path": [
+                          "email",
+                        ],
+                      },
+                    ],
+                    "message": "Invalid request payload",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "type": "string",
+                              },
+                              "path": {
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                  ],
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "message",
+                              "path",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Invalid request payload",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Unauthorized",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "Payload Too Large",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Payload Too Large",
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Unsupported Media Type",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unsupported Media Type",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too Many Requests",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too Many Requests",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Internal Server Error",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Internal Server Error",
+          },
+        },
+        "tags": [
+          "v1",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(
+  apiClient.v1.files.$post({ form: { file, preset: "user-avatar" } }),
+)"
+,
+          },
+        ],
+      },
+    },
+    "/api/v1/files/private/{id}": {
+      "get": {
+        "description": "Read a file of the current user's own by its id, whatever its visibility",
+        "operationId": "getApiV1FilesPrivateById",
+        "parameters": [
+          {
+            "example": "<uuid>",
+            "in": "path",
+            "name": "id",
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/avif": {
+                "example": "<bytes>",
+                "schema": {
+                  "format": "binary",
+                  "type": "string",
+                },
+              },
+              "image/webp": {
+                "example": "<bytes>",
+                "schema": {
+                  "format": "binary",
+                  "type": "string",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Unauthorized",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too Many Requests",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too Many Requests",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Internal Server Error",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Internal Server Error",
+          },
+        },
+        "tags": [
+          "v1",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient } from "@/lib/api/client"
+
+const response = await apiClient.v1.files.private[":id"].$get({ param: { id } })"
+,
+          },
+        ],
+      },
+    },
+    "/api/v1/files/{id}": {
+      "delete": {
+        "description": "Delete a file of the current user's own by its id, and clear the user's image if it shows that file",
+        "operationId": "deleteApiV1FilesById",
+        "parameters": [
+          {
+            "example": "<uuid>",
+            "in": "path",
+            "name": "id",
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "example": "<uuid>",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "id",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Unauthorized",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too Many Requests",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too Many Requests",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Internal Server Error",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Internal Server Error",
+          },
+        },
+        "tags": [
+          "v1",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.v1.files[":id"].$delete({ param: { id } }))"
+,
+          },
+        ],
+      },
+      "get": {
+        "description": "Read a stored file by its id, processed versions only. Public, and cacheable for good: a new upload has a new id",
+        "operationId": "getApiV1FilesById",
+        "parameters": [
+          {
+            "example": "<uuid>",
+            "in": "path",
+            "name": "id",
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/avif": {
+                "example": "<bytes>",
+                "schema": {
+                  "format": "binary",
+                  "type": "string",
+                },
+              },
+              "image/webp": {
+                "example": "<bytes>",
+                "schema": {
+                  "format": "binary",
+                  "type": "string",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Not found",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too Many Requests",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too Many Requests",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Internal Server Error",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Internal Server Error",
+          },
+        },
+        "tags": [
+          "Files",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "fetch",
+            "lang": "typescript",
+            "source": 
+"import { apiUrl } from "@/lib/api/client"
+
+const response = await fetch(new URL(\`/api/v1/files/\${id}\`, apiUrl))"
 ,
           },
         ],
@@ -4502,8 +5827,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4552,8 +5879,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4602,8 +5931,10 @@ const { data, error } = await unwrap(
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4738,8 +6069,10 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4788,8 +6121,10 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4838,8 +6173,10 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4939,8 +6276,10 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -4989,8 +6328,10 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -5119,8 +6460,10 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -5194,8 +6537,10 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",
@@ -5244,8 +6589,10 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "PAYLOAD_TOO_LARGE",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
+                            "UNSUPPORTED_MEDIA_TYPE",
                             "VALIDATION_ERROR",
                           ],
                           "type": "string",

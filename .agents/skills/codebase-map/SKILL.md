@@ -15,7 +15,7 @@ web/next/         # frontend (Next.js App Router): app/, components/, lib/, cont
 packages/auth/    # Better Auth instance
 packages/db/      # Drizzle schema + client
 packages/env/     # type-safe env, one validated entry per consumer
-packages/files/   # the files-sdk instance, from env
+packages/files/   # the files-sdk instance from env, and the file rows, store and transform
 packages/config/  # TS base, tsdown factory, and site.ts (brand identity)
 packages/scripts/ # every build, CI and repo script, in bun TypeScript (codegen, sync-config, sync-ignore, deps-manager, skills-manager, clean); never bundled
 packages/cli/     # the zerostarter scaffolding CLI (canonical repo only; init strips it)
