@@ -45,6 +45,7 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Gate by role | the ladder and every access decision live in `packages/auth/src/access.ts` (pure, unit-tested, imported as `@packages/auth/access`); `web/next/src/lib/auth/console.ts` gates the console's pages at member; `web/next/src/lib/auth/dashboard.ts` gates the dashboard at any session, awaited by the `(protected)` layout and by every page under it; a redirect and a `beforeFiles` rewrite in `web/next/next.config.ts` answer a request with no session cookie before either renders; `api/hono/src/middlewares/console.ts` requires admin for the whole console router via `requireConsoleRole` | - |
 | Change the error/response shape | `api/hono/src/lib/error.ts` (the `{ error: { code, message } }` handler) | - |
 | Change docs structure/sidebar | `web/next/docs.config.ts`, single source; `meta.json` is generated | - |
+| Add a feature flag | one entry in `packages/config/src/features.ts` (key, `forkDefault`, `help`, `label`, `name`, `off`, `surface`), then `bun run sync` writes `site.ts`'s keys, the features docs, the CLI flag list and the README line; then gate the surface in code | - |
 
 ## Trace a feature across the stack
 
