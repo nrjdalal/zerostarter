@@ -17,7 +17,7 @@ RUN --mount=type=secret,id=dotenv,target=/app/.env,required=true --mount=type=ca
 # sharp is native, so the bundle imports it and the image installs it beside the bundle, at the catalog's version
 FROM base AS sharp
 COPY package.json /tmp/
-RUN --mount=type=cache,target=/root/.bun/install/cache bun add "sharp@$(bun -p 'require("/tmp/package.json").catalog.sharp')"
+RUN --mount=type=cache,target=/root/.bun/install/cache bun add "sharp@$(bun -p 'require("/tmp/package.json").catalog.sharp.replace(/^\^/, "")')"
 
 FROM base AS runner
 WORKDIR /app/api/hono

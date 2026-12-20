@@ -90,7 +90,7 @@ https://your-web.vercel.app/api/auth/callback/google
 
 ## Profile images
 
-`user.image` takes only `null`, an [avatar](/docs/manage/environment#avatars) this api stored, or a GitHub or Google avatar URL. Anything else sent to `update-user` is a 400, since every member who sees the user would fetch it.
+`user.image` takes only `null`, the user's own [avatar](/docs/manage/environment#avatars) this api stored, or a GitHub or Google avatar URL. Anything else sent to `update-user` is a 400, since every member who sees the user would fetch it.
 
 ## The console role ladder
 
