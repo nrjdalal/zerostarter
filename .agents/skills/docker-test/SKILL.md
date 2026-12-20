@@ -113,7 +113,7 @@ document.body.appendChild(Object.assign(document.createElement("form"), { method
 
 ### In CI
 
-The `auto-e2e` workflow runs this recipe on every pull request into `canary` or `main` and on each push to `canary`, through `docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. Reproduce it locally in a scratch checkout with the workflow's commands.
+The `auto-e2e` workflow runs this recipe on every pull request into `canary` or `main` and on each push to `canary`, through `docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. It splits the suite into legs, one compose stack each, as many as the time budget in `packages/scripts/src/test-legs.ts` needs, and `e2e` is the one check over every leg; `LEGS` in that script's environment forces a count. Reproduce one leg locally in a scratch checkout with the workflow's commands.
 
 ## Notes
 
