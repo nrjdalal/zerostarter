@@ -47,6 +47,7 @@
     "test:e2e": "[ ! -d .tests ] || E2E_API_URL=${E2E_API_URL:-http://localhost:4000} E2E_WEB_URL=${E2E_WEB_URL:-http://localhost:3000} bun test --timeout 30000 $(find ./.tests -name '*.e2e.test.ts')"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "changelogen": "catalog:",
@@ -63,6 +64,7 @@
     "@arcjet/ip": "^1.17.0",
     "@base-ui/react": "^1.10.0",
     "@foresightjs/react": "^5.0.0",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@hono/bun": "^1.0.2",
     "@hono/node-server": "^2.1.13",
     "@remixicon/react": "^4.9.0",
