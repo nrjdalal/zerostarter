@@ -132,6 +132,13 @@ const docsConfig = {
           label: "Environment",
         },
       },
+      {
+        "/docs/manage/file-uploads": {
+          title: "File Uploads",
+          description:
+            "One upload route with presets: checked, processed after the reply, served by a random id.",
+        },
+      },
     ],
     // oxlint-disable-next-line perfectionist/sort-objects -- the docs sidebar shows its groups in this order, Get Started first
     "Build with Agents": [

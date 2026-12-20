@@ -1,0 +1,103 @@
+---
+slug: /docs/manage/file-uploads
+title: File Uploads
+description: "One upload route with presets: checked, processed after the reply, served by a random id."
+---
+
+Every file a user uploads goes under a preset, and one write route and one read route serve them all. `user-avatar` is the first preset. The bytes live in [file storage](/docs/manage/environment#file-storage); with no storage, the upload, delete and private read routes answer 404.
+
+## How an upload flows
+
+```text
+browser (/dashboard/settings/user)
+  check the file's type and size, resize on a canvas, show a preview
+  POST /api/v1/files          multipart: preset, file
+       │
+api    ▼  (signed in)
+  1 check     size, rate limit per preset, real type by first bytes
+  2 answer    202 { id }              nothing is stored yet
+       │ after the reply (waitUntil on Vercel)
+       ▼
+  3 transform sharp: orient, resize, drop all metadata, one AVIF and one WebP
+  4 store     user/<userId>/v<time>-<preset>-<id>.avif and .webp
+  5 record    row in the file table
+  6 trim      maxFiles: the older files of this preset go
+       │
+client ▼
+  HEAD /api/v1/files/<id>     404 until the row exists, then 200
+  updateUser image = <api>/api/v1/files/<id>
+```
+
+A file that cannot be processed gets no row, so its `id` reads 404 for good. So does an upload that a newer one overtook under `maxFiles`.
+
+### Wait, then set the image
+
+The `id` in the 202 is not usable until processing ends, and `updateUser` refuses it until then. Poll `HEAD` on the file's read route: wait 500 ms, double up to 4 s, and give up after about 60 s. On 200, call Better Auth's `updateUser` with the image `<api>/api/v1/files/<id>`. On giving up, show an error and read the user again: processing can still finish later, and once it does, `maxFiles` has already deleted the old upload and, if the image showed it, moved the image to the new file. A GitHub or Google avatar, or no image, stays as it was.
+
+`updateUser` accepts only an uploaded avatar of the user's own, a GitHub or Google avatar, or `null`. The session cookie caches the user for up to 5 minutes, so read a changed image with `get-session?disableCookieCache=true`.
+
+## How a file is read
+
+```text
+GET | HEAD /api/v1/files/<id>           public preset, anyone
+     id -> file row -> key -> the type Accept names -> bytes
+     200 cached for good, unknown id 404 with no-store
+
+GET | HEAD /api/v1/files/private/<id>   signed in, the owner's own file
+     200 and 404 with no-store
+```
+
+Each file is stored once per type in its `transform.mimeTypes`. A read answers with the first of them that the request's `Accept` lists, else the last, WebP, and sends `Vary: Accept`. An `id` reads 200 only once every type is written.
+
+The `id` is a random version 4 UUID, so a URL names no user, preset or time. A new upload has a new `id`, which is why a public file is cached as immutable. Public reads are limited to 600 a minute per IP, apart from the API's own [rate limit](/docs/manage/rate-limiting).
+
+The private route serves the owner any file of their own. A preset marked `private` is readable there alone.
+
+## The settings page
+
+`/dashboard/settings/user` is the page that uses all of the above. Its one field is a `form.Field` like every other form's: picking a file submits it, and a Zod schema built from the preset (`fileSchema`) refuses a type or size the api would refuse. It then resizes the picture in the browser by the preset's `transform` and encodes it as WebP (`resizeImage`), shows it at once, then uploads it, waits and calls `updateUser`. If anything fails, it shows why under the input and refreshes the page, so the picture shown is the one the server holds. That is the old one, unless processing finished and the image showed the old upload, which `maxFiles` then swaps for the new one. These helpers, with `waitForFile` and the hint `fileHint`, are in `web/next/src/lib/files.ts`. The api checks and processes the file again, so nothing depends on the browser.
+
+## A file input
+
+`fileInputProps` in `packages/config/src/files.ts` gives an input the preset's types and count, so `<input {...fileInputProps("user-avatar")} />` offers no file the api refuses by type and picks one at a time.
+
+## Delete
+
+`DELETE /api/v1/files/<id>` deletes one of the signed-in user's own files and clears `user.image` if it shows that file. Another user's `id` answers 404, the same as an unknown one.
+
+## Presets
+
+A preset is the rule set a file is uploaded under, in `FILE_PRESETS` in `packages/config/src/files.ts`, which the api and the web both read.
+
+| Field        | `user-avatar`                              | Meaning                                                                                                 |
+| ------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `accept`     | `FILE_TYPES.avatar`: AVIF, JPEG, PNG, WebP | The type is read from the file's first bytes, never the declared one. SVG, which can script, is refused |
+| `maxSize`    | `FILE_TYPES.avatar`, 4 MB                  | A larger file answers 413                                                                               |
+| `maxFiles`   | 1                                          | Most files one user holds under it; unset keeps every file                                              |
+| `transform`  | 256px square, AVIF and WebP, quality 0.8   | What is stored, see below                                                                               |
+| `rateLimit`  | `limit` 10, `windowMs` 10 minutes          | Uploads per user in one window, counted apart for each preset                                           |
+| `visibility` | `public`                                   | Who reads it by `id`                                                                                    |
+
+`FILE_TYPES` in `packages/config/src/files.ts` holds each file type's `accept` and `maxSize`, named as in `<input accept>` and `File.size`, so the api and a page read the same values: `accept={FILE_TYPES.avatar.accept.join(",")}`. No type lists SVG. A preset spreads one, so one that takes any image, GIF included, writes `...FILE_TYPES.image`.
+
+A new upload type is one more preset, with no new route and no new table. An unknown preset answers 400.
+
+### Transform
+
+A file type's `transform` is data, run by one `applyTransform` in `packages/files/src/transform.ts`: `mimeTypes` (`image/avif`, `image/webp`, in order of preference) and `quality` (0 to 1) as canvas `toBlob` takes them, `width`, an optional `height`, and `fit`, used when both are set. `image` narrows to 1920px and keeps the aspect ratio. The orientation is always applied, all metadata always dropped and nothing is ever enlarged, so a source smaller than the target keeps its own size. A `cover` crop keeps the target's shape all the same: a 300x200 upload becomes a 200px square avatar.
+
+When `maxFiles` removes a file that `user.image` shows, `user.image` moves to the newest file, before the old one is deleted and once more after. An `updateUser` that lands between that last move and its own earlier check could still leave the image on a deleted file; the next upload replaces it.
+
+## Where it lives
+
+```text
+packages/files/   files, a files-sdk instance: S3 or R2, a local folder in development,
+                    and its records, store and transform
+packages/db/        the file table: id, user_id, key, mime_types, preset, created_at
+packages/config/    FILE_TYPES, FILE_PRESETS and fileInputProps
+packages/auth/      what update-user takes as image, in user-image.ts
+api/hono/           routers/files.ts: the routes, and the read by Accept
+web/next/           lib/files.ts and the User settings page
+```
+
+`removeUserFiles` in `packages/files/src/store.ts` is for a path that deletes a user; call it before the user row goes, since the rows cascade with it.

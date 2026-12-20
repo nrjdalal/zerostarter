@@ -87,6 +87,8 @@ To try the S3 path locally, run [RustFS](https://github.com/rustfs/rustfs) on lo
 docker run -d --name rustfs -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 rustfs/rustfs
 ```
 
+How a user's upload is checked, processed, served and deleted is in [File Uploads](/docs/manage/file-uploads).
+
 ## Server and client
 
 `web-next` is the only slice split into `server` and `client`, and the split is the security boundary: only variables prefixed `NEXT_PUBLIC_` are in the client schema, and only those (plus `NEXT_PUBLIC_IS_PRIVATE`, a boolean `next.config` derives at build and injects, not a user-set value) are bundled into browser code. `INTERNAL_API_URL` stays server-side; `POSTGRES_URL` and `BETTER_AUTH_SECRET` are not in this slice at all.
