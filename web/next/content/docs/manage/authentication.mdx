@@ -88,6 +88,10 @@ https://your-web.vercel.app/api/auth/callback/google
 
 </Callout>
 
+## Profile images
+
+`user.image` takes only `null`, the user's own uploaded avatar, or a GitHub or Google avatar URL. Anything else sent to `update-user` is a 400, since every member who sees the user would fetch it. `checkUserImage` in `packages/auth/src/user-image.ts` holds the rule.
+
 ## The console role ladder
 
 `/console` is the privileged area, gated by a single `role` column on the `user` table (added by the Better Auth [Admin plugin](https://www.better-auth.com/docs/plugins/admin)). There is no env allow-list: the role _is_ the source of truth.

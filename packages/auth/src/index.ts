@@ -19,6 +19,7 @@ import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
 import { adapterConfig, schemaOptions } from "@/schema"
+import { checkUserImage } from "@/user-image"
 
 // The app host's tldts breakdown, inlined at build by @packages/scripts/src/generate-env.ts (see tsdown.config.ts define), so no Public Suffix List ships at runtime. A runtime .localhost host (portless dev, injected after the build) overrides it so web and api share the cookie.
 declare const __DERIVED_TLDTS__: ParsedHost
@@ -56,6 +57,8 @@ if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
   )
 }
 
+export { PUBLIC_FILES_PATH, PUBLIC_FILES_ROUTE, USER_FILE_ID } from "@/user-image"
+
 export type SocialProvider = "github" | "google"
 export type AuthProvider = SocialProvider | "magic-link"
 
@@ -86,6 +89,7 @@ export const auth = betterAuth({
       create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
       update: { after: recordLastActive },
     },
+    user: { update: { before: checkUserImage } },
   },
   onAPIError: {
     throw: true,
