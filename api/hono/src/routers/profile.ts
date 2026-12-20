@@ -53,10 +53,14 @@ const setImage = async (c: Context, image: string | null) => {
   for (const cookie of headers.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })
 }
 
+// WHY: a failed delete leaves a stray file, which must not turn the request's own outcome into another
+const discard = (store: Files, key: string) =>
+  store.delete(key).catch((error) => console.error("avatar delete failed:", key, error))
+
 // WHY: only a key under the user's own folder, since a user can set their image to another's URL
 const deleteOwnAvatar = async (store: Files, userId: string, image: string | null) => {
   const key = image && avatarKeyOf(image, env.HONO_APP_URL)
-  if (key && key.startsWith(`avatars/${userId}/`)) await store.delete(key)
+  if (key && key.startsWith(`avatars/${userId}/`)) await discard(store, key)
 }
 
 export const profileRouter = new Hono<{ Variables: Session }>()
@@ -131,7 +135,7 @@ const { data, error } = await unwrap(apiClient.v1.profile.avatar.$put({ form: { 
       try {
         await setImage(c, image)
       } catch (error) {
-        await store.delete(key)
+        await discard(store, key)
         throw error
       }
       await deleteOwnAvatar(store, id, previous)
