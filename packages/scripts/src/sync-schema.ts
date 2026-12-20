@@ -4,7 +4,7 @@ import { join, relative, resolve } from "pathe"
 
 import { syncFiles } from "./lib/generated"
 
-// Writes packages/db/src/schema/index.ts as one export per schema file, and fails when a schema edit has no migration: it copies packages/db/drizzle to a scratch folder, runs drizzle-kit generate into the copy, and fails when the copy gains a file. The generate step reads only the schema and the snapshot and never connects to a database, so its flags stand in for drizzle.config.ts, which would load the env. It never writes a migration; bun run db:generate stays the only way one is written.
+// WHY: writes packages/db/src/schema/index.ts as one export per schema file, and fails when a schema edit has no migration: it copies packages/db/drizzle to a scratch folder, runs drizzle-kit generate into the copy, and fails when the copy gains a file. The generate step reads only the schema and the snapshot and never connects to a database, so its flags stand in for drizzle.config.ts, which would load the env. It never writes a migration; bun run db:generate stays the only way one is written.
 const root = resolve(import.meta.dir, "../../..")
 const dbPackage = join(root, "packages/db")
 const schemaDir = join(dbPackage, "src/schema")
