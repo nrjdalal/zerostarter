@@ -14,7 +14,6 @@ import { z } from "../../../../../web/next/src/lib/zod"
 type RealForm = Parameters<typeof submitError>[0] & {
   mount: () => void
   setFieldValue: (name: "email", value: string) => void
-  state: { canSubmit: boolean }
 }
 
 // WHY: the type check does not follow react-form's re-export of form-core through the workspace link, so the real class is typed by the members the test uses.
@@ -52,46 +51,58 @@ describe("the shared email field", () => {
 })
 
 describe("formValidators", () => {
-  test("validates from onBlur alone", () => {
-    expect(Object.keys(formValidators(z.string()))).toEqual(["onBlur"])
+  test("validates from onSubmit alone, as shadcn's TanStack Form guide", () => {
+    expect(Object.keys(formValidators(z.string()))).toEqual(["onSubmit"])
   })
 })
 
 describe("showsError", () => {
-  const meta = { isDirty: false, isTouched: true, isValid: false }
-  const form = (submissionAttempts: number) => ({ state: { submissionAttempts } }) as never
+  const meta = { isTouched: true, isValid: false }
 
-  test("keeps a blur error hidden on a field the visitor never typed in, so a dialog does not grow under the pointer", () => {
-    expect(showsError(meta, form(0))).toBe(false)
+  test("shows an error once its field is touched and invalid", () => {
+    expect(showsError(meta)).toBe(true)
+    expect(showsError({ ...meta, isValid: true })).toBe(false)
+    expect(showsError({ ...meta, isTouched: false })).toBe(false)
   })
 
-  test("shows the error once the field holds a typed value or a submit was tried", () => {
-    expect(showsError({ ...meta, isDirty: true }, form(0))).toBe(true)
-    expect(showsError(meta, form(1))).toBe(true)
-  })
-
-  test("shows nothing for a valid or untouched field", () => {
-    expect(showsError({ ...meta, isDirty: true, isValid: true }, form(1))).toBe(false)
-    expect(showsError({ ...meta, isDirty: true, isTouched: false }, form(1))).toBe(false)
-  })
-
-  test("shows a blurred empty field's error on the first submit, since the field re-renders once the attempt counts", async () => {
+  const emailForm = () => {
     const sent: string[] = []
-    const real = new FormApi({
+    const form = new FormApi({
       defaultValues: { email: "" },
       onSubmit: ({ value }: { value: { email: string } }) => void sent.push(value.email),
       validators: formValidators(z.object({ email: emailField })),
     })
-    real.mount()
-    const field = new FieldApi({ name: "email", form: real })
+    form.mount()
+    const field = new FieldApi({ name: "email", form })
     field.mount()
+    return { field, form, sent }
+  }
+
+  test("adds no error on a blur, so a dialog does not grow under the pointer", async () => {
+    const { field, form } = emailForm()
+    form.setFieldValue("email", "not-an-email")
     field.handleBlur()
     await Promise.resolve()
+    expect(showsError(field.state.meta)).toBe(false)
+  })
+
+  test("refuses an empty submit and shows the error of a field blurred earlier", async () => {
+    const { field, form, sent } = emailForm()
+    field.handleBlur()
     const shown: boolean[] = []
-    field.store.subscribe(() => void shown.push(showsError(field.state.meta, field.form as never)))
-    expect(await submitError(real)).toBeNull()
+    field.store.subscribe(() => void shown.push(showsError(field.state.meta)))
+    expect(await submitError(form)).toBeNull()
     expect(sent).toEqual([])
     expect(shown.at(-1)).toBe(true)
+  })
+
+  test("sends a value corrected after a refused submit", async () => {
+    const { form, sent } = emailForm()
+    form.setFieldValue("email", "not-an-email")
+    expect(await submitError(form)).toBeNull()
+    form.setFieldValue("email", "ada@example.com")
+    expect(await submitError(form)).toBeNull()
+    expect(sent).toEqual(["ada@example.com"])
   })
 
   test("every web form field decides its error through it", async () => {
@@ -106,27 +117,7 @@ describe("showsError", () => {
 
 describe("submitError", () => {
   const form = (handleSubmit: () => Promise<void>) =>
-    ({
-      handleSubmit,
-      state: { isValid: true },
-      validate: async () => ({}),
-    }) as unknown as Parameters<typeof submitError>[0]
-
-  test("submits a value corrected after its blur error, while the field keeps focus", async () => {
-    const sent: string[] = []
-    const real = new FormApi({
-      defaultValues: { email: "" },
-      onSubmit: ({ value }: { value: { email: string } }) => void sent.push(value.email),
-      validators: formValidators(z.object({ email: emailField })),
-    })
-    real.mount()
-    real.setFieldValue("email", "not-an-email")
-    await real.validate("blur")
-    expect(real.state.canSubmit).toBe(false)
-    real.setFieldValue("email", "ada@example.com")
-    expect(await submitError(real)).toBeNull()
-    expect(sent).toEqual(["ada@example.com"])
-  })
+    ({ handleSubmit }) as unknown as Parameters<typeof submitError>[0]
 
   test("returns the message a failed submit throws, so it reaches the error line and escapes nowhere", async () => {
     expect(

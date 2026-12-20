@@ -611,12 +611,16 @@ describe("the registry's rules", () => {
     expect(await hits("dialog-footer-by-hand", footer)).toBe(1)
   })
 
-  test("refuses validators on both onBlur and onChange, and passes the shared set", async () => {
-    const both = "useForm({ validators: { onBlur: schema, onChange: schema, onSubmit: schema } })"
-    expect(await hits("one-validator-source", both)).toBe(1)
-    expect(await hits("one-validator-source", "useForm({ validators: { onBlur: schema } })")).toBe(
-      0,
-    )
+  test("refuses validators from two sources, and passes the shared set", async () => {
+    for (const two of [
+      "onBlur: s, onChange: s",
+      "onBlur: s, onSubmit: s",
+      "onChange: s, onSubmit: s",
+    ])
+      expect(await hits("one-validator-source", `useForm({ validators: { ${two} } })`)).toBe(1)
+    expect(
+      await hits("one-validator-source", "useForm({ validators: { onSubmit: schema } })"),
+    ).toBe(0)
     expect(
       await hits("one-validator-source", "useForm({ validators: formValidators(schema) })"),
     ).toBe(0)
