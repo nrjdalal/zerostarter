@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "../../..")
+import { root } from "../../root"
 
 test("every setup-bun step reads its Bun from packageManager, so no workflow names a version", async () => {
   const workflows = Array.from(new Bun.Glob(".github/workflows/*.yml").scanSync(root))
