@@ -63,21 +63,21 @@ Adding a table is the same loop. Create the file, sync the index, generate, migr
 
 ```ts
 // packages/db/src/schema/project.ts
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { pgTable, text } from "drizzle-orm/pg-core"
 
+import { baseColumns } from "@/columns"
 import { organization } from "@/schema/auth"
 
 export const project = pgTable("project", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => crypto.randomUUID()),
+  ...baseColumns,
   organizationId: text("organization_id")
     .notNull()
     .references(() => organization.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
 })
 ```
+
+`baseColumns` (`packages/db/src/columns.ts`) holds the `id` and `created_at` columns every app table repeats.
 
 Run `bun run sync`, which adds `export * from "@/schema/project"` to `packages/db/src/schema/index.ts`, then run the two commands. CI runs `drizzle-kit generate` into a scratch folder and fails when it would write a migration. The [`db-migration`](/docs/resources/ai-skills) skill hands an agent this exact procedure, including the trap below.
 
