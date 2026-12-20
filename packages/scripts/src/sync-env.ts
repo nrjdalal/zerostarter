@@ -4,7 +4,7 @@ import { join } from "pathe"
 
 import { lf, syncFiles } from "./lib/generated"
 
-// Writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. Runs from the repo root (cwd).
+// WHY: writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. Runs from the repo root (cwd).
 
 const SLICES = ["api-hono", "auth", "db", "web-next"]
 const DOCS = "web/next/content/docs/manage/environment.mdx"
