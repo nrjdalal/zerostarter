@@ -63,6 +63,7 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 | `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                     |
 | `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                  |
 | `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                              |
+| `storage` | File storage: one interface over an S3-compatible bucket or the local disk                                               |
 
 Some have a detail worth knowing before you edit:
 
