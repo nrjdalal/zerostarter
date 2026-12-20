@@ -97,7 +97,7 @@ jobs:
       - name: Pick the shard count
         id: shards
         run: |
-          matrix='{"of":[2],"shard":[1,2]}'
+          matrix=$(bun packages/scripts/src/test-shards.ts unit plan)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
       - name: Upload the plan
