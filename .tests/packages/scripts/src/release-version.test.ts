@@ -12,6 +12,7 @@ import {
   readVersion,
   writeVersion,
 } from "../../../../packages/scripts/src/release-version"
+import { fromRoot } from "../../../root"
 
 // The pure decision and the bump rule, then the whole script against throwaway git repositories shaped like each stage of a project: a fresh fork with no tag, a steady-state window, a window that turns breaking halfway, windows of nothing but mechanical commits or one non-conventional message, a window whose types changelogen drops or only inherits from Object.prototype, a shouted type, a hand-set ahead of everything, a tree already moved forward, a tree below the last tag, and tags HEAD cannot reach. The repositories are real so changelogen's own parsing reads real commits, and one scenario runs changelogen's command beside the script to keep the two agreeing.
 
@@ -92,7 +93,7 @@ const repo = async (version: string): Promise<string> => {
   // The changelog config rides along, as it does in this repo and in a fork: it is what drops ci commits, which the decision reads the way the content gate does.
   await Bun.write(
     join(dir, "changelog.config.json"),
-    await Bun.file(join(import.meta.dir, "../../../../changelog.config.json")).text(),
+    await Bun.file(fromRoot("changelog.config.json")).text(),
   )
   await Bun.write(
     join(dir, "package.json"),
@@ -117,7 +118,7 @@ const cleanup = (dir: string): void => {
   rmSync(dir, { force: true, recursive: true })
 }
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/release-version.ts")
+const script = fromRoot("packages/scripts/src/release-version.ts")
 
 describe("decideIn, against real repositories", () => {
   test("a fresh fork with no tag earns 0.0.1 from its first fix", async () => {

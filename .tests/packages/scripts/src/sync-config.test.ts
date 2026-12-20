@@ -4,7 +4,8 @@ import { tmpdir } from "node:os"
 
 import { dirname, join } from "pathe"
 
-const root = join(import.meta.dir, "../../../..")
+import { root } from "../../../root"
+
 const script = join(root, "packages/scripts/src/sync-config.ts")
 
 const run = (cwd: string, ...args: string[]) => {

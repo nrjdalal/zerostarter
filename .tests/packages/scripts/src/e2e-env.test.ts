@@ -4,7 +4,9 @@ import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/e2e-env.ts")
+import { fromRoot } from "../../../root"
+
+const script = fromRoot("packages/scripts/src/e2e-env.ts")
 
 const run = (dir: string) => Bun.spawnSync(["bun", script, dir], { stderr: "pipe", stdout: "pipe" })
 

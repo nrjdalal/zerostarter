@@ -4,7 +4,9 @@ import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/first-load-js.ts")
+import { fromRoot } from "../../../root"
+
+const script = fromRoot("packages/scripts/src/first-load-js.ts")
 
 const manifest = (route: string, entryJSFiles: Record<string, string[]>) =>
   `globalThis.__RSC_MANIFEST = globalThis.__RSC_MANIFEST || {};globalThis.__RSC_MANIFEST["${route}"] = ${JSON.stringify({ entryJSFiles })}`
