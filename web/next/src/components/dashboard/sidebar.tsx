@@ -5,6 +5,7 @@ import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
+import type { Route } from "next"
 import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
 
@@ -182,7 +183,10 @@ export const DashboardFooter = ({
     <SidebarMenu className="space-y-1.5">
       {features.docs && (
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Documentation" render={<Link href="/docs" onClick={close} />}>
+          <SidebarMenuButton
+            tooltip="Documentation"
+            render={<Link href={"/docs" as Route} onClick={close} />}
+          >
             <RiBookLine />
             <span>Documentation</span>
             <VersionLabel className="ml-auto" />

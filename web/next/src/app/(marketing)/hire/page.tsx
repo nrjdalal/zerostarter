@@ -8,7 +8,7 @@ import {
   RiTwitterXFill,
 } from "@remixicon/react"
 import { cn } from "cn"
-import type { Metadata } from "next"
+import type { Metadata, Route } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
@@ -281,7 +281,7 @@ const Page = () => {
                 {section.projects.map((project) => (
                   <div key={project.title} className="space-y-2">
                     {project.external === false ? (
-                      <Link href={project.href} className={linkClass}>
+                      <Link href={project.href as Route} className={linkClass}>
                         {project.title}
                       </Link>
                     ) : (

@@ -1,3 +1,5 @@
+import type { Route } from "next"
+
 import docsConfig from "../../docs.config"
 import type { NavGroup, NavNode } from "./nav"
 
@@ -36,7 +38,7 @@ const resolveItems = (items: DocsItem[]): NavNode[] => {
     } else {
       nodes.push({
         title: value.label ?? value.title,
-        url: key,
+        url: key as Route,
         ...(key === OUTLINED && { outline: true }),
       })
     }

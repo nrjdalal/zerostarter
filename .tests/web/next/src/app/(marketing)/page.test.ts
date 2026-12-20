@@ -5,7 +5,7 @@ const source = await Bun.file(
 ).text()
 
 test("the landing page's /docs links predict their prefetch with a ForesightLink", () => {
-  const links = source.match(/<ForesightLink\b[^<]*?href="\/docs"[^>]*>/g) ?? []
+  const links = source.match(/<ForesightLink\b[^<]*?href=\{"\/docs" as Route\}[^>]*>/g) ?? []
   expect(links.length).toBe(2)
   expect(source).not.toMatch(/<Link\b/)
 })
