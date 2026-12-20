@@ -46,6 +46,7 @@ next-env.d.ts
 **/.playwright-cli/
 **/.source/
 **/.turbo/
+**/.uploads/
 **/bundle/
 **/dist/
 **/vercel-bundle/

@@ -22,12 +22,13 @@ export const site = {
 ## Monorepo Layout
 
 A Bun + Turborepo monorepo with two deployable apps and shared packages under \`packages/\`:
-- \`api/hono/\` - backend API (Hono). Routers live in \`src/routers/\` and are served under \`/api\`: \`/api/v1\` (app API), \`/api/auth\` (Better Auth handler), \`/api/agents\` (local-only dev sign-in), \`/api/waitlist\` (public waitlist signup + count), \`/api/docs\` (Scalar reference).
+- \`api/hono/\` - backend API (Hono). Routers live in \`src/routers/\` and are served under \`/api\`: \`/api/v1\` (app API), \`/api/auth\` (Better Auth handler), \`/api/agents\` (local-only dev sign-in), \`/api/v1/files/<id>\` (public reads of processed user files), \`/api/waitlist\` (public waitlist signup + count), \`/api/docs\` (Scalar reference).
 - \`web/next/\` - frontend (Next.js App Router). Route groups: \`(marketing)\` (public pages), \`(protected)\` (auth-gated dashboard), \`(console)\` (staff console, member and above), \`(content)\` (docs and blog) and \`(llms.txt)\` (their plain-text mirrors). Docs and blog are MDX under \`content/\`.
 - \`packages/auth/\` - the Better Auth instance (shared server config + plugins).
 - \`packages/db/\` - Drizzle ORM schema + client (PostgreSQL via Bun's SQL driver).
 - \`packages/env/\` - type-safe environment variables (t3-oss/env + Zod); one validated entrypoint per consumer.
 - \`packages/config/\` - shared config: the TypeScript/tsdown base configs, and \`site\` (brand identity + injectable content).
+- \`packages/files/\` - the files-sdk instance for stored files: AWS S3 or Cloudflare R2 by the \`S3_*\` env vars, or local disk in local dev.
 
 ## Workspace Imports
 
