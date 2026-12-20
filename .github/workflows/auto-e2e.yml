@@ -37,12 +37,17 @@ jobs:
         run: |
           mkdir -p plan
           # WHY: a run from a fork could upload any timings, so only this repo's own runs count
-          run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/auto-e2e.yml/runs?status=success&per_page=30" --jq '[.workflow_runs[] | select(.head_repository.full_name == "${{ github.repository }}")][0].id // empty')
-          if [ -n "$run_id" ] && gh run download "$run_id" --pattern 'e2e-timings-*' --dir plan; then
-            echo "plan read the timings of run $run_id"
-          else
-            echo "plan found no timings, so the suite runs as one leg"
-          fi
+          run_ids=$(gh api "repos/${{ github.repository }}/actions/workflows/auto-e2e.yml/runs?status=success&per_page=30" --jq '.workflow_runs[] | select(.head_repository.full_name == "${{ github.repository }}") | .id')
+          # WHY: the newest passing run may predate the timings artifacts, so walk back to one that has them
+          found=
+          for run_id in $run_ids; do
+            if gh run download "$run_id" --pattern 'e2e-timings-*' --dir plan 2>/dev/null; then
+              echo "plan read the timings of run $run_id"
+              found=1
+              break
+            fi
+          done
+          [ -n "$found" ] || echo "plan found no timings, so the suite runs as one leg"
           # WHY: an empty file keeps the leg's download and --timings list valid when no run has timings yet
           echo '{"files":{},"version":1}' > plan/base.json
 

@@ -16,7 +16,7 @@ export const legCount = (
   if (known.length === 0) return 1
   const mean = known.reduce((sum, ms) => sum + ms, 0) / known.length
   const total = files.reduce((sum, file) => sum + (timings[file] ?? mean), 0)
-  return Math.max(1, Math.ceil(total / budgetMs))
+  return Math.min(files.length, Math.max(1, Math.ceil(total / budgetMs)))
 }
 
 const readTimings = (dir: string) => {
@@ -37,7 +37,9 @@ if (import.meta.main) {
     process.exit(1)
   }
   const root = resolve(import.meta.dir, "../../..")
-  const files = [...new Bun.Glob(GLOBS[suite]).scanSync({ cwd: root })].sort()
+  const files = [...new Bun.Glob(GLOBS[suite]).scanSync({ cwd: root })]
+    .filter((file) => suite === "e2e" || !file.endsWith(".e2e.test.ts"))
+    .sort()
   const dir = process.argv[3] ?? ""
   const timings = dir ? readTimings(dir) : {}
   // WHY: LEGS forces the count so a run can measure a split the budget would not pick

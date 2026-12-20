@@ -16,11 +16,15 @@ test("one leg more for each budget the total passes", () => {
   const files = ["a", "b", "c"]
   expect(legCount({ a: 30_000, b: 30_000, c: 30_000 }, files, 90_000)).toBe(1)
   expect(legCount({ a: 60_000, b: 60_000, c: 60_000 }, files, 90_000)).toBe(2)
-  expect(legCount({ a: 100_000, b: 100_000, c: 100_000 }, files, 90_000)).toBe(4)
+  expect(legCount({ a: 100_000, b: 100_000, c: 100_000 }, files, 90_000)).toBe(3)
 })
 
 test("a file with no time weighs the mean of the known files", () => {
   expect(legCount({ a: 100_000, b: 100_000 }, ["a", "b", "c"], 100_000)).toBe(3)
+})
+
+test("never more legs than files", () => {
+  expect(legCount({ a: 500_000 }, ["a"], 90_000)).toBe(1)
 })
 
 test("a file that no longer exists drops out", () => {
