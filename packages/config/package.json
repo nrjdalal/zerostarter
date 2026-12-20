@@ -13,6 +13,10 @@
       "types": "./dist/console.d.mts",
       "default": "./dist/console.mjs"
     },
+    "./features": {
+      "types": "./dist/features.d.mts",
+      "default": "./dist/features.mjs"
+    },
     "./limits": {
       "types": "./dist/limits.d.mts",
       "default": "./dist/limits.mjs"
