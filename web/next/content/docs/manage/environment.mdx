@@ -79,6 +79,10 @@ A variable that is missing or malformed at startup fails validation with a messa
 
 The keys are passed to the signer explicitly, so no `AWS_*` variable a host sets reaches a request.
 
+### Avatars
+
+A signed-in user uploads theirs with `PUT /api/v1/profile/avatar` (a `file` form field) and removes it with `DELETE` on the same path, ten writes per ten minutes. The api takes a JPEG, PNG, WebP, AVIF or GIF up to 4 MB, checked by its first bytes, resizes it with `sharp` to a 256px square WebP with all metadata dropped, and sets `user.image`. Anyone can read it at `GET /api/files/avatars/...`, cached for good since a new upload has a new URL. With no storage, the three routes answer 404.
+
 To try the S3 path locally, run [RustFS](https://github.com/rustfs/rustfs) on loopback, then create the `zerostarter` bucket in its console on port 9001. Its default keys, both `rustfsadmin`, are for local use alone:
 
 ```bash
