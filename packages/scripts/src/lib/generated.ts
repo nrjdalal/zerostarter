@@ -1,5 +1,5 @@
 import { $ } from "bun"
-import { join } from "pathe"
+import { join, resolve } from "pathe"
 
 export const lf = (text: string) => text.replaceAll("\r\n", "\n")
 
@@ -32,12 +32,15 @@ export const replaceRegion = (doc: string, open: string, close: string, body: st
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
   const re = new RegExp(`(${escape(open)})[\\s\\S]*?(${escape(close)})`)
   if (!re.test(doc)) throw new Error(`missing the ${open} and ${close} markers`)
-  return doc.replace(re, `$1\n\n${body}\n\n$2`)
+  return doc.replace(re, (_, start: string, end: string) => `${start}\n\n${body}\n\n${end}`)
 }
 
 // WHY: the temp file sits in the repo root so the repo's formatter config applies; bun fmt owns table alignment, so a render goes through it or the compact output drifts from what pre-commit formats.
 export const formatText = async (text: string, ext: string): Promise<string> => {
-  const tmp = join(process.cwd(), `.generated-${crypto.randomUUID()}.${ext}`)
+  const tmp = join(
+    resolve(import.meta.dir, "../../../.."),
+    `.generated-${crypto.randomUUID()}.${ext}`,
+  )
   try {
     await Bun.write(tmp, text)
     await $`bun fmt ${tmp}`.quiet()

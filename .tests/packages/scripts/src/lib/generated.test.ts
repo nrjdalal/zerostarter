@@ -81,6 +81,12 @@ describe("replaceRegion", () => {
     )
   })
 
+  test("keeps a body that holds replacement patterns as text", () => {
+    expect(replaceRegion("<!-- x -->\n<!-- /x -->", "<!-- x -->", "<!-- /x -->", "a $& b")).toBe(
+      "<!-- x -->\n\na $& b\n\n<!-- /x -->",
+    )
+  })
+
   test("throws naming the markers when one is missing", () => {
     expect(() => replaceRegion("nothing", "<!-- x -->", "<!-- /x -->", "new")).toThrow("<!-- x -->")
   })
