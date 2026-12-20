@@ -70,35 +70,45 @@ const region = (doc: string, name: string, body: string) =>
 
 if (import.meta.main) {
   const root = process.cwd()
+  const exists = (path: string) => Bun.file(join(root, path)).exists()
   const read = (path: string) => Bun.file(join(root, path)).text()
   const entries: readonly Entry[] = FEATURES
-  const site = siteWant(
-    await read(SITE),
-    entries.map((e) => e.key),
-  )
-  const values = siteValues(site)
-  const doc = await formatText(
-    region(
-      region(await read(FEATURES_DOC), "code", renderCode(values)),
-      "table",
-      renderTable(entries),
-    ),
-    "mdx",
-  )
-  const cli = await formatText(region(await read(CLI_DOC), "flags", renderFlags(entries)), "mdx")
-  const readme = replaceInline(
-    await read(README),
-    "<!-- features -->",
-    "<!-- /features -->",
-    renderList(entries),
-  )
-  await syncFiles(
+  const targets: { path: string; want: string }[] = []
+  let values: Record<string, boolean> = Object.fromEntries(entries.map((e) => [e.key, true]))
+  if (await exists(SITE)) {
+    const have = await read(SITE)
+    if (siteRe.test(have)) {
+      const site = siteWant(
+        have,
+        entries.map((e) => e.key),
+      )
+      values = siteValues(site)
+      targets.push({ path: join(root, SITE), want: site })
+    } else console.log(`sync-features: skipped ${SITE}, which has no typed features export`)
+  }
+  const docs: [string, (doc: string) => string, "mdx" | "md"][] = [
     [
-      { path: join(root, SITE), want: site },
-      { path: join(root, FEATURES_DOC), want: doc },
-      { path: join(root, CLI_DOC), want: cli },
-      { path: join(root, README), want: readme },
+      FEATURES_DOC,
+      (doc) => region(region(doc, "code", renderCode(values)), "table", renderTable(entries)),
+      "mdx",
     ],
-    { fix: "bun run sync" },
-  )
+    [CLI_DOC, (doc) => region(doc, "flags", renderFlags(entries)), "mdx"],
+  ]
+  for (const [path, render, ext] of docs)
+    if (await exists(path))
+      targets.push({
+        path: join(root, path),
+        want: await formatText(render(await read(path)), ext),
+      })
+  if (await exists(README))
+    targets.push({
+      path: join(root, README),
+      want: replaceInline(
+        await read(README),
+        "<!-- features -->",
+        "<!-- /features -->",
+        renderList(entries),
+      ),
+    })
+  await syncFiles(targets, { fix: "bun run sync" })
 }
