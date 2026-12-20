@@ -4,7 +4,8 @@ import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "..")
+import { root } from "./root"
+
 const config = join(root, ".oxlintrc.jsonc")
 const dir = mkdtempSync(join(tmpdir(), "oxlintrc-"))
 
@@ -127,7 +128,6 @@ describe(".oxlintrc.jsonc", () => {
 
 // WHY: func-style "expression" never flags a default-exported declaration, so this holds the `const Page = () => ...` plus `export default Page` shape.
 test("no file default-exports a function declaration", async () => {
-  const root = join(import.meta.dir, "..")
   const tracked = Bun.spawnSync(
     ["git", "ls-files", "-z", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.mts", "*.cjs"],
     { cwd: root },
