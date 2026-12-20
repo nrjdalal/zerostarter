@@ -9,8 +9,8 @@
   "types": "./dist/index.d.mts",
   "exports": "./dist/index.mjs",
   "scripts": {
-    "build": "tsdown && bun build dist/index.mjs --outfile bundle/index.mjs --target bun --minify --env disable",
-    "build:vercel": "tsdown && bun build dist/index.mjs --outfile vercel-bundle/index.mjs --target bun --minify --env disable --external hono",
+    "build": "tsdown && bun build dist/index.mjs --outfile bundle/index.mjs --target bun --minify --env disable --external sharp",
+    "build:vercel": "tsdown && bun build dist/index.mjs --outfile vercel-bundle/index.mjs --target bun --minify --env disable --external hono --external sharp",
     "check-types": "bun check",
     "dev": "portless",
     "dev:app": "bun run --parallel --no-exit-on-error dev:serve dev:watch",
@@ -32,6 +32,7 @@
     "hono": "catalog:",
     "hono-openapi": "catalog:",
     "hono-rate-limiter": "catalog:",
+    "sharp": "catalog:",
     "ws": "catalog:",
     "zod": "catalog:"
   },

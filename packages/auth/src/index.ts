@@ -12,10 +12,12 @@ import {
 } from "@packages/db"
 import { env } from "@packages/env/auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError } from "better-auth/api"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
 import { recordLastActive } from "@/last-active"
+import { isAllowedImage } from "@/lib/avatar"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
 import { adapterConfig, schemaOptions } from "@/schema"
@@ -56,6 +58,8 @@ if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
   )
 }
 
+export { AVATAR_KEY, avatarKeyOf, FILES_PATH } from "@/lib/avatar"
+
 export type SocialProvider = "github" | "google"
 export type AuthProvider = SocialProvider | "magic-link"
 
@@ -85,6 +89,16 @@ export const auth = betterAuth({
     session: {
       create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
       update: { after: recordLastActive },
+    },
+    user: {
+      update: {
+        // WHY: update-user takes any string as the image, and every member who sees it would fetch it
+        before: async (data) => {
+          if (data.image !== undefined && !isAllowedImage(data.image, env.HONO_APP_URL)) {
+            throw new APIError("BAD_REQUEST", { message: "This image URL is not allowed" })
+          }
+        },
+      },
     },
   },
   onAPIError: {

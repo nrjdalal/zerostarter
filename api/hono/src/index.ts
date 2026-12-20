@@ -3,6 +3,7 @@ import { getBuildVersion } from "@packages/env"
 import { env } from "@packages/env/api-hono"
 import { Hono } from "hono"
 import { describeRoute, generateSpecs, resolver } from "hono-openapi"
+import { except } from "hono/combine"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import { z } from "zod"
@@ -16,7 +17,7 @@ import {
   securityHeaderMap,
   securityHeadersMiddleware,
 } from "@/middlewares"
-import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
+import { agentsRouter, authRouter, filesRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
 
@@ -36,7 +37,8 @@ app.use(
   }),
   securityHeadersMiddleware,
   logger(),
-  rateLimiterMiddleware,
+  // WHY: stored files have their own budget, set on their route
+  except("/api/files/*", rateLimiterMiddleware),
 )
 
 app.onError(errorHandler)
@@ -145,6 +147,7 @@ socket.addEventListener("message", (event) => {
   )
   .route("/agents", agentsRouter)
   .route("/auth", authRouter)
+  .route("/files", filesRouter)
   .route("/v1", v1Router)
   .route("/waitlist", waitlistRouter)
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.

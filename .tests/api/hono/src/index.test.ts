@@ -113,6 +113,7 @@ test("the OpenAPI spec documents the query params and the body of every validate
   expect(await runProbe(SPEC_PROBE)).toEqual({
     "DELETE /api/v1/admin/allowlist": json,
     "DELETE /api/v1/admin/waitlist": json,
+    "GET /api/files/avatars/{userId}/{name}": ["path:userId", "path:name"],
     "GET /api/v1/admin/activity": query("dir", "page", "perPage", "q", "action"),
     "GET /api/v1/admin/allowlist": query("dir", "page", "perPage", "q", "kind", "sort"),
     "GET /api/v1/admin/users": query("dir", "page", "perPage", "q", "role", "sort"),
@@ -121,6 +122,10 @@ test("the OpenAPI spec documents the query params and the body of every validate
     "PATCH /api/v1/admin/users/status": json,
     "POST /api/v1/admin/allowlist": json,
     "POST /api/waitlist": json,
+    "PUT /api/v1/profile/avatar": [
+      "body:application/x-www-form-urlencoded",
+      "body:multipart/form-data",
+    ],
   })
 })
 
