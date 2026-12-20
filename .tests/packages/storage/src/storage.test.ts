@@ -188,8 +188,9 @@ describe("S3 storage", () => {
       region: "auto",
       secretAccessKey: "secret",
     })
-    await expect(wrong.get("a.txt")).rejects.toThrow("NoSuchBucket")
-    await expect(wrong.put("a.txt", bytes, "text/plain")).rejects.toThrow("404")
-    await expect(wrong.delete("a.txt")).rejects.toThrow("NoSuchBucket")
+    const refusal = { cause: { code: "NoSuchBucket" } }
+    await expect(wrong.get("a.txt")).rejects.toMatchObject(refusal)
+    await expect(wrong.put("a.txt", bytes, "text/plain")).rejects.toMatchObject(refusal)
+    await expect(wrong.delete("a.txt")).rejects.toMatchObject(refusal)
   })
 })

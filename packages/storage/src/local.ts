@@ -1,25 +1,10 @@
-import { join } from "pathe"
+import { fs } from "files-sdk/fs"
 
-import { assertKey } from "@/key"
+import { fromAdapter } from "@/files"
 import type { Storage } from "@/types"
 
 export const createLocalStorage = ({ baseUrl, dir }: { baseUrl: string; dir: string }): Storage => {
-  const fileFor = (key: string) => Bun.file(join(dir, assertKey(key)))
-
-  return {
-    delete: async (key) => {
-      const file = fileFor(key)
-      if (await file.exists()) await file.delete()
-    },
-    get: async (key) => {
-      const file = fileFor(key)
-      if (!(await file.exists())) return null
-      return { body: file.stream(), size: file.size, type: file.type }
-    },
-    // WHY: no sidecar file, so `get` reads the type from the key's extension
-    put: async (key, body) => {
-      await Bun.write(fileFor(key), body)
-    },
-    url: async (key) => `${baseUrl}/${assertKey(key)}`,
-  }
+  const storage = fromAdapter(fs({ root: dir, urlBaseUrl: baseUrl }))
+  // WHY: a link to the local disk cannot expire, and the fs adapter refuses to sign one that does
+  return { ...storage, url: (key) => storage.url(key) }
 }
