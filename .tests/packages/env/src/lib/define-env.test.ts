@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 
-import { z } from "zod"
-
+import { z } from "../../../../../packages/env/node_modules/zod"
 import { defineEnv } from "../../../../../packages/env/src/lib/define-env"
 
 const KEYS = ["DEFINE_ENV_A", "DEFINE_ENV_B", "DEFINE_ENV_C"]
