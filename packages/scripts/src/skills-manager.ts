@@ -3,6 +3,9 @@ import { createHash } from "node:crypto"
 import { $, Glob } from "bun"
 import path, { normalize } from "pathe"
 
+import { checkMode, lf, syncFiles } from "./lib/generated"
+import { readJson } from "./lib/json"
+
 // Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
 //   bun packages/scripts/src/skills-manager.ts            rewrite the AGENTS.md tables from the skills (default)
 //   bun packages/scripts/src/skills-manager.ts --check    fail on drift instead of writing (the pre-commit gate)
@@ -106,18 +109,14 @@ const format = async (doc: string): Promise<string> => {
 type LedgerEntry = { ref?: string; upstream: string; written: string }
 
 const readLedger = async (): Promise<Record<string, LedgerEntry>> => {
-  const file = Bun.file(path.join(SKILLS_DIR, ".sync.json"))
-  if (!(await file.exists())) return {}
-  try {
-    return await file.json()
-  } catch {
-    return {}
-  }
+  return ((await readJson(path.join(SKILLS_DIR, ".sync.json"))) ?? {}) as Record<
+    string,
+    LedgerEntry
+  >
 }
 
 // Line-ending-normalized, matching the CLI: a Windows checkout must not read as drifted over CRLF alone.
-const digest = (text: string) =>
-  createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
+const digest = (text: string) => createHash("sha256").update(lf(text)).digest("hex").slice(0, 12)
 
 const outdated = async (): Promise<void> => {
   const skills = await readSkills()
@@ -160,16 +159,12 @@ const outdated = async (): Promise<void> => {
 const arg = process.argv[2]
 if (arg === "--outdated") {
   await outdated()
-} else if (arg === "--check") {
-  const want = await render()
-  if ((await Bun.file(AGENTS).text()) !== want) {
-    console.error(
-      "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
-    )
-    process.exit(1)
-  }
-  console.log("AGENTS.md skills tables are up to date.")
 } else {
-  await Bun.write(AGENTS, await render())
-  console.log("Wrote AGENTS.md skills tables.")
+  await syncFiles([{ path: AGENTS, want: await render() }], {
+    fix: "bun packages/scripts/src/skills-manager.ts",
+    message: "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
+  })
+  console.log(
+    checkMode() ? "AGENTS.md skills tables are up to date." : "Wrote AGENTS.md skills tables.",
+  )
 }
