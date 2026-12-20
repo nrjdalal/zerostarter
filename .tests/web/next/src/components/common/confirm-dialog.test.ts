@@ -1,0 +1,96 @@
+import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
+import { createRequire } from "node:module"
+
+import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { join } from "pathe"
+
+const web = createRequire(join(import.meta.dir, "../../../../../../web/next/package.json"))
+
+type Props = Record<string, unknown>
+
+// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
+GlobalRegistrator.register()
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+const { act, createElement } = await import(web.resolve("react"))
+const { createRoot } = await import(web.resolve("react-dom/client"))
+const dialog = { ...(await import("../../../../../../web/next/src/components/ui/alert-dialog")) }
+
+const part = ({ children }: Props) => createElement("div", null, children)
+
+// WHY: the real parts live in a portal with an exit animation; plain elements that always render leave only ConfirmDialog's own logic.
+mock.module("@/components/ui/alert-dialog", () => ({
+  ...dialog,
+  AlertDialog: part,
+  AlertDialogAction: ({ children, variant }: Props) =>
+    createElement("button", { "data-variant": variant }, children),
+  AlertDialogCancel: part,
+  AlertDialogContent: part,
+  AlertDialogDescription: part,
+  AlertDialogFooter: part,
+  AlertDialogHeader: part,
+  AlertDialogTitle: ({ children }: Props) => createElement("h2", null, children),
+}))
+
+const { ConfirmDialog } =
+  await import("../../../../../../web/next/src/components/common/confirm-dialog")
+
+let container: HTMLElement
+let root: ReturnType<typeof createRoot>
+
+const render = (props: Props) =>
+  act(() =>
+    root.render(
+      createElement(ConfirmDialog, { onConfirm: () => {}, onOpenChange: () => {}, ...props }),
+    ),
+  )
+
+const shown = () => ({
+  title: container.querySelector("h2")?.textContent,
+  action: container.querySelector("button")?.textContent,
+  variant: container.querySelector("button")?.getAttribute("data-variant"),
+})
+
+const ban = {
+  title: "Ban a@x.com?",
+  action: "Ban",
+  description: "They cannot sign in.",
+  variant: "destructive",
+}
+const unban = {
+  title: "Unban 0 people?",
+  action: "Unban",
+  description: "They can sign in.",
+  variant: "default",
+}
+
+beforeEach(() => {
+  container = document.createElement("div")
+  root = createRoot(container)
+})
+
+afterEach(() => act(() => root.unmount()))
+
+afterAll(() => GlobalRegistrator.unregister())
+
+describe("ConfirmDialog", () => {
+  test("holds its labels while it closes", async () => {
+    await render({ ...ban, open: true })
+    await render({ ...unban, open: false })
+    expect(shown()).toEqual({ title: "Ban a@x.com?", action: "Ban", variant: "destructive" })
+    expect(container.textContent).toContain(ban.description)
+  })
+
+  test("follows new labels while open", async () => {
+    await render({ ...ban, open: true })
+    await render({ ...unban, open: true })
+    expect(shown()).toEqual({ title: "Unban 0 people?", action: "Unban", variant: "default" })
+  })
+
+  test("reopens with the new labels", async () => {
+    await render({ ...ban, open: true })
+    await render({ ...ban, open: false })
+    await render({ ...unban, open: true })
+    expect(shown()).toEqual({ title: "Unban 0 people?", action: "Unban", variant: "default" })
+  })
+})
