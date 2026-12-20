@@ -15,7 +15,7 @@ export const merge = (base: Json, patch: Json): Json => {
 export const sortKeys = (value: Json): Json =>
   Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
 
-// Order-blind, so the formatter's layout and key order are never drift.
+// WHY: order-blind, so the formatter's layout and key order are never drift.
 export const canonical = (value: unknown): string =>
   JSON.stringify(value, (_, v) => (isObject(v) ? sortKeys(v) : v))
 

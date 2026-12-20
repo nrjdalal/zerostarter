@@ -4,7 +4,7 @@ export const checkMode = () => process.argv.includes("--check")
 
 type Target = { path: string; same?: (have: string, want: string) => boolean; want: string }
 
-// Writes each target that drifted from its wanted text, or with --check writes nothing and exits 1 naming each; line endings never count as drift.
+// WHY: writes each target that drifted from its wanted text, or with --check writes nothing and exits 1 naming each; line endings never count as drift.
 export const syncFiles = async (
   targets: Target[],
   { fix, message }: { fix: string; message?: string },

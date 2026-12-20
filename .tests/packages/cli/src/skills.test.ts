@@ -250,7 +250,8 @@ describe("the sync ledger", () => {
     )
     const source = async (rel: string) => strip(await Bun.file(join(import.meta.dir, rel)).text())
     expect(await source("../../../../packages/cli/src/skills.ts")).toContain(pipeline)
-    expect(await source("../../../../packages/scripts/src/skills-manager.ts")).toContain(pipeline)
+    const viaLf = strip(`createHash("sha256").update(lf(text)).digest("hex").slice(0, 12)`)
+    expect(await source("../../../../packages/scripts/src/skills-manager.ts")).toContain(viaLf)
   })
 })
 

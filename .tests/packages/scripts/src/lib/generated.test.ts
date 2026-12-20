@@ -14,7 +14,7 @@ afterAll(() => {
   for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
 })
 
-// Runs syncFiles on one target in a scratch folder as a subprocess, the way the sync scripts run it.
+// WHY: runs syncFiles on one target in a scratch folder as a subprocess, the way the sync scripts run it.
 const run = async (have: string | undefined, want: string, ...args: string[]) => {
   const dir = mkdtempSync(join(tmpdir(), "generated-"))
   dirs.push(dir)
