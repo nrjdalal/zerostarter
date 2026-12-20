@@ -65,10 +65,10 @@ describe("missingAsNull", () => {
   })
 
   test.each([
-    new FilesError("NotFound", "x", { code: "NoSuchBucket" }),
-    new FilesError("NotFound", "x"),
-    new Error("x"),
-  ])("throws anything else on", (error) => {
+    ["a missing bucket", new FilesError("NotFound", "x", { code: "NoSuchBucket" })],
+    ["a NotFound with no cause", new FilesError("NotFound", "x")],
+    ["another error", new Error("x")],
+  ] as const)("throws %s on", (_, error) => {
     expect(() => missingAsNull(error)).toThrow(error)
   })
 })
