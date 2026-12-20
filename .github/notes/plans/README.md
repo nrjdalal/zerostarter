@@ -40,7 +40,7 @@ Candidate refactors that turn a scattered cluster into one deep module, ordered 
 
 - [One typed API envelope and a defineRoute helper](api-envelope-typed-endpoint.md) - shared `Envelope<T>` + boilerplate collapse.
 - [Consolidate OG rendering behind one seam](og-render-consolidation.md) - #485; broadened to own size + URL scheme + defaults.
-- [Consolidate env into one schema with callable validation](env-schema-consolidation.md) - speculative; collapses shared-key duplication and import-time coupling.
+- [Consolidate env into one schema with callable validation](env-schema-consolidation.md) - speculative; the shared-key duplication is gone (`defineEnv`), the import-time coupling is left.
 
 ## Icebox
 
