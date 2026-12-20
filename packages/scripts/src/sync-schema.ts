@@ -27,8 +27,8 @@ const list = (dir: string): string[] => readdirSync(dir, { recursive: true }).ma
 
 export const missingMigration = async (db = dbPackage): Promise<string | undefined> => {
   const migrations = join(db, "drizzle")
-  mkdirSync(join(root, ".generated"), { recursive: true })
-  const scratch = mkdtempSync(join(root, ".generated/drizzle-check-"))
+  mkdirSync(join(db, ".generated"), { recursive: true })
+  const scratch = mkdtempSync(join(db, ".generated/drizzle-check-"))
   try {
     cpSync(migrations, scratch, { recursive: true })
     const proc = Bun.spawn(
@@ -50,7 +50,7 @@ export const missingMigration = async (db = dbPackage): Promise<string | undefin
       proc.exited,
     ])
     if (proc.signalCode)
-      return `drizzle-kit generate timed out, so the schema changed with no migration (it may ask about a rename); ${FIX}`
+      return `drizzle-kit generate timed out after ${TIMEOUT_MS / 1000} s; ${FIX}`
     if (status !== 0) return `drizzle-kit generate failed (${status}):\n${err || out}`
     if (newFiles(list(migrations), list(scratch)).length)
       return `the schema changed with no migration; ${FIX}`

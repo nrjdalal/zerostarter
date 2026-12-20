@@ -56,14 +56,8 @@ describe("sync-schema", () => {
 
   test("a schema that matches its migrations passes and leaves no scratch folder", async () => {
     const dir = await fixture()
-    const before = readdirSync(join(root, ".generated")).filter((n) =>
-      n.startsWith("drizzle-check-"),
-    )
     expect(await missingMigration(dir)).toBeUndefined()
-    const after = readdirSync(join(root, ".generated")).filter((n) =>
-      n.startsWith("drizzle-check-"),
-    )
-    expect(after).toEqual(before)
+    expect(readdirSync(join(dir, ".generated"))).toEqual([])
   }, 60_000)
 
   test("a planted column fails, and the committed migrations gain no file", async () => {
