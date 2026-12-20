@@ -32,6 +32,7 @@
     "hono": "catalog:",
     "hono-openapi": "catalog:",
     "hono-rate-limiter": "catalog:",
+    "pathe": "catalog:",
     "ws": "catalog:",
     "zod": "catalog:"
   },
