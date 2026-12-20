@@ -10,9 +10,9 @@ Object.assign(process.env, {
   NODE_ENV: "test",
 })
 
-const { pickAdapter } = await import("../../../../../api/hono/src/lib/storage")
-const { Files } = await import("../../../../../api/hono/node_modules/files-sdk")
-const { fs } = await import("../../../../../api/hono/node_modules/files-sdk/dist/fs")
+const { pickAdapter } = await import("../../../../packages/storage/src/index")
+const { Files } = await import("../../../../packages/storage/node_modules/files-sdk")
+const { fs } = await import("../../../../packages/storage/node_modules/files-sdk/dist/fs")
 
 const base = {
   HONO_APP_URL: "http://api.example.com",

@@ -8,7 +8,7 @@ The whole repo is one mental model: two deployable apps, their packages, and a s
 
 - **`web/next`**: the Next.js frontend (App Router, React 19).
 - **`api/hono`**: the Hono backend that owns every route and talks to the database.
-- **`packages/*`**, the shared code plus build tooling: the auth instance, the Drizzle schema, validated env, the brand config, and a build-only scripts package.
+- **`packages/*`**, the shared code plus build tooling: the auth instance, the Drizzle schema, validated env, the brand config, file storage, and a build-only scripts package.
 
 Three import aliases wire it together: `@api/hono` gives the frontend its API types, `@packages/*` pulls in a shared package, and `@/` is the local-to-this-app alias. Imports only point _down_ that list: apps depend on packages, never the reverse.
 
@@ -23,7 +23,8 @@ Three import aliases wire it together: `@api/hono` gives the frontend its API ty
 │  ├─ config/       # TS base, tsdown factory, and site.ts (the brand)
 │  ├─ db/           # Drizzle schema + migrations
 │  ├─ env/          # type-safe, validated environment variables
-│  └─ scripts/      # build tooling, auth schema regenerator; never bundled
+│  ├─ scripts/      # build tooling, auth schema regenerator; never bundled
+│  └─ storage/      # file storage: AWS S3, Cloudflare R2 or local disk
 ├─ .tests/          # the whole suite, mirroring each subject's path (canonical repo only)
 └─ AGENTS.md        # the rules every agent reads first (CLAUDE.md symlinks to it)
 ```
@@ -62,6 +63,7 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 | `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                     |
 | `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                  |
 | `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                              |
+| `storage` | The files-sdk instance for stored files, over an S3-compatible bucket or the local disk                                  |
 
 Some have a detail worth knowing before you edit:
 
