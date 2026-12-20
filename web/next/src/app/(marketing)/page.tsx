@@ -18,7 +18,7 @@ import {
   RiStackLine,
 } from "@remixicon/react"
 import { cn } from "cn"
-import type { Metadata } from "next"
+import type { Metadata, Route } from "next"
 import { cacheLife } from "next/cache"
 import Image from "next/image"
 import { Fragment } from "react"
@@ -175,7 +175,7 @@ const PrimaryActions = ({ className }: { className?: string }) => {
         GitHub
       </a>
       <ForesightLink
-        href="/docs"
+        href={"/docs" as Route}
         className={cn(buttonVariants({ size: "lg" }), "group h-11 px-4 md:px-6")}
       >
         Get Started
@@ -253,7 +253,7 @@ docker compose up --build`
           <div className="flex flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
             <div>
               <ForesightLink
-                href="/docs"
+                href={"/docs" as Route}
                 className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted"
               >
                 <span className="size-1.5 rounded-full bg-success" aria-hidden />

@@ -3,6 +3,7 @@
 import { useForesight } from "@foresightjs/react"
 import { RiCloseCircleLine, RiCloseLine } from "@remixicon/react"
 import { useQueryClient } from "@tanstack/react-query"
+import type { Route } from "next"
 import dynamic from "next/dynamic"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -36,7 +37,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
     const rest = new URLSearchParams(searchParams)
     rest.delete("error")
     rest.delete("error_description")
-    router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false })
+    router.replace((rest.size ? `${pathname}?${rest}` : pathname) as Route, { scroll: false })
   }
 
   return (
