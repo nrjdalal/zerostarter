@@ -24,6 +24,8 @@ type RouteOptions = {
   errors?: (keyof typeof ERRORS)[]
   json?: Schema
   query?: Schema
+  // WHY: a sample the spec cannot write itself (one that shows an optional input or a wrapped call); the rest are written from the spec.
+  sample?: string
 }
 
 type Validator<Target extends "json" | "query", S> = S extends Schema
@@ -39,13 +41,22 @@ type Handlers<O extends RouteOptions> = [
 
 // WHY: one call declares a route's docs and request validation, so its OpenAPI entry, its 400 and its handler's input types cannot drift apart; code samples are written from the spec in api-reference.
 export const route = <const O extends RouteOptions>(options: O): Handlers<O> => {
-  const { description, errors = [], json, ok, query, tags } = options
+  const { description, errors = [], json, ok, query, sample, tags } = options
   const validators = [json && validated("json", json), query && validated("query", query)].filter(
     (v) => v !== undefined,
   )
   return [
     describeRoute({
       description,
+      ...({
+        "x-codeSamples": sample && [
+          {
+            label: "hono/client",
+            lang: "typescript",
+            source: `import { apiClient, unwrap } from "@/lib/api/client"\n\n${sample}`,
+          },
+        ],
+      } as object),
       responses: {
         200: {
           content: { "application/json": { schema: resolver(z.object({ data: ok })) } },

@@ -234,6 +234,9 @@ export const adminRouter = new Hono<{
         ...pagingFields,
       }),
       query: usersQuerySchema,
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.users.$get({ query: { page: "1", perPage: "10" } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -295,6 +298,9 @@ export const adminRouter = new Hono<{
       errors: ["auth", "forbidden"],
       json: roleBatchSchema,
       ok: batchResponseSchema.shape.data,
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.users.role.$patch({ json: { ids, role: "member" } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -355,6 +361,9 @@ export const adminRouter = new Hono<{
       errors: ["auth", "forbidden"],
       json: statusBatchSchema,
       ok: batchResponseSchema.shape.data,
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.users.status.$patch({ json: { banned: true, ids } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -437,6 +446,9 @@ export const adminRouter = new Hono<{
       errors: ["auth", "forbidden"],
       ok: z.object({ events: z.array(activitySchema), ...pagingFields }),
       query: activityQuerySchema,
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.activity.$get({ query: { page: "1", perPage: "25" } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -506,6 +518,9 @@ export const adminRouter = new Hono<{
         ...pagingFields,
       }),
       query: allowlistQuerySchema,
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.allowlist.$get({ query: { page: "1", perPage: "10" } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -566,6 +581,9 @@ export const adminRouter = new Hono<{
       errors: ["auth", "conflict", "forbidden"],
       json: allowlistCreateSchema,
       ok: z.object({ rule: allowlistSchema }),
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.allowlist.$post({ json: { value: "@example.com" } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -636,6 +654,9 @@ export const adminRouter = new Hono<{
       errors: ["auth", "forbidden"],
       json: allowlistBatchSchema,
       ok: batchResponseSchema.shape.data,
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.allowlist.$delete({ json: { ids } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -678,6 +699,9 @@ export const adminRouter = new Hono<{
         ...pagingFields,
       }),
       query: waitlistQuerySchema,
+      sample: `const { data, error } = await unwrap(
+  apiClient.v1.admin.waitlist.$get({ query: { page: "1", perPage: "25" } }),
+)`,
       tags: ["Admin"],
     }),
     async (c) => {
@@ -720,6 +744,7 @@ export const adminRouter = new Hono<{
       errors: ["auth", "forbidden"],
       json: waitlistBatchSchema,
       ok: batchResponseSchema.shape.data,
+      sample: `const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } }))`,
       tags: ["Admin"],
     }),
     async (c) => {
