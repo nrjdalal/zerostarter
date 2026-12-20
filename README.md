@@ -111,26 +111,26 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 
 ## 📜 Scripts
 
-| Command                           | Description                                 |
-| --------------------------------- | ------------------------------------------- |
-| `bun run dev`                     | Start both dev servers on portless URLs     |
-| `bun run build`                   | Build every workspace                       |
-| `bun run release:version`         | Print the release window's version decision |
-| `bun run check-types`             | Type-check every workspace with `bun check` |
-| `bun run test`                    | Build, then run the suite in `.tests/`      |
-| `bun run test:e2e`                | Drive a running stack (CI runs it per PR)   |
-| `bun run lint` / `bun run format` | Lint with Oxlint / format with bun fmt      |
-| `bun run sync:auth-schema`        | Regenerate the Better Auth tables           |
-| `bun run db:generate`             | Generate Drizzle migrations from the schema |
-| `bun run db:migrate`              | Apply pending migrations                    |
-| `bun run db:studio`               | Open Drizzle Studio                         |
-| `bun run console:roles`           | Grant, revoke, or list console access       |
-| `bun run sync:config`             | Sync every tsconfig and type-check setup    |
-| `bun run sync:deps`               | Update every dependency to its latest       |
-| `bun run sync:ignore`             | Write .dockerignore from .gitignore         |
-| `bun run sync:shadcn`             | Update shadcn/ui components                 |
-| `bun run sync:skills`             | Write the AGENTS.md skills tables           |
-| `bun run sync`                    | Run every generator, or `--check` them      |
+| Command                           | Description                                  |
+| --------------------------------- | -------------------------------------------- |
+| `bun run dev`                     | Start both dev servers on portless URLs      |
+| `bun run build`                   | Build every workspace                        |
+| `bun run release:version`         | Print the release window's version decision  |
+| `bun run check-types`             | Type-check every workspace with `bun check`  |
+| `bun run test`                    | Build, then run the suite in `.tests/`       |
+| `bun run test:e2e`                | Drive a running stack (CI runs it in shards) |
+| `bun run lint` / `bun run format` | Lint with Oxlint / format with bun fmt       |
+| `bun run sync:auth-schema`        | Regenerate the Better Auth tables            |
+| `bun run db:generate`             | Generate Drizzle migrations from the schema  |
+| `bun run db:migrate`              | Apply pending migrations                     |
+| `bun run db:studio`               | Open Drizzle Studio                          |
+| `bun run console:roles`           | Grant, revoke, or list console access        |
+| `bun run sync:config`             | Sync every tsconfig and type-check setup     |
+| `bun run sync:deps`               | Update every dependency to its latest        |
+| `bun run sync:ignore`             | Write .dockerignore from .gitignore          |
+| `bun run sync:shadcn`             | Update shadcn/ui components                  |
+| `bun run sync:skills`             | Write the AGENTS.md skills tables            |
+| `bun run sync`                    | Run every generator, or `--check` them       |
 
 📖 **[All scripts →](https://zerostarter.dev/docs/getting-started/scripts)**
 
