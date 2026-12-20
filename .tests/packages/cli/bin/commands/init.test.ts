@@ -7,6 +7,7 @@ import { join } from "pathe"
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
 import { DEFAULT_FEATURES } from "../../../../../packages/cli/src/templates"
 import type { FeatureFlags } from "../../../../../packages/cli/src/templates"
+import { fromRoot } from "../../../../root"
 
 const chosen = (over: Partial<FeatureFlags>) => ({ ...DEFAULT_FEATURES, ...over })
 const planLine = (over: Partial<FeatureFlags> = {}) =>
@@ -122,7 +123,7 @@ describe("init --dry-run plan", () => {
 describe("insideExistingProject", () => {
   // WHY: a walk that never reaches its root spins in a sync loop no test timeout can stop, so it runs in a child with a kill timer.
   test("a Windows drive root ends the walk up", () => {
-    const script = `import { insideExistingProject } from ${JSON.stringify(join(import.meta.dir, "../../../../../packages/cli/bin/commands/init.ts"))}\nconsole.log(insideExistingProject("C:\\\\"))`
+    const script = `import { insideExistingProject } from ${JSON.stringify(fromRoot("packages/cli/bin/commands/init.ts"))}\nconsole.log(insideExistingProject("C:\\\\"))`
     const proc = Bun.spawnSync([process.execPath, "-e", script], {
       stderr: "pipe",
       stdout: "pipe",

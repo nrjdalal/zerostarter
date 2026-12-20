@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test"
-
 import { FEATURE_DEFS } from "../../../packages/cli/bin/commands/init"
 import { DEFAULT_FEATURES, siteTemplate } from "../../../packages/cli/src/templates"
 import { FEATURES } from "../../../packages/config/src/features"
