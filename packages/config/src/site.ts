@@ -28,7 +28,6 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - \`packages/db/\` - Drizzle ORM schema + client (PostgreSQL via Bun's SQL driver).
 - \`packages/env/\` - type-safe environment variables (t3-oss/env + Zod); one validated entrypoint per consumer.
 - \`packages/config/\` - shared config: the TypeScript/tsdown base configs, and \`site\` (brand identity + injectable content).
-- \`packages/storage/\` - file storage behind \`put\`, \`get\`, \`delete\` and \`url\`: AWS S3 or Cloudflare R2 by the \`S3_*\` env vars, or local disk in local dev.
 
 ## Workspace Imports
 

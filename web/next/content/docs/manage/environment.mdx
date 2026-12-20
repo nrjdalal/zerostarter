@@ -65,11 +65,11 @@ A variable that is missing or malformed at startup fails validation with a messa
 
 ## File storage
 
-`@packages/storage` holds files behind one small interface: `put`, `get`, `delete` and `url`, over [files-sdk](https://files-sdk.dev). The api picks the store from the `S3_*` vars:
+`api/hono/src/lib/storage.ts` exports `files`, a [files-sdk](https://files-sdk.dev) instance (`upload`, `download`, `exists`, `delete`, `url`), with its adapter picked by the `S3_*` vars:
 
-- With `S3_BUCKET` and both keys set, files go to that bucket, kept private. `url` returns a signed link that expires after 10 minutes.
-- Without them, local dev (`NODE_ENV=local`) stores files under `.uploads/` at the repo root, with no Docker or account.
-- Without them in any other stage, there is no storage.
+- With `S3_BUCKET` and both keys set, files go to that bucket, kept private, through files-sdk's `s3-fetch` adapter. `url` returns a signed link that expires after 10 minutes.
+- Without them, local dev (`NODE_ENV=local`) stores files under `.uploads/` at the repo root through its `fs` adapter, with no Docker or account.
+- Without them in any other stage, `files` is `null` and there is no storage.
 
 | Target        | `S3_ENDPOINT`                                   | `S3_REGION` |
 | ------------- | ----------------------------------------------- | ----------- |
