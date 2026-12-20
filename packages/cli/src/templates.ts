@@ -1,39 +1,24 @@
+import { FEATURES } from "@packages/config/features"
+import type { FeatureKey } from "@packages/config/features"
+
 export type Brand = {
   name: string
 }
 
-export type FeatureFlags = {
-  allowlist: boolean
-  apiDocs: boolean
-  blog: boolean
-  docs: boolean
-  internalDocs: boolean
-  organizations: boolean
-  waitlist: boolean
-}
+export type FeatureFlags = Record<FeatureKey, boolean>
 
-// A fresh fork's default surfaces: the API reference, blog, docs, and internal docs on; organizations off, so the dashboard has no org switcher; the waitlist off, so the home is a plain landing page; and the allowlist off, so console access is granted per person. Any can be flipped later in the config.
-export const DEFAULT_FEATURES: FeatureFlags = {
-  allowlist: false,
-  apiDocs: true,
-  blog: true,
-  docs: true,
-  internalDocs: true,
-  organizations: false,
-  waitlist: false,
-}
+// A fresh fork's default surfaces, from each flag's forkDefault in the features table. Any can be flipped later in the config.
+export const DEFAULT_FEATURES = Object.fromEntries(
+  FEATURES.map((f) => [f.key, f.forkDefault]),
+) as FeatureFlags
 
 const featuresBlock = (
   features: FeatureFlags,
-): string => `// Optional surfaces a fork enables or disables. Typed boolean (not \`as const\`) so a fork can flip them and the runtime gates are not dead code. Off means the routes 404 and the links, nav, sitemap, llms, and search drop the surface. waitlist off makes the home a plain landing page.
-export const features = {
-  allowlist: ${features.allowlist},
-  apiDocs: ${features.apiDocs},
-  blog: ${features.blog},
-  docs: ${features.docs},
-  internalDocs: ${features.internalDocs},
-  organizations: ${features.organizations},
-  waitlist: ${features.waitlist},
+): string => `import type { FeatureKey } from "./features"
+
+// Optional surfaces a fork enables or disables. Typed boolean (not \`as const\`) so a fork can flip them and the runtime gates are not dead code. Off means the routes 404 and the links, nav, sitemap, llms, and search drop the surface. waitlist off makes the home a plain landing page.
+export const features: Record<FeatureKey, boolean> = {
+${FEATURES.map((f) => `  ${f.key}: ${features[f.key]},`).join("\n")}
 }
 
 export type Feature = keyof typeof features`
