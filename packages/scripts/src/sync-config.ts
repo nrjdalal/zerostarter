@@ -1,40 +1,14 @@
 import { Glob } from "bun"
 import { dirname, join, normalize, relative } from "pathe"
 
-// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every .tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/config is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. A patch that is present but does not parse stops the run (exit 1, naming it), so its differences are never dropped. Paths are normalized to forward slashes as they enter, since Windows hands scan results back with backslash separators. Runs from the repo root (cwd).
+import type { Json } from "./lib/json"
+import { canonical, merge, readJson, sortKeys } from "./lib/json"
 
-type Json = { [key: string]: unknown }
+// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every .tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/config is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. A patch that is present but does not parse stops the run (exit 1, naming it), so its differences are never dropped. Paths are normalized to forward slashes as they enter, since Windows hands scan results back with backslash separators. Runs from the repo root (cwd).
 
 const root = process.cwd()
 const here = join(root, "packages/scripts/src/sync-config")
 const check = process.argv.includes("--check")
-
-const isObject = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-
-const merge = (base: Json, patch: Json): Json => {
-  const out: Json = { ...base }
-  for (const [key, value] of Object.entries(patch)) {
-    if (value === null) delete out[key]
-    else out[key] = isObject(value) && isObject(out[key]) ? merge(out[key], value) : value
-  }
-  return out
-}
-
-const sortKeys = (value: Json): Json =>
-  Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-
-// Order-blind, so the formatter's layout and key order are never drift.
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_, v) => (isObject(v) ? sortKeys(v) : v))
-
-const readJson = async (path: string): Promise<Json | undefined> => {
-  try {
-    return await Bun.file(path).json()
-  } catch {
-    return undefined
-  }
-}
 
 const template = (await Bun.file(join(here, "template.json")).json()) as Record<
   "package" | "tests" | "tsconfig",
