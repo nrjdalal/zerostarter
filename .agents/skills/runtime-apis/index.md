@@ -49,8 +49,8 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/shadcn-conform.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/shadcn-css.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-config.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync); `node:os` (tmpdir) |
-| `.tests/packages/scripts/src/sync-features.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-deps.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/sync-features.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-ignore.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/web/next/next.config.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:module` (createRequire); `node:os` (tmpdir) |
