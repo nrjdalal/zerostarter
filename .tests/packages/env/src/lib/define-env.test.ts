@@ -37,6 +37,6 @@ describe("defineEnv", () => {
 
   test("NODE_ENV is always there", () => {
     const env = defineEnv({ server: {} })
-    expect(env.NODE_ENV).toBe(process.env.NODE_ENV)
+    expect(env.NODE_ENV === process.env.NODE_ENV).toBe(true)
   })
 })

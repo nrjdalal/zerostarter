@@ -3,9 +3,9 @@ import type { z } from "zod"
 
 import { NODE_ENV } from "@/lib/node-env"
 
-type Server = Record<string, z.ZodType>
+type Schema<T extends Record<string, z.ZodType>> = T & { NODE_ENV: typeof NODE_ENV }
 
-export const defineEnv = <T extends Server>({
+export const defineEnv = <T extends Record<string, z.ZodType>>({
   runtime = {},
   server,
 }: {
@@ -19,5 +19,6 @@ export const defineEnv = <T extends Server>({
       key in runtime ? runtime[key as keyof typeof runtime] : process.env[key],
     ]),
   )
-  return createEnv({ emptyStringAsUndefined: true, runtimeEnv, server: schema })
+  const env = createEnv({ emptyStringAsUndefined: true, runtimeEnv, server: schema })
+  return env as Readonly<{ [K in keyof Schema<T>]: z.output<Schema<T>[K]> }>
 }
