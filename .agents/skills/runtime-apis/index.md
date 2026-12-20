@@ -30,7 +30,6 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/cli/bin/commands/init.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/bin/commands/reinit.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/bin/commands/sync.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:util` (stripVTControlCharacters) |
-| `.tests/packages/cli/features-consistency.test.ts` | Bun | `node:fs` (readFileSync) |
 | `.tests/packages/cli/src/convert.test.ts` | Bun | `node:fs` (mkdtempSync, readFileSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/src/db.test.ts` | Bun | `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/src/fork-layout.test.ts` | Bun | `node:fs` (readFileSync) |

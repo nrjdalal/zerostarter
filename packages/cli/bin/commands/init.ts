@@ -29,7 +29,7 @@ import {
   withSpinner,
 } from "./_prompt"
 
-// The optional surfaces init can toggle, built from the features table in @packages/config/features. The parser's options and the help text below are both built from this list, so a flag cannot exist here and be rejected there.
+// WHY: built from the features table, so a flag cannot exist here and be rejected by the parser.
 export const FEATURE_DEFS = FEATURES.map((f) => ({
   flag: f.key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
   help: f.help,

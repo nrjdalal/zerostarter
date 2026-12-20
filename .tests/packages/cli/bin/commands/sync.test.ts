@@ -14,6 +14,7 @@ import {
 } from "../../../../../packages/cli/bin/commands/sync"
 import { emptyReconcile } from "../../../../../packages/cli/src/skills"
 import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli/src/skills"
+import { siteTemplate } from "../../../../../packages/cli/src/templates"
 import { features } from "../../../../../packages/config/src/site"
 
 let dir: string
@@ -117,6 +118,14 @@ describe("the fork's feature flags", () => {
         `features = {\n  organizations: ${features.organizations},\n`,
       ),
     )
+  })
+
+  test("a site.ts written by siteTemplate gets a dropped key back", () => {
+    mkdirSync(join(dir, "packages/config/src"), { recursive: true })
+    const src = siteTemplate({ name: "acme" }).replace(/^ {2}waitlist: .*\n/m, "")
+    writeFileSync(join(dir, "packages/config/src/site.ts"), src)
+    expect(addMissingFeatures(dir)).toEqual(["waitlist"])
+    expect(readSite()).toContain("  waitlist: ")
   })
 
   test("a custom key that ends in a starter key does not stand in for it", () => {
