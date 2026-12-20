@@ -21,7 +21,6 @@ const ERRORS = {
 
 type RouteOptions = {
   description: string
-  // The 200 body's `data`; the envelope around it is added here.
   ok: Schema
   tags: string[]
   errors?: (keyof typeof ERRORS)[]
@@ -34,7 +33,7 @@ type Validator<Target extends "json" | "param" | "query", S> = S extends Schema
   ? ReturnType<typeof validated<Target, S>>
   : never
 
-// Spelled as a fixed tuple, so spreading it into a route keeps each validator's input type for `c.req.valid` and the RPC client.
+// WHY: a fixed tuple, so spreading it into a route keeps each validator's input type for `c.req.valid` and the RPC client.
 type Handlers<O extends RouteOptions> = [
   ReturnType<typeof describeRoute>,
   ...(O extends { json: infer S } ? [Validator<"json", S>] : []),

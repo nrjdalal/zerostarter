@@ -111,7 +111,7 @@ type Operation = {
 const object = (entries: [string, string][]) =>
   `{ ${entries.map(([key, value]) => `${key}: ${value}`).join(", ")} }`
 
-// Builds each operation's hono/client sample from its path, method and the examples on its required inputs, so a route never hand-writes one; an operation that brings its own keeps it.
+// WHY: builds each operation's hono/client sample from its path, method and the examples on its required inputs, so a route never hand-writes one; an operation that brings its own keeps it.
 export const addCodeSamples = (spec: { paths?: Record<string, Record<string, unknown>> }) => {
   for (const [path, methods] of Object.entries(spec.paths ?? {})) {
     for (const [method, value] of Object.entries(methods)) {
