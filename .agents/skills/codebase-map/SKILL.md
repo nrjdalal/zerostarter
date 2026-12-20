@@ -16,7 +16,6 @@ packages/auth/    # Better Auth instance
 packages/db/      # Drizzle schema + client
 packages/env/     # type-safe env, one validated entry per consumer
 packages/config/  # TS base, tsdown factory, and site.ts (brand identity)
-packages/storage/ # file storage behind put/get/delete/url: S3 or R2, or local disk
 packages/scripts/ # every build, CI and repo script, in bun TypeScript (codegen, sync-config, sync-ignore, deps-manager, skills-manager, clean); never bundled
 packages/cli/     # the zerostarter scaffolding CLI (canonical repo only; init strips it)
 .tests/           # the whole suite, mirroring each subject's path; *.e2e.test.ts drive a running stack (canonical repo only; forks take no tests)
@@ -35,7 +34,6 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Call the API from the web app | `web/next/src/lib/api/client.ts` (`apiClient`, `unwrap`) | - |
 | Rebrand (name, description, socials) | `packages/config/src/site.ts`, one file | - |
 | Add or read an env var | `packages/env/src/{api-hono,auth,db,web-next,web-next-client}.ts`; read via `@packages/env/*`, never `process.env`, and code the browser loads reads `@packages/env/web-next-client`, which holds no Zod. The root `.env` is loaded by `src/load-dotenv.ts`, which the server targets import and none of `web-next`, `web-next-client` and the package index does; a new server target imports `@/load-dotenv` first. The exception is a variable the hosting platform injects rather than you configuring (`PORT`, `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_*`): those are read from `process.env` at the point of use and belong in neither the schema nor `.env.example`. `web/next/src/lib/config.ts` also reads the server-only `INTERNAL_API_URL` from `process.env`, since the browser loads that file too | - |
-| Store or serve a file | `api/hono/src/lib/storage.ts` picks the store from env; the S3 and local-disk stores are `packages/storage/src/` | - |
 | Store or serve a file | `api/hono/src/lib/storage.ts` builds the `files-sdk` instance from env: the S3 bucket, or `.uploads/` in local dev | - |
 | Configure auth (providers, cookies, hooks) | `packages/auth/src/index.ts` | - |
 | Add or change an auth plugin, or a column on `user`/`session` | `packages/auth/src/schema.ts` (`additionalFields` for a column) → `bun run sync:auth-schema` regenerates `packages/db/src/schema/auth.ts` | `db-migration` skill |
