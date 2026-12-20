@@ -33,6 +33,7 @@ if (env.NODE_ENV === "production") {
   db = global.db
 }
 
+export * from "@/columns"
 export * from "@/console"
 export * from "@/schema"
 export type * from "@/types"

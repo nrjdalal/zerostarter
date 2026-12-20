@@ -1,9 +1,8 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { pgTable, text } from "drizzle-orm/pg-core"
+
+import { baseColumns } from "@/columns"
 
 export const waitlist = pgTable("waitlist", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => crypto.randomUUID()),
+  ...baseColumns,
   email: text("email").notNull().unique(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
 })
