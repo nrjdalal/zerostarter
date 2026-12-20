@@ -27,8 +27,8 @@ const list = (dir: string): string[] => readdirSync(dir, { recursive: true }).ma
 
 export const missingMigration = async (db = dbPackage): Promise<string | undefined> => {
   const migrations = join(db, "drizzle")
-  mkdirSync(join(db, ".generated"), { recursive: true })
-  const scratch = mkdtempSync(join(db, ".generated/drizzle-check-"))
+  mkdirSync(join(root, ".generated"), { recursive: true })
+  const scratch = mkdtempSync(join(root, ".generated/drizzle-check-"))
   try {
     cpSync(migrations, scratch, { recursive: true })
     const proc = Bun.spawn(
