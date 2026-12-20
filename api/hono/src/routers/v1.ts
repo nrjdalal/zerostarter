@@ -1,9 +1,8 @@
 import type { Session } from "@packages/auth"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { authErrorResponses } from "@/lib/error"
+import { route } from "@/lib/route"
 import { isoTimestamp } from "@/lib/schema"
 import { authMiddleware } from "@/middlewares"
 import { adminRouter } from "@/routers/admin"
@@ -35,31 +34,11 @@ export const v1Router = new Hono<{
   .use("/*", authMiddleware)
   .get(
     "/session",
-    describeRoute({
+    ...route({
       description: "Get current session only",
+      errors: ["auth"],
+      ok: sessionSchema,
       tags: ["v1"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(apiClient.v1.session.$get())`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(z.object({ data: sessionSchema })),
-            },
-          },
-          description: "OK",
-        },
-        ...authErrorResponses,
-      },
     }),
     (c) => {
       // Named field by field rather than handed the session straight out: that object also carries the active organization, the active team and impersonatedBy, none of which this route documents, and its own key order is the row's rather than the one declared above.
@@ -79,31 +58,11 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())`,
   )
   .get(
     "/user",
-    describeRoute({
+    ...route({
       description: "Get current user only",
+      errors: ["auth"],
+      ok: userSchema,
       tags: ["v1"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(apiClient.v1.user.$get())`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(z.object({ data: userSchema })),
-            },
-          },
-          description: "OK",
-        },
-        ...authErrorResponses,
-      },
     }),
     (c) => {
       // Same reason as the session above: the object carries the console's own columns, which this route does not document.
