@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 
 import { join, resolve } from "pathe"
 
@@ -21,9 +21,7 @@ export const legCount = (
 
 const readTimings = (dir: string) => {
   const merged: Record<string, number> = {}
-  for (const name of readdirSync(dir, { recursive: true }).filter((entry) =>
-    String(entry).endsWith(".json"),
-  )) {
+  for (const name of new Bun.Glob("**/*.json").scanSync({ cwd: dir })) {
     const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as {
       files?: Record<string, number>
     }
