@@ -1,18 +1,13 @@
 import { describe, expect, test } from "bun:test"
 
-import { join } from "pathe"
-
 import { scan as glob } from "../../../../../glob"
+import { fromRoot } from "../../../../../root"
 
-const WEB = new URL("../../../../../../web/next/src/", import.meta.url)
-const read = (path: string) => Bun.file(new URL(path, WEB)).text()
+const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
 
 const scan = async (needle: string) => {
   const hits: string[] = []
-  for await (const path of glob(
-    "**/*.{ts,tsx}",
-    join(import.meta.dir, "../../../../../../web/next/src"),
-  ))
+  for await (const path of glob("**/*.{ts,tsx}", fromRoot("web/next/src")))
     if (!path.startsWith("components/ui/") && (await read(path)).includes(needle)) hits.push(path)
   return hits.sort()
 }

@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 
-const WEB = new URL("../../../../../../web/next/src/", import.meta.url)
-const read = (path: string) => Bun.file(new URL(path, WEB)).text()
+import { fromRoot } from "../../../../../root"
+
+const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
 
 test("a collapsed sidebar names each dropdown and the dashboard's Documentation link on hover", async () => {
   const menu = await read("components/shell/sidebar-dropdown-menu.tsx")
