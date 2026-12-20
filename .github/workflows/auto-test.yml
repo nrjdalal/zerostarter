@@ -93,6 +93,8 @@ jobs:
 
       - name: Run this shard of the unit suite
         run: |
+          # WHY: a fork takes the workflow but not .tests/, and bun test exits 1 with no such folder
+          [ -d .tests ] || exit 0
           bunx turbo run build --filter='./packages/*'
           bun packages/scripts/src/data-table-metrics.ts
           timings=$(for file in $(find plan -name '*.json'); do printf -- '--timings=%s ' "$file"; done)
