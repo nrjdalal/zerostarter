@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import sharp from "../../../../../api/hono/node_modules/sharp"
 import { API, Client, enabled, signInAsAgent, signOut, WEB } from "../../../../stack"
 
-// The avatar routes in api/hono/src/routers/profile.ts and files.ts on a running stack with storage, as local dev has on disk. The ten uploads and removals a user may make in ten minutes are spent here, so the last test reads the limit.
+// WHY: the ten writes a user may make in ten minutes are spent across these tests, so the last one reads the limit
 
 const PATH = "/api/v1/profile/avatar"
 
@@ -86,6 +86,14 @@ describe.skipIf(!enabled)("api/hono/src/routers/profile.ts", () => {
   test("update-user refuses an image from anywhere else", async () => {
     const { status } = await agent.send("POST", "/api/auth/update-user", {
       image: "https://tracker.example.com/pixel.gif",
+    })
+    expect(status).toBe(400)
+    expect(await sessionImage()).toBeNull()
+  })
+
+  test("update-user refuses another user's avatar", async () => {
+    const { status } = await agent.send("POST", "/api/auth/update-user", {
+      image: `${API}/api/files/avatars/another-user/0199-ab.webp`,
     })
     expect(status).toBe(400)
     expect(await sessionImage()).toBeNull()

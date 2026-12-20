@@ -17,7 +17,8 @@ export const avatarKeyOf = (image: string, apiUrl: string): string | null => {
   return AVATAR_KEY.test(key) ? key : null
 }
 
-export const isAllowedImage = (image: string | null, apiUrl: string): boolean =>
+export const isAllowedImage = (image: string | null, apiUrl: string, userId?: string): boolean =>
   image === null ||
-  avatarKeyOf(image, apiUrl) !== null ||
+  (userId !== undefined &&
+    (avatarKeyOf(image, apiUrl)?.startsWith(`avatars/${userId}/`) ?? false)) ||
   (URL.canParse(image) && PROVIDER_ORIGINS.includes(new URL(image).origin))

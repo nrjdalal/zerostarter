@@ -30,7 +30,11 @@ describe("isAllowedImage", () => {
     "https://avatars.githubusercontent.com/u/1?v=4",
     "https://lh3.googleusercontent.com/a/abc=s96-c",
   ])("allows %p", (image) => {
-    expect(isAllowedImage(image, API)).toBeTrue()
+    expect(isAllowedImage(image, API, "user_1")).toBeTrue()
+  })
+
+  test("refuses a stored avatar when no user is signed in", () => {
+    expect(isAllowedImage(OWN, API)).toBeFalse()
   })
 
   test.each([
@@ -39,7 +43,9 @@ describe("isAllowedImage", () => {
     "http://avatars.githubusercontent.com/u/1",
     "https://avatars.githubusercontent.com.evil.example.com/u/1",
     "data:image/png;base64,AAAA",
+    `${API}/api/files/avatars/user_2/0199-ab.webp`,
+    `${API}/api/files/avatars/user_10/0199-ab.webp`,
   ])("refuses %p", (image) => {
-    expect(isAllowedImage(image, API)).toBeFalse()
+    expect(isAllowedImage(image, API, "user_1")).toBeFalse()
   })
 })

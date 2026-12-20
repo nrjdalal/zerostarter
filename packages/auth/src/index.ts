@@ -93,8 +93,9 @@ export const auth = betterAuth({
     user: {
       update: {
         // WHY: update-user takes any string as the image, and every member who sees it would fetch it
-        before: async (data) => {
-          if (data.image !== undefined && !isAllowedImage(data.image, env.HONO_APP_URL)) {
+        before: async (data, context) => {
+          const userId = context?.context.session?.user.id
+          if (data.image !== undefined && !isAllowedImage(data.image, env.HONO_APP_URL, userId)) {
             throw new APIError("BAD_REQUEST", { message: "This image URL is not allowed" })
           }
         },
