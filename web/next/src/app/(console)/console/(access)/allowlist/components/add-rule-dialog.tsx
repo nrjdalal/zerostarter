@@ -65,7 +65,7 @@ export const AddRuleDialog = ({
     >
       <form.Field name="value">
         {(field) => {
-          const isInvalid = showsError(field.state.meta, field.form)
+          const isInvalid = showsError(field.state.meta)
           const parsed = parseAllowlistRule(field.state.value)
           return (
             <Field data-invalid={isInvalid}>

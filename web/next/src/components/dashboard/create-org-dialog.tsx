@@ -59,7 +59,7 @@ export const CreateOrgDialog = ({
     >
       <form.Field name="name">
         {(field) => {
-          const isInvalid = showsError(field.state.meta, field.form)
+          const isInvalid = showsError(field.state.meta)
           return (
             <Field data-invalid={isInvalid}>
               <FieldLabel htmlFor={field.name}>Name</FieldLabel>

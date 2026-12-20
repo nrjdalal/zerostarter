@@ -125,7 +125,7 @@ export const AccessDialog = ({
               <FieldGroup>
                 <form.Field name="email">
                   {(field) => {
-                    const isInvalid = showsError(field.state.meta, field.form)
+                    const isInvalid = showsError(field.state.meta)
                     return (
                       <Field data-invalid={isInvalid}>
                         <FieldLabel htmlFor={field.name}>Email</FieldLabel>

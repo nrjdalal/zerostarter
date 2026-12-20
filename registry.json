@@ -1,5 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "homepage": "https://zerostarter.dev",
   "items": [
     {
       "categories": ["dialogs", "forms"],
@@ -19,7 +20,7 @@
         "replaces": [
           "a <form> inside DialogContent with its own footer",
           "a dialog form with no Cancel or a full-width submit",
-          "useForm validators with both onBlur and onChange"
+          "useForm validators from more than one of onBlur, onChange and onSubmit"
         ],
         "rules": [
           {
@@ -61,7 +62,7 @@
               "kind": "call",
               "objectKeys": {
                 "validators": {
-                  "atMostOneOf": ["onBlur", "onChange"]
+                  "atMostOneOf": ["onBlur", "onChange", "onSubmit"]
                 }
               }
             },
@@ -743,7 +744,7 @@
       "meta": {
         "import": "import { z } from \"@/lib/zod\"; import { emailField, formValidators, showsError } from \"@/lib/forms\"",
         "replaces": [
-          "a field error decided from isTouched alone",
+          "a field error decided inline in place of showsError",
           "a limit written as a literal in a schema",
           "an import of zod or zod/mini directly on the web"
         ],

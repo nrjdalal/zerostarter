@@ -104,7 +104,7 @@ const WaitlistPage = () => {
             </form.Field>
             <form.Field name="email">
               {(field) => {
-                const isInvalid = showsError(field.state.meta, field.form)
+                const isInvalid = showsError(field.state.meta)
                 return (
                   // WHY: from sm up the error hangs below the row, out of its height, so the centred page never moves; on mobile it stays in flow above the stacked button.
                   <Field data-invalid={isInvalid} className="relative sm:flex-1">
