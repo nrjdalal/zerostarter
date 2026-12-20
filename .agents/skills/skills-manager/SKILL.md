@@ -24,7 +24,7 @@ The hook handles this on commit, but to run it by hand:
 
 ```bash
 bun run sync:skills          # rewrite the tables from the skills
-bun run sync:skills --check  # fail on drift instead of writing (the gate)
+bun run sync:skills --check  # fail on drift instead of writing (CI runs it through `bun run sync --check`)
 ```
 
 Each cell is the description's summary, the sentence before `Use ...`, so keep every description in the `<summary>. Use when <triggers>` shape and edit the description, not the table. Done when `--check` passes.
