@@ -7,7 +7,7 @@ const root = resolve(import.meta.dir, "../../..")
 const authPackage = join(root, "packages/auth")
 const config = join(authPackage, "auth-schema.config.ts")
 const target = join(root, "packages/db/src/schema/auth.ts")
-const scratch = join(root, ".generated/sync-auth-schema.ts")
+const scratch = join(root, `.generated/sync-auth-schema-${crypto.randomUUID()}.ts`)
 
 const capture = async (cmd: string[], cwd: string, stdin?: string): Promise<string> => {
   const proc = Bun.spawn(cmd, {
