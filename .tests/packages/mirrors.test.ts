@@ -48,7 +48,7 @@ const MIRRORS: Mirror[] = [
   },
   {
     file: "packages/config/src/site.ts",
-    found: (text, name) => text.includes(`packages/${name}/`),
+    found: (text, name) => text.includes(`\\\`packages/${name}/\\\``),
     libraryOnly: true,
     what: "the llms-full preamble",
   },
@@ -64,9 +64,10 @@ describe.each(packages)("packages/%s", (name) => {
   for (const mirror of MIRRORS) {
     if (mirror.libraryOnly && !isLibrary(name)) continue
     test(`is in ${mirror.what} of ${mirror.file}`, () => {
-      if (!mirror.found(read(mirror.file), name))
-        throw new Error(`packages/${name} is missing from ${mirror.what} of ${mirror.file}`)
-      expect(true).toBe(true)
+      expect(
+        mirror.found(read(mirror.file), name),
+        `packages/${name} is missing from ${mirror.what} of ${mirror.file}`,
+      ).toBe(true)
     })
   }
 })
