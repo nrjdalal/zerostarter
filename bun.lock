@@ -28,6 +28,7 @@
         "@packages/config": "workspace:*",
         "@packages/db": "workspace:*",
         "@packages/env": "workspace:*",
+        "@packages/storage": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "hono": "catalog:",
@@ -141,6 +142,21 @@
         "typescript": "catalog:",
       },
     },
+    "packages/storage": {
+      "name": "@packages/storage",
+      "version": "0.0.0",
+      "dependencies": {
+        "aws4fetch": "catalog:",
+        "pathe": "catalog:",
+      },
+      "devDependencies": {
+        "@packages/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "web/next": {
       "name": "@web/next",
       "version": "0.0.0",
@@ -248,6 +264,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "@viz-js/viz": "^3.32.0",
     "auth": "^1.7.31",
+    "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.31",
     "changelogen": "^0.6.2",
     "class-variance-authority": "^0.7.1",
@@ -737,6 +754,8 @@
 
     "@packages/scripts": ["@packages/scripts@workspace:packages/scripts"],
 
+    "@packages/storage": ["@packages/storage@workspace:packages/storage"],
+
     "@pierre/highlights": ["@pierre/highlights@0.7.0", "", {}, "sha512-ALiK8nPxIRwgJbQonY4xNxIpakVidT9WYsYZ55JQVlI9jGGdpWB/tvllzseU1TMQTxfmJhOT2UISFz2agL2fEw=="],
 
     "@posthog/browser-common": ["@posthog/browser-common@0.16.14", "", { "dependencies": { "@posthog/core": "^1.74.0", "@posthog/types": "^1.430.2", "dompurify": "^3.5.0", "fflate": "^0.4.8", "preact": "^10.29.3" } }, "sha512-KbeWgQ8TZ8WoLuLFR4hC65T9amcW/YnvlNhm3RQpbs9jbrXIbnmemUBGRhQOrCAhyKlBJluTk+c+rCDnlhnlbA=="],
@@ -1102,6 +1121,8 @@
     "astring": ["astring@1.9.0", "", { "bin": { "astring": "bin/astring" } }, "sha512-LElXdjswlqjWrPpJFg1Fx4wpkOCxj1TDHlSV4PlaRxHGWko024xICaa97ZkMfs6DRKlCguiAI+rbXv5GWwXIkg=="],
 
     "auth": ["auth@1.7.31", "", { "dependencies": { "@babel/core": "^7.29.7", "@babel/preset-react": "^7.28.5", "@babel/preset-typescript": "^7.28.5", "@better-auth/core": "1.7.31", "@better-auth/telemetry": "1.7.31", "@better-auth/utils": "0.5.3", "@clack/prompts": "^1.6.0", "@mrleebo/prisma-ast": "^0.16.0", "better-auth": "1.7.31", "c12": "^4.0.0-beta.5", "chalk": "^5.6.2", "commander": "^15.0.0", "dotenv": "^17.3.1", "get-tsconfig": "^4.14.0", "jiti": "^2.7.0", "open": "^11.0.0", "prettier": "^3.8.1", "prompts": "^2.4.2", "semver": "^7.8.4", "yocto-spinner": "^1.2.0", "zod": "^4.6.6" }, "bin": { "auth": "./dist/index.mjs", "better-auth": "./dist/index.mjs" } }, "sha512-lRbbfJyUaKujdpahXIYOcf7bZDOfJB60NshhqYyPUHsN3nuoDc2Q1z3ycLmDPL1+HXT719aCLhkaaYfM9vF3DA=="],
+
+    "aws4fetch": ["aws4fetch@1.0.20", "", {}, "sha512-/djoAN709iY65ETD6LKCtyyEI04XIBP5xVvfmNxsEP0uJB5tyaGBztSryRr4HqMStr9R06PisQE7m9zDTXKu6g=="],
 
     "bail": ["bail@2.0.2", "", {}, "sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw=="],
 

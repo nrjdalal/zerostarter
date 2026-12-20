@@ -22,7 +22,7 @@ At runtime the api binds `process.env.PORT` when the host injects one (portless 
 
 The four slices, each a Zod schema that validates only what that consumer needs:
 
-- **`@packages/env/api-hono`**: `HONO_APP_URL`, `HONO_PORT`, the rate-limit knobs, `HONO_TRUSTED_ORIGINS`, the optional `HOST` (the interface it listens on), and the optional `AGENT_SIGNIN_ENABLED` (gates the local agent sign-in)
+- **`@packages/env/api-hono`**: `HONO_APP_URL`, `HONO_PORT`, the rate-limit knobs, `HONO_TRUSTED_ORIGINS`, the optional `HOST` (the interface it listens on), the optional `AGENT_SIGNIN_ENABLED` (gates the local agent sign-in), and the optional `S3_*` [file storage](#file-storage) vars
 - **`@packages/env/auth`**: `BETTER_AUTH_SECRET`, `HONO_APP_URL`, `HONO_TRUSTED_ORIGINS`, the optional OAuth pairs, and the optional `HONO_WEB_URL` (names the web origin on a public hosting suffix when `HONO_TRUSTED_ORIGINS` holds more than one; otherwise inferred)
 - **`@packages/env/db`**: `POSTGRES_URL`
 - **`@packages/env/web-next`**: the server-only `INTERNAL_API_URL` plus the client `NEXT_PUBLIC_*` vars
@@ -35,28 +35,55 @@ A variable that is missing or malformed at startup fails validation with a messa
 
 `.env.example` holds the ones you are expected to set. The Default column reads `required` where there is none and the app will not boot without a value. `HONO_PORT`, `HONO_WEB_URL`, `HOST` and `INTERNAL_API_URL` are valid but left out of it on purpose: each has a working default or is wired for you.
 
-| Variable                            | Slice               | Default  | What it does                                                                                                      |
-| ----------------------------------- | ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `AGENT_SIGNIN_ENABLED`              | `api-hono`          | `false`  | Mounts the local [agent sign-in](/docs/getting-started/working-with-agents), and only while `NODE_ENV` is `local` |
-| `BETTER_AUTH_SECRET`                | `auth`              | required | Signs sessions; `init` generates one                                                                              |
-| `GIT_SHA`                           | none                | optional | The short commit sha `/api/health` and OG URLs report; `VERCEL_GIT_COMMIT_SHA` wins on Vercel                     |
-| `GITHUB_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on GitHub sign-in when both are set                                                                         |
-| `GOOGLE_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on Google sign-in when both are set                                                                         |
-| `HONO_APP_URL`                      | `api-hono`, `auth`  | required | The api's public origin; the cookie scope and Better Auth's `baseURL` derive from it                              |
-| `HONO_PORT`                         | `api-hono`          | `4000`   | The port the api binds when the host injects no `PORT`                                                            |
-| `HONO_RATE_LIMIT`                   | `api-hono`          | `60`     | [Requests per window](/docs/manage/rate-limiting); signed-in users get twice this                                 |
-| `HONO_RATE_LIMIT_WINDOW_MS`         | `api-hono`          | `60000`  | The window, in milliseconds                                                                                       |
-| `HONO_TRUSTED_ORIGINS`              | `api-hono`, `auth`  | required | Comma-separated origins CORS and Better Auth accept                                                               |
-| `HONO_WEB_URL`                      | `auth`              | inferred | Names the web origin on a [public hosting suffix](/docs/deployment/vercel) when it cannot be inferred             |
-| `HOST`                              | `api-hono`          | optional | The interface the api listens on, all if unset; `bun run dev` sets `127.0.0.1`, or with `PORTLESS=0` your shell's |
-| `INTERNAL_API_URL`                  | `web-next` (server) | optional | Where the web server reaches the api; [Docker](/docs/deployment/docker) sets it to `http://api:4000`              |
-| `NEXT_PUBLIC_API_URL`               | `web-next` (client) | required | The api origin the browser calls                                                                                  |
-| `NEXT_PUBLIC_APP_URL`               | `web-next` (client) | required | The web origin: canonical URLs, the sitemap, OG images                                                            |
-| `NEXT_PUBLIC_POSTHOG_HOST`          | `web-next` (client) | EU cloud | [PostHog](/docs/manage/analytics) region or self-hosted URL                                                       |
-| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | `web-next` (client) | optional | Turns PostHog on                                                                                                  |
-| `NEXT_PUBLIC_USERJOT_URL`           | `web-next` (client) | optional | Shows the [feedback link](/docs/manage/analytics#user-feedback)                                                   |
-| `NODE_ENV`                          | every slice         | required | The [stage](#stages); the web also exposes it to the client as `NEXT_PUBLIC_NODE_ENV`, which you never set        |
-| `POSTGRES_URL`                      | `db`                | required | The [database](/docs/manage/database); `init` fills it when it provisions one                                     |
+| Variable                            | Slice               | Default     | What it does                                                                                                      |
+| ----------------------------------- | ------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `AGENT_SIGNIN_ENABLED`              | `api-hono`          | `false`     | Mounts the local [agent sign-in](/docs/getting-started/working-with-agents), and only while `NODE_ENV` is `local` |
+| `BETTER_AUTH_SECRET`                | `auth`              | required    | Signs sessions; `init` generates one                                                                              |
+| `GIT_SHA`                           | none                | optional    | The short commit sha `/api/health` and OG URLs report; `VERCEL_GIT_COMMIT_SHA` wins on Vercel                     |
+| `GITHUB_CLIENT_ID` / `_SECRET`      | `auth`              | optional    | Turns on GitHub sign-in when both are set                                                                         |
+| `GOOGLE_CLIENT_ID` / `_SECRET`      | `auth`              | optional    | Turns on Google sign-in when both are set                                                                         |
+| `HONO_APP_URL`                      | `api-hono`, `auth`  | required    | The api's public origin; the cookie scope and Better Auth's `baseURL` derive from it                              |
+| `HONO_PORT`                         | `api-hono`          | `4000`      | The port the api binds when the host injects no `PORT`                                                            |
+| `HONO_RATE_LIMIT`                   | `api-hono`          | `60`        | [Requests per window](/docs/manage/rate-limiting); signed-in users get twice this                                 |
+| `HONO_RATE_LIMIT_WINDOW_MS`         | `api-hono`          | `60000`     | The window, in milliseconds                                                                                       |
+| `HONO_TRUSTED_ORIGINS`              | `api-hono`, `auth`  | required    | Comma-separated origins CORS and Better Auth accept                                                               |
+| `HONO_WEB_URL`                      | `auth`              | inferred    | Names the web origin on a [public hosting suffix](/docs/deployment/vercel) when it cannot be inferred             |
+| `HOST`                              | `api-hono`          | optional    | The interface the api listens on, all if unset; `bun run dev` sets `127.0.0.1`, or with `PORTLESS=0` your shell's |
+| `INTERNAL_API_URL`                  | `web-next` (server) | optional    | Where the web server reaches the api; [Docker](/docs/deployment/docker) sets it to `http://api:4000`              |
+| `NEXT_PUBLIC_API_URL`               | `web-next` (client) | required    | The api origin the browser calls                                                                                  |
+| `NEXT_PUBLIC_APP_URL`               | `web-next` (client) | required    | The web origin: canonical URLs, the sitemap, OG images                                                            |
+| `NEXT_PUBLIC_POSTHOG_HOST`          | `web-next` (client) | EU cloud    | [PostHog](/docs/manage/analytics) region or self-hosted URL                                                       |
+| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | `web-next` (client) | optional    | Turns PostHog on                                                                                                  |
+| `NEXT_PUBLIC_USERJOT_URL`           | `web-next` (client) | optional    | Shows the [feedback link](/docs/manage/analytics#user-feedback)                                                   |
+| `NODE_ENV`                          | every slice         | required    | The [stage](#stages); the web also exposes it to the client as `NEXT_PUBLIC_NODE_ENV`, which you never set        |
+| `POSTGRES_URL`                      | `db`                | required    | The [database](/docs/manage/database); `init` fills it when it provisions one                                     |
+| `S3_ACCESS_KEY_ID`                  | `api-hono`          | optional    | Access key of the [storage](#file-storage) bucket                                                                 |
+| `S3_BUCKET`                         | `api-hono`          | optional    | Bucket name; S3 storage is on when this and both keys are set                                                     |
+| `S3_ENDPOINT`                       | `api-hono`          | AWS         | Endpoint of another S3 service, such as Cloudflare R2                                                             |
+| `S3_REGION`                         | `api-hono`          | `us-east-1` | Bucket region; `auto` on R2                                                                                       |
+| `S3_SECRET_ACCESS_KEY`              | `api-hono`          | optional    | Secret key of the storage bucket                                                                                  |
+
+## File storage
+
+`@packages/storage` holds files behind one small interface: `put`, `get`, `delete` and `url`. The api picks the store from the `S3_*` vars:
+
+- With `S3_BUCKET` and both keys set, files go to that bucket, kept private. `url` returns a signed link that expires after 10 minutes.
+- Without them, local dev (`NODE_ENV=local`) stores files under `.uploads/` at the repo root, with no Docker or account.
+- Without them in any other stage, there is no storage.
+
+| Target        | `S3_ENDPOINT`                                   | `S3_REGION` |
+| ------------- | ----------------------------------------------- | ----------- |
+| AWS S3        | empty                                           | your region |
+| Cloudflare R2 | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` | `auto`      |
+| Local RustFS  | `http://127.0.0.1:9000`                         | `us-east-1` |
+
+The keys are passed to the signer explicitly, so no `AWS_*` variable a host sets reaches a request.
+
+To try the S3 path locally, run [RustFS](https://github.com/rustfs/rustfs) on loopback, then create the `zerostarter` bucket in its console on port 9001. Its default keys, both `rustfsadmin`, are for local use alone:
+
+```bash
+docker run -d --name rustfs -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 rustfs/rustfs
+```
 
 ## Server and client
 
