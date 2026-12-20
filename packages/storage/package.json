@@ -17,8 +17,7 @@
     "check-types": "bun check"
   },
   "dependencies": {
-    "aws4fetch": "catalog:",
-    "pathe": "catalog:"
+    "files-sdk": "catalog:"
   },
   "devDependencies": {
     "@packages/config": "workspace:*",

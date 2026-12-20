@@ -19,5 +19,11 @@ await storage?.delete("avatars/user/1.webp")
 - `createStorage` returns the S3 store when `bucket` and both keys are set, else the local store when its options are given, else `null`. `createS3Storage` and `createLocalStorage` make one directly.
 - A key is slash-separated segments of letters, digits, `_`, `-` and `.`, none starting with a dot. Any other key throws.
 - On S3, `url` is a signed GET, 600 seconds by default. On local disk it is `baseUrl` plus the key, unsigned, so the app serves that path.
-- The local store keeps no metadata: `get` reads the type from the key's extension.
-- The S3 store signs with [aws4fetch](https://github.com/mhart/aws4fetch) and uses path-style URLs. A refused request throws; only a missing object reads as `null`.
+- Both stores are [files-sdk](https://files-sdk.dev) adapters behind the same four methods. A refused request throws files-sdk's `FilesError`, with the store's own code on `cause`; only a missing object reads as `null`.
+- The local store is files-sdk's `fs` adapter, for local dev alone. It writes a `.meta.json` file beside each object to keep its type.
+
+## Engines
+
+The S3 store is files-sdk's `s3-fetch` engine: it signs with [aws4fetch](https://github.com/mhart/aws4fetch), uses path-style URLs, needs no `@aws-sdk/*` package and never adds a host's `AWS_SESSION_TOKEN` to the keys you pass. With both stores it adds about 155 KB minified (49 KB gzipped) to a bundle.
+
+files-sdk's `s3` adapter, on the AWS SDK, adds what the fetch engine cannot do, such as a presigned browser upload with a size cap, multipart and resumable uploads. It needs the `@aws-sdk/*` packages and brings a much larger bundle (about 232 KB gzipped) with a slower cold start, so take it when a feature needs one of those.

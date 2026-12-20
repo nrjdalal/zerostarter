@@ -65,7 +65,7 @@ A variable that is missing or malformed at startup fails validation with a messa
 
 ## File storage
 
-`@packages/storage` holds files behind one small interface: `put`, `get`, `delete` and `url`. The api picks the store from the `S3_*` vars:
+`@packages/storage` holds files behind one small interface: `put`, `get`, `delete` and `url`, over [files-sdk](https://files-sdk.dev). The api picks the store from the `S3_*` vars:
 
 - With `S3_BUCKET` and both keys set, files go to that bucket, kept private. `url` returns a signed link that expires after 10 minutes.
 - Without them, local dev (`NODE_ENV=local`) stores files under `.uploads/` at the repo root, with no Docker or account.
