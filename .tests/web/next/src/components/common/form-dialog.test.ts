@@ -92,3 +92,11 @@ test("the waitlist row keeps its errors out of its height from sm up, and an edi
   expect(pageForm).toContain('<FieldError className="sm:absolute sm:top-full sm:left-0 sm:mt-1">')
   expect(pageForm).toContain("onChange={() => setError(null)}")
 })
+
+test("the fields disable on a deferred pending, so a refused submit, which validates while TanStack Form reads as submitting, keeps focus in its field", async () => {
+  for (const path of ["components/common/form-dialog.tsx", "components/common/page-form.tsx"]) {
+    const source = await read(path)
+    expect(source).toContain("const sending = useDeferredValue(pending)")
+    expect(source).toContain("<FieldSet disabled={sending}")
+  }
+})
