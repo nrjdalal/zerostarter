@@ -41,7 +41,7 @@ jobs:
           # WHY: the newest passing run may predate the timings artifacts, so walk back to one that has them
           found=
           for run_id in $run_ids; do
-            if gh run download "$run_id" --pattern 'e2e-timings-*' --dir plan 2>/dev/null; then
+            if gh run download "$run_id" --pattern 'e2e-timings-*' --dir plan; then
               echo "plan read the timings of run $run_id"
               found=1
               break

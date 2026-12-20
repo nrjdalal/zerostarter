@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-
 import { join, resolve } from "pathe"
 
 // WHY: e2e legs pay about 100s of image build and start, so 90s of tests keeps a leg near 3 minutes
@@ -19,10 +17,10 @@ export const legCount = (
   return Math.min(files.length, Math.max(1, Math.ceil(total / budgetMs)))
 }
 
-const readTimings = (dir: string) => {
+const readTimings = async (dir: string) => {
   const merged: Record<string, number> = {}
   for (const name of new Bun.Glob("**/*.json").scanSync({ cwd: dir })) {
-    const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as {
+    const parsed = (await Bun.file(join(dir, name)).json()) as {
       files?: Record<string, number>
     }
     Object.assign(merged, parsed.files)
@@ -41,7 +39,7 @@ if (import.meta.main) {
     .filter((file) => suite === "e2e" || !file.endsWith(".e2e.test.ts"))
     .sort()
   const dir = process.argv[3] ?? ""
-  const timings = dir ? readTimings(dir) : {}
+  const timings = dir ? await readTimings(dir) : {}
   // WHY: LEGS forces the count so a run can measure a split the budget would not pick
   const forced = Number(process.env.LEGS)
   const legs = forced >= 1 ? Math.floor(forced) : legCount(timings, files, BUDGETS_MS[suite])
