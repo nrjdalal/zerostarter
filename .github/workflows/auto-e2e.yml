@@ -1,0 +1,66 @@
+name: auto-e2e
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: ["canary", "main"]
+  push:
+    branches: ["canary"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    # the suite is new to CI: it reports on every run but blocks nothing until it has proven stable
+    continue-on-error: true
+    timeout-minutes: 30
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.e2e.yml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Write the e2e .env
+        run: bun packages/scripts/src/e2e-env.ts
+
+      - name: Start the database
+        run: $COMPOSE up -d --wait db
+
+      - name: Migrate
+        run: bun run db:migrate
+
+      - name: Build and start the stack
+        run: $COMPOSE up -d --build --wait api web
+
+      - name: Run the e2e suite
+        run: |
+          set -o pipefail
+          E2E_POSTGRES_URL=postgres://postgres@localhost:5432/postgres bun run test:e2e 2>&1 | tee e2e.log
+          # a file that skips itself passes, so a run that skipped anything is a failed run
+          if grep -Eq '^ *[1-9][0-9]* skip' e2e.log; then
+            echo "the e2e suite skipped tests"
+            exit 1
+          fi
+
+      - name: Container logs
+        if: failure()
+        run: |
+          $COMPOSE logs api web
+          docker inspect --format '{{json .State.Health}}' $($COMPOSE ps -q api)
+
+      - name: Stop the stack
+        if: always()
+        run: $COMPOSE down -v
