@@ -1,7 +1,7 @@
 "use client"
 
 import { useStore } from "@tanstack/react-form"
-import { useState } from "react"
+import { useDeferredValue, useState } from "react"
 import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,8 @@ export const PageForm = ({
   submit: string
 }) => {
   const pending = useStore(form.store, (state) => state.isSubmitting)
+  // WHY: a refused submit reads as submitting while it validates, and disabling the fields then drops focus from the one being typed in; the deferred value skips that moment.
+  const sending = useDeferredValue(pending)
   const [error, setError] = useState<string | null>(null)
 
   return (
@@ -34,7 +36,7 @@ export const PageForm = ({
       }}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <FieldSet disabled={pending} className="contents">
+        <FieldSet disabled={sending} className="contents">
           {children}
         </FieldSet>
         <Button

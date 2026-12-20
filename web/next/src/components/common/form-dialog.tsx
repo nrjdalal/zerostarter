@@ -1,7 +1,7 @@
 "use client"
 
 import { useStore } from "@tanstack/react-form"
-import { useRef, useState } from "react"
+import { useDeferredValue, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -37,6 +37,8 @@ export const FormDialog = ({
   title: string
 }) => {
   const pending = useStore(form.store, (state) => state.isSubmitting)
+  // WHY: a refused submit reads as submitting while it validates, and disabling the fields then drops focus from the one being typed in; the deferred value skips that moment.
+  const sending = useDeferredValue(pending)
   const [error, setError] = useState<string | null>(null)
   // WHY: a request that ends after the dialog closed belongs to that opening, so its error stays out of the next one.
   const opening = useRef(0)
@@ -73,7 +75,7 @@ export const FormDialog = ({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <FieldSet disabled={pending}>
+        <FieldSet disabled={sending}>
           <FieldGroup>{children}</FieldGroup>
         </FieldSet>
         {error && <FieldError>{error}</FieldError>}
