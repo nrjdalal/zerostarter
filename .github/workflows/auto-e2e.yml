@@ -15,12 +15,66 @@ permissions:
   contents: read
 
 jobs:
-  e2e:
-    name: e2e
+  plan:
+    name: plan
     runs-on: ubuntu-latest
-    # WHY: the suite is new to CI: it reports on every run but blocks nothing until it has proven stable
-    continue-on-error: true
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      matrix: ${{ steps.shards.outputs.matrix }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Read the last passing run's timings
+        run: |
+          mkdir -p plan
+          # WHY: a run from a fork could upload any timings, so only this repo's own runs count
+          run_ids=$(gh api "repos/${{ github.repository }}/actions/workflows/auto-e2e.yml/runs?status=success&per_page=30" --jq '.workflow_runs[] | select(.head_repository.full_name == "${{ github.repository }}") | .id')
+          # WHY: the newest passing run may predate the timings artifacts, so walk back to one that has them
+          found=
+          for run_id in $run_ids; do
+            if gh run download "$run_id" --pattern 'e2e-timings-*' --dir plan; then
+              echo "plan read the timings of run $run_id"
+              found=1
+              break
+            fi
+          done
+          [ -n "$found" ] || echo "plan found no timings, so the suite runs as one shard"
+          # WHY: an empty file keeps the shard's download and --timings list valid when no run has timings yet
+          echo '{"files":{},"version":1}' > plan/base.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Pick the shard count
+        id: shards
+        run: |
+          matrix=$(bun packages/scripts/src/test-shards.ts plan)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the plan
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-plan
+          path: plan
+          retention-days: 1
+
+  e2e-shard:
+    name: e2e-shard (${{ matrix.shard }}/${{ matrix.of }})
+    needs: plan
+    runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       COMPOSE: docker compose -f docker-compose.yml -f docker-compose.e2e.yml
     steps:
@@ -45,15 +99,30 @@ jobs:
       - name: Build and start the stack
         run: $COMPOSE up -d --build --wait api web
 
+      - name: Download the plan
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: e2e-plan
+          path: plan
+
       - name: Run the e2e suite
         run: |
           set -o pipefail
-          E2E_POSTGRES_URL=postgres://postgres@localhost:5432/postgres bun run test:e2e 2>&1 | tee e2e.log
+          timings=$(for file in $(find plan -name '*.json'); do printf -- '--timings=%s ' "$file"; done)
+          E2E_POSTGRES_URL=postgres://postgres@localhost:5432/postgres bun run test:e2e --shard=${{ matrix.shard }}/${{ matrix.of }} --timings=shard.json $timings --update-timings 2>&1 | tee e2e.log
           # WHY: a file that skips itself passes, so a run that skipped anything is a failed run
           if grep -Eq '^ *[1-9][0-9]* skip' e2e.log; then
             echo "the e2e suite skipped tests"
             exit 1
           fi
+
+      - name: Upload this shard's timings
+        if: success()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-timings-${{ matrix.shard }}
+          path: shard.json
+          retention-days: 7
 
       - name: Container logs
         if: failure()
@@ -64,3 +133,14 @@ jobs:
       - name: Stop the stack
         if: always()
         run: $COMPOSE down -v
+
+  e2e:
+    name: e2e
+    needs: [plan, e2e-shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        run: |
+          [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.e2e-shard.result }}" = success ]
