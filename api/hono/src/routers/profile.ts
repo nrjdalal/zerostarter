@@ -3,9 +3,10 @@ import type { Session } from "@packages/auth"
 import { MAX_AVATAR_BYTES } from "@packages/config/limits"
 import { db, user as users } from "@packages/db"
 import { env } from "@packages/env/api-hono"
+import { files } from "@packages/storage"
+import type { Files } from "@packages/storage"
 import { randomUUIDv7 } from "bun"
 import { eq } from "drizzle-orm"
-import type { Files } from "files-sdk"
 import { Hono } from "hono"
 import type { Context } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
@@ -22,7 +23,6 @@ import {
   validated,
   validationErrorResponses,
 } from "@/lib/error"
-import { files } from "@/lib/storage"
 import { createRateLimiter, requireFeature } from "@/middlewares"
 
 const avatarSchema = z.object({

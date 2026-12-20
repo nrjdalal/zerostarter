@@ -1,6 +1,6 @@
 import { isLocal } from "@packages/env"
 import { env } from "@packages/env/api-hono"
-import { Files } from "files-sdk"
+import { Files, FilesError } from "files-sdk"
 import { fs } from "files-sdk/fs"
 import { s3Fetch } from "files-sdk/s3-fetch"
 import { resolve } from "pathe"
@@ -45,3 +45,12 @@ export const pickAdapter = (config: StorageEnv) => {
 
 const adapter = pickAdapter(env)
 export const files = adapter && new Files({ adapter })
+
+export type { Files }
+
+// WHY: files-sdk calls any 404 NotFound, a missing bucket included, so the store's own code decides
+export const missingAsNull = (error: unknown) => {
+  const code = error instanceof FilesError && (error.cause as { code?: string } | undefined)?.code
+  if (code === "ENOENT" || code === "NoSuchKey") return null
+  throw error
+}

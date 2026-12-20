@@ -28,13 +28,12 @@
         "@packages/config": "workspace:*",
         "@packages/db": "workspace:*",
         "@packages/env": "workspace:*",
+        "@packages/storage": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
-        "files-sdk": "catalog:",
         "hono": "catalog:",
         "hono-openapi": "catalog:",
         "hono-rate-limiter": "catalog:",
-        "pathe": "catalog:",
         "sharp": "catalog:",
         "ws": "catalog:",
         "zod": "catalog:",
@@ -141,6 +140,22 @@
         "sharp": "catalog:",
         "svgo": "catalog:",
         "tldts": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/storage": {
+      "name": "@packages/storage",
+      "version": "0.0.0",
+      "dependencies": {
+        "@packages/env": "workspace:*",
+        "files-sdk": "catalog:",
+        "pathe": "catalog:",
+      },
+      "devDependencies": {
+        "@packages/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "tsdown": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -742,6 +757,8 @@
     "@packages/env": ["@packages/env@workspace:packages/env"],
 
     "@packages/scripts": ["@packages/scripts@workspace:packages/scripts"],
+
+    "@packages/storage": ["@packages/storage@workspace:packages/storage"],
 
     "@pierre/highlights": ["@pierre/highlights@0.7.0", "", {}, "sha512-ALiK8nPxIRwgJbQonY4xNxIpakVidT9WYsYZ55JQVlI9jGGdpWB/tvllzseU1TMQTxfmJhOT2UISFz2agL2fEw=="],
 
