@@ -1,3 +1,27 @@
+## v0.1.61
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.60...v0.1.61)
+
+### 🩹 Fixes
+
+- **web:** The #907 audit at canary: focus, landmarks, code contrast, reduced motion ([#1138](https://github.com/nrjdalal/zerostarter/pull/1138), [#907](https://github.com/nrjdalal/zerostarter/issues/907))
+
+### 💅 Refactors
+
+- Export each name at its declaration, held by a local lint rule, with shadcn's ui/ exempt ([#1178](https://github.com/nrjdalal/zerostarter/pull/1178))
+
+### 📦 Build
+
+- **deps:** Refresh dependencies to their latest versions and sync shadcn ([#1191](https://github.com/nrjdalal/zerostarter/pull/1191))
+
+### ✅ Tests
+
+- **web:** Build the layout test's path from its folder, so it runs on Windows ([#1194](https://github.com/nrjdalal/zerostarter/pull/1194))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.60
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.59...v0.1.60)
