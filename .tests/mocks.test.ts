@@ -4,8 +4,7 @@ import { join } from "pathe"
 
 import { parse, source } from "../packages/scripts/src/shadcn-conform"
 import type { Node } from "../packages/scripts/src/shadcn-conform"
-
-const root = join(import.meta.dir, "..")
+import { root } from "./root"
 
 const bare = (node: Node | undefined): Node | undefined =>
   node?.type === "ParenthesizedExpression" ? bare(node.expression) : node
