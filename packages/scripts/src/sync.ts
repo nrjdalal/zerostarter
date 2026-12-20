@@ -2,8 +2,7 @@ import { readdirSync } from "node:fs"
 
 import { join, resolve } from "pathe"
 
-// A generator is a `sync-<name>.ts` (or skills-manager.ts) that writes its files, and with --check writes nothing and exits 1 on drift.
-// sync-deps and sync-shadcn are not generators: they install packages and rewrite components.
+// WHY: a generator is a sync-<name>.ts (or skills-manager.ts) that writes its files, and with --check writes nothing and exits 1 on drift; sync-deps and sync-shadcn install packages and rewrite components, so they are not generators.
 const SKIPPED = ["sync-deps.ts", "sync-shadcn.ts"]
 
 export const generators = (dir: string): string[] =>
