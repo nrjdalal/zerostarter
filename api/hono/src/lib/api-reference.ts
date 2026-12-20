@@ -94,3 +94,47 @@ export const apiReference = (c: Context) => {
   c.header("Content-Security-Policy-Report-Only", apiReferencePolicy)
   return c.html(page)
 }
+
+type Property = { example?: unknown }
+type Operation = {
+  "x-codeSamples"?: unknown
+  parameters?: { in: string; name: string; required?: boolean; schema?: Property }[]
+  requestBody?: {
+    content?: {
+      "application/json"?: {
+        schema?: { properties?: Record<string, Property>; required?: string[] }
+      }
+    }
+  }
+}
+
+const object = (entries: [string, string][]) =>
+  `{ ${entries.map(([key, value]) => `${key}: ${value}`).join(", ")} }`
+
+// Builds each operation's hono/client sample from its path, method and the examples on its required inputs, so a route never hand-writes one; an operation that brings its own keeps it.
+export const addCodeSamples = (spec: { paths?: Record<string, Record<string, unknown>> }) => {
+  for (const [path, methods] of Object.entries(spec.paths ?? {})) {
+    for (const [method, value] of Object.entries(methods)) {
+      const operation = value as Operation
+      if (operation["x-codeSamples"]) continue
+      const input: [string, string][] = []
+      const query = (operation.parameters ?? [])
+        .filter((p) => p.in === "query" && p.required)
+        .map((p): [string, string] => [p.name, JSON.stringify(String(p.schema?.example))])
+      if (query.length) input.push(["query", object(query)])
+      const schema = operation.requestBody?.content?.["application/json"]?.schema
+      const json = Object.entries(schema?.properties ?? {})
+        .filter(([key]) => schema?.required?.includes(key))
+        .map(([key, property]): [string, string] => [key, JSON.stringify(property.example)])
+      if (json.length) input.push(["json", object(json)])
+      const call = `apiClient${path.replace(/^\/api/, "").replaceAll("/", ".")}.$${method}(${input.length ? object(input) : ""})`
+      operation["x-codeSamples"] = [
+        {
+          label: "hono/client",
+          lang: "typescript",
+          source: `import { apiClient, unwrap } from "@/lib/api/client"\n\nconst { data, error } = await unwrap(${call})`,
+        },
+      ]
+    }
+  }
+}

@@ -7,7 +7,7 @@ import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import { z } from "zod"
 
-import { apiReference } from "@/lib/api-reference"
+import { addCodeSamples, apiReference } from "@/lib/api-reference"
 import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
 import { createServer, upgradeWebSocket } from "@/lib/server"
 import {
@@ -172,6 +172,7 @@ socket.addEventListener("message", (event) => {
         },
         c,
       )
+      addCodeSamples(spec)
       // WHY: a WebSocket client reads a failed upgrade as a closed socket, never a JSON body, so the upgrade documents its 101 alone
       for (const code of ["429", "500"])
         delete spec.paths?.["/api/health/ws"]?.get?.responses?.[code]
