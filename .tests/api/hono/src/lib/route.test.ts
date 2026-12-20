@@ -19,7 +19,6 @@ const all = route({
   description: "d",
   json: body,
   ok,
-  param: z.object({ id: z.string() }),
   query: z.object({ q: z.string() }),
   tags: ["T"],
 })
@@ -28,7 +27,7 @@ const app = new Hono()
   .get("/a", ...plain, (c) => c.json({ data: { message: "ok" } }))
   .post(
     "/b",
-    ...route({ description: "d", errors: ["auth", "conflict", "forbidden", "notFound"], json: body, ok, tags: ["T"] }),
+    ...route({ description: "d", errors: ["auth", "conflict", "forbidden"], json: body, ok, tags: ["T"] }),
     (c) => c.json({ data: { message: c.req.valid("json").a } }),
   )
 const spec = await generateSpecs(app, { documentation: { info: { title: "t", version: "1" } } })
@@ -78,7 +77,7 @@ const run = () => (cached ??= exec())
 
 test("route() returns the docs middleware, then one validator per target given", async () => {
   const { lengths } = await run()
-  expect(lengths).toEqual([1, 2, 4])
+  expect(lengths).toEqual([1, 2, 3])
 })
 
 test("route() wraps the 200 body in data and documents no error it was not asked for", async () => {
@@ -92,7 +91,7 @@ test("route() wraps the 200 body in data and documents no error it was not asked
 
 test("route() documents the 400 with a validator, and each error named", async () => {
   const { post } = await run()
-  expect(Object.keys(post.responses).sort()).toEqual(["200", "400", "401", "403", "404", "409"])
+  expect(Object.keys(post.responses).sort()).toEqual(["200", "400", "401", "403", "409"])
 })
 
 test("route() validates its target and hands it to the handler", async () => {

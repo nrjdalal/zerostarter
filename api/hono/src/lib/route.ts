@@ -5,7 +5,6 @@ import {
   authErrorResponses,
   conflictErrorResponses,
   forbiddenErrorResponses,
-  notFoundErrorResponses,
   validated,
   validationErrorResponses,
 } from "@/lib/error"
@@ -16,7 +15,6 @@ const ERRORS = {
   auth: authErrorResponses,
   conflict: conflictErrorResponses,
   forbidden: forbiddenErrorResponses,
-  notFound: notFoundErrorResponses,
 }
 
 type RouteOptions = {
@@ -25,11 +23,10 @@ type RouteOptions = {
   tags: string[]
   errors?: (keyof typeof ERRORS)[]
   json?: Schema
-  param?: Schema
   query?: Schema
 }
 
-type Validator<Target extends "json" | "param" | "query", S> = S extends Schema
+type Validator<Target extends "json" | "query", S> = S extends Schema
   ? ReturnType<typeof validated<Target, S>>
   : never
 
@@ -37,18 +34,15 @@ type Validator<Target extends "json" | "param" | "query", S> = S extends Schema
 type Handlers<O extends RouteOptions> = [
   ReturnType<typeof describeRoute>,
   ...(O extends { json: infer S } ? [Validator<"json", S>] : []),
-  ...(O extends { param: infer S } ? [Validator<"param", S>] : []),
   ...(O extends { query: infer S } ? [Validator<"query", S>] : []),
 ]
 
 // WHY: one call declares a route's docs and request validation, so its OpenAPI entry, its 400 and its handler's input types cannot drift apart; code samples are written from the spec in api-reference.
 export const route = <const O extends RouteOptions>(options: O): Handlers<O> => {
-  const { description, errors = [], json, ok, param, query, tags } = options
-  const validators = [
-    json && validated("json", json),
-    param && validated("param", param),
-    query && validated("query", query),
-  ].filter((v) => v !== undefined)
+  const { description, errors = [], json, ok, query, tags } = options
+  const validators = [json && validated("json", json), query && validated("query", query)].filter(
+    (v) => v !== undefined,
+  )
   return [
     describeRoute({
       description,

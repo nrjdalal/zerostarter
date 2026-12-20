@@ -53,24 +53,22 @@ That typed `apiClient.v1.session.$get()` above works because the route is define
 
 ```ts
 // api/hono/src/routers/v1.ts
-export const v1Router = new Hono<{ Variables: Session }>()
-  .use("/*", authMiddleware)
-  .get(
-    "/session",
-    ...route({
-      description: "Get current session only",
-      errors: ["auth"],
-      ok: sessionSchema,
-      tags: ["v1"],
-    }),
-    (c) => {
-      // Named field by field rather than handed out whole: the session object carries more than this route documents.
-      const session = c.get("session")
-      return c.json({
-        data: { id: session.id, createdAt: session.createdAt, expiresAt: session.expiresAt },
-      })
-    },
-  )
+export const v1Router = new Hono<{ Variables: Session }>().use("/*", authMiddleware).get(
+  "/session",
+  ...route({
+    description: "Get current session only",
+    errors: ["auth"],
+    ok: sessionSchema,
+    tags: ["v1"],
+  }),
+  (c) => {
+    // Named field by field rather than handed out whole: the session object carries more than this route documents.
+    const session = c.get("session")
+    return c.json({
+      data: { id: session.id, createdAt: session.createdAt, expiresAt: session.expiresAt },
+    })
+  },
+)
 ```
 
 ```ts
