@@ -32,7 +32,7 @@ In one run it:
 
 - fetches the latest ZeroStarter and strips the sample content,
 - rebrands the copy to your project name, the agent [skills](/docs/resources/ai-skills) and `AGENTS.md` included,
-- sets your [feature flags](/docs/manage/features) (allowlist, API reference, blog, docs, internal docs, organizations, waitlist), from an interactive checklist or `--<flag>`/`--no-<flag>` flags,
+- sets your [feature flags](/docs/manage/features), from an interactive checklist or `--<flag>`/`--no-<flag>` flags,
 - installs dependencies with Bun from the shipped `bun.lock`, so the first install resolves from locked versions instead of a slow cold resolve (progress streams live),
 - provisions a local Postgres in Docker (via [pglaunch](https://github.com/nrjdalal/pglaunch)), reusing an already-running one when you re-run `init`, and applies the migrations,
 - writes `.env` from `.env.example` with a freshly generated `BETTER_AUTH_SECRET` and `AGENT_SIGNIN_ENABLED=true`, which enables the local **Login (agents)** sign-in out of the box.

@@ -5,6 +5,17 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
+import { DEFAULT_FEATURES } from "../../../../../packages/cli/src/templates"
+import type { FeatureFlags } from "../../../../../packages/cli/src/templates"
+
+const chosen = (over: Partial<FeatureFlags>) => ({ ...DEFAULT_FEATURES, ...over })
+const planLine = (over: Partial<FeatureFlags> = {}) =>
+  `features: ${Object.entries(chosen(over))
+    .filter(([, on]) => on)
+    .map(([key]) => key)
+    .sort()
+    .join(", ")}`
+const offByDefault = FEATURE_DEFS.filter((f) => !DEFAULT_FEATURES[f.value]).map((f) => f.flag)
 
 const planFor = async (args: string[], setup?: (dir: string) => void): Promise<string> => {
   const dir = mkdtempSync(join(tmpdir(), "zs-init-"))
@@ -49,33 +60,33 @@ describe("init --dry-run plan", () => {
     expect(out).not.toContain("--canary ignored")
   })
 
-  test("defaults to the four on-by-default features (waitlist off)", async () => {
+  test("defaults to the on-by-default features (waitlist off)", async () => {
     const out = await planFor([])
-    expect(out).toContain("features: apiDocs, blog, docs, internalDocs")
+    expect(out).toContain(planLine())
     // toContain is a prefix match, so assert waitlist is actually absent.
     expect(out).not.toContain("waitlist")
   })
 
   test("--no-blog drops the blog from the plan", async () => {
     const out = await planFor(["--no-blog"])
-    expect(out).toContain("features: apiDocs, docs, internalDocs")
+    expect(out).toContain(planLine({ blog: false }))
     expect(out).not.toContain("waitlist")
   })
 
   test("--organizations adds organizations to the plan", async () => {
     const out = await planFor(["--organizations"])
-    expect(out).toContain("features: apiDocs, blog, docs, internalDocs, organizations")
+    expect(out).toContain(planLine({ organizations: true }))
   })
 
   test("--waitlist adds the waitlist to the plan", async () => {
     const out = await planFor(["--waitlist"])
-    expect(out).toContain("features: apiDocs, blog, docs, internalDocs, waitlist")
+    expect(out).toContain(planLine({ waitlist: true }))
   })
 
   // --allowlist was in FEATURE_DEFS and in the docs while the parser had never heard of it, so the documented command died on "Unknown option". The parser and the help are now built from that list; these hold them to it.
   test("--allowlist adds the allowlist to the plan", async () => {
     const plan = await planFor(["--allowlist"])
-    expect(plan).toContain("features: allowlist, apiDocs, blog, docs, internalDocs")
+    expect(plan).toContain(planLine({ allowlist: true }))
   })
 
   test("the parser accepts both forms of every feature flag", async () => {
@@ -99,12 +110,12 @@ describe("init --dry-run plan", () => {
       expect(help).toContain(`--${flag},`)
       expect(help).toContain(`--no-${flag}`)
     }
-    expect(help).toContain("except allowlist, organizations and waitlist")
+    expect(help).toContain(`except ${new Intl.ListFormat("en-GB").format(offByDefault)}`)
   })
 
   test("--no-blog wins over --blog (--no- takes precedence)", async () => {
     const out = await planFor(["--blog", "--no-blog"])
-    expect(out).toContain("features: apiDocs, docs, internalDocs")
+    expect(out).toContain(planLine({ blog: false }))
   })
 })
 

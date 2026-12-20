@@ -1,17 +1,19 @@
 ---
 slug: /docs/manage/features
 title: Features
-description: Toggle optional surfaces (allowlist, API reference, blog, docs, internal docs, organizations, waitlist) from one config, chosen at init and flippable anytime.
+description: Toggle optional surfaces from one config, chosen at init and flippable anytime.
 ---
 
 Not every product wants a public blog, a docs site, or a waitlist. ZeroStarter makes each optional surface a **feature flag**: one boolean in config that turns the whole surface on or off. The starter ships with every feature on (it demos them all); a fork picks its set at `init` and can change it at any time.
 
 ## The flags
 
-The flags live next to the brand in `packages/config/src/site.ts`, as a separate `features` export (typed `boolean`, not `as const`, so a fork can flip them and the runtime gates stay live):
+The flags live next to the brand in `packages/config/src/site.ts`, as a separate `features` export (typed `Record<FeatureKey, boolean>`, with `FeatureKey` from `packages/config/src/features.ts`, not `as const`, so a fork can flip them and the runtime gates stay live):
+
+{/* features:code */}
 
 ```ts
-export const features = {
+export const features: Record<FeatureKey, boolean> = {
   allowlist: true,
   apiDocs: true,
   blog: true,
@@ -22,15 +24,21 @@ export const features = {
 }
 ```
 
-| Flag            | Surface                                                                                          | Off means                                                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `allowlist`     | Console > Access > Allowlist, `/api/v1/admin/allowlist*`, and the console grant it drives        | the API 404s, the console page renders the not-found, the nav drops it, and console access is granted per person only                                               |
-| `apiDocs`       | `/api/docs` Scalar reference UI + the `/api/openapi.json` spec                                   | both 404 and the navbar "API Docs" link is hidden                                                                                                                   |
-| `blog`          | `/blog` and its posts                                                                            | `/blog` 404s, the navbar link, `/og/blog`, sitemap, and `llms.txt` blog entries all drop                                                                            |
-| `docs`          | `/docs`                                                                                          | `/docs` 404s, the navbar link, `/og/docs`, search (`/api/search`), sitemap, and `llms.txt` docs entries all drop                                                    |
-| `internalDocs`  | `/console/docs` (internal docs, member and above)                                                | the console docs render the not-found page and their search (`/api/console/search`) 404s                                                                            |
-| `organizations` | Organizations and teams: the dashboard org switcher and Better Auth's `/api/auth/organization/*` | those routes 404, and the dashboard drops the switcher and stops restoring the last active org; the plugin and its tables stay, so turning it on needs no migration |
-| `waitlist`      | `/waitlist` page and its API, plus Console > Waitlist > Signups and `/api/v1/admin/waitlist*`    | `/waitlist` and `/api/waitlist` 404, the console page renders the not-found, the nav drops it, and a fresh fork's home becomes a plain landing page                 |
+{/* /features:code */}
+
+{/* features:table */}
+
+| Flag            | Surface                                                                                          | Off means                                                                                                                                                           | Fork default |
+| --------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `allowlist`     | Console > Access > Allowlist, `/api/v1/admin/allowlist*`, and the console grant it drives        | the API 404s, the console page renders the not-found, the nav drops it, and console access is granted per person only                                               | Off          |
+| `apiDocs`       | `/api/docs` Scalar reference UI + the `/api/openapi.json` spec                                   | both 404 and the navbar "API Docs" link is hidden                                                                                                                   | On           |
+| `blog`          | `/blog` and its posts                                                                            | `/blog` 404s, the navbar link, `/og/blog`, sitemap, and `llms.txt` blog entries all drop                                                                            | On           |
+| `docs`          | `/docs`                                                                                          | `/docs` 404s, the navbar link, `/og/docs`, search (`/api/search`), sitemap, and `llms.txt` docs entries all drop                                                    | On           |
+| `internalDocs`  | `/console/docs` (internal docs, member and above)                                                | the console docs render the not-found page and their search (`/api/console/search`) 404s                                                                            | On           |
+| `organizations` | Organizations and teams: the dashboard org switcher and Better Auth's `/api/auth/organization/*` | those routes 404, and the dashboard drops the switcher and stops restoring the last active org; the plugin and its tables stay, so turning it on needs no migration | Off          |
+| `waitlist`      | `/waitlist` page and its API, plus Console > Waitlist > Signups and `/api/v1/admin/waitlist*`    | `/waitlist` and `/api/waitlist` 404, the console page renders the not-found, the nav drops it, and a fresh fork's home becomes a plain landing page                 | Off          |
+
+{/* /features:table */}
 
 "Off" is not a stub: the route 404s, the links and navigation entries disappear, and the surface is dropped from the sitemap, `llms.txt`, and search, so nothing points at a page that no longer exists.
 
@@ -63,7 +71,7 @@ bunx zerostarter init my-app --no-blog --waitlist
 bunx zerostarter init my-app
 ```
 
-The fork defaults are **the API reference, blog, docs, and internal docs on; the allowlist, organizations, and the waitlist off** (so a fresh fork lands on a plain home). Skipping the picker keeps those defaults. `--yes` takes them without prompting.
+The fork defaults are the table's Fork default column (so a fresh fork lands on a plain home). Skipping the picker keeps those defaults. `--yes` takes them without prompting.
 
 ## Enable anytime
 
@@ -71,7 +79,7 @@ Toggling a feature never strips code. `init` only writes the flags, and every su
 
 ```ts
 // packages/config/src/site.ts
-export const features = {
+export const features: Record<FeatureKey, boolean> = {
   // ...
   blog: true, // was false; the /blog, its nav link, sitemap, and llms entries all return
 }
@@ -82,6 +90,10 @@ export const features = {
 Auth, the dashboard, and the console shell are foundational (they reach into the database, login, and route protection), so they are not feature-flagged. The waitlist's database table also stays when the flag is off; dropping it would be a migration.
 
 </Callout>
+
+## Adding a flag
+
+Add one entry to `FEATURES` in `packages/config/src/features.ts`, then run `bun run sync`: it writes `site.ts`'s keys, the table above, the CLI flag list and the README line. Then gate the surface in code on `features.<key>`.
 
 ## Next
 
