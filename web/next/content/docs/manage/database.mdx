@@ -18,6 +18,7 @@ The schema lives in `packages/db/src/schema/`, all re-exported from `index.ts`. 
 
 - **`auth.ts`**, the Better Auth tables: `user`, `session`, `account`, `verification`, plus `organization`, `member`, `team`, `teamMember`, and `invitation`, with their Drizzle relations and foreign-key indexes. See [Auth & Organizations](/docs/manage/authentication) for what each one holds. This file is [generated, never edited](#authts-is-generated).
 - **`console.ts`**, the console's own tables: `allowlist` behind [Console > Access](/docs/manage/allowlist), whose `kind` is a generated column so the rule `value` is the only thing a row stores, and `activity` behind [Console > History](/docs/manage/activity), the trail of who changed what. They share a file because they are one concern, the same way the auth tables do.
+- **`file.ts`**: the `file` table, one row per stored upload, which goes with its user.
 - **`waitlist.ts`**: a standalone `waitlist` table (no foreign keys) behind the public `/waitlist` page and [Console > Waitlist](/docs/manage/waitlist).
 
 ### `auth.ts` is generated

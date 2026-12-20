@@ -92,6 +92,7 @@
       "name": "@packages/db",
       "version": "0.0.0",
       "dependencies": {
+        "@packages/config": "workspace:*",
         "@packages/env": "workspace:*",
         "drizzle-orm": "catalog:",
       },

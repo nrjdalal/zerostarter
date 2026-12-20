@@ -43,6 +43,13 @@
       "when": 1797041114201,
       "tag": "0005_console_list_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797788962716,
+      "tag": "0006_file",
+      "breakpoints": true
     }
   ]
 }

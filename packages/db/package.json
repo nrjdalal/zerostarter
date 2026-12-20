@@ -13,6 +13,7 @@
     "check-types": "bun check"
   },
   "dependencies": {
+    "@packages/config": "workspace:*",
     "@packages/env": "workspace:*",
     "drizzle-orm": "catalog:"
   },
