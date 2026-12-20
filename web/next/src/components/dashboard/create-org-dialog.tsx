@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { toastError } from "@/lib/toast-error"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
 
@@ -48,10 +49,7 @@ export const CreateOrgDialog = ({
         })
 
         if (result.error) {
-          toast.add({
-            title: result.error.message || "Failed to create organization",
-            type: "error",
-          })
+          toastError(result.error.message, "Failed to create organization")
           return
         }
 

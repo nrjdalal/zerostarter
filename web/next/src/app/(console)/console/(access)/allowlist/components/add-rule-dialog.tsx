@@ -20,6 +20,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
+import { toastError } from "@/lib/toast-error"
 import { z } from "@/lib/zod"
 
 const RULE_MAX = MAX_EMAIL_LENGTH
@@ -56,7 +57,7 @@ export const AddRuleDialog = ({
       if (error) throw new Error(error.message)
       return data
     },
-    onError: (error) => toast.add({ title: error.message, type: "error" }),
+    onError: (error) => toastError(error, "Request failed"),
     onSuccess: (data) => {
       setOpen(false)
       form.reset()
