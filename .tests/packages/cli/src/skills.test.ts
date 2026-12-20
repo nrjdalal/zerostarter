@@ -252,6 +252,9 @@ describe("the sync ledger", () => {
     expect(await source("../../../../packages/cli/src/skills.ts")).toContain(pipeline)
     const viaLf = strip(`createHash("sha256").update(lf(text)).digest("hex").slice(0, 12)`)
     expect(await source("../../../../packages/scripts/src/skills-manager.ts")).toContain(viaLf)
+    expect(await source("../../../../packages/scripts/src/lib/generated.ts")).toContain(
+      strip(`export const lf = (text: string) => text.replaceAll("\\r\\n", "\\n")`),
+    )
   })
 })
 

@@ -45,7 +45,6 @@ try {
   await Bun.file(scratch).delete()
 }
 
-// Line endings never count as drift: a Windows checkout without a .gitattributes policy carries CRLF, and the formatter emits LF.
 const written = await syncFiles([{ path: target, want: generated }], {
   fix: "bun run sync:auth-schema",
   message:

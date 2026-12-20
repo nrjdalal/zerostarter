@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { $, Glob } from "bun"
 import path, { normalize } from "pathe"
 
-import { checkMode, lf, syncFiles } from "./lib/generated"
+import { lf, syncFiles } from "./lib/generated"
 import { readJson } from "./lib/json"
 
 // Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
@@ -160,11 +160,11 @@ const arg = process.argv[2]
 if (arg === "--outdated") {
   await outdated()
 } else {
-  await syncFiles([{ path: AGENTS, want: await render() }], {
+  const written = await syncFiles([{ path: AGENTS, want: await render() }], {
     fix: "bun packages/scripts/src/skills-manager.ts",
     message: "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
   })
   console.log(
-    checkMode() ? "AGENTS.md skills tables are up to date." : "Wrote AGENTS.md skills tables.",
+    written.length ? "Wrote AGENTS.md skills tables." : "AGENTS.md skills tables are up to date.",
   )
 }
