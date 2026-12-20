@@ -2,13 +2,14 @@ import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env"
 import { env } from "@packages/env/api-hono"
 import { Hono } from "hono"
-import { describeRoute, generateSpecs, resolver } from "hono-openapi"
+import { describeRoute, generateSpecs } from "hono-openapi"
 import { cors } from "hono/cors"
 import { logger } from "hono/logger"
 import { z } from "zod"
 
 import { addCodeSamples, apiReference } from "@/lib/api-reference"
 import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
+import { route } from "@/lib/route"
 import { createServer, upgradeWebSocket } from "@/lib/server"
 import {
   rateLimiterMiddleware,
@@ -60,41 +61,17 @@ export const routes = app
   .basePath("/api")
   .get(
     "/health",
-    describeRoute({
+    ...route({
       description: "Get the system health",
+      ok: z.object({
+        // KEEP ORDER: environments in promotion order, local to production, as NODE_ENV lists them
+        environment: z
+          .enum(["local", "development", "test", "staging", "production"])
+          .meta({ example: env.NODE_ENV }),
+        message: z.string().meta({ example: "ok" }),
+        version: z.string().meta({ example: BUILD_VERSION }),
+      }),
       tags: ["System"],
-      ...({
-        "x-codeSamples": [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"
-
-const { data, error } = await unwrap(apiClient.health.$get())`,
-          },
-        ],
-      } as object),
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: resolver(
-                z.object({
-                  data: z.object({
-                    // KEEP ORDER: environments in promotion order, local to production, as NODE_ENV lists them
-                    environment: z
-                      .enum(["local", "development", "test", "staging", "production"])
-                      .meta({ example: env.NODE_ENV }),
-                    message: z.string().meta({ example: "ok" }),
-                    version: z.string().meta({ example: BUILD_VERSION }),
-                  }),
-                }),
-              ),
-            },
-          },
-          description: "OK",
-        },
-      },
     }),
     (c) => c.json(health),
   )
