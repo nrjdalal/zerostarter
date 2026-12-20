@@ -57,7 +57,7 @@ jobs:
       - name: Pick the shard count
         id: shards
         run: |
-          matrix=$(bun packages/scripts/src/test-shards.ts e2e plan)
+          matrix=$(bun packages/scripts/src/test-shards.ts plan)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
       - name: Upload the plan
