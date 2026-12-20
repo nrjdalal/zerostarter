@@ -63,7 +63,7 @@ const deleteOwnAvatar = async (store: Files, userId: string, image: string | nul
   if (key && key.startsWith(`avatars/${userId}/`)) await discard(store, key)
 }
 
-export const profileRouter = new Hono<{ Variables: Session }>()
+export const userRouter = new Hono<{ Variables: Session }>()
   .use(
     "/avatar",
     requireFeature(() => files !== null),
@@ -81,7 +81,7 @@ export const profileRouter = new Hono<{ Variables: Session }>()
             lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(apiClient.v1.profile.avatar.$put({ form: { file } }))`,
+const { data, error } = await unwrap(apiClient.v1.user.avatar.$put({ form: { file } }))`,
           },
         ],
       } as object),
@@ -154,7 +154,7 @@ const { data, error } = await unwrap(apiClient.v1.profile.avatar.$put({ form: { 
             lang: "typescript",
             source: `import { apiClient, unwrap } from "@/lib/api/client"
 
-const { data, error } = await unwrap(apiClient.v1.profile.avatar.$delete())`,
+const { data, error } = await unwrap(apiClient.v1.user.avatar.$delete())`,
           },
         ],
       } as object),

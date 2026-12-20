@@ -122,7 +122,7 @@ test("the OpenAPI spec documents the query params and the body of every validate
     "PATCH /api/v1/admin/users/status": json,
     "POST /api/v1/admin/allowlist": json,
     "POST /api/waitlist": json,
-    "PUT /api/v1/profile/avatar": [
+    "PUT /api/v1/user/avatar": [
       "body:application/x-www-form-urlencoded",
       "body:multipart/form-data",
     ],

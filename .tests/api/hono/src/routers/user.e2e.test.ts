@@ -6,9 +6,9 @@ import { API, Client, enabled, signInAsAgent, signOut, WEB } from "../../../../s
 
 // WHY: the ten writes a user may make in ten minutes are spent across these tests, so the last one reads the limit
 
-const PATH = "/api/v1/profile/avatar"
+const PATH = "/api/v1/user/avatar"
 
-describe.skipIf(!enabled)("api/hono/src/routers/profile.ts", () => {
+describe.skipIf(!enabled)("api/hono/src/routers/user.ts", () => {
   let agent: Client
 
   const upload = (content: BlobPart, type = "image/png") => {
