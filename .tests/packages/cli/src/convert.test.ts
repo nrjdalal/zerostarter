@@ -11,6 +11,7 @@ import {
 } from "../../../../packages/cli/src/convert"
 import { exists, read, readJson, write } from "../../../../packages/cli/src/io"
 import { SKILL_LEDGER } from "../../../../packages/cli/src/skills"
+import { DEFAULT_FEATURES } from "../../../../packages/cli/src/templates"
 
 let dir: string
 beforeEach(() => {
@@ -305,19 +306,7 @@ describe("convertRepo (in-place)", () => {
 
   test("writes the chosen feature flags into site.ts", () => {
     scaffold()
-    convertRepo(
-      dir,
-      { name: "acme" },
-      {
-        allowlist: false,
-        apiDocs: true,
-        blog: false,
-        docs: true,
-        internalDocs: true,
-        organizations: false,
-        waitlist: true,
-      },
-    )
+    convertRepo(dir, { name: "acme" }, { ...DEFAULT_FEATURES, blog: false, waitlist: true })
     const site = read(join(dir, "packages/config/src/site.ts"))
     expect(site).toContain("export const features")
     expect(site).toContain("blog: false")
