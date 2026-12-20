@@ -18,7 +18,7 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
-    # the suite is new to CI: it reports on every run but blocks nothing until it has proven stable
+    # WHY: the suite is new to CI: it reports on every run but blocks nothing until it has proven stable
     continue-on-error: true
     timeout-minutes: 30
     env:
@@ -49,7 +49,7 @@ jobs:
         run: |
           set -o pipefail
           E2E_POSTGRES_URL=postgres://postgres@localhost:5432/postgres bun run test:e2e 2>&1 | tee e2e.log
-          # a file that skips itself passes, so a run that skipped anything is a failed run
+          # WHY: a file that skips itself passes, so a run that skipped anything is a failed run
           if grep -Eq '^ *[1-9][0-9]* skip' e2e.log; then
             echo "the e2e suite skipped tests"
             exit 1

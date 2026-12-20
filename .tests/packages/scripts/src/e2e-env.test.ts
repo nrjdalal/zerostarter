@@ -28,13 +28,10 @@ test("writes every key the e2e suite needs and never prints the secret", () => {
     expect(env.NODE_ENV).toBe("local")
     expect(env.AGENT_SIGNIN_ENABLED).toBe("true")
     expect(env.BETTER_AUTH_SECRET?.length).toBeGreaterThanOrEqual(32)
-    for (const key of [
-      "GITHUB_CLIENT_ID",
-      "GITHUB_CLIENT_SECRET",
-      "GOOGLE_CLIENT_ID",
-      "GOOGLE_CLIENT_SECRET",
-    ])
-      expect(env[key]).not.toBe("")
+    expect(env.GITHUB_CLIENT_ID).toBe("e2e-github-id")
+    expect(env.GITHUB_CLIENT_SECRET).toBe("e2e-github-secret")
+    expect(env.GOOGLE_CLIENT_ID).toBe("e2e-google-id")
+    expect(env.GOOGLE_CLIENT_SECRET).toBe("e2e-google-secret")
     expect(env.POSTGRES_URL).toBe("postgres://postgres@localhost:5432/postgres")
     const output = result.stdout.toString() + result.stderr.toString()
     expect(output).not.toContain(env.BETTER_AUTH_SECRET as string)

@@ -113,7 +113,7 @@ document.body.appendChild(Object.assign(document.createElement("form"), { method
 
 ### In CI
 
-The `auto-e2e` workflow (job `e2e`, `continue-on-error` until it has proven stable) runs this recipe on every pull request into `canary` or `main` and on each push to `canary`: `bun packages/scripts/src/e2e-env.ts` writes the `.env` (it refuses an existing one), `docker-compose.e2e.yml` adds a `db` service and healthchecks to the compose stack, then `db:migrate` and `bun run test:e2e` run, and the job fails when any test skipped. Reproduce it locally in a scratch checkout with the same commands, using `docker compose -f docker-compose.yml -f docker-compose.e2e.yml`.
+The `auto-e2e` workflow runs this recipe on every pull request and on each push to `canary`, through `docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. Reproduce it locally in a scratch checkout with the same commands.
 
 ## Notes
 
