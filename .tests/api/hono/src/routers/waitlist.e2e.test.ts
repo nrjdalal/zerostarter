@@ -45,3 +45,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/waitlist.ts", () => {
     expect(normalize(body)).toMatchSnapshot()
   })
 })
+
+test("red-first check", () => {
+  expect(true).toBe(false)
+})

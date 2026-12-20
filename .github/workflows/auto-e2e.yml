@@ -48,6 +48,8 @@ jobs:
 
       - name: Pick the leg count
         id: legs
+        env:
+          LEGS: 2
         run: echo "matrix=$(bun packages/scripts/src/test-legs.ts e2e plan)" >> "$GITHUB_OUTPUT"
 
       - name: Upload the plan
