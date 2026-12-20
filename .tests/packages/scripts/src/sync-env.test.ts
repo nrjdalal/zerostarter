@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test"
+import { cpSync, mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
@@ -90,4 +92,21 @@ test("sync-env --check passes on the repo", async () => {
     stdout: "pipe",
   })
   expect(await proc.exited).toBe(0)
+})
+
+test("sync-env --check passes in a fork layout with no docs table", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sync-env-fork-"))
+  try {
+    cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
+    cpSync(join(root, "turbo.json"), join(dir, "turbo.json"))
+    cpSync(join(root, ".env.example"), join(dir, ".env.example"))
+    const proc = Bun.spawn(["bun", join(root, "packages/scripts/src/sync-env.ts"), "--check"], {
+      cwd: dir,
+      stderr: "pipe",
+      stdout: "pipe",
+    })
+    expect(await proc.exited).toBe(0)
+  } finally {
+    rmSync(dir, { force: true, recursive: true })
+  }
 })
