@@ -10,9 +10,9 @@ type Props = Record<string, unknown>
 
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-const { act, createElement } = await import(web.resolve("react"))
+const { createElement } = await import(web.resolve("react"))
+const { flushSync } = await import(web.resolve("react-dom"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const dialog = { ...(await import("../../../../../../web/next/src/components/ui/alert-dialog")) }
 
@@ -39,7 +39,7 @@ let container: HTMLElement
 let root: ReturnType<typeof createRoot>
 
 const render = (props: Props) =>
-  act(() =>
+  flushSync(() =>
     root.render(
       createElement(ConfirmDialog, { onConfirm: () => {}, onOpenChange: () => {}, ...props }),
     ),
@@ -69,28 +69,32 @@ beforeEach(() => {
   root = createRoot(container)
 })
 
-afterEach(() => act(() => root.unmount()))
+afterEach(() => flushSync(() => root.unmount()))
 
-afterAll(() => GlobalRegistrator.unregister())
+// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await GlobalRegistrator.unregister()
+})
 
 describe("ConfirmDialog", () => {
-  test("holds its labels while it closes", async () => {
-    await render({ ...ban, open: true })
-    await render({ ...unban, open: false })
+  test("holds its labels while it closes", () => {
+    render({ ...ban, open: true })
+    render({ ...unban, open: false })
     expect(shown()).toEqual({ title: "Ban a@x.com?", action: "Ban", variant: "destructive" })
     expect(container.textContent).toContain(ban.description)
   })
 
-  test("follows new labels while open", async () => {
-    await render({ ...ban, open: true })
-    await render({ ...unban, open: true })
+  test("follows new labels while open", () => {
+    render({ ...ban, open: true })
+    render({ ...unban, open: true })
     expect(shown()).toEqual({ title: "Unban 0 people?", action: "Unban", variant: "default" })
   })
 
-  test("reopens with the new labels", async () => {
-    await render({ ...ban, open: true })
-    await render({ ...ban, open: false })
-    await render({ ...unban, open: true })
+  test("reopens with the new labels", () => {
+    render({ ...ban, open: true })
+    render({ ...ban, open: false })
+    render({ ...unban, open: true })
     expect(shown()).toEqual({ title: "Unban 0 people?", action: "Unban", variant: "default" })
   })
 })
