@@ -3,9 +3,9 @@ import type { Session } from "@packages/auth"
 import { MAX_AVATAR_BYTES } from "@packages/config/limits"
 import { db, user as users } from "@packages/db"
 import { env } from "@packages/env/api-hono"
-import type { Storage } from "@packages/storage"
 import { randomUUIDv7 } from "bun"
 import { eq } from "drizzle-orm"
+import type { Files } from "files-sdk"
 import { Hono } from "hono"
 import type { Context } from "hono"
 import { describeRoute, resolver } from "hono-openapi"
@@ -22,7 +22,7 @@ import {
   validated,
   validationErrorResponses,
 } from "@/lib/error"
-import { storage } from "@/lib/storage"
+import { files } from "@/lib/storage"
 import { createRateLimiter, requireFeature } from "@/middlewares"
 
 const avatarSchema = z.object({
@@ -54,7 +54,7 @@ const setImage = async (c: Context, image: string | null) => {
 }
 
 // WHY: only a key under the user's own folder, since a user can set their image to another's URL
-const deleteOwnAvatar = async (store: Storage, userId: string, image: string | null) => {
+const deleteOwnAvatar = async (store: Files, userId: string, image: string | null) => {
   const key = image && avatarKeyOf(image, env.HONO_APP_URL)
   if (key && key.startsWith(`avatars/${userId}/`)) await store.delete(key)
 }
@@ -62,7 +62,7 @@ const deleteOwnAvatar = async (store: Storage, userId: string, image: string | n
 export const profileRouter = new Hono<{ Variables: Session }>()
   .use(
     "/avatar",
-    requireFeature(() => storage !== null),
+    requireFeature(() => files !== null),
   )
   .put(
     "/avatar",
@@ -120,14 +120,14 @@ const { data, error } = await unwrap(apiClient.v1.profile.avatar.$put({ form: { 
         )
       }
 
-      const store = storage!
+      const store = files!
       const { id } = c.get("user")
       const previous = await currentImage(id)
       const key = `avatars/${id}/${randomUUIDv7()}.webp`
       if (!AVATAR_KEY.test(key)) throw new Error(`Unreadable avatar key: ${key}`)
       const image = new URL(`${FILES_PATH}${key}`, env.HONO_APP_URL).href
 
-      await store.put(key, avatar, "image/webp")
+      await store.upload(key, avatar, { contentType: "image/webp" })
       try {
         await setImage(c, image)
       } catch (error) {
@@ -168,7 +168,7 @@ const { data, error } = await unwrap(apiClient.v1.profile.avatar.$delete())`,
       const { id } = c.get("user")
       const previous = await currentImage(id)
       await setImage(c, null)
-      await deleteOwnAvatar(storage!, id, previous)
+      await deleteOwnAvatar(files!, id, previous)
       return c.json({ data: { image: null } })
     },
   )

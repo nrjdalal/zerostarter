@@ -1,10 +1,18 @@
 import { AVATAR_KEY } from "@packages/auth"
+import { FilesError } from "files-sdk"
 import { Hono } from "hono"
 import { describeRoute } from "hono-openapi"
 
 import { notFoundErrorResponses } from "@/lib/error"
-import { storage } from "@/lib/storage"
+import { files } from "@/lib/storage"
 import { createRateLimiter } from "@/middlewares"
+
+// WHY: files-sdk calls any 404 NotFound, a missing bucket included, so the store's own code decides
+const missingAsNull = (error: unknown) => {
+  const code = error instanceof FilesError && (error.cause as { code?: string } | undefined)?.code
+  if (code === "ENOENT" || code === "NoSuchKey") return null
+  throw error
+}
 
 export const filesRouter = new Hono().get(
   "/avatars/:userId/:name",
@@ -29,9 +37,9 @@ export const filesRouter = new Hono().get(
   createRateLimiter({ limit: 600 }),
   async (c) => {
     const key = `avatars/${c.req.param("userId")}/${c.req.param("name")}`
-    const file = AVATAR_KEY.test(key) ? await storage?.get(key) : null
+    const file = AVATAR_KEY.test(key) ? await files?.download(key).catch(missingAsNull) : null
     if (!file) return c.notFound()
-    return c.body(file.body, 200, {
+    return c.body(file.stream(), 200, {
       "Cache-Control": "public, max-age=31536000, immutable",
       "Content-Length": String(file.size),
       "Content-Type": "image/webp",
