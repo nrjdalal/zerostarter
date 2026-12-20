@@ -51,9 +51,14 @@ jobs:
           # WHY: an empty file keeps the leg's download and --timings list valid when no run has timings yet
           echo '{"files":{},"version":1}' > plan/base.json
 
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
       - name: Pick the leg count
         id: legs
-        run: echo "matrix=$(bun packages/scripts/src/test-legs.ts e2e plan)" >> "$GITHUB_OUTPUT"
+        run: |
+          matrix=$(bun packages/scripts/src/test-legs.ts e2e plan)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
       - name: Upload the plan
         uses: actions/upload-artifact@v7.0.2

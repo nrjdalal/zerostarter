@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 
 import { join } from "pathe"
@@ -42,6 +42,27 @@ test("LEGS overrides the count and prints every leg", () => {
       })
     expect(JSON.parse(run({ LEGS: "3" }).stdout.toString())).toEqual({ leg: [1, 2, 3], of: [3] })
     expect(JSON.parse(run({ LEGS: "" }).stdout.toString())).toEqual({ leg: [1], of: [1] })
+  } finally {
+    rmSync(dir, { force: true, recursive: true })
+  }
+})
+
+test("reads a nested timings file keyed by the real e2e files", () => {
+  const dir = mkdtempSync(join(tmpdir(), "test-legs-"))
+  try {
+    const root = join(import.meta.dir, "../../../..")
+    const files = [...new Bun.Glob(".tests/**/*.e2e.test.ts").scanSync({ cwd: root })]
+    mkdirSync(join(dir, "e2e-timings-1"))
+    const slow = Object.fromEntries(files.map((file) => [file, 180_000]))
+    writeFileSync(
+      join(dir, "e2e-timings-1", "leg.json"),
+      JSON.stringify({ files: slow, version: 1 }),
+    )
+    const out = Bun.spawnSync(["bun", script, "e2e", dir], {
+      env: { ...process.env, LEGS: "" },
+      stdout: "pipe",
+    })
+    expect(JSON.parse(out.stdout.toString()).of).toEqual([files.length])
   } finally {
     rmSync(dir, { force: true, recursive: true })
   }
