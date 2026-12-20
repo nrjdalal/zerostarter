@@ -16,6 +16,7 @@ import {
   snapshotSkills,
 } from "../../../../packages/cli/src/skills"
 import { agentsTemplate } from "../../../../packages/cli/src/templates"
+import { lf } from "../../../../packages/scripts/src/lib/generated"
 
 let dir: string
 beforeEach(() => {
@@ -255,6 +256,8 @@ describe("the sync ledger", () => {
     expect(await source("../../../../packages/scripts/src/lib/generated.ts")).toContain(
       strip(`export const lf = (text: string) => text.replaceAll("\\r\\n", "\\n")`),
     )
+    for (const text of ["a\r\nb\n", "a\rb", "a\r\r\nb", "a\n\rb"])
+      expect(lf(text)).toBe(text.replace(/\r\n/g, "\n"))
   })
 })
 
