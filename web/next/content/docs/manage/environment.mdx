@@ -65,7 +65,7 @@ A variable that is missing or malformed at startup fails validation with a messa
 
 ## File storage
 
-`@packages/storage` exports `files`, a [files-sdk](https://files-sdk.dev) instance (`upload`, `download`, `exists`, `delete`, `url`), with its adapter picked by the `S3_*` vars:
+`@packages/storage` exports `files`, a [files-sdk](https://files-sdk.dev) instance (`upload`, `download`, `exists`, `delete`, `url`), with its adapter picked by the `S3_*` vars. It also exports the `Files` type and `missingAsNull`, which turns a missing object's error into `null` for a `catch`:
 
 - With `S3_BUCKET` and both keys set, files go to that bucket, kept private, through files-sdk's `s3-fetch` adapter. `url` returns a signed link that expires after 10 minutes.
 - Without them, local dev (`NODE_ENV=local`) stores files under `.uploads/` at the repo root through its `fs` adapter, with no Docker or account.

@@ -10,8 +10,8 @@ Object.assign(process.env, {
   NODE_ENV: "test",
 })
 
-const { pickAdapter } = await import("../../../../packages/storage/src/index")
-const { Files } = await import("../../../../packages/storage/node_modules/files-sdk")
+const { missingAsNull, pickAdapter } = await import("../../../../packages/storage/src/index")
+const { Files, FilesError } = await import("../../../../packages/storage/node_modules/files-sdk")
 const { fs } = await import("../../../../packages/storage/node_modules/files-sdk/dist/fs")
 
 const base = {
@@ -56,5 +56,19 @@ describe("the local disk", () => {
     const files = new Files({ adapter: fs({ root: join(dir, "root") }) })
     await expect(files.upload("../escape", "x")).rejects.toThrow()
     expect(await Bun.file(join(dir, "escape")).exists()).toBeFalse()
+  })
+})
+
+describe("missingAsNull", () => {
+  test.each(["ENOENT", "NoSuchKey"])("reads a missing object (%s) as null", (code) => {
+    expect(missingAsNull(new FilesError("NotFound", "x", { code }))).toBeNull()
+  })
+
+  test.each([
+    new FilesError("NotFound", "x", { code: "NoSuchBucket" }),
+    new FilesError("NotFound", "x"),
+    new Error("x"),
+  ])("throws anything else on", (error) => {
+    expect(() => missingAsNull(error)).toThrow(error)
   })
 })
