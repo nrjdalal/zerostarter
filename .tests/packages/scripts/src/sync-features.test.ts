@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
+import { DEFAULT_FEATURES, siteTemplate } from "../../../../packages/cli/src/templates"
 import {
   renderCode,
   renderFlags,
@@ -58,4 +61,30 @@ test("sync-features --check passes on the repo", () => {
   )
   expect(run.stderr.toString()).toBe("")
   expect(run.exitCode).toBe(0)
+})
+
+const inFork = async (site: string) => {
+  const dir = mkdtempSync(join(tmpdir(), "sync-features-fork-"))
+  try {
+    mkdirSync(join(dir, "packages/config/src"), { recursive: true })
+    writeFileSync(join(dir, "packages/config/src/site.ts"), site)
+    const run = Bun.spawn(["bun", join(root, "packages/scripts/src/sync-features.ts"), "--check"], {
+      cwd: dir,
+      stderr: "pipe",
+      stdout: "pipe",
+    })
+    return { code: await run.exited, out: await new Response(run.stdout).text() }
+  } finally {
+    rmSync(dir, { force: true, recursive: true })
+  }
+}
+
+test("sync-features --check passes in a fork layout with no docs or README", async () => {
+  expect((await inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES))).code).toBe(0)
+})
+
+test("sync-features skips, with one printed line, a site.ts from an older CLI", async () => {
+  const run = await inFork("export const features = {\n  blog: true,\n}\n")
+  expect(run.code).toBe(0)
+  expect(run.out).toContain("skipped")
 })
