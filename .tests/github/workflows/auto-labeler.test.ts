@@ -4,9 +4,9 @@ import { createRequire } from "node:module"
 import { dirname, join } from "pathe"
 
 import { manifestPaths } from "../../../packages/scripts/src/deps-manager"
+import { root } from "../../root"
 
 // The labeler is inline JavaScript in a workflow, so this lifts the mapping out of the YAML and runs it against this checkout, the way the job runs it against the base branch. Anything that reshapes the script has to keep these two anchors.
-const root = join(import.meta.dir, "../../..")
 const yml = await Bun.file(join(root, ".github/workflows/auto-labeler.yml")).text()
 const slice = (from: string, to: string): string => {
   const start = yml.indexOf(from)
