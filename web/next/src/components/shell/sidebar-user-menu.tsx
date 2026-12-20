@@ -17,8 +17,8 @@ import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { SidebarMenuItem } from "@/components/ui/sidebar"
-import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { toastError } from "@/lib/toast-error"
 
 const getInitials = (name: string) => {
   const words = name.trim().split(/\s+/)
@@ -92,7 +92,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
               await authClient.signOut()
               window.location.assign("/")
             } catch {
-              toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
+              toastError(undefined, "Failed to sign out. Please try again.")
               setSigningOut(false)
             }
           }}

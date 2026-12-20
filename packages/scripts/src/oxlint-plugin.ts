@@ -13,6 +13,19 @@ const declares = (node: Node, name: string) =>
     ? node.declarations.some((d: Node) => d.id.type === "Identifier" && d.id.name === name)
     : DECLARATIONS.has(node.type) && node.id?.name === name
 
+type Context = { report: (report: { message: string; node: Node }) => void }
+
+const nameOf = (node: Node, computed: boolean) =>
+  node.type === "Literal" ? node.value : computed ? undefined : node.name
+
+const isErrorType = (node: Node) =>
+  node.value === "error" ||
+  (node.type === "TemplateLiteral" &&
+    node.expressions.length === 0 &&
+    node.quasis[0].value.cooked === "error")
+
+const COPY = "Something went wrong"
+
 const plugin = {
   meta: { name: "local" },
   rules: {
@@ -29,6 +42,45 @@ const plugin = {
                 node: specifier,
               })
           }
+        },
+      }),
+      meta: { type: "suggestion" },
+    },
+    "no-error-copy": {
+      create: (context: Context) => {
+        const check = (node: Node) => {
+          if (typeof node.value === "string" && node.value.includes(COPY))
+            context.report({ message: "Show the failure line through ErrorState.", node })
+        }
+        return {
+          JSXText: check,
+          Literal: check,
+          TemplateElement: (node: Node) => check({ ...node, value: node.value.cooked }),
+        }
+      },
+      meta: { type: "suggestion" },
+    },
+    "no-error-toast": {
+      create: (context: Context) => ({
+        CallExpression: (node: Node) => {
+          const { callee } = node
+          if (
+            callee.type !== "MemberExpression" ||
+            callee.object.name !== "toast" ||
+            nameOf(callee.property, callee.computed) !== "add"
+          )
+            return
+          const [options] = node.arguments
+          if (options?.type !== "ObjectExpression") return
+          const isError = options.properties.some(
+            (p: Node) =>
+              p.type === "Property" && nameOf(p.key, p.computed) === "type" && isErrorType(p.value),
+          )
+          if (isError)
+            context.report({
+              message: "Show an error toast through toastError(error, fallback).",
+              node,
+            })
         },
       }),
       meta: { type: "suggestion" },
