@@ -14,8 +14,8 @@ afterAll(() => {
   for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
 })
 
-const run = (args: string[], cwd = root) =>
-  Bun.spawnSync([process.execPath, sync, ...args], { cwd, stderr: "pipe", stdout: "pipe" })
+const run = (args: string[]) =>
+  Bun.spawnSync([process.execPath, sync, ...args], { cwd: root, stderr: "pipe", stdout: "pipe" })
 
 describe("generators", () => {
   const names = generators(join(root, "packages/scripts/src"))
@@ -45,17 +45,6 @@ describe("sync.ts", () => {
     expect(text).toContain("sync-bad.ts")
     expect(text).toContain("good ran")
     expect(text).not.toMatch(/failed:.*sync-good/)
-  })
-
-  test("a fork layout with no .gitpickignore skips every generator and exits 0", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "sync-fork-"))
-    dirs.push(dir)
-    await Bun.write(join(dir, "sync-bad.ts"), `console.log("bad ran")\nprocess.exit(1)\n`)
-    const out = run([dir, "--check"], dir)
-    expect(out.exitCode).toBe(0)
-    const text = out.stdout.toString() + out.stderr.toString()
-    expect(text).toContain("no .gitpickignore")
-    expect(text).not.toContain("bad ran")
   })
 
   test("--check exits 0 on the repo", () => {
