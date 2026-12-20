@@ -65,11 +65,13 @@ A variable that is missing or malformed at startup fails validation with a messa
 
 ## File storage
 
-`@packages/storage` exports `files`, a [files-sdk](https://files-sdk.dev) instance (`upload`, `download`, `exists`, `delete`, `url`), with its adapter picked by the `S3_*` vars. It also exports the `Files` type and `missingAsNull`, which turns a missing object's error into `null` for a `catch`:
+`@packages/storage` exports `files`, a [files-sdk](https://files-sdk.dev) instance (`upload`, `download`, `exists`, `delete`, `url`), with its adapter picked by the `S3_*` vars.:
 
 - With `S3_BUCKET` and both keys set, files go to that bucket, kept private, through files-sdk's `s3-fetch` adapter. `url` returns a signed link that expires after 10 minutes.
 - Without them, local dev (`NODE_ENV=local`) stores files under `.uploads/` at the repo root through its `fs` adapter, with no Docker or account.
 - Without them in any other stage, `files` is `null` and there is no storage.
+
+It also exports the `Files` type and `missingAsNull`, which turns a missing object's error into `null` for a `catch`.
 
 | Target        | `S3_ENDPOINT`                                   | `S3_REGION` |
 | ------------- | ----------------------------------------------- | ----------- |
@@ -87,7 +89,7 @@ docker run -d --name rustfs -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 rustfs
 
 ### Avatars
 
-A signed-in user uploads theirs with `PUT /api/v1/profile/avatar` (a `file` form field) and removes it with `DELETE` on the same path, ten writes per ten minutes. The api takes a JPEG, PNG, WebP, AVIF or GIF up to 4 MB, checked by its first bytes, resizes it with `sharp` to a 256px square WebP with all metadata dropped, and sets `user.image`. Anyone can read it at `GET /api/files/avatars/...`, cached for good since a new upload has a new URL. With no storage, the three routes answer 404.
+A signed-in user uploads theirs with `PUT /api/v1/user/avatar` (a `file` form field) and removes it with `DELETE` on the same path, ten writes per ten minutes. The api takes a JPEG, PNG, WebP, AVIF or GIF up to 4 MB, checked by its first bytes, resizes it with `sharp` to a 256px square WebP with all metadata dropped, and sets `user.image`. Anyone can read it at `GET /api/files/avatars/...`, cached for good since a new upload has a new URL. With no storage, the three routes answer 404.
 
 ## Server and client
 
