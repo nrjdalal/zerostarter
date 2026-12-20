@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
-import { lf } from "../../../../../packages/scripts/src/lib/generated"
+import { lf, replaceRegion } from "../../../../../packages/scripts/src/lib/generated"
 
 const root = join(import.meta.dir, "../../../../..")
 const generated = join(root, "packages/scripts/src/lib/generated.ts")
@@ -70,5 +70,18 @@ describe("syncFiles", () => {
   test("without --check a drifted or missing target is written and the run exits 0", async () => {
     expect(await run("old\n", "new\n")).toMatchObject({ code: 0, written: "new\n" })
     expect(await run(undefined, "new\n")).toMatchObject({ code: 0, written: "new\n" })
+  })
+})
+
+describe("replaceRegion", () => {
+  test("replaces the text between the markers", () => {
+    const doc = "a\n<!-- x -->\n\nold\n\n<!-- /x -->\nb"
+    expect(replaceRegion(doc, "<!-- x -->", "<!-- /x -->", "new")).toBe(
+      "a\n<!-- x -->\n\nnew\n\n<!-- /x -->\nb",
+    )
+  })
+
+  test("throws naming the markers when one is missing", () => {
+    expect(() => replaceRegion("nothing", "<!-- x -->", "<!-- /x -->", "new")).toThrow("<!-- x -->")
   })
 })
