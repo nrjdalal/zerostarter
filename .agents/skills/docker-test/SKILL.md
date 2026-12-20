@@ -111,6 +111,10 @@ In a browser against the images the **Login (agents)** button is absent: its gua
 document.body.appendChild(Object.assign(document.createElement("form"), { method: "POST", action: "http://localhost:4000/api/agents/sign-in-as" })).submit()
 ```
 
+### In CI
+
+The `auto-e2e` workflow runs this recipe on every pull request into `canary` or `main` and on each push to `canary`, through `docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. Reproduce it locally in a scratch checkout with the workflow's commands.
+
 ## Notes
 
 - Start the daemon if needed: `open -a Docker`, then poll `docker info` until ready.
