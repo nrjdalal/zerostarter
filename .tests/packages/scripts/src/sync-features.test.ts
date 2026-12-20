@@ -19,7 +19,7 @@ const entries = [
 
 test("renderCode lists every key with its value", () => {
   expect(renderCode({ betaThing: true, docs: false })).toBe(
-    "```ts\nexport const features = {\n  betaThing: true,\n  docs: false,\n}\n```",
+    "```ts\nexport const features: Record<FeatureKey, boolean> = {\n  betaThing: true,\n  docs: false,\n}\n```",
   )
 })
 

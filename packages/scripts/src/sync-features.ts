@@ -20,7 +20,7 @@ export const renderList = (entries: readonly Entry[]): string =>
   join_(entries.map((entry) => entry.name))
 
 export const renderCode = (values: Record<string, boolean>): string =>
-  `\`\`\`ts\nexport const features = {\n${Object.keys(values)
+  `\`\`\`ts\nexport const features: Record<FeatureKey, boolean> = {\n${Object.keys(values)
     .map((key) => `  ${key}: ${values[key]},`)
     .join("\n")}\n}\n\`\`\``
 
