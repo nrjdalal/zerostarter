@@ -31,7 +31,7 @@ const root = join(import.meta.dir, "../../../..")
 
 test.each([
   ["e2e", ".tests/**/*.e2e.test.ts", 180_000, (count: number) => count],
-  ["unit", ".tests/**/*.test.{ts,tsx}", 60_000, (count: number) => Math.ceil(count / 2)],
+  ["test", ".tests/**/*.test.{ts,tsx}", 60_000, (count: number) => Math.ceil(count / 2)],
 ] as const)("reads nested timings keyed by the real %s files", (suite, glob, ms, expected) => {
   const dir = mkdtempSync(join(tmpdir(), "test-shards-"))
   try {

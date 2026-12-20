@@ -1,10 +1,10 @@
 import { join, resolve } from "pathe"
 
 // WHY: an e2e shard pays about 100s of image build and start, so 90s of tests keeps it near 3 minutes
-// WHY: a unit shard pays about 40s of install and package build, so 120s of tests keeps it near 3 minutes
+// WHY: a test shard pays about 40s of install and package build, so 120s of tests keeps it near 3 minutes
 const SUITES = {
   e2e: { budgetMs: 90_000, glob: ".tests/**/*.e2e.test.ts" },
-  unit: { budgetMs: 120_000, glob: ".tests/**/*.test.{ts,tsx}" },
+  test: { budgetMs: 120_000, glob: ".tests/**/*.test.{ts,tsx}" },
 }
 
 export const shardCount = (
@@ -23,7 +23,7 @@ if (import.meta.main) {
   const suite = SUITES[process.argv[2] as keyof typeof SUITES]
   const dir = process.argv[3]
   if (!suite || !dir) {
-    console.error("usage: test-shards.ts <e2e|unit> <timings dir>")
+    console.error("usage: test-shards.ts <e2e|test> <timings dir>")
     process.exit(1)
   }
   const root = resolve(import.meta.dir, "../../..")
