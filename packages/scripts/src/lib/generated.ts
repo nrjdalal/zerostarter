@@ -1,3 +1,6 @@
+import { $ } from "bun"
+import { join } from "pathe"
+
 export const lf = (text: string) => text.replaceAll("\r\n", "\n")
 
 export const checkMode = () => process.argv.includes("--check")
@@ -23,4 +26,23 @@ export const syncFiles = async (
     }
   } else for (const target of drifted) await Bun.write(target.path, target.want)
   return drifted.map((target) => target.path)
+}
+
+export const replaceRegion = (doc: string, open: string, close: string, body: string): string => {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const re = new RegExp(`(${escape(open)})[\\s\\S]*?(${escape(close)})`)
+  if (!re.test(doc)) throw new Error(`missing the ${open} and ${close} markers`)
+  return doc.replace(re, `$1\n\n${body}\n\n$2`)
+}
+
+// WHY: the temp file sits in the repo root so the repo's formatter config applies; bun fmt owns table alignment, so a render goes through it or the compact output drifts from what pre-commit formats.
+export const formatText = async (text: string, ext: string): Promise<string> => {
+  const tmp = join(process.cwd(), `.generated-${crypto.randomUUID()}.${ext}`)
+  try {
+    await Bun.write(tmp, text)
+    await $`bun fmt ${tmp}`.quiet()
+    return await Bun.file(tmp).text()
+  } finally {
+    await $`rm -f ${tmp}`.quiet()
+  }
 }
