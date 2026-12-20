@@ -106,3 +106,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     }
   },
 )
+
+test("red-first check", () => {
+  expect(true).toBe(false)
+})
