@@ -59,7 +59,7 @@ bun run db:migrate
 
 `db:generate` diffs your schema against the snapshot in `packages/db/drizzle/meta/` and writes a numbered `.sql` file plus a fresh snapshot; it never touches the database. `db:migrate` runs the pending files against `POSTGRES_URL`. You review the SQL in between because it is the exact DDL that will run against your data.
 
-Adding a table is the same loop. Create the file, export it, generate, migrate:
+Adding a table is the same loop. Create the file, sync the index, generate, migrate:
 
 ```ts
 // packages/db/src/schema/project.ts
@@ -79,7 +79,7 @@ export const project = pgTable("project", {
 })
 ```
 
-Add `export * from "@/schema/project"` to `packages/db/src/schema/index.ts`, then run the two commands. The [`db-migration`](/docs/resources/ai-skills) skill hands an agent this exact procedure, including the trap below.
+Run `bun run sync`, which adds `export * from "@/schema/project"` to `packages/db/src/schema/index.ts`, then run the two commands. CI runs `drizzle-kit generate` into a scratch folder and fails when it would write a migration. The [`db-migration`](/docs/resources/ai-skills) skill hands an agent this exact procedure, including the trap below.
 
 <Callout type="warn" title="The running stack won't see a new table until you rebuild">
 
