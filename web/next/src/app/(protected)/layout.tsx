@@ -3,7 +3,7 @@ import { features } from "@packages/config/site"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
-import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
+import { DashboardFooter, DashboardNav, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
@@ -24,6 +24,7 @@ const Gate = async ({ children }: { children: ReactNode }) => {
   return (
     <SidebarShell
       header={features.organizations ? <OrgSwitcher /> : undefined}
+      nav={<DashboardNav />}
       footer={
         <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
       }

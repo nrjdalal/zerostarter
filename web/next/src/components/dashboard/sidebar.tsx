@@ -2,18 +2,23 @@
 
 import { useForesight } from "@foresightjs/react"
 import { features } from "@packages/config/site"
-import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
+import { RiAddLine, RiBookLine, RiBuildingLine, RiSettings3Line } from "@remixicon/react"
 import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
 import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
-import { useSidebarClose } from "@/components/shell/sidebar-nav"
+import { SidebarNavMenu, useSidebarClose } from "@/components/shell/sidebar-nav"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import {
+  SidebarGroup,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
@@ -169,6 +174,14 @@ export const OrgSwitcher = () => {
     </>
   )
 }
+
+export const DashboardNav = () => (
+  <SidebarGroup>
+    <SidebarNavMenu
+      items={[{ title: "Settings", icon: RiSettings3Line, url: "/dashboard/settings/user" }]}
+    />
+  </SidebarGroup>
+)
 
 export const DashboardFooter = ({
   user,

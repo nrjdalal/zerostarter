@@ -76,6 +76,8 @@ const contentSecurityPolicy = Object.entries({
     "'self'",
     "blob:",
     "data:",
+    // WHY: uploaded avatars are served by the api, another origin
+    apiOrigin,
     "https://avatars.githubusercontent.com",
     "https://lh3.googleusercontent.com",
   ],

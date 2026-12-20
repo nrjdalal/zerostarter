@@ -20,7 +20,7 @@ import { SidebarMenuItem } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 
-const getInitials = (name: string) => {
+export const getInitials = (name: string) => {
   const words = name.trim().split(/\s+/)
   if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase()
   return name.slice(0, 2).toUpperCase()

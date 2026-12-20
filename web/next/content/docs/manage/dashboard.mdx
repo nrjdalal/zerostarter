@@ -6,7 +6,7 @@ description: "The protected app shell: sidebar, org switcher, and the layout wra
 
 <Callout type="warn" title="This is a shell, not a product">
 
-The `/dashboard` page renders a single "Dashboard" heading with its "Intentionally empty." description and nothing else. It is an empty, auth-gated starting point. The sidebar, org switching, and layout wrappers are real and wired; the _content_ is yours to build.
+The `/dashboard` page renders a single "Dashboard" heading with its "Intentionally empty." description and nothing else. It is an empty, auth-gated starting point. The one page built on it is `/dashboard/settings/user`, **User settings**, where a user changes their profile picture. The sidebar, org switching, and layout wrappers are real and wired; the _content_ is yours to build.
 
 </Callout>
 
@@ -34,7 +34,7 @@ The layout renders that check under `<Suspense>` with no fallback, so the themed
 The chrome is not inlined in the layout. It lives in `SidebarShell` (`web/next/src/components/shell/sidebar-shell.tsx`), a shadcn/ui `Sidebar` shared by the dashboard, console and docs layouts. In its default app mode the sidebar sits in `SidebarAdaptive`, an icon rail that turns offcanvas inside the console's docs; in docs mode (`mode="docs"`) it is offcanvas and open by default, and reads no saved open state, since every docs page is prerendered whole. Every sidebar's links go through `SidebarNav` (`web/next/src/components/shell/sidebar-nav.tsx`), which marks the active link and closes the mobile sidebar on a click. The layout fills three slots:
 
 - **Header**: the brand (`site.name`, linking to `homeHref`, which stays inside the app: `/dashboard` by default), the collapse trigger, and a caller node: for the dashboard, the org switcher while `features.organizations` is on.
-- **Content**: a caller `nav` node. Empty for the dashboard; add your navigation items here.
+- **Content**: a caller `nav` node. For the dashboard, `DashboardNav` with its **Settings** entry, which opens `/dashboard/settings/user`; add your navigation items here.
 - **Footer**: a caller node: for the dashboard, the user actions.
 
 The console layout is the same shell with two props flipped: a `badge` ("Console") and `homeHref="/console"`; both default to dashboard values. A `SidebarRail` gives the sidebar edge a click target that toggles it, and open/closed state persists in a `sidebar_state` cookie. Collapsed to its icon rail, each control names itself on hover: every nav link, the org switcher (the active organization), the docs link and the user menu (the user's name).
