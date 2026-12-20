@@ -4,7 +4,8 @@ import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "../../../..")
+import { root } from "../../../root"
+
 const config = join(root, ".oxlintrc.jsonc")
 const dir = mkdtempSync(join(tmpdir(), "oxlint-plugin-"))
 

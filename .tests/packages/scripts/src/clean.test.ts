@@ -4,7 +4,9 @@ import { tmpdir } from "node:os"
 
 import { dirname, join } from "pathe"
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/clean.ts")
+import { fromRoot } from "../../../root"
+
+const script = fromRoot("packages/scripts/src/clean.ts")
 
 const removed = [
   ".generated/env.ts",

@@ -3,8 +3,8 @@ import { expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { envDrift, envKeys, turboWant } from "../../../../packages/scripts/src/sync-env"
+import { root } from "../../../root"
 
-const root = join(import.meta.dir, "../../../..")
 const read = (path: string) => Bun.file(join(root, path)).text()
 
 const keys = envKeys(root)

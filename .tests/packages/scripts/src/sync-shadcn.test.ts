@@ -12,7 +12,9 @@ import { tmpdir } from "node:os"
 
 import { dirname, join } from "pathe"
 
-const scripts = join(import.meta.dir, "../../../../packages/scripts/src")
+import { fromRoot } from "../../../root"
+
+const scripts = fromRoot("packages/scripts/src")
 const script = join(scripts, "sync-shadcn.ts")
 
 let dir: string

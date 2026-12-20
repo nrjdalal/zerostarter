@@ -5,8 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { lf } from "../../../../../packages/scripts/src/lib/generated"
+import { root } from "../../../../root"
 
-const root = join(import.meta.dir, "../../../../..")
 const generated = join(root, "packages/scripts/src/lib/generated.ts")
 const dirs: string[] = []
 

@@ -2,14 +2,11 @@ import { describe, expect, test } from "bun:test"
 
 import { CONSOLE_ROLES } from "../../../../packages/auth/src/access"
 import { ACTIVITY_ACTIONS } from "../../../../packages/config/src/console"
+import { fromRoot } from "../../../root"
 
 // The script cannot import the ladder: it runs from the repo root, and giving @packages/scripts a dependency on @packages/auth is a build cycle. So it restates the grantable rungs, and this is what keeps the restatement honest.
-const source = await Bun.file(
-  new URL("../../../../packages/scripts/src/console-roles.ts", import.meta.url),
-).text()
-const writerSource = await Bun.file(
-  new URL("../../../../packages/db/src/console.ts", import.meta.url),
-).text()
+const source = await Bun.file(fromRoot("packages/scripts/src/console-roles.ts")).text()
+const writerSource = await Bun.file(fromRoot("packages/db/src/console.ts")).text()
 
 describe("console-roles", () => {
   test("its grantable rungs are the ladder without the rung that means no console", () => {
