@@ -7,6 +7,7 @@ import {
   getFullNameByUsername,
   processChangelog,
 } from "../../../../packages/scripts/src/changelog-manager"
+import { git } from "../../../git"
 import { tmpDir } from "../../../tmp"
 
 // The two GitHub REST reads go through a stubbed fetch, so each test sees the exact URL and headers sent and answers from a table of routes; the processChangelog tests run the whole script on a throwaway CHANGELOG.md in a throwaway git repository.
@@ -91,8 +92,8 @@ describe("the GitHub reads", () => {
 })
 
 const commit = async (subject: string, body?: string): Promise<string> => {
-  await Bun.$`git commit -q --allow-empty -m ${subject} ${body ? ["-m", body] : []}`
-  return (await Bun.$`git rev-parse HEAD`.text()).trim()
+  git(process.cwd(), "commit", "-q", "--allow-empty", "-m", subject, ...(body ? ["-m", body] : []))
+  return git(process.cwd(), "rev-parse", "HEAD")
 }
 
 const revert = (sha: string) => `This reverts commit ${sha}.`
@@ -107,9 +108,7 @@ describe("processChangelog", () => {
   beforeEach(async () => {
     dir = tmpDir("changelog-manager")
     process.chdir(dir)
-    await Bun.$`git init -q -b canary ${dir}`
-    await Bun.$`git -C ${dir} config user.email probe@example.com`
-    await Bun.$`git -C ${dir} config user.name probe`
+    git(dir, "init", "-q", "-b", "canary")
     await commit("chore: scaffold")
     process.env.GITHUB_REPOSITORY = "acme/widgets"
     process.env.GITHUB_TOKEN = "t0ken"
