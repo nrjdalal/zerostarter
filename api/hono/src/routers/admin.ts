@@ -26,7 +26,7 @@ import {
   waitlistRemoveSummary,
 } from "@packages/db"
 import type { ActivityEvent, Transaction } from "@packages/db"
-import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 
@@ -36,7 +36,7 @@ import { ApiError } from "@/lib/error"
 import { countedTotal, paging, pagingFields } from "@/lib/paging"
 import { route } from "@/lib/route"
 import { isoTimestamp } from "@/lib/schema"
-import { escapeLike, isUniqueViolation } from "@/lib/sql"
+import { isUniqueViolation, search } from "@/lib/sql"
 import { consoleAdminMiddleware, requireFeature } from "@/middlewares"
 
 // What every list endpoint here takes, so a cap stated once cannot drift between two routes. Each route adds its own sort enum and facets.
@@ -242,9 +242,6 @@ export const adminRouter = new Hono<{
     async (c) => {
       const { dir, page, perPage, q, role, sort } = c.req.valid("query")
 
-      const search = q
-        ? or(ilike(user.name, `%${escapeLike(q)}%`), ilike(user.email, `%${escapeLike(q)}%`))
-        : undefined
       // "user" collects null and anything unrecognized as well, because that is the rung consoleRole displays them as; otherwise a legacy value would render as user and be reachable from no filter.
       const roleConditions = role.map((value) =>
         value === "user"
@@ -257,7 +254,10 @@ export const adminRouter = new Hono<{
             )
           : eq(user.role, value),
       )
-      const where = and(search, roleConditions.length ? or(...roleConditions) : undefined)
+      const where = and(
+        search(q, user.name, user.email),
+        roleConditions.length ? or(...roleConditions) : undefined,
+      )
 
       const [rows, total] = await Promise.all([
         db
@@ -453,15 +453,8 @@ export const adminRouter = new Hono<{
     }),
     async (c) => {
       const { action, dir, page, perPage, q } = c.req.valid("query")
-      const search = q
-        ? or(
-            ilike(activity.summary, `%${escapeLike(q)}%`),
-            ilike(activity.actor, `%${escapeLike(q)}%`),
-            ilike(user.email, `%${escapeLike(q)}%`),
-          )
-        : undefined
       const where = and(
-        search,
+        search(q, activity.summary, activity.actor, user.email),
         action.length ? or(...action.map((value) => eq(activity.action, value))) : undefined,
       )
 
@@ -526,9 +519,7 @@ export const adminRouter = new Hono<{
     async (c) => {
       const { dir, kind, page, perPage, q, sort } = c.req.valid("query")
       const conditions = [
-        q
-          ? or(ilike(allowlist.value, `%${escapeLike(q)}%`), ilike(user.name, `%${escapeLike(q)}%`))
-          : undefined,
+        search(q, allowlist.value, user.name),
         kind.length ? or(...kind.map((value) => eq(allowlist.kind, value))) : undefined,
       ].filter((condition) => condition !== undefined)
       const where = conditions.length ? and(...conditions) : undefined
@@ -706,7 +697,7 @@ export const adminRouter = new Hono<{
     }),
     async (c) => {
       const { dir, page, perPage, q, sort } = c.req.valid("query")
-      const where = q ? ilike(waitlist.email, `%${escapeLike(q)}%`) : undefined
+      const where = search(q, waitlist.email)
 
       const [rows, counted] = await Promise.all([
         db
