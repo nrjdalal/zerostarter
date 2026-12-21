@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 
 import { join } from "pathe"
 
+import { page } from "./new/page"
 import { route } from "./new/route"
 
 type Names = { camel: string; kebab: string; title: string }
@@ -11,7 +12,10 @@ export type Template = (names: Names) => {
   files: { path: string; text: string }[]
 }
 
-const TEMPLATES = new Map<string, Template>([["route", route]])
+const TEMPLATES = new Map<string, Template>([
+  ["page", page],
+  ["route", route],
+])
 
 // WHY: the formatter sorts neither export lines nor a .route chain, so each edit places its item A to Z among the pattern's matches itself.
 export const plan = async (template: string, name: string, root: string) => {
