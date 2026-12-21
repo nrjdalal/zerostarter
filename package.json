@@ -1,6 +1,6 @@
 {
   "name": "zerostarter",
-  "version": "0.1.61",
+  "version": "0.1.62",
   "private": true,
   "homepage": "https://github.com/nrjdalal/zerostarter#readme",
   "bugs": "https://github.com/nrjdalal/zerostarter/issues",
@@ -37,6 +37,7 @@
     "prepare": "bunx lefthook install",
     "release:version": "bun packages/scripts/src/release-version.ts",
     "start": "turbo run start",
+    "sync": "bun packages/scripts/src/sync.ts",
     "sync:auth-schema": "bun packages/scripts/src/sync-auth-schema.ts",
     "sync:config": "bun packages/scripts/src/sync-config.ts",
     "sync:deps": "bun packages/scripts/src/sync-deps.ts",
@@ -47,6 +48,7 @@
     "test:e2e": "[ ! -d .tests ] || E2E_API_URL=${E2E_API_URL:-http://localhost:4000} E2E_WEB_URL=${E2E_WEB_URL:-http://localhost:3000} bun test --timeout 30000 $(find ./.tests -name '*.e2e.test.ts')"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "changelogen": "catalog:",
@@ -63,6 +65,7 @@
     "@arcjet/ip": "^1.17.0",
     "@base-ui/react": "^1.10.0",
     "@foresightjs/react": "^5.0.0",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@hono/bun": "^1.0.2",
     "@hono/node-server": "^2.1.13",
     "@remixicon/react": "^4.9.0",

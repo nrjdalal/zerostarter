@@ -25,7 +25,11 @@ When the terminal is interactive it can ask up to four things: a project name (o
 | `--<feature>` / `--no-<feature>` | see below | Turn an optional surface on or off instead of the picker.                                              |
 | `--help`, `-h`                   | -         | Print usage.                                                                                           |
 
+{/* features:flags */}
+
 The feature flags are `--allowlist`, `--api-docs`, `--blog`, `--docs`, `--internal-docs`, `--organizations`, and `--waitlist`. All are on by default except `allowlist`, `organizations`, and `waitlist`; each gates a surface that a fork can drop (see [Features](/docs/manage/features)). Passing any feature flag skips the interactive picker.
+
+{/* /features:flags */}
 
 <Callout type="info" title="The directory name becomes the project name">
 

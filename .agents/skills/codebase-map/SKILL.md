@@ -15,8 +15,9 @@ web/next/         # frontend (Next.js App Router): app/, components/, lib/, cont
 packages/auth/    # Better Auth instance
 packages/db/      # Drizzle schema + client
 packages/env/     # type-safe env, one validated entry per consumer
-packages/config/  # TS base, tsdown factory, and site.ts (brand identity)
+packages/config/  # app data: site.ts (brand identity), console, limits, feature flags
 packages/scripts/ # every build, CI and repo script, in bun TypeScript (codegen, sync-config, sync-ignore, deps-manager, skills-manager, clean); never bundled
+packages/tooling/ # the TypeScript base every tsconfig extends and the tsdown factory; never bundled
 packages/cli/     # the zerostarter scaffolding CLI (canonical repo only; init strips it)
 .tests/           # the whole suite, mirroring each subject's path; *.e2e.test.ts drive a running stack (canonical repo only; forks take no tests)
 ```
@@ -28,8 +29,8 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Goal | Edit here | Then |
 | --- | --- | --- |
 | Add/change an API route | `api/hono/src/routers/<name>.ts` → export from `routers/index.ts` → mount in `src/index.ts` `.route()` chain | `api-endpoint` skill |
-| Change the database schema | `packages/db/src/schema/<name>.ts` → export from `schema/index.ts`; `auth.ts` is generated, see the row below | `db-migration` skill |
-| Add/change a page | `web/next/src/app/`, route groups: `(marketing)` public, `(protected)` dashboard, `(console)` member and above, `(content)` docs+blog, `(llms.txt)` the plain-text mirrors | - |
+| Change the database schema | `packages/db/src/schema/<name>.ts` → `bun run sync` writes `schema/index.ts`; `auth.ts` is generated, see the row below | `db-migration` skill |
+| Add/change a page | `web/next/src/app/`, route groups: `(marketing)` public, `(protected)` dashboard, `(console)` member and above, `(content)` docs+blog, `(llms.txt)` the plain-text mirrors. `typedRoutes` is on, so an `href` or `router.push` to a page that does not exist fails `bun run check-types` (the `design` skill's Internal links) | - |
 | Add/customize a UI component | `web/next/src/components/`: `ui/` is generated shadcn, don't hand-edit | `design`, `sync-shadcn` skills |
 | Call the API from the web app | `web/next/src/lib/api/client.ts` (`apiClient`, `unwrap`) | - |
 | Rebrand (name, description, socials) | `packages/config/src/site.ts`, one file | - |
@@ -38,13 +39,14 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Add or change an auth plugin, or a column on `user`/`session` | `packages/auth/src/schema.ts` (`additionalFields` for a column) → `bun run sync:auth-schema` regenerates `packages/db/src/schema/auth.ts` | `db-migration` skill |
 | Add a data table | colocate `data-columns.tsx` + `data-table.tsx` in the page's `components/` folder, composing `web/next/src/components/data-table.tsx` (reference: `(console)/console/(access)/users/`) | `design` skill |
 | Add a test | `.tests/<path of the file under test>.test.ts`; run the suite with `bun run test`, which gives each test 30 s (`--timeout 30000`). An end-to-end test is `.tests/<path of the router or page it drives>.e2e.test.ts` on the `.tests/stack.ts` helper, run against a stack with `bun run test:e2e` | `docker-test` skill |
-| Add a build or tooling script | `packages/scripts/src/<name>.ts`, with its deps on that package | - |
+| Add a build or tooling script | `packages/scripts/src/<name>.ts`, with its deps on that package; a script that writes a generated file takes `syncFiles` and `lf` from `lib/generated.ts` and its JSON helpers from `lib/json.ts` | - |
 | Prove a route's JS size | `bun run build`, then `bun run first-load-js` prints each route's first-load JS (`packages/scripts/src/first-load-js.ts`) | - |
 | Change a `tsconfig.json`, or a package's type-check devDependencies or `check-types` | `packages/scripts/src/sync-config/template.json` for all, or the target's own patch beside it (`web-next.json`) → `bun run sync:config`; never the generated file | `add-package` skill |
 | Add or remove an ignore rule | `.gitignore` alone → `bun run sync:ignore` writes `.dockerignore` from it (the pre-commit hook runs it when `.gitignore` is staged); never the generated file | `sync-ignore` skill |
 | Gate by role | the ladder and every access decision live in `packages/auth/src/access.ts` (pure, unit-tested, imported as `@packages/auth/access`); `web/next/src/lib/auth/console.ts` gates the console's pages at member; `web/next/src/lib/auth/dashboard.ts` gates the dashboard at any session, awaited by the `(protected)` layout and by every page under it; a redirect and a `beforeFiles` rewrite in `web/next/next.config.ts` answer a request with no session cookie before either renders; `api/hono/src/middlewares/console.ts` requires admin for the whole console router via `requireConsoleRole` | - |
 | Change the error/response shape | `api/hono/src/lib/error.ts` (the `{ error: { code, message } }` handler) | - |
 | Change docs structure/sidebar | `web/next/docs.config.ts`, single source; `meta.json` is generated | - |
+| Add a feature flag | one entry in `packages/config/src/features.ts` (key, `forkDefault`, `help`, `label`, `name`, `off`, `surface`), then `bun run sync` writes `site.ts`'s keys, the features docs, the CLI flag list and the README line; then gate the surface in code | - |
 
 ## Trace a feature across the stack
 

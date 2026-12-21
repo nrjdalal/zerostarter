@@ -30,7 +30,6 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/cli/bin/commands/init.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/bin/commands/reinit.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/bin/commands/sync.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir); `node:util` (stripVTControlCharacters) |
-| `.tests/packages/cli/features-consistency.test.ts` | Bun | `node:fs` (readFileSync) |
 | `.tests/packages/cli/src/convert.test.ts` | Bun | `node:fs` (mkdtempSync, readFileSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/src/db.test.ts` | Bun | `node:fs` (mkdtempSync, readFileSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/cli/src/fork-layout.test.ts` | Bun | `node:fs` (readFileSync) |
@@ -51,6 +50,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/shadcn-css.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-config.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-deps.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
+| `.tests/packages/scripts/src/sync-features.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-ignore.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:os` (tmpdir) |
 | `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync); `node:os` (tmpdir) |
 | `.tests/web/next/next.config.test.ts` | Bun | `node:fs` (mkdtempSync, rmSync); `node:module` (createRequire); `node:os` (tmpdir) |
@@ -63,5 +63,5 @@ Nothing remains. The last two (`execFileSync` in `ensure-remote-branches.ts`; `e
 `writeFileSync` in `shadcn-customize.ts`) moved to `Bun.spawnSync`, `Bun.file` and `Bun.write` in 2026-08.
 What is left on a Bun-only file is `node:os` or the directory half of `node:fs`, which Bun's
 own docs route to `node:` ("for operations they don't cover, such as `mkdir` or `readdir`, use `node:fs`"),
-plus two deliberate keeps: `skills-manager.ts`'s `createHash` mirrors the CLI's (Node) ledger digest line for
-line, and the CLI tests mirror the CLI's `node:` style on purpose.
+plus two deliberate keeps: `skills-manager.ts`'s `createHash` mirrors the CLI's (Node) ledger digest, its CRLF
+replace taken through `lf` from `lib/generated.ts`, and the CLI tests mirror the CLI's `node:` style on purpose.

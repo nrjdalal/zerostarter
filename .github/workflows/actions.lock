@@ -10,12 +10,22 @@ workflows:
         - 'actions/cache@v6'
         - 'actions/checkout@v7'
         - 'oven-sh/setup-bun@v2'
+    '.github/workflows/auto-e2e.yml':
+        - 'actions/checkout@v7'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'oven-sh/setup-bun@v2'
     '.github/workflows/auto-labeler.yml':
         - 'actions/checkout@v7'
         - 'actions/github-script@v9'
         - 'oven-sh/setup-bun@v2'
     '.github/workflows/auto-release.yml':
         - 'actions/checkout@v7'
+        - 'oven-sh/setup-bun@v2'
+    '.github/workflows/auto-test.yml':
+        - 'actions/checkout@v7'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/upload-artifact@v7.0.2'
         - 'oven-sh/setup-bun@v2'
     '.github/workflows/cli-release.yml':
         - 'actions/checkout@v7'
@@ -32,6 +42,11 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
+    'actions/download-artifact@v8.0.2':
+        ref: 'v8.0.2'
+        commit: 'sha1-9000827ccba6bdab643e8b6fd33ac0654aef8333'
+        owner_id: 44036562
+        repo_id: 192626254
     'actions/github-script@v9':
         ref: 'v9'
         commit: 'sha1-3a2844b7e9c422d3c10d287c895573f7108da1b3'
@@ -42,6 +57,11 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
+    'actions/upload-artifact@v7.0.2':
+        ref: 'v7.0.2'
+        commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+        owner_id: 44036562
+        repo_id: 192625955
     'oven-sh/setup-bun@v2':
         ref: 'v2'
         commit: 'sha1-0c5077e51419868618aeaa5fe8019c62421857d6'

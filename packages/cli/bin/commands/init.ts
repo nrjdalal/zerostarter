@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 
+import { FEATURES } from "@packages/config/features"
 import { basename, dirname, join, normalize, parse, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
@@ -28,36 +29,13 @@ import {
   withSpinner,
 } from "./_prompt"
 
-// The optional surfaces init can toggle, their CLI flags (--<flag> / --no-<flag>), the line each gets in --help, and prompt labels. Alphabetical, to match the config's features export. Kept in lockstep with @packages/config/site's `features` by .tests/packages/cli/features-consistency.test.ts. The parser's options and the help text below are both built from this list, so a flag cannot exist here and be rejected there, which is how --allowlist shipped documented and unusable.
-export const FEATURE_DEFS = [
-  {
-    flag: "allowlist",
-    help: "Console access by email domain or address",
-    label: "Allowlist (grant console access by domain)",
-    value: "allowlist",
-  },
-  { flag: "api-docs", help: "The /api/docs API reference", label: "API docs", value: "apiDocs" },
-  { flag: "blog", help: "The /blog", label: "Blog", value: "blog" },
-  { flag: "docs", help: "The /docs", label: "Docs", value: "docs" },
-  {
-    flag: "internal-docs",
-    help: "The /console/docs internal docs",
-    label: "Internal (console) docs",
-    value: "internalDocs",
-  },
-  {
-    flag: "organizations",
-    help: "Organizations and teams, with the dashboard org switcher",
-    label: "Organizations (and teams)",
-    value: "organizations",
-  },
-  {
-    flag: "waitlist",
-    help: "The /waitlist (off leaves a plain landing home)",
-    label: "Waitlist (else a plain landing home)",
-    value: "waitlist",
-  },
-] as const
+// WHY: built from the features table, so a flag cannot exist here and be rejected by the parser.
+export const FEATURE_DEFS = FEATURES.map((f) => ({
+  flag: f.key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+  help: f.help,
+  label: f.label,
+  value: f.key,
+}))
 
 const offByDefault = FEATURE_DEFS.filter((f) => !DEFAULT_FEATURES[f.value]).map((f) => f.flag)
 

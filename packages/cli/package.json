@@ -27,8 +27,12 @@
     "dist"
   ],
   "type": "module",
-  "types": "./dist/index.d.mts",
-  "exports": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
   "scripts": {
     "build": "tsdown",
     "check-types": "bun check",
@@ -36,6 +40,7 @@
   },
   "devDependencies": {
     "@packages/config": "workspace:*",
+    "@packages/tooling": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "pathe": "catalog:",

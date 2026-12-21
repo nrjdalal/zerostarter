@@ -13,6 +13,7 @@ import {
 } from "@remixicon/react"
 import { useQuery } from "@tanstack/react-query"
 import { cn } from "cn"
+import type { Route } from "next"
 import Link, { useLinkStatus } from "next/link"
 import { useState } from "react"
 
@@ -73,15 +74,15 @@ const SocialLinks = ({ onClick }: { onClick?: () => void }) => {
 
 // A link with a `feature` is shown only when that feature is enabled; /hire has none, so it always shows (and is stripped from forks by the CLI).
 const allNavLinks: {
-  href: string
+  href: Route
   label: string
   external?: boolean
   feature?: Feature
   predict?: true
 }[] = [
-  { feature: "docs", href: "/docs", label: "Documentation", predict: true },
-  { external: true, feature: "apiDocs", href: "/api/docs", label: "API Docs" },
-  { feature: "blog", href: "/blog", label: "Blog", predict: true },
+  { feature: "docs", href: "/docs" as Route, label: "Documentation", predict: true },
+  { external: true, feature: "apiDocs", href: "/api/docs" as Route, label: "API Docs" },
+  { feature: "blog", href: "/blog" as Route, label: "Blog", predict: true },
   { href: "/hire", label: "Hire", predict: true },
 ]
 const navLinks = allNavLinks.filter((link) => !link.feature || features[link.feature])

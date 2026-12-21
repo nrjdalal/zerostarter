@@ -17,8 +17,8 @@ import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { SidebarMenuItem } from "@/components/ui/sidebar"
-import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { toastError } from "@/lib/toast-error"
 
 const getInitials = (name: string) => {
   const words = name.trim().split(/\s+/)
@@ -33,9 +33,9 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
   // The user menu is shared, so the cross-link points at the other workspace: dashboard -> console, console -> dashboard.
   const crossLink =
     area === "dashboard"
-      ? { href: "/console", icon: <RiTerminalBoxLine />, label: "Console" }
+      ? { href: "/console" as const, icon: <RiTerminalBoxLine />, label: "Console" }
       : area === "console"
-        ? { href: "/dashboard", icon: <RiDashboardLine />, label: "Dashboard" }
+        ? { href: "/dashboard" as const, icon: <RiDashboardLine />, label: "Dashboard" }
         : null
 
   const avatar = (
@@ -70,7 +70,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
-              <Link
+              <a
                 href={env.NEXT_PUBLIC_USERJOT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -92,7 +92,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
               await authClient.signOut()
               window.location.assign("/")
             } catch {
-              toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
+              toastError(undefined, "Failed to sign out. Please try again.")
               setSigningOut(false)
             }
           }}

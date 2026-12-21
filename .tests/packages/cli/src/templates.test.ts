@@ -4,6 +4,7 @@ import {
   agentsTemplate,
   blogIndexTemplate,
   consoleIndexTemplate,
+  DEFAULT_FEATURES,
   docsConfigTemplate,
   docsIndexTemplate,
   homeTemplate,
@@ -31,11 +32,9 @@ test("siteTemplate emits the fork feature defaults (organizations and waitlist o
 
 test("siteTemplate honors an explicit feature set", () => {
   const out = siteTemplate(brand, {
-    allowlist: false,
+    ...DEFAULT_FEATURES,
     apiDocs: false,
     blog: false,
-    docs: true,
-    internalDocs: false,
     organizations: true,
     waitlist: true,
   })

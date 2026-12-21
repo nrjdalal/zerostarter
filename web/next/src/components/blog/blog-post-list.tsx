@@ -1,3 +1,4 @@
+import type { Route } from "next"
 import Link from "next/link"
 
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -23,7 +24,7 @@ export const BlogPostList = () => {
         return (
           <article key={post.url} className="flex flex-col gap-1">
             <Link
-              href={post.url}
+              href={post.url as Route}
               className="text-lg font-medium text-foreground no-underline hover:underline"
             >
               {post.data.title}

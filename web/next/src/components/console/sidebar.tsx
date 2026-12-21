@@ -12,6 +12,7 @@ import {
   RiShieldKeyholeLine,
 } from "@remixicon/react"
 import type { User } from "better-auth/types"
+import type { Route } from "next"
 import { usePathname } from "next/navigation"
 
 import { useConsoleRole } from "@/components/console/role"
@@ -30,7 +31,7 @@ const navGroups: (NavGroup & { minRole?: ConsoleRole })[] = [
         exact: false,
         feature: "internalDocs",
         icon: RiBookLine,
-        url: "/console/docs",
+        url: "/console/docs" as Route,
       },
     ],
     label: "Getting Started",

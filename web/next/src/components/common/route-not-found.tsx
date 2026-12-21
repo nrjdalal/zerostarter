@@ -1,3 +1,4 @@
+import type { Route } from "next"
 import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
@@ -21,7 +22,7 @@ export const RouteNotFound = ({
   action: string
   className?: string
   description: string
-  href: string
+  href: Route
   title: string
 }) => {
   return (

@@ -2,7 +2,6 @@
 
 import { env } from "@packages/env/web-next-client"
 import { RiExternalLinkLine, RiSearchLine } from "@remixicon/react"
-import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 
 import { useSidebarClose } from "@/components/shell/sidebar-nav"
@@ -23,7 +22,7 @@ export const DocsFooter = () => {
         <SidebarMenuItem>
           <SidebarMenuButton
             render={
-              <Link href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
+              <a href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
             }
           >
             <span>Feedback</span>

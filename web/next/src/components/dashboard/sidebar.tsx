@@ -5,6 +5,7 @@ import { features } from "@packages/config/site"
 import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
+import type { Route } from "next"
 import Link from "next/link"
 import { lazy, Suspense, useDeferredValue, useState } from "react"
 
@@ -15,8 +16,8 @@ import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
-import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { toastError } from "@/lib/toast-error"
 
 type Organization = {
   id: string
@@ -94,7 +95,7 @@ export const OrgSwitcher = () => {
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch {
-      toast.add({ title: "Failed to switch organization", type: "error" })
+      toastError(undefined, "Failed to switch organization")
     } finally {
       setOrgTransitioning(false)
     }
@@ -182,7 +183,10 @@ export const DashboardFooter = ({
     <SidebarMenu className="space-y-1.5">
       {features.docs && (
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Documentation" render={<Link href="/docs" onClick={close} />}>
+          <SidebarMenuButton
+            tooltip="Documentation"
+            render={<Link href={"/docs" as Route} onClick={close} />}
+          >
             <RiBookLine />
             <span>Documentation</span>
             <VersionLabel className="ml-auto" />

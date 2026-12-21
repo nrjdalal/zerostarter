@@ -6,6 +6,6 @@
     "types": ["bun"]
   },
   "exclude": ["node_modules"],
-  "extends": "@packages/config/tsconfig.json",
+  "extends": "@packages/tooling/tsconfig.json",
   "include": ["**/*.ts"]
 }

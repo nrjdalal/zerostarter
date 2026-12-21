@@ -65,7 +65,7 @@ export const addMissingFeatures = (target: string): string[] => {
   const path = join(target, "packages/config/src/site.ts")
   if (!exists(path)) return []
   const src = read(path)
-  const decl = [...src.matchAll(/^export const features = \{[^}]*\}/gm)].at(-1)
+  const decl = [...src.matchAll(/^export const features(?::[^=]*)? = \{[^}]*\}/gm)].at(-1)
   if (!decl) return []
   const props = decl[0].replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")
   const missing = Object.entries(features).filter(

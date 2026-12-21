@@ -16,6 +16,7 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
 - `local/export-at-declaration`, a rule of the repo's own JS plugin (`packages/scripts/src/oxlint-plugin.ts`), asks for an export where the name is declared (`export const Card = ...`), never in an `export { Card }` list. A name the file imports stays in a list (`export { features }`), and so does a re-export (`export { X } from "..."`), since neither has a declaration to sit on. It is off for `web/next/src/components/ui/**`: ui/ is vendored shadcn code that the sync keeps as close to the registry as it can, so its `export { ... }` lists stay as the registry writes them.
+- `local/no-error-copy` and `local/no-error-toast`, two more rules of the same plugin, hold web errors in one place under `web/next/src`. A hand-built error toast (`toast.add({ ..., type: "error" })`) goes through `toastError(error, fallback)` from `@/lib/toast-error`, and the text "Something went wrong" lives in `ErrorState` alone. Each is off in its one home file.
 - `no-console` across `web/next/src`, so client code reports an error with a toast alone. A line that logs on purpose, in the two server files and the error boundary, takes a `// oxlint-disable-next-line no-console` line right above it.
 - `no-restricted-imports` refuses `node:path`, `path` and their subpaths (`node:path/posix`) with "use pathe": paths come from [pathe](https://github.com/unjs/pathe), which writes forward slashes on every OS, so a path compares the same on Windows. Under `web/next/src` it also refuses `zod` and `zod/*` with "Import Zod from @/lib/zod": `lib/zod.ts` sets Zod Mini's English messages before any form reads them, so it is the one web file that imports Zod itself. An override's `no-restricted-imports` replaces the root one for its files, so both web overrides repeat the pathe ban.
 - [perfectionist](https://perfectionist.dev)'s `sort-objects`, through oxlint's JS plugins, holds an object's keys in groups: `id`, then the ids it points at (`userId`), then `title`, then `name`, then the rest A to Z, then the timestamps (`createdAt`). A group is one line in `customGroups` plus its name in `groups`, and `oxlint --fix` sorts to it. A destructuring pattern keeps its order. A key whose place means something takes a `// oxlint-disable-next-line perfectionist/sort-objects -- <reason>` line above it, and a flat object an `oxlint-disable` and `oxlint-enable` pair around it.
@@ -32,6 +33,8 @@ The rules hold for every file, shadcn's included, but `local/export-at-declarati
     {
       "files": ["web/next/src/**"],
       "rules": {
+        "local/no-error-copy": "error",
+        "local/no-error-toast": "error",
         "no-console": "error",
         "no-restricted-imports": [
           "error",
@@ -54,6 +57,14 @@ The rules hold for every file, shadcn's included, but `local/export-at-declarati
           },
         ],
       },
+    },
+    {
+      "files": ["web/next/src/components/common/error-state.tsx"],
+      "rules": { "local/no-error-copy": "off" },
+    },
+    {
+      "files": ["web/next/src/lib/toast-error.ts"],
+      "rules": { "local/no-error-toast": "off" },
     },
     {
       "files": ["web/next/src/components/ui/**"],
@@ -210,7 +221,11 @@ pre-push:
 
 **pre-push**: `bun audit --audit-level high` runs, but only from `canary` (`only: ref: canary`), so a vulnerable dependency is caught before the branch leaves your machine without blocking your offline commits. `ensure-remote-branches.ts` seeds the release branches (default `main`) that drive the release PR (see [Releases](/docs/manage/release)).
 
-**On a pull request**, the `auto-check-build` workflow re-runs the full gate on GitHub: `bun audit`, `bun run format:check`, `bun run lint`, `bun run sync:skills --check`, `bun run sync:config --check`, `bun run sync:ignore --check`, `bun run check-types`, `bun run test`, and `bun run build`. A failing type error or test blocks the merge, so what the hooks leave out (the build, the type check and the tests) still has to pass before a change reaches `canary`. It runs once per commit on the pull-request events, with no review trigger: a review cannot change the result for a commit that is already built, and a second run on the same commit would cancel the first through the workflow's concurrency group, which shows on the pull request as a cancelled check. It also runs on each push to `canary`, which saves Next's build cache (`web/next/.next/cache`) for each pull request's first run to restore.
+**On a pull request**, the `auto-check-build` workflow re-runs the full gate on GitHub: `bun audit`, `bun run format:check`, `bun run lint`, `bun run --cwd packages/cli build` (the CLI alone, before any package's `dist` exists, as its publish job builds it; a fork, which has no `packages/cli`, skips it), `bun run sync --check` (every generator under `packages/scripts/src/sync-*.ts`, and the skills tables), `bun packages/scripts/src/docs.ts --strict` (after building `@packages/config`, which it imports, and before `check-types`, which would rewrite a drifted page), `bun run check-types`, and `bun run build`. A failing type error blocks the merge, and so does a failing test, which the `auto-test` workflow runs beside it, so what the hooks leave out (the build, the type check and the tests) still has to pass before a change reaches `canary`. It runs once per commit on the pull-request events, with no review trigger: a review cannot change the result for a commit that is already built, and a second run on the same commit would cancel the first through the workflow's concurrency group, which shows on the pull request as a cancelled check. It also runs on each push to `canary`, which saves Next's build cache (`web/next/.next/cache`) for each pull request's first run to restore.
+
+**The unit suite** runs in its own `auto-test` workflow, shaped like `auto-e2e`: a `plan` job reads the last passing run's timings and picks the number of `test-shard` jobs from a time budget in `packages/scripts/src/test-shards.ts`, each runs `bun test --shard`, and `test` is the one check over every shard. It also runs on each push to `canary`, which records the timings the next plan reads.
+
+**The e2e suite** runs in its own `auto-e2e` workflow, beside the gate above: it writes a local-stage `.env` with `packages/scripts/src/e2e-env.ts`, starts the compose stack with `docker-compose.e2e.yml` (a Postgres container and healthchecks), migrates, and runs `bun run test:e2e`. The suite runs in shards, each on its own stack, as many as the time budget in `packages/scripts/src/test-shards.ts` needs, and the last passing run's timings balance the split. A shard fails when any test skips, and `e2e` is the one check over every shard.
 
 **Every workflow runs locked actions**: `.github/workflows/actions.lock`, written by GitHub's [`gh actions-lock`](https://github.com/github/gh-actions-lock) extension, records the commit each action's tag (`actions/checkout@v7`) pointed at, and the runner runs that commit and checks the action's repository before the job starts, so a tag moved forward runs the locked commit until the lockfile moves too, and one repointed off its history fails the job. A workflow that adds an action, or moves one to a new major, fails until you run `gh actions-lock --no-narrow` (or `--relock --no-narrow` for a move) and commit the lockfile it writes.
 
