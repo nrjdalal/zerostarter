@@ -25,7 +25,6 @@ export const route: Template = ({ camel, kebab, title }) => ({
     {
       path: `api/hono/src/routers/${kebab}.ts`,
       text: `import { Hono } from "hono"
-import { cors } from "hono/cors"
 import { z } from "zod"
 
 import { route } from "@/lib/route"
