@@ -5,8 +5,9 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { shardCount } from "../../../../packages/scripts/src/test-shards"
+import { fromRoot, root } from "../../../root"
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/test-shards.ts")
+const script = fromRoot("packages", "scripts", "src", "test-shards.ts")
 
 test("one shard with no timings at all", () => {
   expect(shardCount({}, ["a.test.ts", "b.test.ts"], 90_000)).toBe(1)
@@ -30,7 +31,6 @@ test("a file that no longer exists drops out", () => {
 test("reads a nested timings file keyed by the real e2e files", () => {
   const dir = mkdtempSync(join(tmpdir(), "test-shards-"))
   try {
-    const root = join(import.meta.dir, "../../../..")
     const files = [...new Bun.Glob(".tests/**/*.e2e.test.ts").scanSync({ cwd: root })]
     mkdirSync(join(dir, "e2e-timings-1"))
     const slow = Object.fromEntries(files.map((file) => [file, 180_000]))
