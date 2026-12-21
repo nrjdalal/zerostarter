@@ -52,7 +52,7 @@ export const exampleRouter = new Hono().post(
 ## 2. Wire it
 
 - Export the router from `api/hono/src/routers/index.ts`.
-- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it.
+- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it. A child router is mounted by its parent instead (`adminRouter` in `v1.ts`). `.tests/api/hono/src/routers/index.test.ts` fails on a top-level `routers/<name>.ts` whose `<name>Router` is mounted in neither place.
 
 ## 3. Restart the stack and test
 
