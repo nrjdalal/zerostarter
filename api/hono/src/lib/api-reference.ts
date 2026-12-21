@@ -129,7 +129,14 @@ export const addCodeSamples = (spec: { paths?: Record<string, Record<string, unk
         ...(json.length ? [`json: { ${json.join(", ")} }`] : []),
       ]
       const input = parts.length ? `{ ${parts.join(", ")} }` : ""
-      const call = `apiClient${path.replace(/^\/api/, "").replaceAll("/", ".")}.$${method}(${input})`
+      const segments = path
+        .replace(/^\/api/, "")
+        .split("/")
+        .slice(1)
+        .map((segment) =>
+          /^[A-Za-z_$][\w$]*$/.test(segment) ? `.${segment}` : `[${JSON.stringify(segment)}]`,
+        )
+      const call = `apiClient${segments.join("")}.$${method}(${input})`
       operation["x-codeSamples"] = [
         {
           label: "hono/client",
