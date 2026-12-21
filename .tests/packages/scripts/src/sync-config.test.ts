@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { cpSync, mkdirSync, symlinkSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
 import { fromRoot, root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const script = fromRoot("packages", "scripts", "src", "sync-config.ts")
 
@@ -26,7 +26,7 @@ const withCopy = async (
   body: (dir: string) => Promise<void> | void,
   keep: (file: string) => boolean = () => true,
 ) => {
-  const dir = mkdtempSync(join(tmpdir(), "sync-config-"))
+  const dir = tmpDir("sync-config")
   const files = Bun.spawnSync(
     ["git", "ls-files", "*package.json", "*tsconfig.json", "packages/scripts/src/sync-config/"],
     { cwd: root },
@@ -39,11 +39,7 @@ const withCopy = async (
     cpSync(join(root, file), join(dir, file))
   }
   symlinkSync(join(root, "node_modules"), join(dir, "node_modules"))
-  try {
-    await body(dir)
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
-  }
+  await body(dir)
 }
 
 describe("sync:config --check", () => {

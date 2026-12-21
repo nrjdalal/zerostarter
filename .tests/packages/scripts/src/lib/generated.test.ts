@@ -1,23 +1,16 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
 import { lf, replaceRegion } from "../../../../../packages/scripts/src/lib/generated"
 import { root } from "../../../../root"
+import { tmpDir } from "../../../../tmp"
 
 const generated = join(root, "packages/scripts/src/lib/generated.ts")
-const dirs: string[] = []
-
-afterAll(() => {
-  for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
-})
 
 // WHY: runs syncFiles on one target in a scratch folder as a subprocess, the way the sync scripts run it.
 const run = async (have: string | undefined, want: string, ...args: string[]) => {
-  const dir = mkdtempSync(join(tmpdir(), "generated-"))
-  dirs.push(dir)
+  const dir = tmpDir("generated")
   const target = join(dir, "out.txt")
   if (have !== undefined) await Bun.write(target, have)
   const driver = join(dir, "driver.ts")

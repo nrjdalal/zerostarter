@@ -1,11 +1,11 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { citationsIn, scanFiles } from "../../../../packages/scripts/src/check-citations"
 import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const script = join(root, "packages/scripts/src/check-citations.ts")
 
@@ -108,14 +108,8 @@ describe("citationsIn", () => {
 })
 
 describe("the check", () => {
-  const dirs: string[] = []
-  afterAll(() => {
-    for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
-  })
-
   test("fails on a committed citation and names its line, while the notes and the changelog keep theirs", () => {
-    const dir = mkdtempSync(join(tmpdir(), "check-citations-"))
-    dirs.push(dir)
+    const dir = tmpDir("check-citations")
     const git = (...args: string[]) => Bun.spawnSync(["git", "-C", dir, ...args])
     git("init", "-q", "-b", "canary")
     mkdirSync(join(dir, ".github/notes"), { recursive: true })

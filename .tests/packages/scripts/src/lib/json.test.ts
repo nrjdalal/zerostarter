@@ -1,6 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
@@ -11,12 +9,7 @@ import {
   readJson,
   sortKeys,
 } from "../../../../../packages/scripts/src/lib/json"
-
-const dirs: string[] = []
-
-afterAll(() => {
-  for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
-})
+import { tmpDir } from "../../../../tmp"
 
 describe("json helpers", () => {
   test("isObject is true for a plain object alone", () => {
@@ -45,8 +38,7 @@ describe("json helpers", () => {
   })
 
   test("readJson gives the parsed file, and undefined for a missing or unparsable one", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "json-"))
-    dirs.push(dir)
+    const dir = tmpDir("json")
     await Bun.write(join(dir, "ok.json"), '{"a":1}')
     await Bun.write(join(dir, "bad.json"), "{nope")
     expect(await readJson(join(dir, "ok.json"))).toEqual({ a: 1 })

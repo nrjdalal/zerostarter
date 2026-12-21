@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
@@ -9,6 +7,7 @@ import {
   getFullNameByUsername,
   processChangelog,
 } from "../../../../packages/scripts/src/changelog-manager"
+import { tmpDir } from "../../../tmp"
 
 // The two GitHub REST reads go through a stubbed fetch, so each test sees the exact URL and headers sent and answers from a table of routes; the processChangelog tests run the whole script on a throwaway CHANGELOG.md in a throwaway git repository.
 
@@ -106,7 +105,7 @@ describe("processChangelog", () => {
   let dir = ""
 
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), "changelog-manager-"))
+    dir = tmpDir("changelog-manager")
     process.chdir(dir)
     await Bun.$`git init -q -b canary ${dir}`
     await Bun.$`git -C ${dir} config user.email probe@example.com`
@@ -118,7 +117,6 @@ describe("processChangelog", () => {
 
   afterEach(() => {
     process.chdir(cwd)
-    rmSync(dir, { force: true, recursive: true })
     if (env.repository === undefined) delete process.env.GITHUB_REPOSITORY
     else process.env.GITHUB_REPOSITORY = env.repository
     if (env.token === undefined) delete process.env.GITHUB_TOKEN

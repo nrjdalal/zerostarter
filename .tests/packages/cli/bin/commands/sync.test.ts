@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { beforeEach, describe, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
 import { join } from "pathe"
@@ -16,6 +15,7 @@ import { emptyReconcile } from "../../../../../packages/cli/src/skills"
 import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli/src/skills"
 import { siteTemplate } from "../../../../../packages/cli/src/templates"
 import { features } from "../../../../../packages/config/src/site"
+import { tmpDir } from "../../../../tmp"
 
 let dir: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
@@ -57,10 +57,7 @@ const report = async (skills: Partial<SkillReconcile>, guide: GuideReconcile = "
   (await capture(() => reportReconcile({ ...emptyReconcile(), ...skills }, guide))).out
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-sync-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("sync")
 })
 
 describe("sync refuses before it fetches or overlays anything", () => {

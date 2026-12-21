@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
 
 import { basename, join } from "pathe"
 
@@ -13,13 +12,11 @@ import { exists, read, readJson, write } from "../../../../packages/cli/src/io"
 import { SKILL_LEDGER } from "../../../../packages/cli/src/skills"
 import { DEFAULT_FEATURES } from "../../../../packages/cli/src/templates"
 import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-convert-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("convert")
 })
 
 const FONTS = `import localFont from "next/font/local"
@@ -186,14 +183,10 @@ describe("convertRepo (in-place)", () => {
 
   // An in-place convert reads the checkout's own .gitpickignore, so a crafted one must not reach past the root. A sibling directory holding a victim file stands in for "outside", and must survive every attempt.
   const withVictimOutside = (run: (outside: string) => void) => {
-    const outside = mkdtempSync(join(tmpdir(), "zs-outside-"))
-    try {
-      write(join(outside, "victim.txt"), "keep")
-      run(outside)
-      expect(exists(join(outside, "victim.txt"))).toBe(true)
-    } finally {
-      rmSync(outside, { force: true, recursive: true })
-    }
+    const outside = tmpDir("outside")
+    write(join(outside, "victim.txt"), "keep")
+    run(outside)
+    expect(exists(join(outside, "victim.txt"))).toBe(true)
   }
 
   test("refuses an exclude that climbs out of the project, and removes nothing", () => {

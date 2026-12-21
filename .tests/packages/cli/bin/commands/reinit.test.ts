@@ -1,12 +1,12 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { beforeEach, describe, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
 import { join } from "pathe"
 
 import { nextSteps, reinit } from "../../../../../packages/cli/bin/commands/reinit"
+import { tmpDir } from "../../../../tmp"
 
 let dir: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
@@ -47,10 +47,7 @@ const run = async (argv: string[]): Promise<{ error: string; out: string }> => {
 const plain = (lines: string[]) => lines.map((line) => stripVTControlCharacters(line))
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-reinit-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("reinit")
 })
 
 describe("reinit refuses before it deletes anything", () => {
