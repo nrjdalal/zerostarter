@@ -21,6 +21,25 @@ const ROUTE_FILES = {
   "api/hono/src/routers/index.ts": BARREL,
 }
 
+const ROUTES = `import {
+  RiBookLine,
+  RiGroupLine,
+} from "@remixicon/react"
+import type { RemixiconComponentType } from "@remixicon/react"
+
+export const routes: AppRoute[] = [
+  {
+    title: "Activity",
+    nav: { group: "History", icon: RiHistoryLine },
+    path: "/console/activity",
+    role: "admin",
+  },
+  { title: "Console", path: "/console", role: "member" },
+  { title: "Dashboard", path: "/dashboard", role: "user" },
+]
+`
+const PAGE_FILES = { ...ROUTE_FILES, "web/next/src/lib/routes.ts": ROUTES }
+
 const roots: string[] = []
 afterAll(() => roots.forEach((root) => rmSync(root, { force: true, recursive: true })))
 
@@ -110,6 +129,29 @@ test.each([
   ],
 ])("%s refuses", async (_, name, files, message) => {
   await expect(planned(name, files)).rejects.toThrow(message)
+})
+
+test("a page writes its page file and lists itself in the route table just before Console", async () => {
+  const writes = await plan("page", "team-notes", await fixture(PAGE_FILES))
+  const byPath = Object.fromEntries(writes.map(({ path, text }) => [path, text]))
+  expect(Object.keys(byPath).sort()).toEqual([
+    "web/next/src/app/(console)/console/team-notes/page.tsx",
+    "web/next/src/lib/routes.ts",
+  ])
+  const page = byPath["web/next/src/app/(console)/console/team-notes/page.tsx"]
+  expect(page).toContain('title: "Team notes"')
+  expect(page).toContain('canonical: "/console/team-notes"')
+  expect(byPath["web/next/src/lib/routes.ts"]).toBe(
+    ROUTES.replace("RiBookLine,\n  RiGroupLine", "RiBookLine,\n  RiFileLine, RiGroupLine").replace(
+      '  { title: "Console"',
+      '  {\n    title: "Team notes",\n    nav: { group: "Team notes", icon: RiFileLine },\n    path: "/console/team-notes",\n    role: "admin",\n  },\n  { title: "Console"',
+    ),
+  )
+})
+
+test("a page whose file already exists refuses", async () => {
+  const files = { ...PAGE_FILES, "web/next/src/app/(console)/console/users/page.tsx": "" }
+  await expect(plan("page", "users", await fixture(files))).rejects.toThrow("already exists")
 })
 
 test("an unknown template refuses", async () => {
