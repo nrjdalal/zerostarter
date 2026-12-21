@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { routes } from "../../../../../web/next/src/lib/routes"
 import { API, Client, enabled, WEB, withAgent } from "../../../../stack"
 
 // The root layout in web/next/src/app/layout.tsx on a running stack: it renders the document, and the Speed Insights beacon it mounts only on Vercel is absent here, since off Vercel the beacon would post to a route nothing serves. A local-stage stack is the only kind this suite runs against, so the Vercel half of that switch is not observable from here.
@@ -70,22 +71,11 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
       "/docs/manage/waitlist",
       "/hire",
       "/resume",
-      "/waitlist",
     ]) {
       await check(visitor, path)
     }
     await withAgent(async (agent) => {
-      for (const path of [
-        "/console",
-        "/console/activity",
-        "/console/allowlist",
-        "/console/docs",
-        "/console/users",
-        "/console/waitlist",
-        "/dashboard",
-      ]) {
-        await check(agent, path)
-      }
+      for (const { path, role } of routes) await check(role ? agent : visitor, path)
     })
     const shared = (title?: string) => seen.filter((row) => row.title === title).length > 1
     expect(
