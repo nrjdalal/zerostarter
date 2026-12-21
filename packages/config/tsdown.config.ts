@@ -1,7 +1,5 @@
-import { defineConfig } from "tsdown"
+import { definePackageConfig } from "@packages/tooling/tsdown"
 
-export default defineConfig({
+export default definePackageConfig({
   entry: ["src/console.ts", "src/features.ts", "src/limits.ts", "src/site.ts"],
-  minify: true,
-  outDir: "dist",
 })

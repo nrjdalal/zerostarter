@@ -228,6 +228,23 @@ export const selectColumn = <TData extends RowData>(
   }
 }
 
+// WHY: id names a column apart from its field (allowlist's rule, users' status), whose sort and config keys read that id.
+export const textColumn = <TData extends Partial<Record<TKey, ReactNode>>, TKey extends string>(
+  key: TKey,
+  label: string,
+  opts: { className?: string; id?: string; value?: (row: TData) => ReactNode } = {},
+): ColumnDef<Features, TData, unknown> => ({
+  id: opts.id,
+  accessorKey: key,
+  cell: ({ column, row }) => (
+    <DataTableCellText column={column} className={opts.className}>
+      {opts.value ? opts.value(row.original) : row.original[key]}
+    </DataTableCellText>
+  ),
+  header: ({ column }) => <DataTableColumnHeader column={column} />,
+  meta: { label },
+})
+
 // The generic server-driven table wiring. A page brings only what a generic hook cannot know (its columns, its fetcher, its filter ids, its column config) and spreads tableProps into DataTable. Client-side tables skip this and use useDataTableState directly.
 export const useDataTable = <TRow extends RowData>({
   batchSize = 25,
