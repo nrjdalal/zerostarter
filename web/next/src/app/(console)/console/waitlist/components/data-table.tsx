@@ -14,13 +14,11 @@ import type { WaitlistSignup } from "@/app/(console)/console/waitlist/components
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import { DataTable, DataTableToolbar, useDataTable } from "@/components/data-table"
-import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
-import { resolveSort } from "@/lib/data-table-layout"
+import { createListFetcher } from "@/lib/data-table-layout"
 import { waitlistEmails } from "@/lib/waitlist"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
@@ -34,31 +32,13 @@ const SORT_FIELDS = {
   email: "email",
   createdAt: "createdAt",
 } as const satisfies Record<string, WaitlistSort>
-// Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
-const Q_MAX = MAX_EMAIL_LENGTH
 
-const fetchSignups = async ({
-  page,
-  perPage,
-  search,
-  sorting,
-}: DataTablePageInput): Promise<DataTablePage<WaitlistSignup>> => {
-  const sort = sorting.length ? sorting[0] : DEFAULT_SORT
-  const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
-  const { data, error } = await unwrap(
-    apiClient.v1.admin.waitlist.$get({
-      query: {
-        dir: sort.desc ? "desc" : "asc",
-        page: `${page}`,
-        perPage: `${perPage}`,
-        q: search ? search.slice(0, Q_MAX) : undefined,
-        sort: sortId,
-      },
-    }),
-  )
-  if (error) throw new Error(error.message)
-  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.signups, total: data.total }
-}
+const fetchSignups = createListFetcher({
+  defaultSort: DEFAULT_SORT,
+  load: (query) => unwrap(apiClient.v1.admin.waitlist.$get({ query })),
+  rows: (data) => data.signups,
+  sortFields: SORT_FIELDS,
+})
 
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const WaitlistDataTable = () => {
@@ -104,7 +84,7 @@ export const WaitlistDataTable = () => {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DataTableToolbar
         table={table}
-        searchMaxLength={Q_MAX}
+        searchMaxLength={MAX_EMAIL_LENGTH}
         searchPlaceholder="Search signups..."
       />
       <DataTable
@@ -134,16 +114,10 @@ export const WaitlistDataTable = () => {
             ) : undefined}
           </>
         }
-        empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>Nobody yet</EmptyTitle>
-              <EmptyDescription>
-                Signups from the public waitlist form land here, newest first.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        }
+        empty={{
+          title: "Nobody yet",
+          description: "Signups from the public waitlist form land here, newest first.",
+        }}
       />
       <ConfirmDialog
         action="Remove"

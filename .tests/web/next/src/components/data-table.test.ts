@@ -1,19 +1,27 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
+import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import { join } from "pathe"
 
-import {
-  features,
-  keepSelection,
-  selectionKey,
-  textColumn,
-} from "../../../../../web/next/src/components/data-table"
-
 const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
+
+// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
+GlobalRegistrator.register()
+
 const { createElement } = await import(web.resolve("react"))
+const { flushSync } = await import(web.resolve("react-dom"))
+const { createRoot } = await import(web.resolve("react-dom/client"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 const { flexRender, useTable } = await import(web.resolve("@tanstack/react-table"))
+const { DataTable, features, keepSelection, selectionKey, textColumn } =
+  await import("../../../../../web/next/src/components/data-table")
+
+// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await GlobalRegistrator.unregister()
+})
 
 const read = (path: string) =>
   Bun.file(new URL(`../../../../../web/next/src/${path}`, import.meta.url)).text()
@@ -81,11 +89,27 @@ describe("refresh after a write", () => {
   })
 })
 
+describe("empty state", () => {
+  test("a table with no rows shows its empty's title and description", () => {
+    const Rules = () =>
+      createElement(DataTable, {
+        "aria-label": "Rules",
+        empty: { title: "No rules yet", description: "Add one to give a domain access." },
+        table: useTable({ columns: [], data: [], features }),
+      })
+    const container = document.createElement("div")
+    const root = createRoot(container)
+    flushSync(() => root.render(createElement(Rules)))
+    expect(container.textContent).toContain("No rules yet")
+    expect(container.textContent).toContain("Add one to give a domain access.")
+    flushSync(() => root.unmount())
+  })
+})
+
 describe("users table", () => {
   test("passes an empty state that says what the table is for", async () => {
     const source = await read(`${TABLES.users}/data-table.tsx`)
-    expect(source).toContain("empty={")
-    expect(source).toContain("<EmptyTitle>No accounts yet</EmptyTitle>")
+    expect(source).toContain('title: "No accounts yet"')
   })
 
   test("the selection bar puts the destructive Ban last, and Unban is not the bar's ghost Cancel look", async () => {
