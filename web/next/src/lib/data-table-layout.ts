@@ -122,15 +122,6 @@ export const growingColumnIds = (
   return growing
 }
 
-// Maps a table's column id onto the endpoint's sort whitelist. hasOwn, not `in`: the URL parser accepts any id, and `"constructor" in fields` is true through the prototype chain, so `in` would send Object itself as the sort and park the table on the API's 400.
-export const resolveSort = <TFields extends Record<string, string>>(
-  fields: TFields,
-  id: string,
-  fallback: TFields[keyof TFields],
-): TFields[keyof TFields] => {
-  return Object.hasOwn(fields, id) ? fields[id as keyof TFields] : fallback
-}
-
 type ListQuery<TSort> = {
   dir: "asc" | "desc"
   page: string
@@ -139,7 +130,7 @@ type ListQuery<TSort> = {
   sort: TSort | undefined
 }
 
-// The fetchPage of a server-driven table: one place maps the table's state onto a list route's query and its page back. load is the route call, spreading query and adding the table's own facet.
+// WHY: every server-driven table maps its sort, page and search onto its list route the same way, so a table states only its route call (spreading query, adding its own facet) and its rows.
 export const createListFetcher = <
   TData extends { hasNextPage: boolean; page: number; total: number },
   TRow,
