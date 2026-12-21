@@ -8,49 +8,36 @@ import {
   activityColumnConfig,
   activityColumns,
 } from "@/app/(console)/console/activity/components/data-columns"
-import type { ActivityEvent } from "@/app/(console)/console/activity/components/data-columns"
 import {
   DataTable,
   DataTableFacetedFilter,
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
-import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { actionOptions, activityJson } from "@/lib/activity"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
-import { acceptedFacet } from "@/lib/data-table-layout"
+import { acceptedFacet, createListFetcher } from "@/lib/data-table-layout"
 
 // Newest first, and the only order the log is read in.
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
 const Q_MAX = MAX_EMAIL_LENGTH
 
-const fetchActivity = async ({
-  filters,
-  page,
-  perPage,
-  search,
-  sorting,
-}: DataTablePageInput): Promise<DataTablePage<ActivityEvent>> => {
-  const actions = acceptedFacet(filters.action, ACTIVITY_ACTIONS)
-  const sort = sorting.length ? sorting[0] : DEFAULT_SORT
-  const { data, error } = await unwrap(
-    apiClient.v1.admin.activity.$get({
-      query: {
-        action: actions.length ? actions.join(",") : undefined,
-        dir: sort.desc ? "desc" : "asc",
-        page: `${page}`,
-        perPage: `${perPage}`,
-        q: search ? search.slice(0, Q_MAX) : undefined,
-      },
-    }),
-  )
-  if (error) throw new Error(error.message)
-  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.events, total: data.total }
-}
+const fetchActivity = createListFetcher({
+  defaultSort: DEFAULT_SORT,
+  load: (query, { filters }) => {
+    const actions = acceptedFacet(filters.action, ACTIVITY_ACTIONS)
+    return unwrap(
+      apiClient.v1.admin.activity.$get({
+        query: { ...query, action: actions.length ? actions.join(",") : undefined },
+      }),
+    )
+  },
+  rows: (data) => data.events,
+})
 
 // Server-driven activity list: search and the action filter resolve on the API, batches stream in on scroll.
 export const ActivityDataTable = () => {
