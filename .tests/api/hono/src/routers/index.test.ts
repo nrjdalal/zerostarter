@@ -3,17 +3,13 @@ import { expect, test } from "bun:test"
 import { join } from "pathe"
 
 const API = join(import.meta.dir, "../../../../../api/hono")
+const ROUTERS = join(API, "src/routers")
 
 const PROBE = `
 import { Hono } from "hono"
-import { agentsRouter, authRouter, v1Router, waitlistRouter } from "./src/routers"
+import { routes } from "./src/index"
 
-const api = new Hono()
-  .route("/api/agents", agentsRouter)
-  .route("/api/auth", authRouter)
-  .route("/api/v1", v1Router)
-  .route("/api/waitlist", waitlistRouter)
-const wildcards = [...new Set(api.routes.filter((r) => r.path.endsWith("*")).map((r) => r.method + " " + r.path))]
+const wildcards = [...new Set(routes.routes.filter((r) => r.path.endsWith("*")).map((r) => r.method + " " + r.path))]
 
 const probe = new Hono()
 let hits: string[] = []
@@ -62,6 +58,7 @@ test("every wildcard route matches its prefix itself, a one-segment path and a d
   expect(code).toBe(0)
   const tails = ["", "/a", "/a/b/c"]
   expect(JSON.parse(out)).toEqual({
+    "ALL /*": tails,
     "ALL /api/agents/*": tails,
     "ALL /api/auth/organization/*": tails,
     "ALL /api/v1/*": tails,
@@ -72,4 +69,21 @@ test("every wildcard route matches its prefix itself, a one-segment path and a d
     "GET /api/auth/*": tails,
     "POST /api/auth/*": tails,
   })
+})
+
+test("every top-level router file is mounted, in index.ts or by another router", async () => {
+  const files = (await Array.fromAsync(new Bun.Glob("*.ts").scan(ROUTERS))).filter(
+    (file) => file !== "index.ts",
+  )
+  const sources = await Promise.all(
+    [join(API, "src/index.ts"), ...files.map((file) => join(ROUTERS, file))].map((path) =>
+      Bun.file(path).text(),
+    ),
+  )
+  const unmounted = files.filter((file) => {
+    const camel = file.replace(/\.ts$/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+    const mount = new RegExp(`\\.route\\("[^"]*", ${camel}Router\\)`)
+    return !sources.some((source) => mount.test(source))
+  })
+  expect(unmounted).toEqual([])
 })
