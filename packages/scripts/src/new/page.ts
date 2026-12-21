@@ -11,7 +11,7 @@ export const page: Template = ({ kebab, title }) => ({
   },
 `,
       path: "web/next/src/lib/routes.ts",
-      pattern: /(?<=^ {2}\},\n)(?=^ {2}\{ title: "Console")/gm,
+      pattern: /^(?= {2}\{ title: "Console")/gm,
       separator: "",
     },
     {
@@ -19,6 +19,7 @@ export const page: Template = ({ kebab, title }) => ({
       path: "web/next/src/lib/routes.ts",
       pattern: /Ri\w+(?=[\w\s,]*\} from "@remixicon\/react")/g,
       separator: ", ",
+      shared: true,
     },
   ],
   files: [

@@ -149,9 +149,16 @@ test("a page writes its page file and lists itself in the route table just befor
   )
 })
 
-test("a page whose file already exists refuses", async () => {
-  const files = { ...PAGE_FILES, "web/next/src/app/(console)/console/users/page.tsx": "" }
-  await expect(plan("page", "users", await fixture(files))).rejects.toThrow("already exists")
+test("a second page imports the icon once and takes its entry", async () => {
+  const routes = ROUTES.replace("RiBookLine,", "RiBookLine,\n  RiFileLine,")
+  const writes = await plan(
+    "page",
+    "more-notes",
+    await fixture({ ...PAGE_FILES, "web/next/src/lib/routes.ts": routes }),
+  )
+  const text = writes.find(({ path }) => path.endsWith("routes.ts"))?.text
+  expect(text?.match(/RiFileLine,/g)).toHaveLength(1)
+  expect(text).toContain('path: "/console/more-notes"')
 })
 
 test("an unknown template refuses", async () => {
