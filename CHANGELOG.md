@@ -1,3 +1,44 @@
+## v0.1.62
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.61...v0.1.62)
+
+### 🚀 Enhancements
+
+- **scripts:** Sync-env checks every env mirror ([#1206](https://github.com/nrjdalal/zerostarter/pull/1206))
+- **scripts:** One bun run sync runs every generator ([#1205](https://github.com/nrjdalal/zerostarter/pull/1205))
+- **scripts:** Sync-schema writes the schema index and fails a schema change with no migration ([#1207](https://github.com/nrjdalal/zerostarter/pull/1207))
+- **scripts:** Sync-features writes the features docs from the table (8b) ([#1212](https://github.com/nrjdalal/zerostarter/pull/1212))
+- **web:** Typed routes, so a link to a missing page fails check-types ([#1216](https://github.com/nrjdalal/zerostarter/pull/1216))
+- **api:** Route() declares a route's docs and validators in one call ([#1219](https://github.com/nrjdalal/zerostarter/pull/1219))
+
+### 🩹 Fixes
+
+- **web:** Keep ConfirmDialog's labels while it closes ([#1200](https://github.com/nrjdalal/zerostarter/pull/1200))
+- **scripts:** Sync-env skips its docs table check in a fork ([#1213](https://github.com/nrjdalal/zerostarter/pull/1213))
+- **cli:** The cli builds for its publish step without another package's dist ([#1223](https://github.com/nrjdalal/zerostarter/pull/1223))
+
+### 💅 Refactors
+
+- **scripts:** Share write-or-check and JSON helpers across the sync scripts ([#1202](https://github.com/nrjdalal/zerostarter/pull/1202))
+- **web:** One place for error toasts, thrown API errors and the failure line ([#1203](https://github.com/nrjdalal/zerostarter/pull/1203))
+- **env:** DefineEnv builds runtimeEnv, one origins fragment ([#1208](https://github.com/nrjdalal/zerostarter/pull/1208))
+- **config:** One features table for the flag lists (8a) ([#1209](https://github.com/nrjdalal/zerostarter/pull/1209))
+- **api:** The admin routes use route() ([#1221](https://github.com/nrjdalal/zerostarter/pull/1221))
+- **api:** The admin list routes search through one helper ([#1222](https://github.com/nrjdalal/zerostarter/pull/1222))
+- **tooling:** Move the TypeScript base and the tsdown factory into @packages/tooling ([#1224](https://github.com/nrjdalal/zerostarter/pull/1224))
+- **web:** The console tables build their text columns through textColumn ([#1225](https://github.com/nrjdalal/zerostarter/pull/1225))
+- **tooling:** Every package builds through one factory and exports one way ([#1227](https://github.com/nrjdalal/zerostarter/pull/1227))
+- **web:** The console tables fetch through createListFetcher, and empty takes a title and a description ([#1226](https://github.com/nrjdalal/zerostarter/pull/1226))
+
+### ✅ Tests
+
+- A package or a skill with no mirror fails ([#1211](https://github.com/nrjdalal/zerostarter/pull/1211))
+- **e2e:** Retry the racing-promotion setup until its row layout holds ([#1218](https://github.com/nrjdalal/zerostarter/pull/1218))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.61
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.60...v0.1.61)

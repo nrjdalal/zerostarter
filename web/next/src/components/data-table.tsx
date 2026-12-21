@@ -52,7 +52,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
@@ -414,7 +414,7 @@ export const DataTable = <TData extends RowData>({
   total,
 }: {
   "aria-label": string
-  empty?: ReactNode
+  empty?: { title: string; description: string }
   errorMessage?: string
   hasMore?: boolean
   isError?: boolean
@@ -588,7 +588,12 @@ export const DataTable = <TData extends RowData>({
             <ErrorState description={errorMessage} onRetry={onRetry} />
           ) : empty && !filtering ? (
             // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
-            empty
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>{empty.title}</EmptyTitle>
+                <EmptyDescription>{empty.description}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <Empty>
               <EmptyHeader>
