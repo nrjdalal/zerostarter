@@ -12,7 +12,11 @@ const sync = async (gitignore: string, dockerignore?: string, ...args: string[])
   const dir = tmpDir("sync-ignore")
   await Bun.write(join(dir, ".gitignore"), gitignore)
   if (dockerignore !== undefined) await Bun.write(join(dir, ".dockerignore"), dockerignore)
-  const out = Bun.spawnSync(["bun", script, ...args], { cwd: dir, stderr: "pipe", stdout: "pipe" })
+  const out = Bun.spawnSync([process.execPath, script, ...args], {
+    cwd: dir,
+    stderr: "pipe",
+    stdout: "pipe",
+  })
   const file = Bun.file(join(dir, ".dockerignore"))
   return {
     code: out.exitCode,

@@ -12,6 +12,7 @@ import {
   resolveBase,
   scanFiles,
 } from "../../../../packages/scripts/src/check-comments"
+import { git } from "../../../git"
 import { tmpDir } from "../../../tmp"
 
 describe("commentLines", () => {
@@ -143,10 +144,6 @@ describe("checkCounts", () => {
 })
 
 describe("against a base commit", () => {
-  const git = (root: string, ...args: string[]) => {
-    const run = Bun.spawnSync(["git", "-C", root, ...args])
-    if (run.exitCode !== 0) throw new Error(new TextDecoder().decode(run.stderr))
-  }
   const scratch = () => {
     const root = tmpDir("check-comments")
     git(root, "init", "-q", "-b", "canary")

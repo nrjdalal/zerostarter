@@ -24,7 +24,7 @@ test("prints each route's first-load JS, each file counted once", async () => {
     "static/root.js": "r".repeat(1000),
   }
   for (const [file, text] of Object.entries(files)) await Bun.write(join(dir, file), text)
-  const out = Bun.spawnSync(["bun", script, dir], { stderr: "pipe" })
+  const out = Bun.spawnSync([process.execPath, script, dir], { stderr: "pipe" })
   expect(out.stderr.toString()).toBe("")
   const lines = out.stdout.toString().trim().split("\n")
   expect(lines).toHaveLength(2)

@@ -8,7 +8,8 @@ import { tmpDir } from "../../../tmp"
 
 const script = fromRoot("packages/scripts/src/e2e-env.ts")
 
-const run = (dir: string) => Bun.spawnSync(["bun", script, dir], { stderr: "pipe", stdout: "pipe" })
+const run = (dir: string) =>
+  Bun.spawnSync([process.execPath, script, dir], { stderr: "pipe", stdout: "pipe" })
 
 const parse = (text: string) =>
   Object.fromEntries(

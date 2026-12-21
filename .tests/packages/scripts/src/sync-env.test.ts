@@ -86,11 +86,14 @@ test("turboWant writes a missing key back and drops a stray one", () => {
 })
 
 test("sync-env --check passes on the repo", async () => {
-  const proc = Bun.spawn(["bun", join(root, "packages/scripts/src/sync-env.ts"), "--check"], {
-    cwd: root,
-    stderr: "pipe",
-    stdout: "pipe",
-  })
+  const proc = Bun.spawn(
+    [process.execPath, join(root, "packages/scripts/src/sync-env.ts"), "--check"],
+    {
+      cwd: root,
+      stderr: "pipe",
+      stdout: "pipe",
+    },
+  )
   expect(await proc.exited).toBe(0)
 })
 

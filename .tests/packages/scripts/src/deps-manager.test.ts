@@ -11,6 +11,7 @@ import {
   toCaretRange,
 } from "../../../../packages/scripts/src/deps-manager"
 import type { PackageJson } from "../../../../packages/scripts/src/deps-manager"
+import { git } from "../../../git"
 import { root } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
@@ -110,11 +111,7 @@ test("object keys sort at every depth while array order is kept", () => {
 
 test("the manifests read are the root's and every workspace's, the package.json files git tracks outside a dot folder", async () => {
   const rootPkg = await Bun.file(join(root, "package.json")).json()
-  const tracked = Bun.spawnSync(
-    ["git", "ls-files", "--", ":(glob)**/package.json", ":(exclude,glob)**/.*/**"],
-    { cwd: root },
-  )
-    .stdout.toString()
+  const tracked = git(root, "ls-files", "--", ":(glob)**/package.json", ":(exclude,glob)**/.*/**")
     .split("\n")
     .filter(Boolean)
     .sort()

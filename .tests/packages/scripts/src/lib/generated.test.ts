@@ -18,7 +18,10 @@ const run = async (have: string | undefined, want: string, ...args: string[]) =>
     driver,
     `import { syncFiles } from ${JSON.stringify(generated)}\nawait syncFiles([{ path: ${JSON.stringify(target)}, want: ${JSON.stringify(want)} }], { fix: "bun run sync:demo" })\n`,
   )
-  const out = Bun.spawnSync(["bun", driver, ...args], { stderr: "pipe", stdout: "pipe" })
+  const out = Bun.spawnSync([process.execPath, driver, ...args], {
+    stderr: "pipe",
+    stdout: "pipe",
+  })
   const file = Bun.file(target)
   return {
     code: out.exitCode,
