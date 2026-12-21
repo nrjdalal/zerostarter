@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test"
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { cpSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { envDrift, envKeys, turboWant } from "../../../../packages/scripts/src/sync-env"
 import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const read = (path: string) => Bun.file(join(root, path)).text()
 
@@ -95,24 +95,20 @@ test("sync-env --check passes on the repo", async () => {
 })
 
 const checkIn = async (starter: boolean) => {
-  const dir = mkdtempSync(join(tmpdir(), "sync-env-fork-"))
-  try {
-    cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
-    cpSync(join(root, "turbo.json"), join(dir, "turbo.json"))
-    cpSync(join(root, ".env.example"), join(dir, ".env.example"))
-    if (starter) writeFileSync(join(dir, ".gitpickignore"), "")
-    const proc = Bun.spawn(
-      [process.execPath, join(root, "packages/scripts/src/sync-env.ts"), "--check"],
-      {
-        cwd: dir,
-        stderr: "pipe",
-        stdout: "pipe",
-      },
-    )
-    return await proc.exited
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
-  }
+  const dir = tmpDir("sync-env-fork")
+  cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
+  cpSync(join(root, "turbo.json"), join(dir, "turbo.json"))
+  cpSync(join(root, ".env.example"), join(dir, ".env.example"))
+  if (starter) writeFileSync(join(dir, ".gitpickignore"), "")
+  const proc = Bun.spawn(
+    [process.execPath, join(root, "packages/scripts/src/sync-env.ts"), "--check"],
+    {
+      cwd: dir,
+      stderr: "pipe",
+      stdout: "pipe",
+    },
+  )
+  return await proc.exited
 }
 
 test("sync-env --check passes in a fork layout with no docs table", async () => {

@@ -1,6 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
+import { rmSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -13,6 +12,7 @@ import {
   resolveBase,
   scanFiles,
 } from "../../../../packages/scripts/src/check-comments"
+import { tmpDir } from "../../../tmp"
 
 describe("commentLines", () => {
   test("counts a line comment, a trailing one and each line of a block", () => {
@@ -143,17 +143,12 @@ describe("checkCounts", () => {
 })
 
 describe("against a base commit", () => {
-  const roots: string[] = []
-  afterAll(() => {
-    for (const root of roots) rmSync(root, { force: true, recursive: true })
-  })
   const git = (root: string, ...args: string[]) => {
     const run = Bun.spawnSync(["git", "-C", root, ...args])
     if (run.exitCode !== 0) throw new Error(new TextDecoder().decode(run.stderr))
   }
   const scratch = () => {
-    const root = mkdtempSync(join(tmpdir(), "check-comments-"))
-    roots.push(root)
+    const root = tmpDir("check-comments")
     git(root, "init", "-q", "-b", "canary")
     git(root, "config", "user.email", "t@example.com")
     git(root, "config", "user.name", "t")

@@ -1,18 +1,10 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, expect, test } from "bun:test"
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
 import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const scripts = fromRoot("packages/scripts/src")
 const script = join(scripts, "sync-shadcn.ts")
@@ -53,8 +45,8 @@ const run = async (extra: Record<string, string> = {}) => {
 }
 
 beforeEach(() => {
-  dir = realpathSync(mkdtempSync(join(tmpdir(), "sync-shadcn-")))
-  bin = mkdtempSync(join(tmpdir(), "sync-shadcn-bin-"))
+  dir = tmpDir("sync-shadcn")
+  bin = tmpDir("sync-shadcn-bin")
   log = join(bin, "calls.jsonl")
   stub("bun")
   stub("bunx")
@@ -74,11 +66,6 @@ beforeEach(() => {
   file("web/next/src/components/ui/button.tsx", "export {}\n")
   git("add", ".")
   git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
-})
-
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
-  rmSync(bin, { force: true, recursive: true })
 })
 
 test("stops before touching anything when a file has uncommitted changes", async () => {

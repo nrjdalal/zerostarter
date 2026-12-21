@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -14,6 +13,7 @@ import {
 } from "../../../../packages/scripts/src/sync-deps"
 import type { Packument, Pin } from "../../../../packages/scripts/src/sync-deps"
 import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000
@@ -33,14 +33,10 @@ const packument = (times: Record<string, number>): Packument => ({
 })
 
 const withTree = async (text: string, run: (root: string) => Promise<void>) => {
-  const root = mkdtempSync(join(tmpdir(), "sync-deps-"))
-  try {
-    mkdirSync(join(root, "src"))
-    writeFileSync(join(root, "src/page.ts"), text)
-    await run(root)
-  } finally {
-    rmSync(root, { force: true, recursive: true })
-  }
+  const root = tmpDir("sync-deps")
+  mkdirSync(join(root, "src"))
+  writeFileSync(join(root, "src/page.ts"), text)
+  await run(root)
 }
 
 const registry = (doc: Packument | Error) => async () => {

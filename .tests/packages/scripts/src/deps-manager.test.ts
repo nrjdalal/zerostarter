@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
@@ -13,6 +12,7 @@ import {
 } from "../../../../packages/scripts/src/deps-manager"
 import type { PackageJson } from "../../../../packages/scripts/src/deps-manager"
 import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 test("an exact and a tilde spec both become caret ranges", () => {
   expect(toCaretRange("1.2.3")).toBe("^1.2.3")
@@ -122,24 +122,20 @@ test("the manifests read are the root's and every workspace's, the package.json 
 })
 
 test("a manifest under node_modules, a dot folder or a folder outside the workspaces is not read", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "deps-manager-"))
-  try {
-    for (const file of [
-      "package.json",
-      "packages/a/package.json",
-      "packages/a/node_modules/x/package.json",
-      "packages/.hidden/package.json",
-      "node_modules/y/package.json",
-      "out/package.json",
-    ]) {
-      mkdirSync(join(dir, dirname(file)), { recursive: true })
-      writeFileSync(join(dir, file), "{}")
-    }
-    expect(await manifestPaths({ workspaces: ["packages/*"] }, dir)).toEqual([
-      "package.json",
-      "packages/a/package.json",
-    ])
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
+  const dir = tmpDir("deps-manager")
+  for (const file of [
+    "package.json",
+    "packages/a/package.json",
+    "packages/a/node_modules/x/package.json",
+    "packages/.hidden/package.json",
+    "node_modules/y/package.json",
+    "out/package.json",
+  ]) {
+    mkdirSync(join(dir, dirname(file)), { recursive: true })
+    writeFileSync(join(dir, file), "{}")
   }
+  expect(await manifestPaths({ workspaces: ["packages/*"] }, dir)).toEqual([
+    "package.json",
+    "packages/a/package.json",
+  ])
 })

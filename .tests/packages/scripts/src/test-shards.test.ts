@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { shardCount } from "../../../../packages/scripts/src/test-shards"
 import { fromRoot, root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const script = fromRoot("packages", "scripts", "src", "test-shards.ts")
 
@@ -32,18 +32,14 @@ test.each([
   ["e2e", ".tests/**/*.e2e.test.ts", 180_000, (count: number) => count],
   ["test", ".tests/**/*.test.{ts,tsx}", 60_000, (count: number) => Math.ceil(count / 2)],
 ] as const)("reads nested timings keyed by the real %s files", (suite, glob, ms, expected) => {
-  const dir = mkdtempSync(join(tmpdir(), "test-shards-"))
-  try {
-    const files = [...new Bun.Glob(glob).scanSync({ cwd: root })]
-    mkdirSync(join(dir, `${suite}-timings-1`))
-    const timings = Object.fromEntries(files.map((file) => [file, ms]))
-    writeFileSync(
-      join(dir, `${suite}-timings-1`, "shard.json"),
-      JSON.stringify({ files: timings, version: 1 }),
-    )
-    const out = Bun.spawnSync(["bun", script, suite, dir], { stdout: "pipe" })
-    expect(JSON.parse(out.stdout.toString()).of).toEqual([expected(files.length)])
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
-  }
+  const dir = tmpDir("test-shards")
+  const files = [...new Bun.Glob(glob).scanSync({ cwd: root })]
+  mkdirSync(join(dir, `${suite}-timings-1`))
+  const timings = Object.fromEntries(files.map((file) => [file, ms]))
+  writeFileSync(
+    join(dir, `${suite}-timings-1`, "shard.json"),
+    JSON.stringify({ files: timings, version: 1 }),
+  )
+  const out = Bun.spawnSync(["bun", script, suite, dir], { stdout: "pipe" })
+  expect(JSON.parse(out.stdout.toString()).of).toEqual([expected(files.length)])
 })

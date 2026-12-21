@@ -1,7 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
+import { describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
-import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
@@ -21,6 +19,7 @@ import {
 } from "../../../../packages/scripts/src/shadcn-conform"
 import type { Edit, Tree } from "../../../../packages/scripts/src/shadcn-conform"
 import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const PATH = "file.tsx"
 
@@ -292,8 +291,7 @@ describe("uncomment", () => {
 })
 
 describe("shadcnPaths", () => {
-  const web = mkdtempSync(join(tmpdir(), "shadcn-paths-"))
-  afterAll(() => rmSync(web, { force: true, recursive: true }))
+  const web = tmpDir("shadcn-paths")
 
   test("reads each folder from components.json's aliases through tsconfig's paths", async () => {
     await Bun.write(

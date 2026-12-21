@@ -1,6 +1,4 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
@@ -10,6 +8,7 @@ import {
   settingsUrl,
 } from "../../../../packages/scripts/src/ensure-remote-branches"
 import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 test("settingsUrl builds the Actions settings URL from an SSH remote", () => {
   expect(settingsUrl("git@github.com:acme/widgets.git")).toBe(
@@ -73,45 +72,35 @@ const runHook = (cwd: string): { code: number | null; stderr: string } => {
 }
 
 test("seeds main on a fresh GitHub remote once canary exists, then no-ops via the marker", () => {
-  const root = mkdtempSync(join(tmpdir(), "zerostarter-seed-"))
-  try {
-    const bare = join(root, "github.com", "acme", "widgets.git")
-    const work = join(root, "work")
-    sh(root, ["git", "init", "--bare", "-q", bare])
-    sh(root, ["git", "init", "-q", "-b", "canary", work])
-    sh(work, ["git", "config", "user.email", "t@example.com"])
-    sh(work, ["git", "config", "user.name", "t"])
-    sh(work, ["git", "commit", "-q", "--allow-empty", "-m", "init"])
-    sh(work, ["git", "remote", "add", "origin", Bun.pathToFileURL(bare).href])
-    sh(work, ["git", "push", "-q", "origin", "canary"])
-    sh(work, ["git", "branch", "main"])
+  const root = tmpDir("zerostarter-seed")
+  const bare = join(root, "github.com", "acme", "widgets.git")
+  const work = join(root, "work")
+  sh(root, ["git", "init", "--bare", "-q", bare])
+  sh(root, ["git", "init", "-q", "-b", "canary", work])
+  sh(work, ["git", "config", "user.email", "t@example.com"])
+  sh(work, ["git", "config", "user.name", "t"])
+  sh(work, ["git", "commit", "-q", "--allow-empty", "-m", "init"])
+  sh(work, ["git", "remote", "add", "origin", Bun.pathToFileURL(bare).href])
+  sh(work, ["git", "push", "-q", "origin", "canary"])
+  sh(work, ["git", "branch", "main"])
 
-    const first = runHook(work)
-    expect(first.code).toBe(0)
-    expect(first.stderr).toContain("seeding main on origin")
-    expect(sh(work, ["git", "ls-remote", "--heads", "origin", "main"])).toContain("refs/heads/main")
-    expect(sh(work, ["git", "config", "--local", "--get", markerKey("main", "origin")])).toBe(
-      "true",
-    )
+  const first = runHook(work)
+  expect(first.code).toBe(0)
+  expect(first.stderr).toContain("seeding main on origin")
+  expect(sh(work, ["git", "ls-remote", "--heads", "origin", "main"])).toContain("refs/heads/main")
+  expect(sh(work, ["git", "config", "--local", "--get", markerKey("main", "origin")])).toBe("true")
 
-    const second = runHook(work)
-    expect(second.code).toBe(0)
-    expect(second.stderr).toBe("")
-  } finally {
-    rmSync(root, { force: true, recursive: true })
-  }
+  const second = runHook(work)
+  expect(second.code).toBe(0)
+  expect(second.stderr).toBe("")
 })
 
 test("leaves a non-GitHub remote alone", () => {
-  const root = mkdtempSync(join(tmpdir(), "zerostarter-seed-"))
-  try {
-    const work = join(root, "work")
-    sh(root, ["git", "init", "-q", "-b", "canary", work])
-    sh(work, ["git", "remote", "add", "origin", "https://gitlab.com/acme/widgets.git"])
-    const run = runHook(work)
-    expect(run.code).toBe(0)
-    expect(run.stderr).toBe("")
-  } finally {
-    rmSync(root, { force: true, recursive: true })
-  }
+  const root = tmpDir("zerostarter-seed")
+  const work = join(root, "work")
+  sh(root, ["git", "init", "-q", "-b", "canary", work])
+  sh(work, ["git", "remote", "add", "origin", "https://gitlab.com/acme/widgets.git"])
+  const run = runHook(work)
+  expect(run.code).toBe(0)
+  expect(run.stderr).toBe("")
 })

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { lint } from "../../../../packages/scripts/src/commit-msg"
 import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 import { CASES } from "./commit-msg.cases"
 
 const script = fromRoot("packages/scripts/src/commit-msg.ts")
@@ -27,15 +27,11 @@ describe("lint holds config-conventional's 13 rules as commitlint reads them", (
 
 describe("the hook", () => {
   const run = (message: string) => {
-    const dir = mkdtempSync(join(tmpdir(), "commit-msg-"))
-    try {
-      const file = join(dir, "COMMIT_EDITMSG")
-      writeFileSync(file, message)
-      const out = Bun.spawnSync([process.execPath, script, file], { cwd: dir, stderr: "pipe" })
-      return { code: out.exitCode, stderr: out.stderr.toString() }
-    } finally {
-      rmSync(dir, { force: true, recursive: true })
-    }
+    const dir = tmpDir("commit-msg")
+    const file = join(dir, "COMMIT_EDITMSG")
+    writeFileSync(file, message)
+    const out = Bun.spawnSync([process.execPath, script, file], { cwd: dir, stderr: "pipe" })
+    return { code: out.exitCode, stderr: out.stderr.toString() }
   }
 
   test("exits 1 naming each failed rule, and 0 on a good message", () => {
