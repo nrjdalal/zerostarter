@@ -31,10 +31,11 @@ const spec = {
       },
       put: { "x-codeSamples": "kept" },
     },
+    "/api/team-notes/b": { get: {} },
   },
 }
 addCodeSamples(spec)
-console.log(JSON.stringify(spec.paths["/api/a/b"]))
+console.log(JSON.stringify(spec.paths))
 `
 
 test("addCodeSamples writes a sample from the path, the method and the examples of its query and required body", async () => {
@@ -56,7 +57,7 @@ test("addCodeSamples writes a sample from the path, the method and the examples 
     proc.exited,
   ])
   if (code !== 0) throw new Error(err)
-  const paths = JSON.parse(out)
+  const { "/api/a/b": paths, "/api/team-notes/b": kebab } = JSON.parse(out)
   const source = (operation: { "x-codeSamples": { source: string }[] }) =>
     operation["x-codeSamples"][0]?.source.split("\n\n")[1]
   expect(source(paths.get)).toBe("const { data, error } = await unwrap(apiClient.a.b.$get())")
@@ -67,4 +68,7 @@ test("addCodeSamples writes a sample from the path, the method and the examples 
     'const { data, error } = await unwrap(apiClient.a.b.$patch({ query: { page: "2" } }))',
   )
   expect(paths.put["x-codeSamples"]).toBe("kept")
+  expect(source(kebab.get)).toBe(
+    'const { data, error } = await unwrap(apiClient["team-notes"].b.$get())',
+  )
 })
