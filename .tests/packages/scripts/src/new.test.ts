@@ -96,6 +96,18 @@ test.each([
     { ...ROUTE_FILES, "api/hono/src/index.ts": 'import { agentsRouter } from "@/routers"\n' },
     "api/hono/src/index.ts has no match for",
   ],
+  [
+    "a name whose router is already wired",
+    "v-1",
+    {
+      ...ROUTE_FILES,
+      "api/hono/src/index.ts": INDEX.replace(
+        "agentsRouter, waitlistRouter",
+        "agentsRouter, v1Router, waitlistRouter",
+      ),
+    },
+    "api/hono/src/index.ts already has v1Router",
+  ],
 ])("%s refuses", async (_, name, files, message) => {
   await expect(planned(name, files)).rejects.toThrow(message)
 })
