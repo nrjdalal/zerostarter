@@ -81,7 +81,8 @@ test("every top-level router file is mounted, in index.ts or by another router",
     ),
   )
   const unmounted = files.filter((file) => {
-    const mount = new RegExp(`\\.route\\("[^"]*", ${file.replace(/\.ts$/, "")}Router\\)`)
+    const camel = file.replace(/\.ts$/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+    const mount = new RegExp(`\\.route\\("[^"]*", ${camel}Router\\)`)
     return !sources.some((source) => mount.test(source))
   })
   expect(unmounted).toEqual([])
