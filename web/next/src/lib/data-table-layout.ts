@@ -1,6 +1,7 @@
-import type { ColumnDef, RowData, TableFeatures } from "@tanstack/react-table"
+import type { ColumnDef, ColumnSort, RowData, TableFeatures } from "@tanstack/react-table"
 import rawFontMetrics from "generated/data-table-metrics.json"
 
+import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import type { Features } from "@/lib/data-table-features"
 
 // The data table's layout math: pure arithmetic over the column config and the build-time font metrics, with no React and no DOM. It lives beside the module rather than inside it so it can be exercised directly (.tests/web/next/src/lib); components/data-table.tsx re-exports the parts consumers use, so a table still imports everything from one place.
@@ -126,6 +127,33 @@ export const resolveSort = <TFields extends Record<string, string>>(
   fallback: TFields[keyof TFields],
 ): TFields[keyof TFields] => {
   return Object.hasOwn(fields, id) ? fields[id as keyof TFields] : fallback
+}
+
+type ListQuery<TSort> = {
+  dir: "asc" | "desc"
+  page: string
+  perPage: string
+  q: string | undefined
+  sort: TSort | undefined
+}
+
+// The fetchPage of a server-driven table: one place maps the table's state onto a list route's query and its page back. load is the route call, spreading query and adding the table's own facet.
+export const createListFetcher = <
+  TData extends { hasNextPage: boolean; page: number; total: number },
+  TRow,
+  TSort extends string = never,
+>(_options: {
+  defaultSort: ColumnSort
+  load: (
+    query: ListQuery<TSort>,
+    input: DataTablePageInput,
+  ) => Promise<{ data: TData; error: null } | { data: null; error: { message: string } }>
+  rows: (data: TData) => TRow[]
+  sortFields?: Record<string, TSort>
+}): ((input: DataTablePageInput) => Promise<DataTablePage<TRow>>) => {
+  return async () => {
+    throw new Error("not built")
+  }
 }
 
 // Facet options from the values an endpoint accepts, so a filter cannot offer a value the API would reject or miss one it would take.

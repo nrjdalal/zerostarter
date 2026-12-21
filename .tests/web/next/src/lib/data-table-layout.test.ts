@@ -1,13 +1,20 @@
 import { describe, expect, test } from "bun:test"
+import { createRequire } from "node:module"
 
+import { join } from "pathe"
+
+import type { DataTablePageInput } from "../../../../../web/next/src/components/data-table"
 import {
   applyColumnManager,
   autoWidthUnits,
+  createListFetcher,
   growingColumnIds,
   measureLabelPx,
-  resolveSort,
 } from "../../../../../web/next/src/lib/data-table-layout"
 import type { ColumnConfig } from "../../../../../web/next/src/lib/data-table-layout"
+
+const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
+const { MAX_EMAIL_LENGTH } = await import(web.resolve("@packages/config/limits"))
 
 describe("measureLabelPx", () => {
   test("sums the per-character advances of the generated metrics", () => {
@@ -147,23 +154,96 @@ describe("growingColumnIds", () => {
   })
 })
 
-describe("resolveSort", () => {
+describe("createListFetcher", () => {
   const FIELDS = { rule: "value", status: "banned", createdAt: "createdAt" } as const
+  const PAGE = { hasNextPage: true, page: 2, rules: [{ id: "r1" }], total: 41 }
+  const input = (overrides: Partial<DataTablePageInput> = {}): DataTablePageInput => ({
+    filters: {},
+    page: 2,
+    perPage: 20,
+    search: "",
+    sorting: [],
+    ...overrides,
+  })
+  const fetcher = (sortFields?: typeof FIELDS) => {
+    const calls: { input: DataTablePageInput; query: Record<string, unknown> }[] = []
+    const fetchPage = createListFetcher({
+      defaultSort: { id: "createdAt", desc: true },
+      load: async (query, sent) => {
+        calls.push({ input: sent, query })
+        return { data: PAGE, error: null }
+      },
+      rows: (data) => data.rules,
+      sortFields,
+    })
+    return { calls, fetchPage }
+  }
 
-  test("maps a column id onto the endpoint's field", () => {
-    expect(resolveSort(FIELDS, "rule", "createdAt")).toBe("value")
-    expect(resolveSort(FIELDS, "status", "createdAt")).toBe("banned")
+  test("maps the sort, dir, page, perPage and a capped q into the route's query, and the page out", async () => {
+    const { calls, fetchPage } = fetcher(FIELDS)
+    const sent = input({
+      search: "a".repeat(MAX_EMAIL_LENGTH + 10),
+      sorting: [{ id: "rule", desc: false }],
+    })
+    expect(await fetchPage(sent)).toEqual({
+      hasNextPage: true,
+      page: 2,
+      rows: [{ id: "r1" }],
+      total: 41,
+    })
+    expect(calls).toEqual([
+      {
+        input: sent,
+        query: {
+          dir: "asc",
+          page: "2",
+          perPage: "20",
+          q: "a".repeat(MAX_EMAIL_LENGTH),
+          sort: "value",
+        },
+      },
+    ])
   })
 
-  test("falls back for an id the endpoint does not accept", () => {
-    expect(resolveSort(FIELDS, "nonsense", "createdAt")).toBe("createdAt")
-    expect(resolveSort(FIELDS, "", "createdAt")).toBe("createdAt")
+  test("sends the default sort, and no q, when the table has neither", async () => {
+    const { calls, fetchPage } = fetcher(FIELDS)
+    await fetchPage(input())
+    expect(calls[0].query).toEqual({
+      dir: "desc",
+      page: "2",
+      perPage: "20",
+      q: undefined,
+      sort: "createdAt",
+    })
   })
 
-  test("does not resolve a crafted id through the prototype chain", () => {
-    // `"constructor" in FIELDS` is true, so `in` would send Object itself as the sort and park the table on the API's 400.
-    for (const crafted of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
-      expect(resolveSort(FIELDS, crafted, "createdAt")).toBe("createdAt")
+  test("falls back to the default sort's field for an id the endpoint does not accept", async () => {
+    const { calls, fetchPage } = fetcher(FIELDS)
+    // WHY: `"constructor" in FIELDS` is true, so `in` would send Object itself as the sort and park the table on the API's 400.
+    for (const id of ["nonsense", "", "constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      await fetchPage(input({ sorting: [{ id, desc: true }] }))
     }
+    expect(calls.map(({ query }) => query.sort)).toEqual(Array(6).fill("createdAt"))
+  })
+
+  test("sends no sort for a table without sort fields", async () => {
+    const { calls, fetchPage } = fetcher()
+    await fetchPage(input({ sorting: [{ id: "createdAt", desc: false }] }))
+    expect(calls[0].query).toEqual({
+      dir: "asc",
+      page: "2",
+      perPage: "20",
+      q: undefined,
+      sort: undefined,
+    })
+  })
+
+  test("throws the route's error message", async () => {
+    const fetchPage = createListFetcher({
+      defaultSort: { id: "createdAt", desc: true },
+      load: async () => ({ data: null, error: { message: "Forbidden" } }),
+      rows: (data: typeof PAGE) => data.rules,
+    })
+    await expect(fetchPage(input())).rejects.toThrow("Forbidden")
   })
 })
