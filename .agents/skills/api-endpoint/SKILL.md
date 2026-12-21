@@ -106,7 +106,7 @@ Two rules the routes depend on and a reader will not guess:
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
 
-On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
+On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts, and `useBulkAction` wraps the confirm, the mutation, the selection reset and the toast for a table. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
 
 ## WebSocket routes
 

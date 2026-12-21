@@ -1,5 +1,7 @@
 import type { BatchAnswer, BatchOutcome } from "@api/hono"
 import { MAX_BATCH } from "@packages/config/console"
+import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 
 import { toast } from "@/components/ui/toast"
 import { toastError } from "@/lib/toast-error"
@@ -73,7 +75,7 @@ export const describeBulk = (outcome: BulkOutcome, verb: string): string => {
 }
 
 // The toast every bulk caller was writing by hand: the reason on its own when nothing got through, a warning when part of it failed, a success otherwise.
-export const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string) => {
+const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string) => {
   if (!outcome.done && outcome.firstMessage)
     return toastError(outcome.firstMessage, "Request failed")
   if (singular && outcome.done === 1 && !outcome.failed && !outcome.refused) {
@@ -84,4 +86,53 @@ export const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string)
   return outcome.failed === 0
     ? toast.add({ title: message, type: "success" })
     : toast.add({ title: message, type: "warning" })
+}
+
+type BulkCall = Parameters<typeof runBatched>[1]
+
+// WHY: the rows and intent travel together so the row menu and the selection bar open the same confirm and run the same mutation, and one request carries the whole selection, so a row that was already gone is reported as itself rather than failing the rest.
+export const useBulkAction = <TRow extends { id: string }, TArg = void>({
+  message,
+  onDone,
+  run,
+  table,
+}: {
+  message: (rows: TRow[], arg: TArg) => { singular?: string; verb: string }
+  onDone: () => void
+  run: (ids: string[], arg: TArg) => ReturnType<BulkCall>
+  table: { resetRowSelection: () => void }
+}) => {
+  const [pending, setPending] = useState<{
+    arg: TArg
+    fromSelection: boolean
+    rows: TRow[]
+  } | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: async ({ arg, rows }: { arg: TArg; fromSelection: boolean; rows: TRow[] }) =>
+      runBatched(
+        rows.map((row) => row.id),
+        (ids) => run(ids, arg),
+      ),
+    onSuccess: (outcome, { arg, fromSelection, rows }) => {
+      setPending(null)
+      // WHY: only what the selection bar started clears the selection: a row-menu action has nothing to do with the rows someone has staged for a batch, and throwing that away is silent work lost.
+      if (fromSelection) table.resetRowSelection()
+      const { singular, verb } = message(rows, arg)
+      toastBulk(outcome, verb, singular)
+      onDone()
+    },
+  })
+
+  return {
+    ask: (rows: TRow[], options: { arg: TArg; fromSelection: boolean }) =>
+      setPending({ ...options, rows }),
+    dialog: {
+      onConfirm: () => pending && mutation.mutate(pending),
+      onOpenChange: (open: boolean) => !open && setPending(null),
+      open: pending !== null,
+      pending: mutation.isPending,
+    },
+    pending,
+  }
 }
