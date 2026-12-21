@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
+import { git } from "../../../git"
 import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
@@ -22,8 +23,6 @@ const stub = (name: string) => {
   )
   chmodSync(path, 0o755)
 }
-
-const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: dir })
 
 const file = (path: string, text = "") => {
   mkdirSync(join(dir, dirname(path)), { recursive: true })
@@ -50,7 +49,7 @@ beforeEach(() => {
   log = join(bin, "calls.jsonl")
   stub("bun")
   stub("bunx")
-  git("init", "-q")
+  git(dir, "init", "-q")
   file("package.json", "{}\n")
   file(
     "web/next/components.json",
@@ -64,8 +63,8 @@ beforeEach(() => {
     JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }),
   )
   file("web/next/src/components/ui/button.tsx", "export {}\n")
-  git("add", ".")
-  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
+  git(dir, "add", ".")
+  git(dir, "commit", "-qm", "init")
 })
 
 test("stops before touching anything when a file has uncommitted changes", async () => {

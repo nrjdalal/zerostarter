@@ -40,6 +40,6 @@ test.each([
     join(dir, `${suite}-timings-1`, "shard.json"),
     JSON.stringify({ files: timings, version: 1 }),
   )
-  const out = Bun.spawnSync(["bun", script, suite, dir], { stdout: "pipe" })
+  const out = Bun.spawnSync([process.execPath, script, suite, dir], { stdout: "pipe" })
   expect(JSON.parse(out.stdout.toString()).of).toEqual([expected(files.length)])
 })

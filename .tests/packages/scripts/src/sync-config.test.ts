@@ -3,13 +3,18 @@ import { cpSync, mkdirSync, symlinkSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
+import { git } from "../../../git"
 import { fromRoot, root } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
 const script = fromRoot("packages", "scripts", "src", "sync-config.ts")
 
 const run = (cwd: string, ...args: string[]) => {
-  const out = Bun.spawnSync(["bun", script, ...args], { cwd, stderr: "pipe", stdout: "pipe" })
+  const out = Bun.spawnSync([process.execPath, script, ...args], {
+    cwd,
+    stderr: "pipe",
+    stdout: "pipe",
+  })
   return { code: out.exitCode, stderr: out.stderr.toString() }
 }
 
@@ -27,11 +32,13 @@ const withCopy = async (
   keep: (file: string) => boolean = () => true,
 ) => {
   const dir = tmpDir("sync-config")
-  const files = Bun.spawnSync(
-    ["git", "ls-files", "*package.json", "*tsconfig.json", "packages/scripts/src/sync-config/"],
-    { cwd: root },
+  const files = git(
+    root,
+    "ls-files",
+    "*package.json",
+    "*tsconfig.json",
+    "packages/scripts/src/sync-config/",
   )
-    .stdout.toString()
     .split("\n")
     .filter((file) => file && keep(file))
   for (const file of files) {

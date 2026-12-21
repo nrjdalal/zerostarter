@@ -1,5 +1,4 @@
 import { beforeEach, expect, test } from "bun:test"
-import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
@@ -14,16 +13,17 @@ import {
   gitRestore,
   withRollback,
 } from "../../../../packages/cli/src/git"
+import { git } from "../../../git"
 import { tmpDir } from "../../../tmp"
 
 let dir: string
-const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
 
 beforeEach(() => {
   dir = tmpDir("git")
-  execFileSync("git", ["init", "-q", "-b", "canary"], { cwd: dir })
-  git("config", "user.email", "t@t")
-  git("config", "user.name", "t")
+  git(dir, "init", "-q", "-b", "canary")
+  // WHY: the cli's own spawn runs git without the helper's identity env, so the repo sets its own identity here.
+  git(dir, "config", "user.email", "t@t")
+  git(dir, "config", "user.name", "t")
 })
 
 // WHY: one git start, gitInit's own; a second one timed this test out at 30 s in a loaded full suite.
@@ -44,17 +44,17 @@ test("gitIsClean reflects the working tree, including untracked files", async ()
 test("gitCommitAll stages everything and no-ops on a clean tree", async () => {
   writeFileSync(join(dir, "a.txt"), "1")
   await gitCommitAll(dir, "one")
-  expect(git("log", "--oneline").trim().split("\n")).toHaveLength(1)
+  expect(git(dir, "log", "--oneline").trim().split("\n")).toHaveLength(1)
   await gitCommitAll(dir, "empty")
-  expect(git("log", "--oneline").trim().split("\n")).toHaveLength(1)
+  expect(git(dir, "log", "--oneline").trim().split("\n")).toHaveLength(1)
 })
 
 test("gitBranch creates a branch at HEAD without checking it out", async () => {
   writeFileSync(join(dir, "a.txt"), "1")
   await gitCommitAll(dir, "init")
   await gitBranch(dir, "main")
-  expect(git("branch", "--list", "main").trim()).toContain("main")
-  expect(git("symbolic-ref", "--short", "HEAD").trim()).not.toBe("main")
+  expect(git(dir, "branch", "--list", "main").trim()).toContain("main")
+  expect(git(dir, "symbolic-ref", "--short", "HEAD").trim()).not.toBe("main")
 })
 
 test("gitRestore restores a committed path and skips an untracked one", async () => {

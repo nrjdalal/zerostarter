@@ -12,6 +12,7 @@ import {
   syncDeps,
 } from "../../../../packages/scripts/src/sync-deps"
 import type { Packument, Pin } from "../../../../packages/scripts/src/sync-deps"
+import { git } from "../../../git"
 import { root } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
@@ -289,11 +290,7 @@ const unlisted = async (root: string, files: string[], list: Pin[]) => {
 }
 
 describe("copy markers", () => {
-  const tracked = () =>
-    new TextDecoder()
-      .decode(Bun.spawnSync(["git", "ls-files"], { cwd: root }).stdout)
-      .split("\n")
-      .filter(Boolean)
+  const tracked = () => git(root, "ls-files").split("\n").filter(Boolean)
 
   test("every file that says it copies, ports, condenses or inlines outside code has a pins.json entry", async () => {
     expect(await unlisted(root, tracked(), pins as Pin[])).toEqual([])

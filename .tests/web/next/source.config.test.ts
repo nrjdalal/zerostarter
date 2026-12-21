@@ -4,7 +4,7 @@ import { fromRoot } from "../../root"
 
 // WHY: Fumadocs keeps one highlighter per process, so the render runs in a child where no other test has loaded a language.
 const rendered = (async () => {
-  const child = Bun.spawn(["bun", fromRoot(".tests/web/next/source.config.render.ts")], {
+  const child = Bun.spawn([process.execPath, fromRoot(".tests/web/next/source.config.render.ts")], {
     env: { ...process.env, SKIP_ENV_VALIDATION: "true" },
     stderr: "inherit",
   })

@@ -7,6 +7,7 @@ import {
   repoSlug,
   settingsUrl,
 } from "../../../../packages/scripts/src/ensure-remote-branches"
+import { git } from "../../../git"
 import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
@@ -55,12 +56,6 @@ test("repoSlug detects GitHub remotes (SSH and HTTPS) and is empty otherwise", (
 // End to end against a throwaway remote: a local bare repo at a path ending in github.com/acme/widgets.git, added by its file:// URL so the hook's GitHub detection matches on Windows too (a joined path there uses backslashes). Every real git call runs (remote get-url, rev-parse, ls-remote, push --no-verify) and the config marker makes the second run a no-op. An insteadOf rewrite would not do: get-url returns the rewritten URL.
 const SCRIPT = fromRoot("packages/scripts/src/ensure-remote-branches.ts")
 
-const sh = (cwd: string, args: string[]): string => {
-  const proc = Bun.spawnSync(args, { cwd, stderr: "pipe", stdin: "ignore", stdout: "pipe" })
-  if (proc.exitCode !== 0) throw new Error(proc.stderr.toString())
-  return proc.stdout.toString().trim()
-}
-
 const runHook = (cwd: string): { code: number | null; stderr: string } => {
   const proc = Bun.spawnSync([process.execPath, SCRIPT, "origin"], {
     cwd,
@@ -75,20 +70,18 @@ test("seeds main on a fresh GitHub remote once canary exists, then no-ops via th
   const root = tmpDir("zerostarter-seed")
   const bare = join(root, "github.com", "acme", "widgets.git")
   const work = join(root, "work")
-  sh(root, ["git", "init", "--bare", "-q", bare])
-  sh(root, ["git", "init", "-q", "-b", "canary", work])
-  sh(work, ["git", "config", "user.email", "t@example.com"])
-  sh(work, ["git", "config", "user.name", "t"])
-  sh(work, ["git", "commit", "-q", "--allow-empty", "-m", "init"])
-  sh(work, ["git", "remote", "add", "origin", Bun.pathToFileURL(bare).href])
-  sh(work, ["git", "push", "-q", "origin", "canary"])
-  sh(work, ["git", "branch", "main"])
+  git(root, "init", "--bare", "-q", bare)
+  git(root, "init", "-q", "-b", "canary", work)
+  git(work, "commit", "-q", "--allow-empty", "-m", "init")
+  git(work, "remote", "add", "origin", Bun.pathToFileURL(bare).href)
+  git(work, "push", "-q", "origin", "canary")
+  git(work, "branch", "main")
 
   const first = runHook(work)
   expect(first.code).toBe(0)
   expect(first.stderr).toContain("seeding main on origin")
-  expect(sh(work, ["git", "ls-remote", "--heads", "origin", "main"])).toContain("refs/heads/main")
-  expect(sh(work, ["git", "config", "--local", "--get", markerKey("main", "origin")])).toBe("true")
+  expect(git(work, "ls-remote", "--heads", "origin", "main")).toContain("refs/heads/main")
+  expect(git(work, "config", "--local", "--get", markerKey("main", "origin"))).toBe("true")
 
   const second = runHook(work)
   expect(second.code).toBe(0)
@@ -98,8 +91,8 @@ test("seeds main on a fresh GitHub remote once canary exists, then no-ops via th
 test("leaves a non-GitHub remote alone", () => {
   const root = tmpDir("zerostarter-seed")
   const work = join(root, "work")
-  sh(root, ["git", "init", "-q", "-b", "canary", work])
-  sh(work, ["git", "remote", "add", "origin", "https://gitlab.com/acme/widgets.git"])
+  git(root, "init", "-q", "-b", "canary", work)
+  git(work, "remote", "add", "origin", "https://gitlab.com/acme/widgets.git")
   const run = runHook(work)
   expect(run.code).toBe(0)
   expect(run.stderr).toBe("")

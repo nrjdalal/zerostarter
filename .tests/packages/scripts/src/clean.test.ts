@@ -42,7 +42,7 @@ test("removes every generated artifact and keeps config, source and dot-folders 
     mkdirSync(join(dir, dirname(file)), { recursive: true })
     writeFileSync(join(dir, file), "")
   }
-  const out = Bun.spawnSync(["bun", script], { cwd: dir, stderr: "pipe" })
+  const out = Bun.spawnSync([process.execPath, script], { cwd: dir, stderr: "pipe" })
   expect(out.stderr.toString()).toBe("")
   expect(out.exitCode).toBe(0)
   expect(removed.filter((file) => existsSync(join(dir, file)))).toEqual([])
@@ -62,7 +62,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
         writeFileSync(join(dir, file), "")
       }
       chmodSync(locked, 0o555)
-      const out = Bun.spawnSync(["bun", script], { cwd: dir, stderr: "pipe" })
+      const out = Bun.spawnSync([process.execPath, script], { cwd: dir, stderr: "pipe" })
       expect(out.exitCode).toBe(1)
       expect(out.stderr.toString()).not.toBe("")
       expect(existsSync(locked)).toBe(true)
@@ -90,7 +90,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
         writeFileSync(join(dir, file), "")
       }
       chmodSync(locked, 0o555)
-      const out = Bun.spawnSync(["bun", script], { cwd: dir, stderr: "pipe" })
+      const out = Bun.spawnSync([process.execPath, script], { cwd: dir, stderr: "pipe" })
       expect(out.exitCode).toBe(1)
       expect(out.stderr.toString()).not.toBe("")
       expect(existsSync(join(locked, "meta.json"))).toBe(true)

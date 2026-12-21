@@ -77,11 +77,14 @@ describe("sync-schema", () => {
   }, 60_000)
 
   test("--check passes on the checkout, whose schema, index and migrations agree", () => {
-    const out = Bun.spawnSync(["bun", "packages/scripts/src/sync-schema.ts", "--check"], {
-      cwd: root,
-      stderr: "pipe",
-      stdout: "pipe",
-    })
+    const out = Bun.spawnSync(
+      [process.execPath, "packages/scripts/src/sync-schema.ts", "--check"],
+      {
+        cwd: root,
+        stderr: "pipe",
+        stdout: "pipe",
+      },
+    )
     expect(out.stderr.toString()).toBe("")
     expect(out.exitCode).toBe(0)
   }, 150_000)
