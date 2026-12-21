@@ -14,6 +14,7 @@ export const jobsRouter = new Hono().use("*", requireCronSecret).get(
       "Delete the sessions past their expiry. Better Auth removes an expired session only when its cookie comes back, so one whose user never returns stays until this runs.",
     errors: ["auth"],
     ok: z.object({ deleted: z.number().meta({ example: 3 }) }),
+    sample: `const { data, error } = await unwrap(apiClient.jobs["prune-sessions"].$get())`,
     tags: ["Jobs"],
   }),
   async (c) => {
