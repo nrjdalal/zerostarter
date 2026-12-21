@@ -9,7 +9,6 @@ import {
   selectionKey,
   textColumn,
 } from "../../../../../web/next/src/components/data-table"
-import type { selectColumn } from "../../../../../web/next/src/components/data-table"
 
 const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
 const { createElement } = await import(web.resolve("react"))
@@ -115,7 +114,7 @@ describe("error state", () => {
 
 describe("textColumn", () => {
   type Row = { banned: boolean; email: string }
-  type Column = ReturnType<typeof selectColumn<Row>>
+  type Column = ReturnType<typeof textColumn<Row, keyof Row>>
   const row: Row = { banned: true, email: "ada@example.com" }
 
   const render = (column: Column) => {
