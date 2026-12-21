@@ -35,7 +35,7 @@ export const plan = async (template: string, name: string, root: string) => {
     ({ path }) => !path.startsWith(".tests/") || existsSync(join(root, ".tests")),
   )
   for (const { path } of created) {
-    if (existsSync(join(root, path))) throw new Error(`${path} already exists`)
+    if (await Bun.file(join(root, path)).exists()) throw new Error(`${path} already exists`)
   }
   const edited = new Map<string, string>()
   for (const { item, path, pattern, separator } of edits) {
