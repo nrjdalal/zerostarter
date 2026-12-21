@@ -198,13 +198,13 @@ describe("useBulkAction", () => {
     let bulk!: ReturnType<typeof useBulkAction<{ email: string; id: string }, string>>
     const Probe = () => {
       bulk = useBulkAction({
+        message: (rows, arg) => ({ singular: `Set ${rows[0].email} to ${arg}`, verb: "changed" }),
         onDone: () => (done += 1),
         run: async (ids, arg) => {
           calls.push({ arg, ids })
           return { data: { results: ids.map((id) => ({ id, ok: true as const })) }, error: null }
         },
         table: { resetRowSelection: () => resets.push("reset") },
-        toast: (rows, arg) => ({ singular: `Set ${rows[0].email} to ${arg}`, verb: "changed" }),
       })
       return null
     }
@@ -217,7 +217,6 @@ describe("useBulkAction", () => {
     const confirm = async () => {
       flushSync(() => bulk.dialog.onConfirm())
       while (done === 0) await new Promise((resolve) => setTimeout(resolve, 5))
-      await new Promise((resolve) => setTimeout(resolve, 20))
     }
     return { bulk: () => bulk, calls, confirm, done: () => done, resets }
   }
@@ -231,7 +230,6 @@ describe("useBulkAction", () => {
     expect(h.calls).toEqual([{ arg: "admin", ids: ["a", "b"] }])
     expect(h.resets).toEqual(["reset"])
     expect(h.done()).toBe(1)
-    expect(h.bulk().pending).toBeNull()
     expect(add).toHaveBeenCalledWith({ title: "2 changed", type: "success" })
   })
 

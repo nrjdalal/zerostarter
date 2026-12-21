@@ -113,21 +113,21 @@ export const UsersDataTable = () => {
 
   // The guard is per target, so a batch is partly refusable by design: one call for the set, then a count of what changed and what the API turned down. A role change is confirmed here though a single-row one is not, because a mis-picked role in a menu lands on every selected account at once.
   const setRole = useBulkAction<ConsoleUser, ConsoleRole>({
+    // WHY: named when it was one account, counted when it was a batch: "1 changed" reads like a report about someone you were looking at by name.
+    message: (rows, role) => ({ singular: `Changed ${rows[0].email} to ${role}`, verb: "changed" }),
     onDone: refresh,
     run: (ids, role) => unwrap(apiClient.v1.admin.users.role.$patch({ json: { ids, role } })),
     table,
-    // Named when it was one account, counted when it was a batch: "1 changed" reads like a report about someone you were looking at by name.
-    toast: (rows, role) => ({ singular: `Changed ${rows[0].email} to ${role}`, verb: "changed" }),
   })
 
   const status = useBulkAction<ConsoleUser, boolean>({
-    onDone: refresh,
-    run: (ids, banned) => unwrap(apiClient.v1.admin.users.status.$patch({ json: { banned, ids } })),
-    table,
-    toast: (rows, banned) => ({
+    message: (rows, banned) => ({
       singular: `${banned ? "Banned" : "Unbanned"} ${rows[0].email}`,
       verb: banned ? "banned" : "unbanned",
     }),
+    onDone: refresh,
+    run: (ids, banned) => unwrap(apiClient.v1.admin.users.status.$patch({ json: { banned, ids } })),
+    table,
   })
 
   return (

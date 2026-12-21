@@ -79,7 +79,10 @@ describe("refresh after a write", () => {
         file,
         invalidates: false,
       })
-      expect({ file, refreshes: /\brefresh\b/.test(source) }).toEqual({ file, refreshes: true })
+      expect({ file, refreshes: /\bonDone: refresh\b|\brefresh\(\)/.test(source) }).toEqual({
+        file,
+        refreshes: true,
+      })
     }
   })
 

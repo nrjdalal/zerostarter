@@ -59,11 +59,11 @@ export const WaitlistDataTable = () => {
   })
 
   const remove = useBulkAction<WaitlistSignup>({
+    // WHY: the rows are one from the menu or the selection, which only renders with something in it, so there is always a first.
+    message: (signups) => ({ singular: `Removed ${signups[0].email}`, verb: "removed" }),
     onDone: refresh,
     run: (ids) => unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } })),
     table,
-    // The rows are one from the menu or the selection, which only renders with something in it, so there is always a first.
-    toast: (signups) => ({ singular: `Removed ${signups[0].email}`, verb: "removed" }),
   })
 
   return (

@@ -87,10 +87,10 @@ export const AllowlistDataTable = () => {
   })
 
   const remove = useBulkAction<AllowlistRuleRow>({
+    message: () => ({ singular: "Rule removed", verb: "removed" }),
     onDone: refresh,
     run: (ids) => unwrap(apiClient.v1.admin.allowlist.$delete({ json: { ids } })),
     table,
-    toast: () => ({ singular: "Rule removed", verb: "removed" }),
   })
 
   return (
