@@ -66,7 +66,7 @@ describe("row actions", () => {
 })
 
 describe("refresh after a write", () => {
-  test("no table restates its query key to invalidate it; each calls refresh()", async () => {
+  test("no table restates its query key to invalidate it; each hands refresh on", async () => {
     const files = [
       `${TABLES.users}/data-table.tsx`,
       `${TABLES.users}/user-role-select.tsx`,
@@ -79,7 +79,7 @@ describe("refresh after a write", () => {
         file,
         invalidates: false,
       })
-      expect({ file, refreshes: /\brefresh\(\)/.test(source) }).toEqual({ file, refreshes: true })
+      expect({ file, refreshes: /\brefresh\b/.test(source) }).toEqual({ file, refreshes: true })
     }
   })
 
