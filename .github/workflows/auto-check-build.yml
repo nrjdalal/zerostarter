@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Audit, Format, Lint, Sync, Docs, Check-types, Test, and Build
+      - name: Audit, Format, Lint, Sync, Docs, Check-types, and Build
         run: |
           bun audit --audit-level high
           bun run format:check
@@ -50,7 +50,6 @@ jobs:
           bun run sync --check
           bun packages/scripts/src/docs.ts --strict
           bun run check-types
-          bun run test
           bun run build
         env:
           NODE_ENV: production

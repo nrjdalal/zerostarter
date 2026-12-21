@@ -23,6 +23,12 @@ const spec = {
           },
         },
       },
+      patch: {
+        parameters: [
+          { in: "query", name: "page", schema: { example: 2 } },
+          { in: "query", name: "q", schema: {} },
+        ],
+      },
       put: { "x-codeSamples": "kept" },
     },
   },
@@ -31,7 +37,7 @@ addCodeSamples(spec)
 console.log(JSON.stringify(spec.paths["/api/a/b"]))
 `
 
-test("addCodeSamples writes a sample from the path, the method and the required body examples", async () => {
+test("addCodeSamples writes a sample from the path, the method and the examples of its query and required body", async () => {
   const proc = Bun.spawn([process.execPath, "-e", PROBE], {
     cwd: API,
     env: {
@@ -56,6 +62,9 @@ test("addCodeSamples writes a sample from the path, the method and the required 
   expect(source(paths.get)).toBe("const { data, error } = await unwrap(apiClient.a.b.$get())")
   expect(source(paths.post)).toBe(
     'const { data, error } = await unwrap(apiClient.a.b.$post({ json: { email: "you@example.com" } }))',
+  )
+  expect(source(paths.patch)).toBe(
+    'const { data, error } = await unwrap(apiClient.a.b.$patch({ query: { page: "2" } }))',
   )
   expect(paths.put["x-codeSamples"]).toBe("kept")
 })

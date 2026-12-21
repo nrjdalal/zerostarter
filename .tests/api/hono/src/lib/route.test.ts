@@ -14,6 +14,7 @@ const ok = z.object({ message: z.string().meta({ example: "ok" }) })
 const body = z.object({ a: z.string() })
 
 const plain = route({ description: "d", ok, tags: ["T"] })
+const sampled = route({ description: "d", ok, sample: "const x = 1", tags: ["T"] })
 const withBody = route({ description: "d", json: body, ok, tags: ["T"] })
 const all = route({
   description: "d",
@@ -25,6 +26,7 @@ const all = route({
 
 const app = new Hono()
   .get("/a", ...plain, (c) => c.json({ data: { message: "ok" } }))
+  .get("/s", ...sampled, (c) => c.json({ data: { message: "ok" } }))
   .post(
     "/b",
     ...route({ description: "d", errors: ["auth", "conflict", "forbidden"], json: body, ok, tags: ["T"] }),
@@ -46,6 +48,7 @@ console.log(JSON.stringify({
   answer: await res.json(),
   badStatus: bad.status,
   get: spec.paths["/a"].get,
+  sampled: spec.paths["/s"].get,
   post: spec.paths["/b"].post,
 }))
 `
@@ -98,4 +101,12 @@ test("route() validates its target and hands it to the handler", async () => {
   const { answer, badStatus } = await run()
   expect(answer).toEqual({ data: { message: "x" } })
   expect(badStatus).toBe(400)
+})
+
+test("route() carries a sample it is given, and none otherwise", async () => {
+  const { get, sampled } = await run()
+  expect(get["x-codeSamples"]).toBeUndefined()
+  expect(sampled["x-codeSamples"][0].source).toBe(
+    'import { apiClient, unwrap } from "@/lib/api/client"\n\nconst x = 1',
+  )
 })

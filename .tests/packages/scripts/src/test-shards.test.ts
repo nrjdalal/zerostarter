@@ -28,18 +28,21 @@ test("a file that no longer exists drops out", () => {
   expect(shardCount({ a: 10_000, gone: 500_000 }, ["a"], 90_000)).toBe(1)
 })
 
-test("reads a nested timings file keyed by the real e2e files", () => {
+test.each([
+  ["e2e", ".tests/**/*.e2e.test.ts", 180_000, (count: number) => count],
+  ["test", ".tests/**/*.test.{ts,tsx}", 60_000, (count: number) => Math.ceil(count / 2)],
+] as const)("reads nested timings keyed by the real %s files", (suite, glob, ms, expected) => {
   const dir = mkdtempSync(join(tmpdir(), "test-shards-"))
   try {
-    const files = [...new Bun.Glob(".tests/**/*.e2e.test.ts").scanSync({ cwd: root })]
-    mkdirSync(join(dir, "e2e-timings-1"))
-    const slow = Object.fromEntries(files.map((file) => [file, 180_000]))
+    const files = [...new Bun.Glob(glob).scanSync({ cwd: root })]
+    mkdirSync(join(dir, `${suite}-timings-1`))
+    const timings = Object.fromEntries(files.map((file) => [file, ms]))
     writeFileSync(
-      join(dir, "e2e-timings-1", "shard.json"),
-      JSON.stringify({ files: slow, version: 1 }),
+      join(dir, `${suite}-timings-1`, "shard.json"),
+      JSON.stringify({ files: timings, version: 1 }),
     )
-    const out = Bun.spawnSync(["bun", script, dir], { stdout: "pipe" })
-    expect(JSON.parse(out.stdout.toString()).of).toEqual([files.length])
+    const out = Bun.spawnSync(["bun", script, suite, dir], { stdout: "pipe" })
+    expect(JSON.parse(out.stdout.toString()).of).toEqual([expected(files.length)])
   } finally {
     rmSync(dir, { force: true, recursive: true })
   }
