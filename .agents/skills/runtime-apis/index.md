@@ -34,13 +34,13 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/oxlintrc.test.ts` | Bun | `node:fs` (symlinkSync) |
 | `.tests/packages/cli/bin/commands/_prompt.test.ts` | Bun | `node:stream` (PassThrough) |
 | `.tests/packages/cli/bin/commands/init.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
-| `.tests/packages/cli/bin/commands/reinit.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
-| `.tests/packages/cli/bin/commands/sync.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdirSync, readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
+| `.tests/packages/cli/bin/commands/reinit.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
+| `.tests/packages/cli/bin/commands/sync.test.ts` | Bun | `node:fs` (mkdirSync, readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/src/convert.test.ts` | Bun | `node:fs` (readFileSync) |
 | `.tests/packages/cli/src/db.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync) |
 | `.tests/packages/cli/src/fork-layout.test.ts` | Bun | `node:fs` (readFileSync) |
-| `.tests/packages/cli/src/git.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (existsSync, mkdirSync, readFileSync, writeFileSync) |
-| `.tests/packages/cli/src/io.test.ts` | Bun | `node:child_process` (execFileSync); `node:fs` (mkdirSync, writeFileSync) |
+| `.tests/packages/cli/src/git.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, readFileSync, writeFileSync) |
+| `.tests/packages/cli/src/io.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/cli/src/skills.test.ts` | Bun | `node:fs` (rmSync) |
 | `.tests/packages/cli/src/spawn.test.ts` | Bun | `node:fs` (writeFileSync) |
 | `.tests/packages/cli/src/vendor/nano-spawn.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
