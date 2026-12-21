@@ -9,6 +9,7 @@
   "devDependencies": {
     "@packages/config": "workspace:*",
     "@packages/env": "workspace:*",
+    "@packages/tooling": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@viz-js/viz": "catalog:",
