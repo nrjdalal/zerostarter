@@ -43,6 +43,7 @@ export const plan = async (template: string, name: string, root: string) => {
     const matches = [...text.matchAll(pattern)]
     const last = matches.at(-1)
     if (!last) throw new Error(`${path} has no match for ${pattern}`)
+    if (matches.some((match) => match[0] === item)) throw new Error(`${path} already has ${item}`)
     const next = matches.find((match) => match[0] > item)
     const at = next ? next.index : last.index + last[0].length
     edited.set(
