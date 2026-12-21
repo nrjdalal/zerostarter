@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process"
 
-import { defineConfig } from "tsdown"
+import { definePackageConfig } from "@packages/tooling/tsdown"
 
 import pkg from "../../package.json" with { type: "json" }
 
@@ -19,13 +19,13 @@ const VERSION = pkg.version as string
 const GIT_SHA = getGitSha()
 const BUILD_VERSION = GIT_SHA ? `${VERSION}-${GIT_SHA}` : VERSION
 
-export default defineConfig({
+export default definePackageConfig({
+  name: "@packages/env",
   define: {
     __BUILD_VERSION__: JSON.stringify(BUILD_VERSION),
     __GIT_SHA__: JSON.stringify(GIT_SHA),
     __VERSION__: JSON.stringify(VERSION),
   },
-  dts: {},
   entry: [
     "src/api-hono.ts",
     "src/auth.ts",
@@ -35,6 +35,4 @@ export default defineConfig({
     "src/web-next-client.ts",
     "src/web-next.ts",
   ],
-  minify: true,
-  outDir: "dist",
 })
