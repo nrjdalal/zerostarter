@@ -35,7 +35,7 @@ packages/<name>/
     "check-types": "bun check"
   },
   "devDependencies": {
-    "@packages/config": "workspace:*",
+    "@packages/tooling": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
@@ -43,15 +43,15 @@ packages/<name>/
 }
 ```
 
-The `check-types` script and those four devDependencies are the type-check set. `sync:config` writes it into every package. `tsconfig.json` extends `@packages/config`, `check-types` runs `bun check`, and the config needs `typescript` and both `@types/*`. A dep that is already in `dependencies` stays there, as `@packages/config` does in `api/hono` and `web/next`. Keep deps and `exports` alphabetical (A→Z); catalog-versioned deps use `"catalog:"`, workspace deps use `"workspace:*"`.
+The `check-types` script and those four devDependencies are the type-check set. `sync:config` writes it into every package. `tsconfig.json` extends `@packages/tooling`, `check-types` runs `bun check`, and the config needs `typescript` and both `@types/*`. A dep that is already in `dependencies` stays there. Keep deps and `exports` alphabetical (A→Z); catalog-versioned deps use `"catalog:"`, workspace deps use `"workspace:*"`.
 
-`packages/config` is the one exception. Its `tsconfig.json` is the base that every other one extends, so `sync:config` skips it. It has no `@packages/config` or `@types/*`, because its own code uses no runtime API.
+`packages/tooling` is the one exception. Its `tsconfig.json` is the base that every other one extends and its `tsdown.ts` is the shared factory, so `sync:config` skips it. Each package whose `tsdown.config.ts` imports `tsdown.ts` type-checks it, so tooling has no `check-types`, `@types/*` or `dist` of its own.
 
 `tsconfig.json`, as `sync:config` writes it from `packages/scripts/src/sync-config/template.json`:
 
 ```json
 {
-  "extends": "@packages/config/tsconfig.json",
+  "extends": "@packages/tooling/tsconfig.json",
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"]
@@ -84,7 +84,7 @@ Any other difference goes in the package's patch, `packages/scripts/src/sync-con
   },
   "dependencies": { /* runtime deps */ },
   "devDependencies": {
-    "@packages/config": "workspace:*",
+    "@packages/tooling": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
@@ -96,9 +96,9 @@ Any other difference goes in the package's patch, `packages/scripts/src/sync-con
 Add one `exports` entry per `entry` file. `tsdown.config.ts` uses the shared helper, which validates env in `build:prepare`, emits dts through `typescript`, and minifies: A package that ships more than one entry lists them all in `definePackageConfig({ entry: [...] })`, `src/index.ts` included, because the option replaces the default rather than extending it; `@packages/auth` is the worked example, with `src/access.ts` as a second entry so the web can import the pure rules without the auth runtime.
 
 ```ts
-import { definePackageConfig } from "@packages/config/tsdown"
 import { getSafeEnv } from "@packages/env"
 import { env } from "@packages/env/<name>"
+import { definePackageConfig } from "@packages/tooling/tsdown"
 
 export default definePackageConfig({
   name: "@packages/<name>",
@@ -129,6 +129,6 @@ Adding a package touches the map. In the same change, update: the `packages/*` l
 
 ## Gotchas
 
-- Missing `@packages/config` devDep → `tsconfig extends` fails to resolve. It is a dep, not just a base file.
+- Missing `@packages/tooling` devDep → `tsconfig extends` fails to resolve. It is a dep, not just a base file.
 - `check-types` fails with `Cannot find name 'Bun'` or `'node:...'` → the package's `types` does not name its runtime, and no dependency brings it in. Set it as the tsconfig section says.
 - Keep `exports`, `entry`, and dependency lists alphabetical so they match their docs (the A to Z rule in `AGENTS.md`): `bun run lint` holds `entry`, `bun run format` sorts the dependency lists, and no check reads `exports`, so keep it A to Z by hand.
