@@ -8,7 +8,7 @@ type Users = typeof apiClient.v1.admin.users
 type Body = NonNullable<Parameters<Users["role"]["$patch"]>[0]>["json"]
 type ListBody = Awaited<ReturnType<Awaited<ReturnType<Users["$get"]>>["json"]>>
 
-// WHY: check-types fails here when route() loosens a handler's type, since a loose route would still compile everywhere else
+// WHY: pins one admin route's request and response types on the client, so a change that loosens them fails here by name
 export type Checks = [
   Expect<Equal<Body["ids"], string[]>>,
   Expect<Equal<Extract<ListBody, { data: unknown }>["data"]["total"], number>>,

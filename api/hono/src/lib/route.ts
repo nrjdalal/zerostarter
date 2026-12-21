@@ -39,7 +39,7 @@ type Handlers<O extends RouteOptions> = [
   ...(O extends { query: infer S } ? [Validator<"query", S>] : []),
 ]
 
-// WHY: one call declares a route's docs and request validation, so its OpenAPI entry, its 400 and its handler's input types cannot drift apart; code samples are written from the spec in api-reference.
+// WHY: one call declares a route's docs and request validation, so its OpenAPI entry, its 400 and its handler's input types cannot drift apart; a code sample is written from the spec in api-reference unless `sample` gives one.
 export const route = <const O extends RouteOptions>(options: O): Handlers<O> => {
   const { description, errors = [], json, ok, query, sample, tags } = options
   const validators = [json && validated("json", json), query && validated("query", query)].filter(
