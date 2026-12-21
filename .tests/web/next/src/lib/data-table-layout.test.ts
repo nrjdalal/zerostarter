@@ -241,7 +241,7 @@ describe("createListFetcher", () => {
   test("throws the route's error message", async () => {
     const fetchPage = createListFetcher({
       defaultSort: { id: "createdAt", desc: true },
-      load: async () => ({ data: null, error: { message: "Forbidden" } }),
+      load: async () => ({ data: null, error: { code: "FORBIDDEN", message: "Forbidden" } }),
       rows: (data: typeof PAGE) => data.rules,
     })
     await expect(fetchPage(input())).rejects.toThrow("Forbidden")

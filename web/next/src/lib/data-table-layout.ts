@@ -1,7 +1,9 @@
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import type { ColumnDef, ColumnSort, RowData, TableFeatures } from "@tanstack/react-table"
 import rawFontMetrics from "generated/data-table-metrics.json"
 
 import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
+import type { ApiError } from "@/lib/api/client"
 import type { Features } from "@/lib/data-table-features"
 
 // The data table's layout math: pure arithmetic over the column config and the build-time font metrics, with no React and no DOM. It lives beside the module rather than inside it so it can be exercised directly (.tests/web/next/src/lib); components/data-table.tsx re-exports the parts consumers use, so a table still imports everything from one place.
@@ -142,17 +144,38 @@ export const createListFetcher = <
   TData extends { hasNextPage: boolean; page: number; total: number },
   TRow,
   TSort extends string = never,
->(_options: {
+>({
+  defaultSort,
+  load,
+  rows,
+  sortFields,
+}: {
   defaultSort: ColumnSort
   load: (
     query: ListQuery<TSort>,
     input: DataTablePageInput,
-  ) => Promise<{ data: TData; error: null } | { data: null; error: { message: string } }>
+  ) => Promise<{ data: TData; error: null } | { data: null; error: ApiError }>
   rows: (data: TData) => TRow[]
   sortFields?: Record<string, TSort>
 }): ((input: DataTablePageInput) => Promise<DataTablePage<TRow>>) => {
-  return async () => {
-    throw new Error("not built")
+  // WHY: hasOwn, not `in`: the URL parser accepts any id, and `"constructor" in fields` is true through the prototype chain, so `in` would send Object itself as the sort and park the table on the API's 400.
+  const field = (id: string) =>
+    sortFields && Object.hasOwn(sortFields, id) ? sortFields[id] : undefined
+  return async (input) => {
+    const sort = input.sorting.length ? input.sorting[0] : defaultSort
+    const { data, error } = await load(
+      {
+        dir: sort.desc ? "desc" : "asc",
+        page: `${input.page}`,
+        perPage: `${input.perPage}`,
+        // WHY: mirrors the endpoint's q cap, so a hand-written URL cannot 400 the table into an error state whose Retry replays it.
+        q: input.search ? input.search.slice(0, MAX_EMAIL_LENGTH) : undefined,
+        sort: field(sort.id) ?? field(defaultSort.id),
+      },
+      input,
+    )
+    if (error) throw new Error(error.message)
+    return { hasNextPage: data.hasNextPage, page: data.page, rows: rows(data), total: data.total }
   }
 }
 
