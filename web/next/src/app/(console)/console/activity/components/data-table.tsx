@@ -23,7 +23,6 @@ import { acceptedFacet, createListFetcher } from "@/lib/data-table-layout"
 // Newest first, and the only order the log is read in.
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
-const Q_MAX = MAX_EMAIL_LENGTH
 
 const fetchActivity = createListFetcher({
   defaultSort: DEFAULT_SORT,
@@ -55,7 +54,7 @@ export const ActivityDataTable = () => {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DataTableToolbar
         table={table}
-        searchMaxLength={Q_MAX}
+        searchMaxLength={MAX_EMAIL_LENGTH}
         searchPlaceholder="Search activity..."
       >
         <DataTableFacetedFilter

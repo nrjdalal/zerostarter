@@ -38,8 +38,6 @@ const DEFAULT_SORTING = [DEFAULT_SORT]
 
 // Derived from the ladder rather than restated, so a new rung shows up in the facet instead of quietly missing from it.
 const ROLE_OPTIONS = facetOptions(CONSOLE_ROLES)
-// Mirrors the endpoint's q cap: the toolbar input caps typing and pasting, but a hand-written URL would otherwise 400 the table into an error state whose Retry replays it.
-const Q_MAX = MAX_EMAIL_LENGTH
 
 // Column ids mapped to the endpoint's sort whitelist (status sorts by the backing banned flag); satisfies makes any server-side rename a compile error here.
 type UsersSort = NonNullable<
@@ -170,7 +168,11 @@ export const UsersDataTable = () => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <DataTableToolbar table={table} searchMaxLength={Q_MAX} searchPlaceholder="Search users...">
+      <DataTableToolbar
+        table={table}
+        searchMaxLength={MAX_EMAIL_LENGTH}
+        searchPlaceholder="Search users..."
+      >
         <DataTableFacetedFilter
           column={table.getColumn("role")}
           options={ROLE_OPTIONS}

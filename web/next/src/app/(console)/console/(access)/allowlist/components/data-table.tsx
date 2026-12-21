@@ -41,8 +41,6 @@ const SORT_FIELDS = {
 } as const satisfies Record<string, AllowlistSort>
 // Derived from the shared list rather than restated, the same argument the users table makes for its role facet.
 const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
-// Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
-const Q_MAX = MAX_EMAIL_LENGTH
 
 const loadAddRuleDialog = () =>
   import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog").then((m) => ({
@@ -125,7 +123,7 @@ export const AllowlistDataTable = () => {
           ) : undefined
         }
         table={table}
-        searchMaxLength={Q_MAX}
+        searchMaxLength={MAX_EMAIL_LENGTH}
         searchPlaceholder="Search rules..."
       >
         <DataTableFacetedFilter

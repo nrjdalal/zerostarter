@@ -32,8 +32,6 @@ const SORT_FIELDS = {
   email: "email",
   createdAt: "createdAt",
 } as const satisfies Record<string, WaitlistSort>
-// Mirrors the endpoint's q cap so a hand-written URL cannot 400 the table.
-const Q_MAX = MAX_EMAIL_LENGTH
 
 const fetchSignups = createListFetcher({
   defaultSort: DEFAULT_SORT,
@@ -86,7 +84,7 @@ export const WaitlistDataTable = () => {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <DataTableToolbar
         table={table}
-        searchMaxLength={Q_MAX}
+        searchMaxLength={MAX_EMAIL_LENGTH}
         searchPlaceholder="Search signups..."
       />
       <DataTable
