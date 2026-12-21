@@ -209,14 +209,16 @@ describe("useBulkAction", () => {
       return null
     }
     const root = createRoot(document.createElement("div"))
-    flushSync(() =>
-      root.render(
-        createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Probe)),
-      ),
+    const tree = createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(Probe),
     )
+    flushSync(() => root.render(tree))
     const confirm = async () => {
       flushSync(() => bulk.dialog.onConfirm())
       while (done === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      flushSync(() => root.render(tree))
     }
     return { bulk: () => bulk, calls, confirm, done: () => done, resets }
   }
@@ -230,6 +232,7 @@ describe("useBulkAction", () => {
     expect(h.calls).toEqual([{ arg: "admin", ids: ["a", "b"] }])
     expect(h.resets).toEqual(["reset"])
     expect(h.done()).toBe(1)
+    expect(h.bulk().dialog.open).toBe(false)
     expect(add).toHaveBeenCalledWith({ title: "2 changed", type: "success" })
   })
 
