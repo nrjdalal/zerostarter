@@ -24,7 +24,8 @@ export const page: Template = ({ kebab, title }) => ({
   files: [
     {
       path: `web/next/src/app/(console)/console/${kebab}/page.tsx`,
-      text: `import { ACCESS_ROLE } from "@packages/auth/access"
+      text: `import { unused } from "@/lib/unused"
+import { ACCESS_ROLE } from "@packages/auth/access"
 import type { Metadata } from "next"
 
 import { PageHeader } from "@/components/shell/page-header"
