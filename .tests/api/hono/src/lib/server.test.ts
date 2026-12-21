@@ -79,18 +79,15 @@ import { scheduleJobs } from "./src/lib/server"
 
 const app = new Hono().get("/api/jobs/:name", (c) => c.text(c.req.param("name") + " " + c.req.header("authorization")))
 const registered: { schedule: string; ran: string }[] = []
-scheduleJobs(
-  app,
-  [
-    { path: "/api/jobs/a", schedule: "0 3 * * *" },
-    { path: "/api/jobs/b", schedule: "*/5 * * * *" },
-  ],
-  async (schedule, handler) => {
-    const entry = { ran: "", schedule }
-    registered.push(entry)
-    entry.ran = await (await handler()).text()
-  },
-)
+Bun.cron = async (schedule, handler) => {
+  const entry = { ran: "", schedule }
+  registered.push(entry)
+  entry.ran = await (await handler()).text()
+}
+scheduleJobs(app, [
+  { path: "/api/jobs/a", schedule: "0 3 * * *" },
+  { path: "/api/jobs/b", schedule: "*/5 * * * *" },
+])
 await Bun.sleep(50)
 console.log(JSON.stringify(registered))
 `

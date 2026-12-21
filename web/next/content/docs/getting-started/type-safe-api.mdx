@@ -99,7 +99,7 @@ A job is a route on a schedule. Its schedule lives in one place, the `crons` lis
 
 Its work is a `GET` in `api/hono/src/routers/jobs.ts`, behind `requireCronSecret`. The starter ships one job, `prune-sessions`, which deletes the sessions past their expiry: Better Auth removes an expired session only when its cookie comes back, so one whose user never returns would stay.
 
-- **Turn the jobs on** by setting `CRON_SECRET` (16 or more letters and digits) in your `.env` and in the api's Vercel project. While it is unset, every job answers `404`; with it set, a call without `Authorization: Bearer <CRON_SECRET>` answers `401`.
+- **Turn the jobs on** by setting `CRON_SECRET` (16 or more characters, such as `openssl rand -hex 16` makes) in your `.env` and in the api's Vercel project. While it is unset, every job answers `404`; with it set, a call without `Authorization: Bearer <CRON_SECRET>` answers `401`.
 - **On Vercel**, the platform calls each path on its schedule with that header, on production deployments only: a preview deploy runs no cron. The Hobby plan runs a cron at most once a day. Each run shows in the project's cron logs.
 - **Locally and in Docker**, the Bun server runs each `crons` entry itself with `Bun.cron`, through the same route and header, and the request logger prints each run. With two replicas each one runs the job, so write a job that is safe to run twice, as a delete of expired rows is.
 - **To add a job**, add a `crons` entry and its route in `jobs.ts`, then restart the API.
