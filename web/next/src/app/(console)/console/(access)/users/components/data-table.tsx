@@ -4,9 +4,8 @@
 import { CONSOLE_ROLES, grantableRoles, refuseBan } from "@packages/auth/access"
 import type { ConsoleRole } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { useMutation } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 
 import {
   usersColumnConfig,
@@ -28,7 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { runBatched, toastBulk } from "@/lib/api/bulk"
+import { useBulkAction } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
 
@@ -70,16 +69,8 @@ const fetchUsers = createListFetcher({
 // Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
 export const UsersDataTable = () => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
-  const [pendingRole, setPendingRole] = useState<ConsoleRole | null>(null)
-  // Rows and intent travel together, so the row menu and the selection bar open the same confirm and run the same mutation.
-  const [pendingStatus, setPendingStatus] = useState<{
-    banned: boolean
-    fromSelection: boolean
-    users: ConsoleUser[]
-  } | null>(null)
   const columns = useMemo(
-    () =>
-      usersColumns((users, banned) => setPendingStatus({ banned, fromSelection: false, users })),
+    () => usersColumns((users, banned) => status.ask(users, { arg: banned, fromSelection: false })),
     [],
   )
   const { refresh, selected, table, tableProps } = useDataTable({
@@ -121,49 +112,22 @@ export const UsersDataTable = () => {
   )
 
   // The guard is per target, so a batch is partly refusable by design: one call for the set, then a count of what changed and what the API turned down. A role change is confirmed here though a single-row one is not, because a mis-picked role in a menu lands on every selected account at once.
-  const setRole = useMutation({
-    mutationFn: async (role: ConsoleRole) =>
-      runBatched(
-        changeable.map((row) => row.id),
-        (ids) => unwrap(apiClient.v1.admin.users.role.$patch({ json: { ids, role } })),
-      ),
-    onSuccess: (outcome, role) => {
-      setPendingRole(null)
-      table.resetRowSelection()
-      // Named when it was one account, counted when it was a batch: "1 changed" reads like a report about someone you were looking at by name.
-      toastBulk(
-        outcome,
-        "changed",
-        changeable[0] ? `Changed ${changeable[0].email} to ${role}` : undefined,
-      )
-      refresh()
-    },
+  const setRole = useBulkAction<ConsoleUser, ConsoleRole>({
+    // WHY: named when it was one account, counted when it was a batch: "1 changed" reads like a report about someone you were looking at by name.
+    message: (rows, role) => ({ singular: `Changed ${rows[0].email} to ${role}`, verb: "changed" }),
+    onDone: refresh,
+    run: (ids, role) => unwrap(apiClient.v1.admin.users.role.$patch({ json: { ids, role } })),
+    table,
   })
 
-  const setStatus = useMutation({
-    mutationFn: async ({
-      banned,
-      users,
-    }: {
-      banned: boolean
-      fromSelection: boolean
-      users: ConsoleUser[]
-    }) =>
-      runBatched(
-        users.map((row) => row.id),
-        (ids) => unwrap(apiClient.v1.admin.users.status.$patch({ json: { banned, ids } })),
-      ),
-    onSuccess: (outcome, { banned, fromSelection, users }) => {
-      setPendingStatus(null)
-      // Only what the selection bar started clears the selection: a row-menu ban has nothing to do with the rows someone has staged for a batch, and throwing that away is silent work lost.
-      if (fromSelection) table.resetRowSelection()
-      toastBulk(
-        outcome,
-        banned ? "banned" : "unbanned",
-        users[0] ? `${banned ? "Banned" : "Unbanned"} ${users[0].email}` : undefined,
-      )
-      refresh()
-    },
+  const status = useBulkAction<ConsoleUser, boolean>({
+    message: (rows, banned) => ({
+      singular: `${banned ? "Banned" : "Unbanned"} ${rows[0].email}`,
+      verb: banned ? "banned" : "unbanned",
+    }),
+    onDone: refresh,
+    run: (ids, banned) => unwrap(apiClient.v1.admin.users.status.$patch({ json: { banned, ids } })),
+    table,
   })
 
   return (
@@ -195,7 +159,7 @@ export const UsersDataTable = () => {
                       <DropdownMenuItem
                         key={role}
                         className="capitalize"
-                        onClick={() => setPendingRole(role)}
+                        onClick={() => setRole.ask(changeable, { arg: role, fromSelection: true })}
                       >
                         {role}
                       </DropdownMenuItem>
@@ -207,11 +171,10 @@ export const UsersDataTable = () => {
                 <Button
                   variant="outline"
                   onClick={() =>
-                    setPendingStatus({
-                      banned: false,
-                      fromSelection: true,
-                      users: bannable.filter((row) => row.banned),
-                    })
+                    status.ask(
+                      bannable.filter((row) => row.banned),
+                      { arg: false, fromSelection: true },
+                    )
                   }
                 >
                   Unban
@@ -221,11 +184,10 @@ export const UsersDataTable = () => {
                 <Button
                   variant="destructive"
                   onClick={() =>
-                    setPendingStatus({
-                      banned: true,
-                      fromSelection: true,
-                      users: bannable.filter((row) => !row.banned),
-                    })
+                    status.ask(
+                      bannable.filter((row) => !row.banned),
+                      { arg: true, fromSelection: true },
+                    )
                   }
                 >
                   Ban
@@ -241,27 +203,24 @@ export const UsersDataTable = () => {
         }}
       />
       <ConfirmDialog
-        action={pendingStatus && pendingStatus.banned ? "Ban" : "Unban"}
-        variant={pendingStatus && pendingStatus.banned ? "destructive" : "default"}
-        open={pendingStatus !== null}
-        pending={setStatus.isPending}
-        onOpenChange={(open) => !open && setPendingStatus(null)}
-        onConfirm={() => pendingStatus && setStatus.mutate(pendingStatus)}
+        action={status.pending && status.pending.arg ? "Ban" : "Unban"}
+        variant={status.pending && status.pending.arg ? "destructive" : "default"}
+        {...status.dialog}
         title={
           <>
-            {pendingStatus && pendingStatus.banned ? "Ban" : "Unban"}{" "}
-            {pendingStatus && pendingStatus.users.length === 1
-              ? pendingStatus.users[0].email
-              : `${pendingStatus ? pendingStatus.users.length : 0} people`}
+            {status.pending && status.pending.arg ? "Ban" : "Unban"}{" "}
+            {status.pending && status.pending.rows.length === 1
+              ? status.pending.rows[0].email
+              : `${status.pending ? status.pending.rows.length : 0} people`}
             ?
           </>
         }
         description={
           <>
-            {pendingStatus && pendingStatus.banned
+            {status.pending && status.pending.arg
               ? "Signed out everywhere, and cannot sign back in until you unban them."
               : "They can sign in again. Their role is unchanged, so this restores exactly the access they had."}
-            {pendingStatus && pendingStatus.users.length > 1
+            {status.pending && status.pending.rows.length > 1
               ? " Anyone you do not outrank is left as they are."
               : null}
           </>
@@ -269,14 +228,12 @@ export const UsersDataTable = () => {
       />
       <ConfirmDialog
         action="Set role"
-        open={pendingRole !== null}
-        pending={setRole.isPending}
-        onOpenChange={(open) => !open && setPendingRole(null)}
-        onConfirm={() => pendingRole && setRole.mutate(pendingRole)}
+        {...setRole.dialog}
         title={
           <>
-            Set {changeable.length} {changeable.length === 1 ? "person" : "people"} to{" "}
-            <span className="capitalize">{pendingRole}</span>?
+            Set {setRole.pending ? setRole.pending.rows.length : 0}{" "}
+            {setRole.pending && setRole.pending.rows.length === 1 ? "person" : "people"} to{" "}
+            <span className="capitalize">{setRole.pending && setRole.pending.arg}</span>?
           </>
         }
         description="Anyone the console refuses to change, such as you or an account you do not outrank, keeps their current role."
