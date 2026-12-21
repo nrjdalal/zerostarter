@@ -1,6 +1,20 @@
 import { describe, expect, test } from "bun:test"
+import { createRequire } from "node:module"
 
-import { keepSelection, selectionKey } from "../../../../../web/next/src/components/data-table"
+import { join } from "pathe"
+
+import {
+  features,
+  keepSelection,
+  selectionKey,
+  textColumn,
+} from "../../../../../web/next/src/components/data-table"
+import type { selectColumn } from "../../../../../web/next/src/components/data-table"
+
+const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
+const { createElement } = await import(web.resolve("react"))
+const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
+const { flexRender, useTable } = await import(web.resolve("@tanstack/react-table"))
 
 const read = (path: string) =>
   Bun.file(new URL(`../../../../../web/next/src/${path}`, import.meta.url)).text()
@@ -96,6 +110,44 @@ describe("error state", () => {
     expect(source).toContain('from "@/components/common/error-state"')
     expect(source).toContain("<ErrorState")
     expect(source).not.toContain("Retry\n")
+  })
+})
+
+describe("textColumn", () => {
+  type Row = { banned: boolean; email: string }
+  type Column = ReturnType<typeof selectColumn<Row>>
+  const row: Row = { banned: true, email: "ada@example.com" }
+
+  const render = (column: Column) => {
+    const Probe = () => {
+      const table = useTable({ columns: [column], data: [row], features })
+      const header = table.getHeaderGroups()[0].headers[0]
+      const cell = table.getRowModel().rows[0].getAllCells()[0]
+      return createElement(
+        "div",
+        null,
+        createElement("p", null, flexRender(header.column.columnDef.header, header.getContext())),
+        createElement("p", null, flexRender(cell.column.columnDef.cell, cell.getContext())),
+      )
+    }
+    return renderToStaticMarkup(createElement(Probe))
+  }
+
+  test("renders the label as the header and the row's field as a text cell", () => {
+    const column: Column = textColumn("email", "Email", { className: "font-medium" })
+    const html = render(column)
+    expect(html).toContain('aria-label="Sort by Email"')
+    expect(html).toContain('<span class="min-w-0 truncate font-medium"')
+    expect(html).toContain(">ada@example.com</span>")
+  })
+
+  test("takes its own id and renders value in place of the field", () => {
+    const column: Column = textColumn("banned", "Status", {
+      id: "status",
+      value: (user) => (user.banned ? "Banned" : "Active"),
+    })
+    expect(column.id).toBe("status")
+    expect(render(column)).toContain(">Banned</span>")
   })
 })
 
