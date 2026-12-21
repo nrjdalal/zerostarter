@@ -152,7 +152,7 @@ describe("sync:config", () => {
       await Bun.write(file, JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }))
       expect(run(dir).code).toBe(0)
       const written = await Bun.file(file).json()
-      expect(written.extends).toBe("@packages/config/tsconfig.json")
+      expect(written.extends).toBe("@packages/tooling/tsconfig.json")
       expect(written.compilerOptions).toEqual({ types: ["node"] })
       expect(run(dir, "--check")).toEqual({ code: 0, stderr: "" })
     }))

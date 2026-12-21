@@ -3,9 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "files": [
-    "dist",
-    "tsconfig.json",
-    "tsdown.ts"
+    "dist"
   ],
   "type": "module",
   "exports": {
@@ -24,9 +22,7 @@
     "./site": {
       "types": "./dist/site.d.mts",
       "default": "./dist/site.mjs"
-    },
-    "./tsconfig.json": "./tsconfig.json",
-    "./tsdown": "./tsdown.ts"
+    }
   },
   "scripts": {
     "build": "tsdown",
