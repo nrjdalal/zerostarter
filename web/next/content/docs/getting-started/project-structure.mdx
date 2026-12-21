@@ -20,10 +20,11 @@ Three import aliases wire it together: `@api/hono` gives the frontend its API ty
 ├─ packages/
 │  ├─ auth/         # Better Auth instance + session types
 │  ├─ cli/          # the zerostarter CLI (canonical repo only; a fork does not take it)
-│  ├─ config/       # TS base, tsdown factory, and site.ts (the brand)
+│  ├─ config/       # app data: site.ts (the brand), console, limits, feature flags
 │  ├─ db/           # Drizzle schema + migrations
 │  ├─ env/          # type-safe, validated environment variables
-│  └─ scripts/      # build tooling, auth schema regenerator; never bundled
+│  ├─ scripts/      # build tooling, auth schema regenerator; never bundled
+│  └─ tooling/      # the TypeScript base and the tsdown factory; never bundled
 ├─ .tests/          # the whole suite, mirroring each subject's path (canonical repo only)
 └─ AGENTS.md        # the rules every agent reads first (CLAUDE.md symlinks to it)
 ```
@@ -54,14 +55,15 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 
 ## The packages
 
-| Package   | Holds                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `auth`    | The Better Auth config and the console's access rules. Exports session types                                             |
-| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                        |
-| `config`  | The TypeScript base every package extends, the `tsdown` factory, and `src/site.ts`, the one file a fork edits to rebrand |
-| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                     |
-| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                  |
-| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                              |
+| Package   | Holds                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `auth`    | The Better Auth config and the console's access rules. Exports session types                                                   |
+| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                              |
+| `config`  | App data: `src/site.ts`, the one file a fork edits to rebrand, plus the console's vocabulary, the limits and the feature flags |
+| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                           |
+| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                        |
+| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                                    |
+| `tooling` | The TypeScript base every package's `tsconfig.json` extends and the `tsdown` factory. Never bundled                            |
 
 Some have a detail worth knowing before you edit:
 

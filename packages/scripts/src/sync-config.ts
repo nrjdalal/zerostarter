@@ -4,7 +4,7 @@ import { dirname, join, normalize, relative } from "pathe"
 import type { Json } from "./lib/json"
 import { canonical, merge, readJson, sortKeys } from "./lib/json"
 
-// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every .tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/config is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. A patch that is present but does not parse stops the run (exit 1, naming it), so its differences are never dropped. Paths are normalized to forward slashes as they enter, since Windows hands scan results back with backslash separators. Runs from the repo root (cwd).
+// Writes every workspace's tsconfig.json, type-check devDependencies and check-types script and every .tests/**/tsconfig.json from template.json. A target that must differ says so in its own patch beside the template, named by its path (web/next is web-next.json), deep-merged over the template: an object merges, anything else replaces, null removes the key. packages/tooling is skipped, since its tsconfig.json is the base every other one extends. --check writes nothing and exits 1 naming each file that drifted and each patch that matches no target. A patch that is present but does not parse stops the run (exit 1, naming it), so its differences are never dropped. Paths are normalized to forward slashes as they enter, since Windows hands scan results back with backslash separators. Runs from the repo root (cwd).
 
 const root = process.cwd()
 const here = join(root, "packages/scripts/src/sync-config")
@@ -44,7 +44,7 @@ for (const pattern of rootPackage.workspaces) {
     const file = normalize(raw)
     const dir = dirname(file)
     const pkg = (await readJson(join(root, file))) as Json
-    if (pkg.name === "@packages/config") continue
+    if (pkg.name === "@packages/tooling") continue
     const patch = await patchFor(dir)
     const wanted = merge(template.package, patch.package ?? {})
     const runtime = (pkg.dependencies ?? {}) as Json

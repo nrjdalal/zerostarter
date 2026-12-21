@@ -29,6 +29,7 @@
   "devDependencies": {
     "@packages/config": "workspace:*",
     "@packages/scripts": "workspace:*",
+    "@packages/tooling": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "auth": "catalog:",
