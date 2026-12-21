@@ -28,7 +28,7 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 
 | Goal | Edit here | Then |
 | --- | --- | --- |
-| Add/change an API route | `api/hono/src/routers/<name>.ts` → export from `routers/index.ts` → mount in `src/index.ts` `.route()` chain | `api-endpoint` skill |
+| Add/change an API route | `bun run new route <name>` writes `api/hono/src/routers/<name>.ts`, its export from `routers/index.ts`, its mount in the `src/index.ts` `.route()` chain and its test; then edit the router | `api-endpoint` skill |
 | Change the database schema | `packages/db/src/schema/<name>.ts` → `bun run sync` writes `schema/index.ts`; `auth.ts` is generated, see the row below | `db-migration` skill |
 | Add/change a page | `web/next/src/app/`, route groups: `(marketing)` public, `(protected)` dashboard, `(console)` member and above, `(content)` docs+blog, `(llms.txt)` the plain-text mirrors. `typedRoutes` is on, so an `href` or `router.push` to a page that does not exist fails `bun run check-types` (the `design` skill's Internal links). A page under `(console)` or `(protected)` takes an entry in `web/next/src/lib/routes.ts` (its path, title, role, feature flag, and console nav group and icon), which the console nav and the e2e title check read; `.tests/web/next/src/lib/routes.test.ts` fails a page with no entry, and a page that does not await its entry's role gate or 404 when its feature is off | - |
 | Add/customize a UI component | `web/next/src/components/`: `ui/` is generated shadcn, don't hand-edit | `design`, `sync-shadcn` skills |
