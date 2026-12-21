@@ -229,7 +229,7 @@ export const selectColumn = <TData extends RowData>(
 }
 
 // WHY: id names a column apart from its field (allowlist's rule, users' status), whose sort and config keys read that id.
-export const textColumn = <TData extends Record<TKey, ReactNode>, TKey extends string>(
+export const textColumn = <TData extends Partial<Record<TKey, ReactNode>>, TKey extends string>(
   key: TKey,
   label: string,
   opts: { className?: string; id?: string; value?: (row: TData) => ReactNode } = {},
