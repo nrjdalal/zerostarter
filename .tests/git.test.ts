@@ -11,6 +11,5 @@ test("git returns trimmed stdout", () => {
 
 test("git throws with stderr on a nonzero exit", () => {
   const dir = tmpDir("git")
-  git(dir, "init", "-q", "-b", "canary")
-  expect(() => git(dir, "rev-parse", "--verify", "no-such-ref")).toThrow("ambiguous argument")
+  expect(() => git(dir, "status")).toThrow("not a git repository")
 })
