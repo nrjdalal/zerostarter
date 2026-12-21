@@ -64,7 +64,7 @@ beforeEach(() => {
   )
   file("web/next/src/components/ui/button.tsx", "export {}\n")
   git(dir, "add", ".")
-  git(dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
+  git(dir, "commit", "-qm", "init")
 })
 
 test("stops before touching anything when a file has uncommitted changes", async () => {

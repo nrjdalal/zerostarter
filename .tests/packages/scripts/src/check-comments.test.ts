@@ -147,8 +147,6 @@ describe("against a base commit", () => {
   const scratch = () => {
     const root = tmpDir("check-comments")
     git(root, "init", "-q", "-b", "canary")
-    git(root, "config", "user.email", "t@example.com")
-    git(root, "config", "user.name", "t")
     writeFileSync(join(root, "a.ts"), "// one\nconst a = 1\n")
     git(root, "add", ".")
     git(root, "commit", "-q", "-m", "base")

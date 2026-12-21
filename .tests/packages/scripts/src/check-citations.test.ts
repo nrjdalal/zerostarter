@@ -113,7 +113,7 @@ describe("the check", () => {
     writeFileSync(join(dir, ".github/notes/a.md"), "Shipped in #12.\n")
     writeFileSync(join(dir, "CHANGELOG.md"), "- a fix (#12)\n")
     git(dir, "add", ".")
-    git(dir, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "-m", "a")
+    git(dir, "commit", "-q", "-m", "a")
     const run = Bun.spawnSync([process.execPath, script], { cwd: dir })
     expect(run.exitCode).toBe(1)
     expect(new TextDecoder().decode(run.stderr).trim().split("\n")).toEqual([

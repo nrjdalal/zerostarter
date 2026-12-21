@@ -21,7 +21,7 @@ let dir: string
 beforeEach(() => {
   dir = tmpDir("git")
   git(dir, "init", "-q", "-b", "canary")
-  // WHY: the cli's git wrapper spawns git with no env, so the repo sets its own identity here.
+  // WHY: the cli's own spawn runs git without the helper's identity env, so the repo sets its own identity here.
   git(dir, "config", "user.email", "t@t")
   git(dir, "config", "user.name", "t")
 })

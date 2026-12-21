@@ -72,8 +72,6 @@ test("seeds main on a fresh GitHub remote once canary exists, then no-ops via th
   const work = join(root, "work")
   git(root, "init", "--bare", "-q", bare)
   git(root, "init", "-q", "-b", "canary", work)
-  git(work, "config", "user.email", "t@example.com")
-  git(work, "config", "user.name", "t")
   git(work, "commit", "-q", "--allow-empty", "-m", "init")
   git(work, "remote", "add", "origin", Bun.pathToFileURL(bare).href)
   git(work, "push", "-q", "origin", "canary")
