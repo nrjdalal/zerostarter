@@ -1,7 +1,9 @@
 {
   "compilerOptions": {
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@packages/config/features": ["../config/src/features.ts"],
+      "@packages/config/site": ["../config/src/site.ts"]
     },
     "types": ["node"]
   },
