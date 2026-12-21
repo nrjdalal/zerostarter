@@ -1,3 +1,4 @@
+import type { UserConfig } from "tsdown"
 import { defineConfig } from "tsdown"
 
 type BundleDeps = {
@@ -5,17 +6,17 @@ type BundleDeps = {
   alwaysBundle?: (string | RegExp)[]
 }
 
-// Shared tsdown config for the backend packages: validates env in build:prepare via the caller's getSafeEnv (passed in so this package stays env-agnostic, avoiding a tooling<->env cycle), emits dts, and minifies. Callers supply only their name, env, and any bundle overrides.
+// Shared tsdown config for every built package: validates env in build:prepare via the caller's getSafeEnv when it passes one (passed in so this package stays env-agnostic, avoiding a tooling<->env cycle), emits dts, and minifies. Callers supply only their name, env, and any bundle overrides.
 export const definePackageConfig = (options: {
   name: string
-  env: Record<string, unknown>
-  getSafeEnv: (env: Record<string, unknown>, name?: string) => unknown
+  env?: Record<string, unknown>
+  getSafeEnv?: (env: Record<string, unknown>, name?: string) => unknown
   define?: Record<string, string>
   deps?: BundleDeps
   // The entry list for a package that ships more than one, replacing rather than adding to the default, so a caller listing extras restates src/index.ts too.
-  entry?: string[]
+  entry?: UserConfig["entry"]
 }) => {
-  const { name, env, getSafeEnv, define, deps, entry } = options
+  const { name, env = {}, getSafeEnv, define, deps, entry } = options
 
   return [
     defineConfig({
@@ -24,7 +25,7 @@ export const definePackageConfig = (options: {
       entry: entry ?? ["src/index.ts"],
       hooks: {
         "build:prepare": () => {
-          getSafeEnv(env, name)
+          getSafeEnv?.(env, name)
         },
       },
       minify: true,
