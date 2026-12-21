@@ -72,3 +72,51 @@ test("off Vercel, the server binds the host HOST names, so the dev wrapper's 127
 test("off Vercel with no HOST, the server keeps Bun's default binding, as production and Docker do", async () => {
   expect(await hostnameFor({})).toBe(null)
 })
+
+const SCHEDULE_PROBE = `
+import { Hono } from "hono"
+import { scheduleJobs } from "./src/lib/server"
+
+const app = new Hono().get("/api/jobs/:name", (c) => c.text(c.req.param("name") + " " + c.req.header("authorization")))
+const registered: { schedule: string; ran: string }[] = []
+scheduleJobs(
+  app,
+  [
+    { path: "/api/jobs/a", schedule: "0 3 * * *" },
+    { path: "/api/jobs/b", schedule: "*/5 * * * *" },
+  ],
+  async (schedule, handler) => {
+    const entry = { ran: "", schedule }
+    registered.push(entry)
+    entry.ran = await (await handler()).text()
+  },
+)
+await Bun.sleep(50)
+console.log(JSON.stringify(registered))
+`
+
+const scheduled = async (env: Record<string, string>) => {
+  const proc = Bun.spawn([process.execPath, "-e", SCHEDULE_PROBE], {
+    cwd: API,
+    env: { ...process.env, CRON_SECRET: "", SKIP_ENV_VALIDATION: "true", VERCEL: "", ...env },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [out, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited])
+  expect(code).toBe(0)
+  return JSON.parse(out)
+}
+
+test("off Vercel with CRON_SECRET set, each crons entry runs its path on its schedule with the secret", async () => {
+  expect(await scheduled({ CRON_SECRET: "test-only-cron-secret-0123456789" })).toEqual([
+    { ran: "a Bearer test-only-cron-secret-0123456789", schedule: "0 3 * * *" },
+    { ran: "b Bearer test-only-cron-secret-0123456789", schedule: "*/5 * * * *" },
+  ])
+})
+
+test("with CRON_SECRET unset, or on Vercel, where Vercel drives the crons, nothing is scheduled", async () => {
+  expect(await scheduled({})).toEqual([])
+  expect(await scheduled({ CRON_SECRET: "test-only-cron-secret-0123456789", VERCEL: "1" })).toEqual(
+    [],
+  )
+})
