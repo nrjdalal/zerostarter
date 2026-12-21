@@ -2,9 +2,8 @@
 "use no memo"
 
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { useMutation } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 
 import {
   waitlistColumnConfig,
@@ -15,7 +14,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import { DataTable, DataTableToolbar, useDataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { runBatched, toastBulk } from "@/lib/api/bulk"
+import { useBulkAction } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
 import { createListFetcher } from "@/lib/data-table-layout"
@@ -43,14 +42,10 @@ const fetchSignups = createListFetcher({
 // Who has asked to be told. The whole page is admin and above, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const WaitlistDataTable = () => {
   const { canWrite } = useConsoleRole()
-  const [pendingDelete, setPendingDelete] = useState<{
-    fromSelection: boolean
-    signups: WaitlistSignup[]
-  } | null>(null)
 
   const columns = useMemo(
     () =>
-      waitlistColumns((signup) => setPendingDelete({ fromSelection: false, signups: [signup] })),
+      waitlistColumns((signup) => remove.ask([signup], { arg: undefined, fromSelection: false })),
     [],
   )
   const { refresh, selected, table, tableProps } = useDataTable({
@@ -63,21 +58,12 @@ export const WaitlistDataTable = () => {
     queryKey: "console-waitlist",
   })
 
-  // One request for the selection, and the reply carries a line per signup, so one that was already gone is reported as itself rather than failing the whole removal.
-  const remove = useMutation({
-    mutationFn: async ({ signups }: { fromSelection: boolean; signups: WaitlistSignup[] }) =>
-      runBatched(
-        signups.map((signup) => signup.id),
-        (ids) => unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } })),
-      ),
-    onSuccess: (outcome, { fromSelection, signups }) => {
-      setPendingDelete(null)
-      // Only what the selection bar started clears the selection: a row-menu removal has nothing to do with the rows someone has staged for a batch.
-      if (fromSelection) table.resetRowSelection()
-      // signups is one row from the menu or the selection, which only renders with something in it, so there is always a first.
-      toastBulk(outcome, "removed", `Removed ${signups[0].email}`)
-      refresh()
-    },
+  const remove = useBulkAction<WaitlistSignup>({
+    // WHY: the rows are one from the menu or the selection, which only renders with something in it, so there is always a first.
+    message: (signups) => ({ singular: `Removed ${signups[0].email}`, verb: "removed" }),
+    onDone: refresh,
+    run: (ids) => unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } })),
+    table,
   })
 
   return (
@@ -107,7 +93,7 @@ export const WaitlistDataTable = () => {
             {canWrite ? (
               <Button
                 variant="destructive"
-                onClick={() => setPendingDelete({ fromSelection: true, signups: selected })}
+                onClick={() => remove.ask(selected, { arg: undefined, fromSelection: true })}
               >
                 Remove
               </Button>
@@ -122,14 +108,11 @@ export const WaitlistDataTable = () => {
       <ConfirmDialog
         action="Remove"
         variant="destructive"
-        open={pendingDelete !== null}
-        pending={remove.isPending}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
+        {...remove.dialog}
         title={
-          pendingDelete && pendingDelete.signups.length === 1
-            ? `Remove ${pendingDelete.signups[0].email}?`
-            : `Remove ${pendingDelete ? pendingDelete.signups.length : 0} signups?`
+          remove.pending && remove.pending.rows.length === 1
+            ? `Remove ${remove.pending.rows[0].email}?`
+            : `Remove ${remove.pending ? remove.pending.rows.length : 0} signups?`
         }
         description="The address is deleted. They can sign up again, and the removal is recorded in Activity."
       />
