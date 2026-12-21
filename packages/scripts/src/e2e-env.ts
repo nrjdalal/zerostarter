@@ -12,6 +12,7 @@ if (await Bun.file(target).exists()) {
 const values: Record<string, string> = {
   AGENT_SIGNIN_ENABLED: "true",
   BETTER_AUTH_SECRET: `${crypto.randomUUID()}${crypto.randomUUID()}`,
+  CRON_SECRET: crypto.randomUUID(),
   GITHUB_CLIENT_ID: "e2e-github-id",
   GITHUB_CLIENT_SECRET: "e2e-github-secret",
   GOOGLE_CLIENT_ID: "e2e-google-id",

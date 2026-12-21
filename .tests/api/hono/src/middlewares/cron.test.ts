@@ -6,7 +6,7 @@ const API = join(import.meta.dir, "../../../../../api/hono")
 
 const SECRET = "test-only-cron-secret-0123456789"
 
-// env reads CRON_SECRET once, when it loads, so each setting runs in a child process of its own.
+// WHY: env reads CRON_SECRET once, when it loads, so each setting runs in a child process of its own.
 const PROBE = `
 import { Hono } from "hono"
 import { errorHandler } from "./src/lib/error"

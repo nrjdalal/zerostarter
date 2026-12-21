@@ -39,6 +39,7 @@ A variable that is missing or malformed at startup fails validation with a messa
 | ----------------------------------- | ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
 | `AGENT_SIGNIN_ENABLED`              | `api-hono`          | `false`  | Mounts the local [agent sign-in](/docs/getting-started/working-with-agents), and only while `NODE_ENV` is `local` |
 | `BETTER_AUTH_SECRET`                | `auth`              | required | Signs sessions; `init` generates one                                                                              |
+| `CRON_SECRET`                       | `api-hono`          | optional | Turns on the [background jobs](/docs/getting-started/type-safe-api#background-jobs)                               |
 | `GIT_SHA`                           | none                | optional | The short commit sha `/api/health` and OG URLs report; `VERCEL_GIT_COMMIT_SHA` wins on Vercel                     |
 | `GITHUB_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on GitHub sign-in when both are set                                                                         |
 | `GOOGLE_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on Google sign-in when both are set                                                                         |

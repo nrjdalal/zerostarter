@@ -9,6 +9,7 @@ export const env = defineEnv({
   server: {
     ...origins.server,
     AGENT_SIGNIN_ENABLED: z.stringbool().default(false),
+    CRON_SECRET: z.string().min(16).optional(),
     HONO_PORT: z.coerce.number().default(4000),
     HONO_RATE_LIMIT: z.coerce.number().default(60),
     HONO_RATE_LIMIT_WINDOW_MS: z.coerce.number().default(60000),

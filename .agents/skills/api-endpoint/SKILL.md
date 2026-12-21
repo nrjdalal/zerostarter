@@ -108,6 +108,10 @@ Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can i
 
 On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
 
+## A route on a schedule
+
+A background job is a `GET` in `api/hono/src/routers/jobs.ts` plus its `crons` entry in `api/hono/vercel.json`, the one schedule Vercel and the Bun server both run; see [Background jobs](https://zerostarter.dev/docs/getting-started/type-safe-api#background-jobs).
+
 ## WebSocket routes
 
 For a live server-to-client stream instead of polling, upgrade a `GET` with `upgradeWebSocket` (`api/hono/src/index.ts`). The socket owner differs by host: on Bun (local, Docker) it is `@hono/bun` with the shared `websocket` handler next to `fetch` in the `Bun.serve()` export; on Vercel it is the Node adapter (`@hono/node-server` + `ws`) exporting the http server unlistened (Vercel hangs a function whose server already listens), the setup Vercel documents for Hono. That host branching (adapter + server export) lives in `@/lib/server`, picked at boot from `process.env.VERCEL`, so a new WS route just imports `upgradeWebSocket` from there and registers. `/api/health/ws` is the reference: a snapshot on connect, then a heartbeat every 5s.

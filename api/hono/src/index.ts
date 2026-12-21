@@ -10,14 +10,16 @@ import { z } from "zod"
 import { addCodeSamples, apiReference } from "@/lib/api-reference"
 import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
 import { route } from "@/lib/route"
-import { createServer, upgradeWebSocket } from "@/lib/server"
+import { createServer, scheduleJobs, upgradeWebSocket } from "@/lib/server"
 import {
   rateLimiterMiddleware,
   requireFeature,
   securityHeaderMap,
   securityHeadersMiddleware,
 } from "@/middlewares"
-import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
+import { agentsRouter, authRouter, jobsRouter, v1Router, waitlistRouter } from "@/routers"
+
+import vercel from "../vercel.json"
 
 const BUILD_VERSION = getBuildVersion()
 
@@ -122,6 +124,7 @@ socket.addEventListener("message", (event) => {
   )
   .route("/agents", agentsRouter)
   .route("/auth", authRouter)
+  .route("/jobs", jobsRouter)
   .route("/v1", v1Router)
   .route("/waitlist", waitlistRouter)
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.
@@ -178,6 +181,9 @@ const trustedHealthHeaders = new Map(
     },
   ]),
 )
+
+// WHY: a test that imports the app must start no timer, so only the served entry schedules the jobs.
+if (import.meta.main) scheduleJobs(app, vercel.crons)
 
 // Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server.
 export default createServer(app, {
