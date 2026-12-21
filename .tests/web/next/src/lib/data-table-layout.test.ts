@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
-import { join } from "pathe"
-
 import type { DataTablePageInput } from "../../../../../web/next/src/components/data-table"
 import {
   applyColumnManager,
@@ -12,8 +10,9 @@ import {
   measureLabelPx,
 } from "../../../../../web/next/src/lib/data-table-layout"
 import type { ColumnConfig } from "../../../../../web/next/src/lib/data-table-layout"
+import { fromRoot } from "../../../../root"
 
-const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
+const web = createRequire(fromRoot("web/next/package.json"))
 const { MAX_EMAIL_LENGTH } = await import(web.resolve("@packages/config/limits"))
 
 describe("measureLabelPx", () => {

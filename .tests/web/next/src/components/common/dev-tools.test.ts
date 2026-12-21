@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-const source = await Bun.file(
-  new URL("../../../../../../web/next/src/components/common/dev-tools.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../root"
+
+const source = await Bun.file(fromRoot("web/next/src/components/common/dev-tools.tsx")).text()
 
 test("the devtools toggle is a ghost icon Button, not a raw button", () => {
   expect(source).not.toContain("<button")

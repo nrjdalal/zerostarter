@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "../../../..")
+import { root } from "../../../root"
 
 test("the README graph and the site graph are the same file", async () => {
   const readme = await Bun.file(join(root, ".github/assets/graph-build.svg")).text()

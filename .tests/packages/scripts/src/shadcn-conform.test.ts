@@ -20,6 +20,7 @@ import {
   unnamespace,
 } from "../../../../packages/scripts/src/shadcn-conform"
 import type { Edit, Tree } from "../../../../packages/scripts/src/shadcn-conform"
+import { fromRoot } from "../../../root"
 
 const PATH = "file.tsx"
 
@@ -543,7 +544,7 @@ describe("patchUseMobile", () => {
   })
 
   test("the committed use-mobile.ts is patchUseMobile's fixed point, with no effect", async () => {
-    const path = join(import.meta.dir, "../../../../web/next/src/hooks/use-mobile.ts")
+    const path = fromRoot("web/next/src/hooks/use-mobile.ts")
     const text = await Bun.file(path).text()
     expect(patch(patchUseMobile, text)).toBe(text)
     expect(text).toContain("useSyncExternalStore")
@@ -551,7 +552,7 @@ describe("patchUseMobile", () => {
   })
 
   test("the hook renders false on the server, the width a first paint assumes", async () => {
-    const web = createRequire(join(import.meta.dir, "../../../../web/next/package.json"))
+    const web = createRequire(fromRoot("web/next/package.json"))
     const { createElement: h } = await import(web.resolve("react"))
     const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
     const { useIsMobile } = await import("../../../../web/next/src/hooks/use-mobile")

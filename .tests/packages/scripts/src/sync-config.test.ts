@@ -4,8 +4,9 @@ import { tmpdir } from "node:os"
 
 import { dirname, join } from "pathe"
 
-const root = join(import.meta.dir, "../../../..")
-const script = join(root, "packages/scripts/src/sync-config.ts")
+import { fromRoot, root } from "../../../root"
+
+const script = fromRoot("packages", "scripts", "src", "sync-config.ts")
 
 const run = (cwd: string, ...args: string[]) => {
   const out = Bun.spawnSync(["bun", script, ...args], { cwd, stderr: "pipe", stdout: "pipe" })

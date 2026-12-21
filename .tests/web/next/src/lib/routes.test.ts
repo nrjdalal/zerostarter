@@ -5,8 +5,9 @@ import { join } from "pathe"
 import { ACCESS_ROLE } from "../../../../../packages/auth/src/access"
 import { routes } from "../../../../../web/next/src/lib/routes"
 import { scan } from "../../../../glob"
+import { fromRoot } from "../../../../root"
 
-const app = join(import.meta.dir, "../../../../../web/next/src/app")
+const app = fromRoot("web/next/src/app")
 
 const gates: Record<string, string> = {
   [ACCESS_ROLE]: "assertConsoleAccess(ACCESS_ROLE)",

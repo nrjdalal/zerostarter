@@ -13,6 +13,7 @@ import {
   syncDeps,
 } from "../../../../packages/scripts/src/sync-deps"
 import type { Packument, Pin } from "../../../../packages/scripts/src/sync-deps"
+import { root } from "../../../root"
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000
@@ -237,8 +238,6 @@ describe("syncDeps", () => {
 })
 
 describe("pins.json", () => {
-  const root = join(import.meta.dir, "../../../..")
-
   for (const entry of pins as Pin[]) {
     test(`${entry.id}: its file holds its marker, and the marker carries its version`, async () => {
       expect(await Bun.file(join(root, entry.file)).text()).toContain(entry.marker)
@@ -294,7 +293,6 @@ const unlisted = async (root: string, files: string[], list: Pin[]) => {
 }
 
 describe("copy markers", () => {
-  const root = join(import.meta.dir, "../../../..")
   const tracked = () =>
     new TextDecoder()
       .decode(Bun.spawnSync(["git", "ls-files"], { cwd: root }).stdout)

@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
-import { join } from "pathe"
-
 import { healthQuery } from "../../../../../../web/next/src/components/marketing/api-status"
+import { fromRoot } from "../../../../../root"
 
-const web = createRequire(join(import.meta.dir, "../../../../../../web/next/package.json"))
+const web = createRequire(fromRoot("web/next/package.json"))
 const { QueryClient } = await import(web.resolve("@tanstack/react-query"))
 
 const realFetch = globalThis.fetch

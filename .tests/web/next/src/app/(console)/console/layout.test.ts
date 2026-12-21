@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const source = await Bun.file(
-  new URL("../../../../../../../web/next/src/app/(console)/console/layout.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../../root"
+
+const source = await Bun.file(fromRoot("web/next/src/app/(console)/console/layout.tsx")).text()
 
 describe("web/next/src/app/(console)/console/layout.tsx", () => {
   test("the gate reads the session under a Suspense with a null fallback, as the dashboard's does, so a refused or failed read stays in the themed document", () => {

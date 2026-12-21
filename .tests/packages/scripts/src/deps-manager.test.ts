@@ -12,6 +12,7 @@ import {
   toCaretRange,
 } from "../../../../packages/scripts/src/deps-manager"
 import type { PackageJson } from "../../../../packages/scripts/src/deps-manager"
+import { root } from "../../../root"
 
 test("an exact and a tilde spec both become caret ranges", () => {
   expect(toCaretRange("1.2.3")).toBe("^1.2.3")
@@ -106,8 +107,6 @@ test("object keys sort at every depth while array order is kept", () => {
   const sorted = sortObjectDeep({ a: { b: { c: null, y: true }, d: [3, 1, 2] }, z: 1 })
   expect(JSON.stringify(sorted)).toBe('{"a":{"b":{"c":null,"y":true},"d":[3,1,2]},"z":1}')
 })
-
-const root = join(import.meta.dir, "../../../..")
 
 test("the manifests read are the root's and every workspace's, the package.json files git tracks outside a dot folder", async () => {
   const rootPkg = await Bun.file(join(root, "package.json")).json()

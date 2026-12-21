@@ -2,7 +2,9 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-const API = join(import.meta.dir, "../../../../../api/hono")
+import { fromRoot } from "../../../../root"
+
+const API = fromRoot("api/hono")
 const ROUTERS = join(API, "src/routers")
 
 const PROBE = `

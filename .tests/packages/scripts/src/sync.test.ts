@@ -5,8 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { generators } from "../../../../packages/scripts/src/sync"
+import { root } from "../../../root"
 
-const root = join(import.meta.dir, "../../../..")
 const sync = join(root, "packages/scripts/src/sync.ts")
 const dirs: string[] = []
 

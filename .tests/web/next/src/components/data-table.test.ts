@@ -2,9 +2,10 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
-import { join } from "pathe"
 
-const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
+import { fromRoot } from "../../../../root"
+
+const web = createRequire(fromRoot("web/next/package.json"))
 
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()
@@ -23,8 +24,7 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const read = (path: string) =>
-  Bun.file(new URL(`../../../../../web/next/src/${path}`, import.meta.url)).text()
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 const CONSOLE = "app/(console)/console"
 const TABLES = {

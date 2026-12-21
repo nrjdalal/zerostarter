@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { join } from "pathe"
+import { fromRoot } from "../../../root"
 
-const API = join(import.meta.dir, "../../../../api/hono")
+const API = fromRoot("api/hono")
 
 // The api's default export served by Bun.serve() in a child process of its own, since env and server.ts read process.env once, when they load.
 const PROBE = `

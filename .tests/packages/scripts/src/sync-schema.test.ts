@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:f
 import { join } from "pathe"
 
 import { indexText, missingMigration, newFiles } from "../../../../packages/scripts/src/sync-schema"
+import { root } from "../../../root"
 
-const root = join(import.meta.dir, "../../../..")
 const dirs: string[] = []
 
 afterAll(() => {

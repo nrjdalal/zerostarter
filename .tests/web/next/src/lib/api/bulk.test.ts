@@ -2,7 +2,6 @@ import { afterAll, describe, expect, spyOn, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
-import { join } from "pathe"
 
 import type { BatchOutcome, BatchRefusalCode } from "../../../../../../api/hono/src/lib/batch"
 import { MAX_BATCH } from "../../../../../../packages/config/src/console"
@@ -13,15 +12,16 @@ import {
   runBatched,
   useBulkAction,
 } from "../../../../../../web/next/src/lib/api/bulk"
+import { fromRoot } from "../../../../../root"
 
-const web = createRequire(join(import.meta.dir, "../../../../../../web/next/package.json"))
+const web = createRequire(fromRoot("web/next/package.json"))
 
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()
 
 // WHY: the hook imports the ESM build, and the context lives per build, so the provider comes from the same one.
 const { QueryClient, QueryClientProvider } = await import(
-  Bun.resolveSync("@tanstack/react-query", join(import.meta.dir, "../../../../../../web/next"))
+  Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
 )
 const { createElement } = await import(web.resolve("react"))
 const { createRoot } = await import(web.resolve("react-dom/client"))

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "..")
+import { root } from "./root"
 
 // WHY: `bun run test` runs `./.tests` alone, so a test file anywhere else, such as one a branch from before the move added under tests/, never runs and never fails.
 test("every tracked test file sits under .tests/, the folder bun run test runs", () => {

@@ -5,8 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { citationsIn, scanFiles } from "../../../../packages/scripts/src/check-citations"
+import { root } from "../../../root"
 
-const root = join(import.meta.dir, "../../../..")
 const script = join(root, "packages/scripts/src/check-citations.ts")
 
 const tracked = (dir: string) =>

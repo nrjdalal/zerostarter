@@ -3,7 +3,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "../..")
+import { root } from "../root"
+
 const read = (file: string) => readFileSync(join(root, file), "utf8")
 
 const packages = readdirSync(join(root, "packages"))

@@ -1,16 +1,15 @@
 import { expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
-import { join } from "pathe"
-
 import {
   Toast,
   ToastClose,
   ToastProvider,
   ToastViewport,
 } from "../../../../../../web/next/src/components/ui/toast"
+import { fromRoot } from "../../../../../root"
 
-const web = createRequire(join(import.meta.dir, "../../../../../../web/next/package.json"))
+const web = createRequire(fromRoot("web/next/package.json"))
 const { createElement: h } = await import(web.resolve("react"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 

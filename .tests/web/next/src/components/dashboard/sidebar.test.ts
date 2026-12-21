@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const source = await Bun.file(
-  new URL("../../../../../../web/next/src/components/dashboard/sidebar.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../root"
+
+const source = await Bun.file(fromRoot("web/next/src/components/dashboard/sidebar.tsx")).text()
 
 test("the sidebar imports none of the create-organization dialog's form code", () => {
   for (const mod of ["@/components/ui/dialog", "@/lib/zod", "@tanstack/react-form"])
@@ -33,10 +33,7 @@ describe("org switcher's saved org", () => {
 
 test("the org switcher warms the dialog's chunk on intent, never on render", async () => {
   const menu = await Bun.file(
-    new URL(
-      "../../../../../../web/next/src/components/shell/sidebar-dropdown-menu.tsx",
-      import.meta.url,
-    ),
+    fromRoot("web/next/src/components/shell/sidebar-dropdown-menu.tsx"),
   ).text()
   expect(source).toContain(
     `const loadCreateOrgDialog = () =>\n  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))`,

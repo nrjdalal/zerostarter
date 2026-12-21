@@ -3,10 +3,9 @@ import { expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { scan } from "../../../../glob"
+import { fromRoot } from "../../../../root"
 
-const providers = await Bun.file(
-  new URL("../../../../../web/next/src/app/providers.tsx", import.meta.url),
-).text()
+const providers = await Bun.file(fromRoot("web/next/src/app/providers.tsx")).text()
 
 test("a touch screen warms each ForesightJS trigger when it comes into view", () => {
   expect(providers).toMatch(
@@ -19,7 +18,7 @@ test("ForesightJS sets no data-foresight-* attributes, since nothing styles them
 })
 
 test("the query-state adapter mounts once, at the root, so any page can read its URL state", async () => {
-  const root = join(import.meta.dir, "../../../../../web/next/src")
+  const root = fromRoot("web/next/src")
   const adapters: string[] = []
   for await (const path of scan("**/*.{ts,tsx}", root))
     if (/from "nuqs\/adapters\//.test(await Bun.file(join(root, path)).text())) adapters.push(path)

@@ -5,8 +5,9 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { shardCount } from "../../../../packages/scripts/src/test-shards"
+import { fromRoot, root } from "../../../root"
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/test-shards.ts")
+const script = fromRoot("packages", "scripts", "src", "test-shards.ts")
 
 test("one shard with no timings at all", () => {
   expect(shardCount({}, ["a.test.ts", "b.test.ts"], 90_000)).toBe(1)
@@ -26,8 +27,6 @@ test("a file with no time weighs the mean of the known files", () => {
 test("a file that no longer exists drops out", () => {
   expect(shardCount({ a: 10_000, gone: 500_000 }, ["a"], 90_000)).toBe(1)
 })
-
-const root = join(import.meta.dir, "../../../..")
 
 test.each([
   ["e2e", ".tests/**/*.e2e.test.ts", 180_000, (count: number) => count],

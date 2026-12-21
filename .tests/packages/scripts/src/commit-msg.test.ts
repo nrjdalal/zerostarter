@@ -5,9 +5,10 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 import { lint } from "../../../../packages/scripts/src/commit-msg"
+import { fromRoot } from "../../../root"
 import { CASES } from "./commit-msg.cases"
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/commit-msg.ts")
+const script = fromRoot("packages/scripts/src/commit-msg.ts")
 const rules = (lines: string[]) => lines.map((line) => line.match(/\[([\w-]+)\]$/)![1]).sort()
 
 describe("lint holds config-conventional's 13 rules as commitlint reads them", () => {

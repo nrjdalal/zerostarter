@@ -16,8 +16,7 @@ import {
   renderTable,
   siteWant,
 } from "../../../../packages/scripts/src/sync-features"
-
-const root = join(import.meta.dir, "../../../..")
+import { root } from "../../../root"
 
 const entries = [
   { name: "beta thing", forkDefault: false, key: "betaThing", off: "it 404s", surface: "`/beta`" },
