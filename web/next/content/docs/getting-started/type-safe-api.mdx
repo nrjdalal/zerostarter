@@ -49,7 +49,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())
 
 ## Adding a route
 
-That typed `apiClient.v1.session.$get()` above works because the route is defined in `api/hono/src/routers/` and the router is registered in `index.ts`. The `{ Variables: Session }` generic is what makes `c.get("session")` and `c.get("user")` typed once `authMiddleware` has run:
+That typed `apiClient.v1.session.$get()` above works because the route is defined in `api/hono/src/routers/` and the router is registered in `index.ts`. `bun run new route <name>` writes a new top-level router already registered there, with its test, for you to edit. The `{ Variables: Session }` generic is what makes `c.get("session")` and `c.get("user")` typed once `authMiddleware` has run:
 
 ```ts
 // api/hono/src/routers/v1.ts
