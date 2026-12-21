@@ -3,6 +3,7 @@ import { symlinkSync } from "node:fs"
 
 import { join } from "pathe"
 
+import { git } from "./git"
 import { root } from "./root"
 import { tmpDir } from "./tmp"
 
@@ -126,11 +127,18 @@ describe(".oxlintrc.jsonc", () => {
 
 // WHY: func-style "expression" never flags a default-exported declaration, so this holds the `const Page = () => ...` plus `export default Page` shape.
 test("no file default-exports a function declaration", async () => {
-  const tracked = Bun.spawnSync(
-    ["git", "ls-files", "-z", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.mts", "*.cjs"],
-    { cwd: root },
+  const tracked = git(
+    root,
+    "ls-files",
+    "-z",
+    "*.ts",
+    "*.tsx",
+    "*.js",
+    "*.jsx",
+    "*.mjs",
+    "*.mts",
+    "*.cjs",
   )
-    .stdout.toString()
     .split("\0")
     .filter(Boolean)
   expect(tracked.length).toBeGreaterThan(0)

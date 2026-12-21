@@ -4,6 +4,7 @@ import { join } from "pathe"
 
 import { parse, source } from "../packages/scripts/src/shadcn-conform"
 import type { Node } from "../packages/scripts/src/shadcn-conform"
+import { git } from "./git"
 import { root } from "./root"
 
 const bare = (node: Node | undefined): Node | undefined =>
@@ -47,8 +48,7 @@ const judge = (file: string, text: string) => {
 
 const mocks = async () => {
   const found: { file: string; line: number; spreads: boolean }[] = []
-  const tracked = Bun.spawnSync(["git", "ls-files", "-z", "*.test.ts", "*.test.tsx"], { cwd: root })
-    .stdout.toString()
+  const tracked = git(root, "ls-files", "-z", "*.test.ts", "*.test.tsx")
     .split("\0")
     .filter((file) => file.startsWith(".tests/"))
   for (const file of tracked) {
