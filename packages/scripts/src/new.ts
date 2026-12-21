@@ -4,7 +4,7 @@ import { join } from "pathe"
 
 import { route } from "./new/route"
 
-export type Names = { camel: string; kebab: string; title: string }
+type Names = { camel: string; kebab: string; title: string }
 
 export type Template = (names: Names) => {
   edits: { item: string; path: string; pattern: RegExp; separator: string }[]

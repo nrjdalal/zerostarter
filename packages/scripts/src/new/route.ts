@@ -75,7 +75,7 @@ test("GET /api/${kebab} answers its fixed message", async () => {
   ])
   expect(err).toBe("")
   expect(code).toBe(0)
-  expect(JSON.parse(out.trim().split("\\n").at(-1)!)).toEqual({
+  expect(JSON.parse(out.trim().split("\\n").at(-1) ?? "")).toEqual({
     body: { data: { message: "ok" } },
     status: 200,
   })
