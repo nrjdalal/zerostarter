@@ -20,11 +20,11 @@ for await (const file of scan("**/page.tsx", app)) {
   pages.set(`/${segments.filter((s) => !/^\(.+\)$|^\[\[\.\.\..+\]\]$/.test(s)).join("/")}`, file)
 }
 
-test("every console and dashboard page has a route with a rung, and every route has a page", () => {
+test("every console and dashboard page has a route, and every route has a page", () => {
   const gated = [...pages]
     .filter(([, file]) => /^\((?:console|protected)\)\//.test(file) && !file.includes("/[..."))
     .map(([path]) => path)
-  expect(gated.filter((path) => !routes.find((route) => route.path === path)?.role)).toEqual([])
+  expect(gated.filter((path) => !routes.some((route) => route.path === path))).toEqual([])
   expect(routes.filter((route) => !pages.has(route.path)).map((route) => route.path)).toEqual([])
 })
 
@@ -34,7 +34,7 @@ test("every route's page awaits its rung's gate and 404s when its feature is off
     const file = pages.get(path)
     if (!file) continue
     const source = await Bun.file(join(app, file)).text()
-    if (role && !source.includes(`await ${gates[role]}`)) offenders.push(`${path}: ${role} gate`)
+    if (!source.includes(`await ${gates[role]}`)) offenders.push(`${path}: ${role} gate`)
     if (
       feature &&
       !source.includes(`if (!features.${feature}) notFound()`) &&

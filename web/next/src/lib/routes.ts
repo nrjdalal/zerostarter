@@ -15,7 +15,7 @@ type AppRoute = {
   path: Route
   feature?: keyof typeof features
   nav?: { group: string; icon: RemixiconComponentType }
-  role?: ConsoleRole
+  role: ConsoleRole
 }
 
 // WHY: roles are literals, not ACCESS_ROLE, so the end-to-end suite imports this file with no package built; the page contract test fails a role its page does not gate on.
@@ -59,5 +59,4 @@ export const routes: AppRoute[] = [
   },
   { title: "Console", path: "/console", role: "member" },
   { title: "Dashboard", path: "/dashboard", role: "user" },
-  { title: "Waitlist", feature: "waitlist", path: "/waitlist" },
 ]

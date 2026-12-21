@@ -71,11 +71,12 @@ describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
       "/docs/manage/waitlist",
       "/hire",
       "/resume",
+      "/waitlist",
     ]) {
       await check(visitor, path)
     }
     await withAgent(async (agent) => {
-      for (const { path, role } of routes) await check(role ? agent : visitor, path)
+      for (const { path } of routes) await check(agent, path)
     })
     const shared = (title?: string) => seen.filter((row) => row.title === title).length > 1
     expect(

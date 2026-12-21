@@ -43,7 +43,7 @@ export const ConsoleNav = ({ docsGroups }: { docsGroups: NavGroup[] }) => {
 
   const groups: NavGroup[] = []
   for (const { title, feature, nav, path, role: rung } of routes) {
-    if (!nav || (rung && !roleAtLeast(role, rung)) || (feature && !features[feature])) continue
+    if (!nav || !roleAtLeast(role, rung) || (feature && !features[feature])) continue
     const item = { title, exact: false, icon: nav.icon, url: path }
     const group = groups.find(({ label }) => label === nav.group)
     if (group) group.items.push(item)
