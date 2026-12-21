@@ -107,7 +107,7 @@ export default definePackageConfig({
 })
 ```
 
-A package with no env of its own leaves out `env` and `getSafeEnv`, as `config` and `env` do; `env` passes its build-time values through `define`. `turbo.json`'s `build.outputs` already lists `dist/**`, so no turbo edit is needed.
+A package with no env of its own leaves out `name`, `env` and `getSafeEnv`, as `cli`, `config` and `env` do; `env` passes its build-time values through `define`. `turbo.json`'s `build.outputs` already lists `dist/**`, so no turbo edit is needed.
 
 ## Build-only script shape (adds to the skeleton)
 

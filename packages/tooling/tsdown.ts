@@ -6,9 +6,9 @@ type BundleDeps = {
   alwaysBundle?: (string | RegExp)[]
 }
 
-// Shared tsdown config for every built package: validates env in build:prepare via the caller's getSafeEnv when it passes one (passed in so this package stays env-agnostic, avoiding a tooling<->env cycle), emits dts, and minifies. Callers supply only their name, env, and any bundle overrides.
+// Shared tsdown config for every built package: validates env in build:prepare via the caller's getSafeEnv when it passes one (passed in so this package stays env-agnostic, avoiding a tooling<->env cycle), emits dts, and minifies. A package with an env check passes its name, env and getSafeEnv; every caller adds only its entries and any bundle overrides.
 export const definePackageConfig = (options: {
-  name: string
+  name?: string
   env?: Record<string, unknown>
   getSafeEnv?: (env: Record<string, unknown>, name?: string) => unknown
   define?: Record<string, string>

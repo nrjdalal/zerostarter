@@ -20,7 +20,6 @@ const GIT_SHA = getGitSha()
 const BUILD_VERSION = GIT_SHA ? `${VERSION}-${GIT_SHA}` : VERSION
 
 export default definePackageConfig({
-  name: "@packages/env",
   define: {
     __BUILD_VERSION__: JSON.stringify(BUILD_VERSION),
     __GIT_SHA__: JSON.stringify(GIT_SHA),
