@@ -4,12 +4,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
-import {
-  DataTableCellText,
-  DataTableColumnHeader,
-  DataTableRowActions,
-  selectColumn,
-} from "@/components/data-table"
+import { DataTableRowActions, selectColumn, textColumn } from "@/components/data-table"
 import type { ColumnConfig } from "@/components/data-table"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { actionLabel, activityJson } from "@/lib/activity"
@@ -33,49 +28,21 @@ export const activityColumnConfig: Record<string, ColumnConfig> = {
 
 export const activityColumns: ColumnDef<Features, ActivityEvent, unknown>[] = [
   selectColumn((row: ActivityEvent) => row.summary),
+  { ...textColumn("actor", "Actor", { className: "font-medium" }), enableSorting: false },
   {
-    accessorKey: "actor",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
-        {row.original.actor}
-      </DataTableCellText>
-    ),
+    ...textColumn("action", "Action", { value: (row) => actionLabel(row.action) }),
     enableSorting: false,
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Actor" },
   },
   {
-    accessorKey: "action",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column}>{actionLabel(row.original.action)}</DataTableCellText>
-    ),
+    ...textColumn("summary", "Summary", { className: "text-muted-foreground" }),
     enableSorting: false,
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Action" },
-  },
-  {
-    accessorKey: "summary",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
-        {row.original.summary}
-      </DataTableCellText>
-    ),
-    enableSorting: false,
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Summary" },
   },
   // Time is the only sortable column, because it is the only sort the route offers: a log's one axis is when. Leaving the other headers sortable would have offered three controls that flip the time direction and nothing else.
-  {
-    accessorKey: "createdAt",
-    // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
-        {relativeTime(row.original.createdAt, new Date())}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "When" },
-  },
+  // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
+  textColumn("createdAt", "When", {
+    className: "text-muted-foreground",
+    value: (row) => relativeTime(row.createdAt, new Date()),
+  }),
   {
     id: "actions",
     cell: ({ row }) => (
