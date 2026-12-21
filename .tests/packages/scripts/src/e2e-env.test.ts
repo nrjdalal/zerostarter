@@ -28,6 +28,7 @@ test("writes every key the e2e suite needs and never prints the secret", () => {
     expect(env.NODE_ENV).toBe("local")
     expect(env.AGENT_SIGNIN_ENABLED).toBe("true")
     expect(env.BETTER_AUTH_SECRET?.length).toBeGreaterThanOrEqual(32)
+    expect(env.CRON_SECRET?.length).toBeGreaterThanOrEqual(16)
     expect(env.GITHUB_CLIENT_ID).toBe("e2e-github-id")
     expect(env.GITHUB_CLIENT_SECRET).toBe("e2e-github-secret")
     expect(env.GOOGLE_CLIENT_ID).toBe("e2e-google-id")
