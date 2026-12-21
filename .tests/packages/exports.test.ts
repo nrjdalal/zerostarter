@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs"
 import { Glob } from "bun"
 import { dirname, join } from "pathe"
 
-const root = join(import.meta.dir, "../..")
+import { root } from "../root"
+
 const read = (file: string) => readFileSync(join(root, file), "utf8")
 
 const built = (JSON.parse(read("package.json")).workspaces as string[])

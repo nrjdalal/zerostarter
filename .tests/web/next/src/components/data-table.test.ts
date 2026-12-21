@@ -1,22 +1,20 @@
 import { describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
-import { join } from "pathe"
-
 import {
   features,
   keepSelection,
   selectionKey,
   textColumn,
 } from "../../../../../web/next/src/components/data-table"
+import { fromRoot } from "../../../../root"
 
-const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
+const web = createRequire(fromRoot("web/next/package.json"))
 const { createElement } = await import(web.resolve("react"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 const { flexRender, useTable } = await import(web.resolve("@tanstack/react-table"))
 
-const read = (path: string) =>
-  Bun.file(new URL(`../../../../../web/next/src/${path}`, import.meta.url)).text()
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 const CONSOLE = "app/(console)/console"
 const TABLES = {
