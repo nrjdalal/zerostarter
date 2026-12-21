@@ -1,0 +1,107 @@
+import { afterAll, expect, test } from "bun:test"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+
+import { join } from "pathe"
+
+import { plan } from "../../../../packages/scripts/src/new"
+
+const BARREL = 'export * from "@/routers/agents"\nexport * from "@/routers/waitlist"\n'
+const INDEX = `import { agentsRouter, waitlistRouter } from "@/routers"
+
+export const routes = app
+  .basePath("/api")
+  .route("/agents", agentsRouter)
+  .route("/waitlist", waitlistRouter)
+  .get("/docs", apiReference)
+`
+const ROUTE_FILES = {
+  ".tests/tsconfig.json": "{}",
+  "api/hono/src/index.ts": INDEX,
+  "api/hono/src/routers/index.ts": BARREL,
+}
+
+const roots: string[] = []
+afterAll(() => roots.forEach((root) => rmSync(root, { force: true, recursive: true })))
+
+const fixture = async (files: Record<string, string>) => {
+  const root = mkdtempSync(join(tmpdir(), "new-"))
+  roots.push(root)
+  for (const [path, text] of Object.entries(files)) await Bun.write(join(root, path), text)
+  return root
+}
+
+const planned = async (name: string, files: Record<string, string> = ROUTE_FILES) =>
+  Object.fromEntries(
+    (await plan("route", name, await fixture(files))).map(({ path, text }) => [path, text]),
+  )
+
+test("a route writes its router and its test, named from the kebab-case name", async () => {
+  const writes = await planned("team-notes")
+  expect(Object.keys(writes).sort()).toEqual([
+    ".tests/api/hono/src/routers/team-notes.test.ts",
+    "api/hono/src/index.ts",
+    "api/hono/src/routers/index.ts",
+    "api/hono/src/routers/team-notes.ts",
+  ])
+  expect(writes["api/hono/src/routers/team-notes.ts"]).toContain("export const teamNotesRouter =")
+  expect(writes["api/hono/src/routers/team-notes.ts"]).toContain('tags: ["Team notes"]')
+  expect(writes[".tests/api/hono/src/routers/team-notes.test.ts"]).toContain('"/api/team-notes"')
+})
+
+test("a route's export, import and mount each land A to Z among the existing ones", async () => {
+  const middle = await planned("team-notes")
+  expect(middle["api/hono/src/routers/index.ts"]).toBe(
+    'export * from "@/routers/agents"\nexport * from "@/routers/team-notes"\nexport * from "@/routers/waitlist"\n',
+  )
+  expect(middle["api/hono/src/index.ts"]).toBe(
+    INDEX.replace(
+      "agentsRouter, waitlistRouter",
+      "agentsRouter, teamNotesRouter, waitlistRouter",
+    ).replace(
+      '  .route("/waitlist"',
+      '  .route("/team-notes", teamNotesRouter)\n  .route("/waitlist"',
+    ),
+  )
+  const last = await planned("zoo")
+  expect(last["api/hono/src/index.ts"]).toBe(
+    INDEX.replace(
+      "agentsRouter, waitlistRouter",
+      "agentsRouter, waitlistRouter, zooRouter",
+    ).replace(
+      '  .route("/waitlist", waitlistRouter)',
+      '  .route("/waitlist", waitlistRouter)\n  .route("/zoo", zooRouter)',
+    ),
+  )
+})
+
+test("a checkout with no .tests folder, as a fork has, gets no test file", async () => {
+  const { ".tests/tsconfig.json": _, ...fork } = ROUTE_FILES
+  expect(Object.keys(await planned("team-notes", fork))).not.toContain(
+    ".tests/api/hono/src/routers/team-notes.test.ts",
+  )
+})
+
+test.each([
+  ["a name that is not kebab-case", "TeamNotes", ROUTE_FILES, "kebab-case"],
+  [
+    "a router file that already exists",
+    "agents",
+    { ...ROUTE_FILES, "api/hono/src/routers/agents.ts": "" },
+    "api/hono/src/routers/agents.ts already exists",
+  ],
+  [
+    "a mount chain with no .route line",
+    "team-notes",
+    { ...ROUTE_FILES, "api/hono/src/index.ts": 'import { agentsRouter } from "@/routers"\n' },
+    "api/hono/src/index.ts has no match for",
+  ],
+])("%s refuses", async (_, name, files, message) => {
+  await expect(planned(name, files)).rejects.toThrow(message)
+})
+
+test("an unknown template refuses", async () => {
+  await expect(plan("widget", "team-notes", await fixture(ROUTE_FILES))).rejects.toThrow(
+    "unknown template widget",
+  )
+})
