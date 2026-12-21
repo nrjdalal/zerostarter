@@ -93,7 +93,7 @@ Any other difference goes in the package's patch, `packages/scripts/src/sync-con
 }
 ```
 
-Add one `exports` entry per `entry` file. `tsdown.config.ts` uses the shared helper, which validates env in `build:prepare`, emits dts through `typescript`, and minifies: A package that ships more than one entry lists them all in `definePackageConfig({ entry: [...] })`, `src/index.ts` included, because the option replaces the default rather than extending it; `@packages/auth` is the worked example, with `src/access.ts` as a second entry so the web can import the pure rules without the auth runtime.
+Add one `exports` entry per `entry` file, each the conditional map above (`types`, then `default`, both under `./dist/`), with no top-level `types` or `main`; tsdown emits the `.d.mts` because the map names `types`. Every built package's `tsdown.config.ts` calls the shared helper, which validates env in `build:prepare`, emits dts through `typescript`, and minifies; `.tests/packages/exports.test.ts` holds both rules. A package that ships more than one entry lists them all in `definePackageConfig({ entry: [...] })`, `src/index.ts` included, because the option replaces the default rather than extending it; `@packages/auth` is the worked example, with `src/access.ts` as a second entry so the web can import the pure rules without the auth runtime.
 
 ```ts
 import { getSafeEnv } from "@packages/env"
@@ -107,7 +107,7 @@ export default definePackageConfig({
 })
 ```
 
-A package with no env of its own can pass another package's `env`/`getSafeEnv`, or (like `env` itself) call tsdown's `defineConfig` directly. `turbo.json`'s `build.outputs` already lists `dist/**`, so no turbo edit is needed.
+A package with no env of its own leaves out `env` and `getSafeEnv`, as `config` and `env` do; `env` passes its build-time values through `define`. `turbo.json`'s `build.outputs` already lists `dist/**`, so no turbo edit is needed.
 
 ## Build-only script shape (adds to the skeleton)
 
