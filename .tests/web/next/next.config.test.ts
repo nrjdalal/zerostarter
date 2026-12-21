@@ -1,16 +1,14 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
+import { describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
-import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
 import { fromRoot } from "../../root"
+import { tmpDir } from "../../tmp"
 
 process.env.SKIP_ENV_VALIDATION = "true"
 
-const dir = mkdtempSync(join(tmpdir(), "zs-agent-upgrade-"))
-afterAll(() => rmSync(dir, { force: true, recursive: true }))
+const dir = tmpDir("agent-upgrade")
 
 describe("web/next/next.config.ts", () => {
   test("next dev writes no upgrade block into AGENTS.md", async () => {

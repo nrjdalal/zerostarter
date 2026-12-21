@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { beforeEach, describe, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join, normalize } from "pathe"
 
@@ -16,13 +15,11 @@ import {
   write,
   writeJson,
 } from "../../../../packages/cli/src/io"
+import { tmpDir } from "../../../tmp"
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-io-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("io")
 })
 
 // Normalize to forward slashes so the assertion holds on Windows.

@@ -1,18 +1,12 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
 import { generators } from "../../../../packages/scripts/src/sync"
 import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const sync = join(root, "packages/scripts/src/sync.ts")
-const dirs: string[] = []
-
-afterAll(() => {
-  for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
-})
 
 const run = (args: string[]) =>
   Bun.spawnSync([process.execPath, sync, ...args], { cwd: root, stderr: "pipe", stdout: "pipe" })
@@ -35,8 +29,7 @@ describe("generators", () => {
 
 describe("sync.ts", () => {
   test("--check runs every generator and names each failure", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "sync-"))
-    dirs.push(dir)
+    const dir = tmpDir("sync")
     await Bun.write(
       join(dir, "sync-bad.ts"),
       `process.exit(process.argv.includes("--check") ? 1 : 0)\n`,

@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, expect, test } from "bun:test"
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
@@ -9,6 +8,7 @@ import {
   PACKAGE_IMPORT,
   vendorShadcnCss,
 } from "../../../../packages/scripts/src/shadcn-css"
+import { tmpDir } from "../../../tmp"
 
 let web: string
 
@@ -36,11 +36,7 @@ const shadcn = (license = "MIT License\n\nCopyright (c) 2023 shadcn\n") => {
 }
 
 beforeEach(() => {
-  web = realpathSync(mkdtempSync(join(tmpdir(), "shadcn-css-")))
-})
-
-afterEach(() => {
-  rmSync(web, { force: true, recursive: true })
+  web = tmpDir("shadcn-css")
 })
 
 test("vendors the installed tailwind.css with its version, licence and copyright", async () => {

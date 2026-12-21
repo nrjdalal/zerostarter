@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, describe, expect, test } from "bun:test"
+import { rmSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -18,13 +17,11 @@ import {
 import { agentsTemplate } from "../../../../packages/cli/src/templates"
 import { lf } from "../../../../packages/scripts/src/lib/generated"
 import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-skills-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("skills")
 })
 
 describe("reconcileForkSkillsFromRoot (sync path)", () => {

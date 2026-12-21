@@ -1,10 +1,9 @@
-import { afterAll, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
 import { plan } from "../../../../packages/scripts/src/new"
+import { tmpDir } from "../../../tmp"
 
 const BARREL = 'export * from "@/routers/agents"\nexport * from "@/routers/waitlist"\n'
 const INDEX = `import { agentsRouter, waitlistRouter } from "@/routers"
@@ -40,12 +39,8 @@ export const routes: AppRoute[] = [
 `
 const PAGE_FILES = { ...ROUTE_FILES, "web/next/src/lib/routes.ts": ROUTES }
 
-const roots: string[] = []
-afterAll(() => roots.forEach((root) => rmSync(root, { force: true, recursive: true })))
-
 const fixture = async (files: Record<string, string>) => {
-  const root = mkdtempSync(join(tmpdir(), "new-"))
-  roots.push(root)
+  const root = tmpDir("new")
   for (const [path, text] of Object.entries(files)) await Bun.write(join(root, path), text)
   return root
 }

@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
+import { beforeEach, expect, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -15,26 +14,23 @@ import {
   gitRestore,
   withRollback,
 } from "../../../../packages/cli/src/git"
+import { tmpDir } from "../../../tmp"
 
 let dir: string
 const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-git-"))
+  dir = tmpDir("git")
   execFileSync("git", ["init", "-q", "-b", "canary"], { cwd: dir })
   git("config", "user.email", "t@t")
   git("config", "user.name", "t")
 })
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
-})
 
 // WHY: one git start, gitInit's own; a second one timed this test out at 30 s in a loaded full suite.
 test("gitInit starts a repo on the canary branch", async () => {
-  const fresh = mkdtempSync(join(tmpdir(), "zs-git2-"))
+  const fresh = tmpDir("git2")
   await gitInit(fresh)
   expect(readFileSync(join(fresh, ".git/HEAD"), "utf8")).toBe("ref: refs/heads/canary\n")
-  rmSync(fresh, { force: true, recursive: true })
 })
 
 test("gitIsClean reflects the working tree, including untracked files", async () => {

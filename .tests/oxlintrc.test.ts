@@ -1,15 +1,13 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
+import { symlinkSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { root } from "./root"
+import { tmpDir } from "./tmp"
 
 const config = join(root, ".oxlintrc.jsonc")
-const dir = mkdtempSync(join(tmpdir(), "oxlintrc-"))
-
-afterAll(() => rmSync(dir, { force: true, recursive: true }))
+const dir = tmpDir("oxlintrc")
 
 const matching = (stdout: Buffer, rule: string) => {
   const { diagnostics } = JSON.parse(stdout.toString()) as {

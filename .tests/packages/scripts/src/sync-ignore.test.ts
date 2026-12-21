@@ -1,22 +1,15 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
 import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const script = join(root, "packages/scripts/src/sync-ignore.ts")
-const dirs: string[] = []
-
-afterAll(() => {
-  for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
-})
 
 // Runs the script in a scratch folder that holds only the given ignore files, so the checkout is never written.
 const sync = async (gitignore: string, dockerignore?: string, ...args: string[]) => {
-  const dir = mkdtempSync(join(tmpdir(), "sync-ignore-"))
-  dirs.push(dir)
+  const dir = tmpDir("sync-ignore")
   await Bun.write(join(dir, ".gitignore"), gitignore)
   if (dockerignore !== undefined) await Bun.write(join(dir, ".dockerignore"), dockerignore)
   const out = Bun.spawnSync(["bun", script, ...args], { cwd: dir, stderr: "pipe", stdout: "pipe" })
