@@ -5,12 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
 import { useConsoleRole } from "@/components/console/role"
-import {
-  DataTableCellText,
-  DataTableColumnHeader,
-  DataTableRowActions,
-  selectColumn,
-} from "@/components/data-table"
+import { DataTableRowActions, selectColumn, textColumn } from "@/components/data-table"
 import type { ColumnConfig } from "@/components/data-table"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import type { apiClient } from "@/lib/api/client"
@@ -37,47 +32,13 @@ export const allowlistColumns = (
   onDelete: (rule: AllowlistRuleRow) => void,
 ): ColumnDef<Features, AllowlistRuleRow, unknown>[] => [
   selectColumn((row) => row.value),
-  {
-    id: "rule",
-    accessorKey: "value",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
-        {row.original.value}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Rule" },
-  },
-  {
-    accessorKey: "actor",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
-        {row.original.actor ?? "Seeded"}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Added by" },
-  },
-  {
-    accessorKey: "kind",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="capitalize">
-        {row.original.kind}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Kind" },
-  },
-  {
-    accessorKey: "createdAt",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column}>
-        {relativeTime(row.original.createdAt, new Date())}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Added" },
-  },
+  textColumn("value", "Rule", { id: "rule", className: "font-medium" }),
+  textColumn("actor", "Added by", {
+    className: "text-muted-foreground",
+    value: (row) => row.actor ?? "Seeded",
+  }),
+  textColumn("kind", "Kind", { className: "capitalize" }),
+  textColumn("createdAt", "Added", { value: (row) => relativeTime(row.createdAt, new Date()) }),
   {
     id: "actions",
     // Defence in depth, as on the users table: the page is admin-gated, so this branch does not fire today.

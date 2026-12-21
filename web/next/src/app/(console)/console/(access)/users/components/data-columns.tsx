@@ -8,10 +8,10 @@ import type { InferResponseType } from "hono/client"
 import { UserRoleSelect } from "@/app/(console)/console/(access)/users/components/user-role-select"
 import { useConsoleRole } from "@/components/console/role"
 import {
-  DataTableCellText,
   DataTableColumnHeader,
   DataTableRowActions,
   selectColumn,
+  textColumn,
 } from "@/components/data-table"
 import type { ColumnConfig } from "@/components/data-table"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -42,37 +42,12 @@ export const usersColumns = (
   onSetStatus: (users: ConsoleUser[], banned: boolean) => void,
 ): ColumnDef<Features, ConsoleUser, unknown>[] => [
   selectColumn((row) => row.email),
-  {
-    accessorKey: "name",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
-        {row.original.name}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Name" },
-  },
-  {
-    accessorKey: "email",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
-        {row.original.email}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Email" },
-  },
-  {
+  textColumn("name", "Name", { className: "font-medium" }),
+  textColumn("email", "Email", { className: "text-muted-foreground" }),
+  textColumn("banned", "Status", {
     id: "status",
-    accessorKey: "banned",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column}>
-        {row.original.banned ? "Banned" : "Active"}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Status" },
-  },
+    value: (row) => (row.banned ? "Banned" : "Active"),
+  }),
   {
     accessorKey: "role",
     // The platform role, not an organization membership role: this one decides console access.
@@ -88,29 +63,14 @@ export const usersColumns = (
     header: ({ column }) => <DataTableColumnHeader column={column} />,
     meta: { label: "Role" },
   },
-  {
-    accessorKey: "createdAt",
-    // Reads the reader's own locale and clock. Safe because rows only ever render on the client (the query has no server prefetch, so SSR emits the spinner and no cells); prefetching rows into the server render would make this a hydration mismatch.
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column}>
-        {relativeTime(row.original.createdAt, new Date())}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Joined" },
-  },
-  {
-    accessorKey: "lastActive",
-    // Never signed in, or signed out, or banned: all three leave no session, and a dash says so rather than inventing a time.
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
-        {row.original.lastActive ? relativeTime(row.original.lastActive, new Date()) : "-"}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    // "Last active" rather than "Active", because Status renders the word Active in the cell two columns left and one table should not say it twice meaning two different things.
-    meta: { label: "Last active" },
-  },
+  // Reads the reader's own locale and clock. Safe because rows only ever render on the client (the query has no server prefetch, so SSR emits the spinner and no cells); prefetching rows into the server render would make this a hydration mismatch.
+  textColumn("createdAt", "Joined", { value: (row) => relativeTime(row.createdAt, new Date()) }),
+  // Never signed in, or signed out, or banned: all three leave no session, and a dash says so rather than inventing a time.
+  // "Last active" rather than "Active", because Status renders the word Active in the cell two columns left and one table should not say it twice meaning two different things.
+  textColumn("lastActive", "Last active", {
+    className: "text-muted-foreground",
+    value: (row) => (row.lastActive ? relativeTime(row.lastActive, new Date()) : "-"),
+  }),
   {
     id: "actions",
     // Defence in depth: this page is admin-gated, so canWrite is always true here today. Kept so the table stays correct if a lower rung is ever let in, since a control that exists only to refuse invites the attempt.

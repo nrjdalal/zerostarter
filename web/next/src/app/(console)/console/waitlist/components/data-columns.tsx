@@ -5,12 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { InferResponseType } from "hono/client"
 
 import { useConsoleRole } from "@/components/console/role"
-import {
-  DataTableCellText,
-  DataTableColumnHeader,
-  DataTableRowActions,
-  selectColumn,
-} from "@/components/data-table"
+import { DataTableRowActions, selectColumn, textColumn } from "@/components/data-table"
 import type { ColumnConfig } from "@/components/data-table"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import type { apiClient } from "@/lib/api/client"
@@ -33,27 +28,12 @@ export const waitlistColumns = (
   onRemove: (signup: WaitlistSignup) => void,
 ): ColumnDef<Features, WaitlistSignup, unknown>[] => [
   selectColumn((row: WaitlistSignup) => row.email),
-  {
-    accessorKey: "email",
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="font-medium">
-        {row.original.email}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Email" },
-  },
-  {
-    accessorKey: "createdAt",
-    // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
-    cell: ({ column, row }) => (
-      <DataTableCellText column={column} className="text-muted-foreground">
-        {relativeTime(row.original.createdAt, new Date())}
-      </DataTableCellText>
-    ),
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: "Joined" },
-  },
+  textColumn("email", "Email", { className: "font-medium" }),
+  // Rows only ever render on the client, so the reader's own locale and clock are safe to read here.
+  textColumn("createdAt", "Joined", {
+    className: "text-muted-foreground",
+    value: (row) => relativeTime(row.createdAt, new Date()),
+  }),
   {
     id: "actions",
     // Defence in depth, as on the allowlist table: the page is admin-gated, so this branch does not fire today.
