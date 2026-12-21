@@ -22,7 +22,6 @@ import {
   useDataTable,
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
@@ -148,17 +147,11 @@ export const AllowlistDataTable = () => {
             </Button>
           ) : undefined
         }
-        empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>No rules yet</EmptyTitle>
-              <EmptyDescription>
-                Nobody reaches the console from a rule. Add one to give a domain or an address
-                member access.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        }
+        empty={{
+          title: "No rules yet",
+          description:
+            "Nobody reaches the console from a rule. Add one to give a domain or an address member access.",
+        }}
       />
       <ConfirmDialog
         action="Remove"

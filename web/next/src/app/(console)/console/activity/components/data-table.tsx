@@ -15,7 +15,6 @@ import {
   useDataTable,
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { actionOptions, activityJson } from "@/lib/activity"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -82,17 +81,11 @@ export const ActivityDataTable = () => {
             Copy
           </Button>
         }
-        empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>Nothing yet</EmptyTitle>
-              <EmptyDescription>
-                Changing a role, banning an account, editing the allowlist or removing a signup
-                records a line here.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        }
+        empty={{
+          title: "Nothing yet",
+          description:
+            "Changing a role, banning an account, editing the allowlist or removing a signup records a line here.",
+        }}
       />
     </div>
   )

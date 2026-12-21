@@ -15,7 +15,6 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { useConsoleRole } from "@/components/console/role"
 import { DataTable, DataTableToolbar, useDataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -117,16 +116,10 @@ export const WaitlistDataTable = () => {
             ) : undefined}
           </>
         }
-        empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>Nobody yet</EmptyTitle>
-              <EmptyDescription>
-                Signups from the public waitlist form land here, newest first.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        }
+        empty={{
+          title: "Nobody yet",
+          description: "Signups from the public waitlist form land here, newest first.",
+        }}
       />
       <ConfirmDialog
         action="Remove"

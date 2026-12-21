@@ -28,7 +28,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
@@ -233,17 +232,11 @@ export const UsersDataTable = () => {
             </>
           ) : undefined
         }
-        empty={
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>No accounts yet</EmptyTitle>
-              <EmptyDescription>
-                Everyone who signs up lands here, with their role, status and when they were last
-                active.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        }
+        empty={{
+          title: "No accounts yet",
+          description:
+            "Everyone who signs up lands here, with their role, status and when they were last active.",
+        }}
       />
       <ConfirmDialog
         action={pendingStatus && pendingStatus.banned ? "Ban" : "Unban"}
