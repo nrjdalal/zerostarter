@@ -1,18 +1,36 @@
 import { describe, expect, test } from "bun:test"
 
-import { escapeLike, isUniqueViolation } from "../../../../../api/hono/src/lib/sql"
+import type { SQL } from "../../../../../api/hono/node_modules/drizzle-orm"
+import { PgDialect, pgTable, text } from "../../../../../api/hono/node_modules/drizzle-orm/pg-core"
+import { isUniqueViolation, search } from "../../../../../api/hono/src/lib/sql"
 
-test("escapeLike leaves an ordinary term untouched", () => {
-  expect(escapeLike("ada@example.com")).toBe("ada@example.com")
-})
+const people = pgTable("people", { name: text("name"), email: text("email") })
+const render = (where: SQL | undefined) => (where ? new PgDialect().sqlToQuery(where) : undefined)
 
-test("escapeLike neutralizes the LIKE wildcards", () => {
-  expect(escapeLike("100%")).toBe("100\\%")
-  expect(escapeLike("a_b")).toBe("a\\_b")
-})
+describe("search", () => {
+  test("matches an ordinary term anywhere in any of the columns", () => {
+    expect(render(search("ada", people.name, people.email))).toEqual({
+      params: ["%ada%", "%ada%"],
+      sql: '("people"."name" ilike $1 or "people"."email" ilike $2)',
+    })
+  })
 
-test("escapeLike escapes the escape character itself, so a literal backslash stays literal", () => {
-  expect(escapeLike("a\\b")).toBe("a\\\\b")
+  test("escapes the LIKE wildcards, so they match literally", () => {
+    expect(render(search("100%_a", people.email))?.params).toEqual(["%100\\%\\_a%"])
+  })
+
+  test("escapes the escape character itself, so a literal backslash stays literal", () => {
+    expect(render(search("a\\b", people.email))?.params).toEqual(["%a\\\\b%"])
+  })
+
+  test("is one ilike with no or for one column", () => {
+    expect(render(search("ada", people.email))?.sql).toBe('"people"."email" ilike $1')
+  })
+
+  test("is no condition for an empty term", () => {
+    expect(search("", people.email)).toBeUndefined()
+    expect(search(undefined, people.email)).toBeUndefined()
+  })
 })
 
 describe("isUniqueViolation", () => {
