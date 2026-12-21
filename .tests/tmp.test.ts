@@ -7,7 +7,7 @@ import { tmpDir } from "./tmp"
 
 const dir = tmpDir("cleanup")
 
-// WHY: the hook tmp.ts registered while it loaded runs before this file's own, so the folder is already gone here.
+// WHY: a file's hooks run in the order they register, and tmpDir registered its cleanup first, so the folder is already gone here.
 afterAll(() => {
   expect(existsSync(dir)).toBe(false)
 })
