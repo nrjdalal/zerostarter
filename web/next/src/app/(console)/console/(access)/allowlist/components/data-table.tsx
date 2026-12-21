@@ -4,7 +4,6 @@
 import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { useMutation } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
 import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
 
@@ -22,7 +21,7 @@ import {
   useDataTable,
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { runBatched, toastBulk } from "@/lib/api/bulk"
+import { useBulkAction } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
 
@@ -71,13 +70,9 @@ export const AllowlistDataTable = () => {
     name: "add-rule",
     callback: loadAddRuleDialog,
   })
-  const [pendingDelete, setPendingDelete] = useState<{
-    fromSelection: boolean
-    rules: AllowlistRuleRow[]
-  } | null>(null)
 
   const columns = useMemo(
-    () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
+    () => allowlistColumns((rule) => remove.ask([rule], { arg: undefined, fromSelection: false })),
     [],
   )
   const { refresh, selected, table, tableProps } = useDataTable({
@@ -91,20 +86,11 @@ export const AllowlistDataTable = () => {
     queryKey: "console-allowlist",
   })
 
-  // One request for the selection, and the reply carries a line per rule, so a rule that was already gone is reported as itself rather than failing the whole removal.
-  const remove = useMutation({
-    mutationFn: async ({ rules }: { fromSelection: boolean; rules: AllowlistRuleRow[] }) =>
-      runBatched(
-        rules.map((rule) => rule.id),
-        (ids) => unwrap(apiClient.v1.admin.allowlist.$delete({ json: { ids } })),
-      ),
-    onSuccess: (outcome, { fromSelection }) => {
-      setPendingDelete(null)
-      // Only what the selection bar started clears the selection: a row-menu removal has nothing to do with the rows someone has staged for a batch.
-      if (fromSelection) table.resetRowSelection()
-      toastBulk(outcome, "removed", "Rule removed")
-      refresh()
-    },
+  const remove = useBulkAction<AllowlistRuleRow>({
+    onDone: refresh,
+    run: (ids) => unwrap(apiClient.v1.admin.allowlist.$delete({ json: { ids } })),
+    table,
+    toast: () => ({ singular: "Rule removed", verb: "removed" }),
   })
 
   return (
@@ -139,7 +125,7 @@ export const AllowlistDataTable = () => {
           canWrite ? (
             <Button
               variant="destructive"
-              onClick={() => setPendingDelete({ fromSelection: true, rules: selected })}
+              onClick={() => remove.ask(selected, { arg: undefined, fromSelection: true })}
             >
               Remove
             </Button>
@@ -154,14 +140,11 @@ export const AllowlistDataTable = () => {
       <ConfirmDialog
         action="Remove"
         variant="destructive"
-        open={pendingDelete !== null}
-        pending={remove.isPending}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
+        {...remove.dialog}
         title={
-          pendingDelete && pendingDelete.rules.length === 1
-            ? `Remove ${pendingDelete.rules[0].value}?`
-            : `Remove ${pendingDelete ? pendingDelete.rules.length : 0} rules?`
+          remove.pending && remove.pending.rows.length === 1
+            ? `Remove ${remove.pending.rows[0].value}?`
+            : `Remove ${remove.pending ? remove.pending.rows.length : 0} rules?`
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
