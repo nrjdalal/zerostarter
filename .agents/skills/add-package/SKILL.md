@@ -45,7 +45,7 @@ packages/<name>/
 
 The `check-types` script and those four devDependencies are the type-check set. `sync:config` writes it into every package. `tsconfig.json` extends `@packages/tooling`, `check-types` runs `bun check`, and the config needs `typescript` and both `@types/*`. A dep that is already in `dependencies` stays there. Keep deps and `exports` alphabetical (A→Z); catalog-versioned deps use `"catalog:"`, workspace deps use `"workspace:*"`.
 
-`packages/tooling` is the one exception. Its `tsconfig.json` is the base that every other one extends and its `tsdown.ts` is the shared factory, so `sync:config` skips it. It holds no source to type-check, so it has no `check-types`, `@types/*` or `dist`.
+`packages/tooling` is the one exception. Its `tsconfig.json` is the base that every other one extends and its `tsdown.ts` is the shared factory, so `sync:config` skips it. Each package whose `tsdown.config.ts` imports `tsdown.ts` type-checks it, so tooling has no `check-types`, `@types/*` or `dist` of its own.
 
 `tsconfig.json`, as `sync:config` writes it from `packages/scripts/src/sync-config/template.json`:
 
@@ -96,9 +96,9 @@ Any other difference goes in the package's patch, `packages/scripts/src/sync-con
 Add one `exports` entry per `entry` file. `tsdown.config.ts` uses the shared helper, which validates env in `build:prepare`, emits dts through `typescript`, and minifies: A package that ships more than one entry lists them all in `definePackageConfig({ entry: [...] })`, `src/index.ts` included, because the option replaces the default rather than extending it; `@packages/auth` is the worked example, with `src/access.ts` as a second entry so the web can import the pure rules without the auth runtime.
 
 ```ts
-import { definePackageConfig } from "@packages/tooling/tsdown"
 import { getSafeEnv } from "@packages/env"
 import { env } from "@packages/env/<name>"
+import { definePackageConfig } from "@packages/tooling/tsdown"
 
 export default definePackageConfig({
   name: "@packages/<name>",
