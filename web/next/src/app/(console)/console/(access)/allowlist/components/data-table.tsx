@@ -21,12 +21,11 @@ import {
   DataTableToolbar,
   useDataTable,
 } from "@/components/data-table"
-import type { DataTablePage, DataTablePageInput } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { runBatched, toastBulk } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { acceptedFacet, facetOptions, resolveSort } from "@/lib/data-table-layout"
+import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
@@ -52,31 +51,19 @@ const loadAddRuleDialog = () =>
   }))
 const AddRuleDialog = lazy(loadAddRuleDialog)
 
-const fetchRules = async ({
-  filters,
-  page,
-  perPage,
-  search,
-  sorting,
-}: DataTablePageInput): Promise<DataTablePage<AllowlistRuleRow>> => {
-  const kinds = acceptedFacet(filters.kind, ALLOWLIST_KINDS)
-  const sort = sorting.length ? sorting[0] : DEFAULT_SORT
-  const sortId = resolveSort(SORT_FIELDS, sort.id, "createdAt")
-  const { data, error } = await unwrap(
-    apiClient.v1.admin.allowlist.$get({
-      query: {
-        dir: sort.desc ? "desc" : "asc",
-        kind: kinds.length ? kinds.join(",") : undefined,
-        page: `${page}`,
-        perPage: `${perPage}`,
-        q: search ? search.slice(0, Q_MAX) : undefined,
-        sort: sortId,
-      },
-    }),
-  )
-  if (error) throw new Error(error.message)
-  return { hasNextPage: data.hasNextPage, page: data.page, rows: data.rules, total: data.total }
-}
+const fetchRules = createListFetcher({
+  defaultSort: DEFAULT_SORT,
+  load: (query, { filters }) => {
+    const kinds = acceptedFacet(filters.kind, ALLOWLIST_KINDS)
+    return unwrap(
+      apiClient.v1.admin.allowlist.$get({
+        query: { ...query, kind: kinds.length ? kinds.join(",") : undefined },
+      }),
+    )
+  },
+  rows: (data) => data.rules,
+  sortFields: SORT_FIELDS,
+})
 
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const AllowlistDataTable = () => {
