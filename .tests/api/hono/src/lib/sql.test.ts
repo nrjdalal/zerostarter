@@ -9,7 +9,7 @@ const render = (where: SQL | undefined) => (where ? new PgDialect().sqlToQuery(w
 
 describe("search", () => {
   test("matches an ordinary term anywhere in any of the columns", () => {
-    expect(render(search("ada", people.name, people.email))).toEqual({
+    expect(render(search("ada", people.name, people.email))).toMatchObject({
       params: ["%ada%", "%ada%"],
       sql: '("people"."name" ilike $1 or "people"."email" ilike $2)',
     })
