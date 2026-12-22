@@ -480,14 +480,35 @@ const passLabelPointer = (tree: Tree, path: string): Edit[] => {
 }
 
 // WHY: toast.tsx: Base UI's Toast.Close sets aria-hidden while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips the close button; an explicit undefined wins Base UI's prop merge and drops the attribute, and the icon keeps its own aria-hidden.
-export const patchToast = (tree: Tree, path: string) => {
+const showToastClose = (tree: Tree, path: string): Edit[] => {
   const el = elements(tree, "ToastPrimitive.Close")[0]?.openingElement
   if (!el) throw shapeChanged("<ToastPrimitive.Close>", path)
   if (el.attributes.some((a: Node) => a.name?.name === "aria-hidden")) return []
   const spread = el.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
   if (!spread) throw shapeChanged("a `{...props}` spread on <ToastPrimitive.Close>", path)
-  return [[spread.start, spread.start, "aria-hidden={undefined} "] as Edit]
+  return [[spread.start, spread.start, "aria-hidden={undefined} "]]
 }
+
+// WHY: toast.tsx: the registry gives toasts the z-50 of every dialog, sheet and menu, and a layer that opens after the page loads then draws over them.
+const raiseToasts = (tree: Tree, path: string): Edit[] => {
+  const el = elements(tree, "ToastPrimitive.Viewport")[0]?.openingElement
+  const classes = tree.nodes.find(
+    (n) =>
+      n.type === "Literal" &&
+      n.start > el?.start &&
+      n.end < el?.end &&
+      typeof n.value === "string" &&
+      /\bz-[56]0\b/.test(n.value),
+  )
+  if (!classes) throw shapeChanged('"z-50" on <ToastPrimitive.Viewport>', path)
+  if (classes.value.includes("z-60")) return []
+  return [[classes.start, classes.end, JSON.stringify(classes.value.replace("z-50", "z-60"))]]
+}
+
+export const patchToast = (tree: Tree, path: string): Edit[] => [
+  ...showToastClose(tree, path),
+  ...raiseToasts(tree, path),
+]
 
 const SUBSCRIBE_MOBILE = `const subscribeMobile = (onChange: () => void) => {
   const mql = window.matchMedia(\`(max-width: \${MOBILE_BREAKPOINT - 1}px)\`)
