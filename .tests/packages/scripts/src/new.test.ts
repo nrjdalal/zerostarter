@@ -111,6 +111,15 @@ test.each([
     "api/hono/src/index.ts has no match for",
   ],
   [
+    "a mount chain with no .route line, in a checkout with no .tests folder",
+    "team-notes",
+    {
+      "api/hono/src/index.ts": 'import { agentsRouter } from "@/routers"\n',
+      "api/hono/src/routers/index.ts": BARREL,
+    },
+    "api/hono/src/index.ts has no match for",
+  ],
+  [
     "a name whose router is already wired",
     "v-1",
     {
@@ -199,15 +208,13 @@ test("a package writes its manifest, build config, source and test, and lists it
 })
 
 test("a package in a fork lists itself where the fork has a list, and skips the rest", async () => {
-  const {
-    ".tests/tsconfig.json": _tests,
-    "web/next/content/docs/getting-started/project-structure.mdx": _docs,
-    ...rest
-  } = PACKAGE_FILES
+  const { "web/next/content/docs/getting-started/project-structure.mdx": _docs, ...rest } =
+    PACKAGE_FILES
   const fork = { ...rest, "README.md": "# a fork\n" }
   const writes = await plan("package", "team-notes", await fixture(fork))
   expect(writes.map(({ path }) => path).sort()).toEqual([
     ".agents/skills/codebase-map/SKILL.md",
+    ".tests/packages/team-notes/src/index.test.ts",
     "AGENTS.md",
     "packages/config/src/site.ts",
     "packages/scripts/src/build-sizes.ts",

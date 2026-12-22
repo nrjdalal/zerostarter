@@ -9,7 +9,14 @@ import { route } from "./new/route"
 type Names = { camel: string; kebab: string; title: string }
 
 export type Template = (names: Names) => {
-  edits: { item: string; path: string; pattern: RegExp; separator: string; shared?: true }[]
+  edits: {
+    item: string
+    path: string
+    pattern: RegExp
+    separator: string
+    shared?: true
+    skippable?: true
+  }[]
   files: { path: string; text: string }[]
 }
 
@@ -37,20 +44,21 @@ export const plan = async (template: string, name: string, root: string) => {
     kebab: name,
   })
   // WHY: a fork takes no .tests folder, so a template's test would land in a suite that does not exist there.
-  const fork = !existsSync(join(root, ".tests"))
-  const created = files.filter(({ path }) => !path.startsWith(".tests/") || !fork)
+  const created = files.filter(
+    ({ path }) => !path.startsWith(".tests/") || existsSync(join(root, ".tests")),
+  )
   for (const { path } of created) {
     if (await Bun.file(join(root, path)).exists()) throw new Error(`${path} already exists`)
   }
   const edited = new Map<string, string>()
-  for (const { item, path, pattern, separator, shared } of edits) {
-    // WHY: a fork's own README and docs lack the anchors this repo's lists have, so a fork skips an edit it cannot place.
-    if (fork && !(await Bun.file(join(root, path)).exists())) continue
+  for (const { item, path, pattern, separator, shared, skippable } of edits) {
+    // WHY: a skippable edit is a list a fork may not have, so it is left out where its file or anchor is missing, while any other edit refuses.
+    if (skippable && !(await Bun.file(join(root, path)).exists())) continue
     const text = edited.get(path) ?? (await Bun.file(join(root, path)).text())
     const matches = [...text.matchAll(pattern)]
     const last = matches.at(-1)
     if (!last) {
-      if (fork) continue
+      if (skippable) continue
       throw new Error(`${path} has no match for ${pattern}`)
     }
     if (matches.some((match) => match[0] === item)) {
