@@ -1,3 +1,30 @@
+## v0.1.64
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.63...v0.1.64)
+
+### 🚀 Enhancements
+
+- **scripts:** Bun run new data-table writes a console table over a db table ([#1242](https://github.com/nrjdalal/zerostarter/pull/1242))
+
+### 🔥 Performance
+
+- **ci:** The ship workflows read and edit json with jq and bun pm pkg ([#1248](https://github.com/nrjdalal/zerostarter/pull/1248))
+- **scripts:** Bun run lint runs its parts side by side, and two small tools start on Bun ([#1247](https://github.com/nrjdalal/zerostarter/pull/1247))
+
+### 🩹 Fixes
+
+- **deps:** Override domutils to clear six new advisories ([#1245](https://github.com/nrjdalal/zerostarter/pull/1245))
+- **web:** Every console page and the dashboard share one width and header placement ([#1244](https://github.com/nrjdalal/zerostarter/pull/1244))
+- **api:** Answer a banned agent's sign-in with 403 ([#1249](https://github.com/nrjdalal/zerostarter/pull/1249))
+
+### 💅 Refactors
+
+- **scripts:** The sync scripts lose small helpers, spare options and repeated tests ([#1250](https://github.com/nrjdalal/zerostarter/pull/1250))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.63
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.62...v0.1.63)
