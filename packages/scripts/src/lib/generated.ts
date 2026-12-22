@@ -3,8 +3,6 @@ import { join, resolve } from "pathe"
 
 export const lf = (text: string) => text.replaceAll("\r\n", "\n")
 
-export const checkMode = () => process.argv.includes("--check")
-
 type Target = { path: string; want: string }
 
 // WHY: writes each target that drifted from its wanted text, or with --check writes nothing and exits 1 naming each; line endings never count as drift.
@@ -18,7 +16,7 @@ export const syncFiles = async (
     const have = (await file.exists()) ? await file.text() : undefined
     if (have === undefined || lf(have) !== lf(target.want)) drifted.push(target)
   }
-  if (checkMode()) {
+  if (process.argv.includes("--check")) {
     if (drifted.length) {
       console.error(message ?? `${drifted.map((t) => t.path).join(", ")} drifted; run: ${fix}`)
       process.exit(1)

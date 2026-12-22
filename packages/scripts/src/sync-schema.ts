@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
 
 import { join, relative, resolve } from "pathe"
 
-import { checkMode, syncFiles } from "./lib/generated"
+import { syncFiles } from "./lib/generated"
 
 // WHY: writes packages/db/src/schema/index.ts as one export per schema file, and with --check fails when a schema edit has no migration: it copies packages/db/drizzle to a scratch folder and runs drizzle-kit generate into the copy, which reads only the schema and the snapshot and never connects to a database, so its flags stand in for drizzle.config.ts, which would load the env. Only drizzle-kit's own "No schema changes" passes, since it exits 0 after refusing a rename prompt with no terminal. It never writes a migration; bun run db:generate stays the only way one is written.
 const root = resolve(import.meta.dir, "../../..")
@@ -66,7 +66,7 @@ if (import.meta.main) {
     [{ path: join(schemaDir, "index.ts"), want: indexText(readdirSync(schemaDir)) }],
     { fix: "bun run sync" },
   )
-  const problem = checkMode() ? await missingMigration() : undefined
+  const problem = process.argv.includes("--check") ? await missingMigration() : undefined
   if (problem) {
     console.error(problem)
     process.exit(1)
