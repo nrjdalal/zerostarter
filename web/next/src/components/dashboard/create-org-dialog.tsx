@@ -62,7 +62,7 @@ export const CreateOrgDialog = ({
           if (!switched?.data) {
             toastError(
               undefined,
-              "Organization created, but switching to it failed. Select it in the sidebar.",
+              "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
             )
             return
           }
