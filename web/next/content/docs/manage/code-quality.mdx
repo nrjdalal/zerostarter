@@ -147,7 +147,7 @@ The file sits at the repo root, so it is the config `bun fmt --doctor` names ("U
 Run either across the tree yourself:
 
 ```bash
-bun run lint            # oxlint over everything (this is what CI runs)
+bun run lint            # oxlint and the three checks below, side by side (this is what CI runs)
 bun run format          # bun fmt, writing fixes
 bun run format:check    # bun fmt --check, report only (also what CI runs)
 bun run format:changed  # the same check, only on the files that differ from canary
