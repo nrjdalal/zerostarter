@@ -4,7 +4,6 @@ import { Glob } from "bun"
 import path, { normalize } from "pathe"
 
 import { formatText, replaceRegion, syncFiles } from "./lib/generated"
-import { readJson } from "./lib/json"
 
 // Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
 //   bun packages/scripts/src/skills-manager.ts            rewrite the AGENTS.md tables from the skills (default)
@@ -93,12 +92,10 @@ const render = async (): Promise<string> => {
 
 type LedgerEntry = { ref?: string; upstream: string; written: string }
 
-const readLedger = async (): Promise<Record<string, LedgerEntry>> => {
-  return ((await readJson(path.join(SKILLS_DIR, ".sync.json"))) ?? {}) as Record<
-    string,
-    LedgerEntry
-  >
-}
+const readLedger = (): Promise<Record<string, LedgerEntry>> =>
+  Bun.file(path.join(SKILLS_DIR, ".sync.json"))
+    .json()
+    .catch(() => ({}))
 
 // Line-ending-normalized, matching the CLI: a Windows checkout must not read as drifted over CRLF alone.
 const digest = (text: string) =>
