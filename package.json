@@ -1,6 +1,6 @@
 {
   "name": "zerostarter",
-  "version": "0.1.63",
+  "version": "0.1.64",
   "private": true,
   "homepage": "https://github.com/nrjdalal/zerostarter#readme",
   "bugs": "https://github.com/nrjdalal/zerostarter/issues",
@@ -60,6 +60,9 @@
     "portless": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"
+  },
+  "overrides": {
+    "domutils": "^4.1.2"
   },
   "packageManager": "bun@1.5.0",
   "catalog": {

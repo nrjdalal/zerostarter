@@ -146,6 +146,7 @@ test("a page writes its page file and lists itself in the route table just befor
   const page = byPath["web/next/src/app/(console)/console/team-notes/page.tsx"]
   expect(page).toContain('title: "Team notes"')
   expect(page).toContain('canonical: "/console/team-notes"')
+  expect(page).toContain("<PageShell>\n")
   expect(byPath["web/next/src/lib/routes.ts"]).toBe(
     ROUTES.replace("RiBookLine,\n  RiGroupLine", "RiBookLine,\n  RiFileLine, RiGroupLine").replace(
       '  { title: "Console"',
