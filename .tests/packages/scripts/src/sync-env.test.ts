@@ -49,6 +49,16 @@ test("envKeys reads every slice's server and client keys", () => {
   ])
 })
 
+test("envKeys reads a slice no fixed list named", () => {
+  const dir = tmpDir("sync-env-new-slice")
+  cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
+  writeFileSync(
+    join(dir, "packages/env/src", "mail.ts"),
+    "export const env = createEnv({\n  server: {\n    MAIL_API_KEY: z.string(),\n  },\n})\n",
+  )
+  expect(envKeys(dir).server).toContain("MAIL_API_KEY")
+})
+
 test("the repo's mirrors have no drift", () => {
   expect(envDrift({ docs, example, keys: all })).toEqual([])
   expect(turboWant(turbo, keys)).toBe(turbo)
