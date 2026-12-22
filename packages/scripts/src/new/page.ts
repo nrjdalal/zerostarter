@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   return (
-    <PageShell size="lg">
+    <PageShell>
       <PageHeader title="${title}" description="${title}: a page to edit." />
     </PageShell>
   )
