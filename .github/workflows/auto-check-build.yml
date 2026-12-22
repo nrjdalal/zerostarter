@@ -41,7 +41,8 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Generate a sample from each template, for every check below to run over
-        run: bun run new route ci-sample && bun run new page ci-sample
+        # WHY: the sample package is in no lockfile, and turbo refuses a workspace the lockfile lacks, so this one install is not frozen, and tests read workspaces from git, so the sample is added as intent only
+        run: bun run new route ci-sample && bun run new page ci-sample && bun run new package ci-sample && git add --intent-to-add packages/ci-sample && bun install --ignore-scripts
 
       - name: Audit, Format, Lint, Sync, Docs, Check-types, and Build
         run: |

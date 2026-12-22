@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 
 import { join } from "pathe"
 
+import { pkg } from "./new/package"
 import { page } from "./new/page"
 import { route } from "./new/route"
 
@@ -13,6 +14,7 @@ export type Template = (names: Names) => {
 }
 
 const TEMPLATES = new Map<string, Template>([
+  ["package", pkg],
   ["page", page],
   ["route", route],
 ])
