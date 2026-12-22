@@ -148,7 +148,6 @@ if (arg === "--outdated") {
 } else {
   const written = await syncFiles([{ path: AGENTS, want: await render() }], {
     fix: "bun packages/scripts/src/skills-manager.ts",
-    message: "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
   })
   console.log(
     written.length ? "Wrote AGENTS.md skills tables." : "AGENTS.md skills tables are up to date.",

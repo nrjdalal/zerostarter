@@ -34,5 +34,4 @@ const want = [...lines.slice(0, tail).map(toDocker), ...DOCKER_TAIL, ""].join("\
 
 await syncFiles([{ path: join(root, ".dockerignore"), want }], {
   fix: "bun run sync:ignore",
-  message: ".dockerignore differs from .gitignore's mirror; run bun run sync:ignore",
 })

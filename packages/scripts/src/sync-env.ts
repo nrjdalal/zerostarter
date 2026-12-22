@@ -104,8 +104,6 @@ if (import.meta.main) {
   if (drift.length) console.error(drift.join("\n"))
   await syncFiles([{ path: join(root, "turbo.json"), want: turboWant(turbo, keys) }], {
     fix: "bun packages/scripts/src/sync-env.ts",
-    message:
-      "turbo.json's env lists differ from packages/env/src; run: bun packages/scripts/src/sync-env.ts",
   })
   if (drift.length) process.exit(1)
 }

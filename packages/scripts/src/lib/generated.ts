@@ -4,10 +4,7 @@ import { join, resolve } from "pathe"
 type Target = { path: string; want: string }
 
 // WHY: writes each target that drifted from its wanted text, or with --check writes nothing and exits 1 naming each; line endings never count as drift.
-export const syncFiles = async (
-  targets: Target[],
-  { fix, message }: { fix: string; message?: string },
-): Promise<string[]> => {
+export const syncFiles = async (targets: Target[], { fix }: { fix: string }): Promise<string[]> => {
   const drifted: Target[] = []
   for (const target of targets) {
     const file = Bun.file(target.path)
@@ -17,7 +14,7 @@ export const syncFiles = async (
   }
   if (process.argv.includes("--check")) {
     if (drifted.length) {
-      console.error(message ?? `${drifted.map((t) => t.path).join(", ")} drifted; run: ${fix}`)
+      console.error(`${drifted.map((t) => t.path).join(", ")} drifted; run: ${fix}`)
       process.exit(1)
     }
   } else for (const target of drifted) await Bun.write(target.path, target.want)
