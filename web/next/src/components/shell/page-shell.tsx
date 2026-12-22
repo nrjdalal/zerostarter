@@ -5,7 +5,7 @@ import type { ComponentProps } from "react"
 
 export const pageShellVariants = cva("mx-auto w-full p-4 sm:p-6", {
   defaultVariants: {
-    size: "md",
+    size: "lg",
   },
   variants: {
     size: {
