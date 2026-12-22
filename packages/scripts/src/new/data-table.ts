@@ -83,13 +83,13 @@ export const dataTable: Template = async ({ camel, kebab, root, title }) => {
         separator: "\n",
       },
       {
-        item: `import { ${camel}AdminRouter } from "@/routers/admin-${kebab}"`,
+        item: `import { admin${pascal}Router } from "@/routers/admin-${kebab}"`,
         path: "api/hono/src/routers/v1.ts",
         pattern: /^import \{ \w+Router \} from "@\/routers\/[^"]+"$/gm,
         separator: "\n",
       },
       {
-        item: `  .route("/admin/${kebab}", ${camel}AdminRouter)`,
+        item: `  .route("/admin/${kebab}", admin${pascal}Router)`,
         path: "api/hono/src/routers/v1.ts",
         pattern: /^ {2}\.route\("\/admin[^"]*", \w+Router\)$/gm,
         separator: "\n",
@@ -156,7 +156,7 @@ const columns = {
 ${columns.map(({ key }) => `  ${key}: ${camel}.${key},`).join("\n")}
 }
 
-export const ${camel}AdminRouter = new Hono<{
+export const admin${pascal}Router = new Hono<{
   Variables: Session
 }>()
   // WHY: the guard on /admin covers this path too, and this one holds if the mount ever moves.

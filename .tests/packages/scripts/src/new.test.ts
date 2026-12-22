@@ -331,11 +331,11 @@ test("a data table's edits each land A to Z, and its route entry just before Con
     TABLE_FILES["api/hono/src/routers/v1.ts"]
       .replace(
         'from "@/routers/admin"\n',
-        'from "@/routers/admin"\nimport { teamNoteAdminRouter } from "@/routers/admin-team-note"\n',
+        'from "@/routers/admin"\nimport { adminTeamNoteRouter } from "@/routers/admin-team-note"\n',
       )
       .replace(
         '.route("/admin", adminRouter)\n',
-        '.route("/admin", adminRouter)\n  .route("/admin/team-note", teamNoteAdminRouter)\n',
+        '.route("/admin", adminRouter)\n  .route("/admin/team-note", adminTeamNoteRouter)\n',
       ),
   )
   expect(writes["web/next/src/lib/routes.ts"]).toBe(
