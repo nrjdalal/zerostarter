@@ -182,14 +182,27 @@ export const waitlistRemoveSummary = (email: string) => \`Removed \${email} from
 
 export type ActivityEvent = { summary: string }
 `,
-  "packages/db/src/schema/index.ts": `import { boolean, integer, jsonb, pgTable, text, timestamp, varchar } from "${fromRoot("packages/db/node_modules/drizzle-orm/pg-core/index.js")}"
+  "packages/db/src/schema/index.ts": `import { boolean, char, date, inet, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, uuid, varchar } from "${fromRoot("packages/db/node_modules/drizzle-orm/pg-core/index.js")}"
 
 export const keyless = pgTable("keyless", { title: text("title") })
+
+export const required = pgTable("required", {
+  id: text("id").primaryKey(),
+  code: char("code", { length: 1 }).notNull(),
+  day: date("day").notNull(),
+  host: inet("host").notNull(),
+  meta: jsonb("meta").notNull(),
+  mood: pgEnum("mood", ["calm", "loud"])("mood").notNull(),
+  price: numeric("price").notNull(),
+  ref: uuid("ref").notNull(),
+  tags: text("tags").array().notNull(),
+})
 
 export const teamNote = pgTable("team_note", {
   id: text("id").primaryKey(),
   title: varchar("title", { length: 80 }).notNull(),
   accessToken: text("access_token"),
+  archived: boolean("archived"),
   hash: text("hash"),
   idToken: text("id_token"),
   key: text("key").notNull(),
@@ -254,6 +267,11 @@ test.each([
     "pinned: z.boolean().meta({ example: true }),",
     'textColumn("pinned", "Pinned", { value: (row) => (row.pinned ? "Yes" : "No") }),',
   ],
+  [
+    "nullable boolean",
+    "archived: z.boolean().nullable().meta({ example: true }),",
+    'textColumn("archived", "Archived", { value: (row) => (row.archived === null ? "-" : row.archived ? "Yes" : "No") }),',
+  ],
   ["integer", "views: z.number().meta({ example: 1 }),", 'textColumn("views", "Views"),'],
   [
     "timestamp",
@@ -287,7 +305,7 @@ test("a secret or a type with no mapping reaches no app file and is printed as s
     expect(writes[TABLE_COLUMNS]).not.toContain(`"${key}"`)
   }
   expect(printed).toEqual([
-    "shown: id, title, pinned, views, createdAt, readAt",
+    "shown: id, title, archived, pinned, views, createdAt, readAt",
     "skipped accessToken: a secret by its name",
     "skipped hash: a secret by its name",
     "skipped idToken: a secret by its name",
@@ -298,6 +316,14 @@ test("a secret or a type with no mapping reaches no app file and is printed as s
     "skipped secret: a secret by its name",
     "skipped token: a secret by its name",
   ])
+})
+
+test("the end-to-end test's row takes a value for each required column, and a type with none is named", async () => {
+  const { printed, writes } = await planTable("required")
+  expect(writes[".tests/api/hono/src/routers/admin-required.e2e.test.ts"]).toContain(
+    `("id", "code", "day", "meta", "mood", "price", "ref", "tags") values (\${ROW_ID}, '0', 'now', '0', 'calm', '0', gen_random_uuid(), '{}')`,
+  )
+  expect(printed).toContain("host needs a value in the end-to-end test: no seed for PgInet")
 })
 
 test.each([
@@ -392,4 +418,17 @@ test("an unknown template refuses", async () => {
   await expect(plan("widget", "team-notes", await fixture(ROUTE_FILES))).rejects.toThrow(
     "unknown template widget",
   )
+})
+
+test("a file the formatter refuses prints its error and the files already written, and exits 1", async () => {
+  const root = await fixture({ ...ROUTE_FILES, "api/hono/src/index.ts": `${INDEX}const = 1\n` })
+  const { exitCode, stderr } = Bun.spawnSync(
+    [process.execPath, fromRoot("packages/scripts/src/new.ts"), "route", "team-notes"],
+    { cwd: root },
+  )
+  const printed = stderr.toString()
+  expect(exitCode).toBe(1)
+  expect(printed).toContain("index.ts:9:7")
+  expect(printed).toContain("\napi/hono/src/routers/team-notes.ts\n")
+  expect(await Bun.file(join(root, "api/hono/src/routers/team-notes.ts")).exists()).toBe(true)
 })
