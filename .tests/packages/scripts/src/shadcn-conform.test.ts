@@ -1,7 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
+import { describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
-import { tmpdir } from "node:os"
 
 import { join } from "pathe"
 
@@ -20,6 +18,8 @@ import {
   unnamespace,
 } from "../../../../packages/scripts/src/shadcn-conform"
 import type { Edit, Tree } from "../../../../packages/scripts/src/shadcn-conform"
+import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const PATH = "file.tsx"
 
@@ -291,8 +291,7 @@ describe("uncomment", () => {
 })
 
 describe("shadcnPaths", () => {
-  const web = mkdtempSync(join(tmpdir(), "shadcn-paths-"))
-  afterAll(() => rmSync(web, { force: true, recursive: true }))
+  const web = tmpDir("shadcn-paths")
 
   test("reads each folder from components.json's aliases through tsconfig's paths", async () => {
     await Bun.write(
@@ -543,7 +542,7 @@ describe("patchUseMobile", () => {
   })
 
   test("the committed use-mobile.ts is patchUseMobile's fixed point, with no effect", async () => {
-    const path = join(import.meta.dir, "../../../../web/next/src/hooks/use-mobile.ts")
+    const path = fromRoot("web/next/src/hooks/use-mobile.ts")
     const text = await Bun.file(path).text()
     expect(patch(patchUseMobile, text)).toBe(text)
     expect(text).toContain("useSyncExternalStore")
@@ -551,7 +550,7 @@ describe("patchUseMobile", () => {
   })
 
   test("the hook renders false on the server, the width a first paint assumes", async () => {
-    const web = createRequire(join(import.meta.dir, "../../../../web/next/package.json"))
+    const web = createRequire(fromRoot("web/next/package.json"))
     const { createElement: h } = await import(web.resolve("react"))
     const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
     const { useIsMobile } = await import("../../../../web/next/src/hooks/use-mobile")

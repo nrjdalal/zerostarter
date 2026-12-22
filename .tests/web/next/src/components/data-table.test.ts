@@ -2,9 +2,10 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
-import { join } from "pathe"
 
-const web = createRequire(join(import.meta.dir, "../../../../../web/next/package.json"))
+import { fromRoot } from "../../../../root"
+
+const web = createRequire(fromRoot("web/next/package.json"))
 
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()
@@ -23,8 +24,7 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const read = (path: string) =>
-  Bun.file(new URL(`../../../../../web/next/src/${path}`, import.meta.url)).text()
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 const CONSOLE = "app/(console)/console"
 const TABLES = {
@@ -66,7 +66,7 @@ describe("row actions", () => {
 })
 
 describe("refresh after a write", () => {
-  test("no table restates its query key to invalidate it; each calls refresh()", async () => {
+  test("no table restates its query key to invalidate it; each hands refresh on", async () => {
     const files = [
       `${TABLES.users}/data-table.tsx`,
       `${TABLES.users}/user-role-select.tsx`,
@@ -79,7 +79,10 @@ describe("refresh after a write", () => {
         file,
         invalidates: false,
       })
-      expect({ file, refreshes: /\brefresh\(\)/.test(source) }).toEqual({ file, refreshes: true })
+      expect({ file, refreshes: /\bonDone: refresh\b|\brefresh\(\)/.test(source) }).toEqual({
+        file,
+        refreshes: true,
+      })
     }
   })
 
@@ -124,6 +127,13 @@ describe("users table", () => {
     const page = await read(`${CONSOLE}/(access)/users/page.tsx`)
     expect(page).not.toContain("newest first")
     expect(page).toContain("most recently active first")
+  })
+})
+
+describe("header cells", () => {
+  test("the row actions column, which has no title, heads with a plain cell, so the table holds no empty column header", async () => {
+    const source = await read("components/data-table.tsx")
+    expect(source).toContain('role={header.column.id === "actions" ? "cell" : "columnheader"}')
   })
 })
 

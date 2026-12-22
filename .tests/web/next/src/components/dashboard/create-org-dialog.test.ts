@@ -1,10 +1,9 @@
 import { expect, test } from "bun:test"
 
+import { fromRoot } from "../../../../../root"
+
 const source = await Bun.file(
-  new URL(
-    "../../../../../../web/next/src/components/dashboard/create-org-dialog.tsx",
-    import.meta.url,
-  ),
+  fromRoot("web/next/src/components/dashboard/create-org-dialog.tsx"),
 ).text()
 
 test("the dialog awaits onCreated inside its try, so the switcher keeps loading until the refetch settles", () => {

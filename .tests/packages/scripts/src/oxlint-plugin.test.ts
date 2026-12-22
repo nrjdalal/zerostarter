@@ -1,14 +1,12 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "../../../..")
-const config = join(root, ".oxlintrc.jsonc")
-const dir = mkdtempSync(join(tmpdir(), "oxlint-plugin-"))
+import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
-afterAll(() => rmSync(dir, { force: true, recursive: true }))
+const config = join(root, ".oxlintrc.jsonc")
+const dir = tmpDir("oxlint-plugin")
 
 const RULE = "local(export-at-declaration)"
 

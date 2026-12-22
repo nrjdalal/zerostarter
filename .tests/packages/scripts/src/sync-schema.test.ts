@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:f
 import { join } from "pathe"
 
 import { indexText, missingMigration, newFiles } from "../../../../packages/scripts/src/sync-schema"
+import { root } from "../../../root"
 
-const root = join(import.meta.dir, "../../../..")
 const dirs: string[] = []
 
 afterAll(() => {
@@ -77,11 +77,14 @@ describe("sync-schema", () => {
   }, 60_000)
 
   test("--check passes on the checkout, whose schema, index and migrations agree", () => {
-    const out = Bun.spawnSync(["bun", "packages/scripts/src/sync-schema.ts", "--check"], {
-      cwd: root,
-      stderr: "pipe",
-      stdout: "pipe",
-    })
+    const out = Bun.spawnSync(
+      [process.execPath, "packages/scripts/src/sync-schema.ts", "--check"],
+      {
+        cwd: root,
+        stderr: "pipe",
+        stdout: "pipe",
+      },
+    )
     expect(out.stderr.toString()).toBe("")
     expect(out.exitCode).toBe(0)
   }, 150_000)

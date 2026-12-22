@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 
-const read = (path: string) =>
-  Bun.file(new URL(`../../../../../../web/next/src/${path}`, import.meta.url)).text()
+import { fromRoot } from "../../../../../root"
+
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 test("CopyButton copies through copyToClipboard and clears its copied state from the click, with no effect", async () => {
   const source = await read("components/common/copy-button.tsx")

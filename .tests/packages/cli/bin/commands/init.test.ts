@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
 import { DEFAULT_FEATURES } from "../../../../../packages/cli/src/templates"
 import type { FeatureFlags } from "../../../../../packages/cli/src/templates"
+import { fromRoot } from "../../../../root"
+import { tmpDir } from "../../../../tmp"
 
 const chosen = (over: Partial<FeatureFlags>) => ({ ...DEFAULT_FEATURES, ...over })
 const planLine = (over: Partial<FeatureFlags> = {}) =>
@@ -18,7 +19,7 @@ const planLine = (over: Partial<FeatureFlags> = {}) =>
 const offByDefault = FEATURE_DEFS.filter((f) => !DEFAULT_FEATURES[f.value]).map((f) => f.flag)
 
 const planFor = async (args: string[], setup?: (dir: string) => void): Promise<string> => {
-  const dir = mkdtempSync(join(tmpdir(), "zs-init-"))
+  const dir = tmpDir("init")
   if (setup) setup(dir)
   const lines: string[] = []
   const original = console.log
@@ -29,7 +30,6 @@ const planFor = async (args: string[], setup?: (dir: string) => void): Promise<s
     await init([dir, ...args, "--dry-run"])
   } finally {
     console.log = original
-    rmSync(dir, { force: true, recursive: true })
   }
   return lines.join("\n")
 }
@@ -122,7 +122,7 @@ describe("init --dry-run plan", () => {
 describe("insideExistingProject", () => {
   // WHY: a walk that never reaches its root spins in a sync loop no test timeout can stop, so it runs in a child with a kill timer.
   test("a Windows drive root ends the walk up", () => {
-    const script = `import { insideExistingProject } from ${JSON.stringify(join(import.meta.dir, "../../../../../packages/cli/bin/commands/init.ts"))}\nconsole.log(insideExistingProject("C:\\\\"))`
+    const script = `import { insideExistingProject } from ${JSON.stringify(fromRoot("packages/cli/bin/commands/init.ts"))}\nconsole.log(insideExistingProject("C:\\\\"))`
     const proc = Bun.spawnSync([process.execPath, "-e", script], {
       stderr: "pipe",
       stdout: "pipe",

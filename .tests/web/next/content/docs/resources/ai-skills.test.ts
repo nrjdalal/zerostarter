@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "../../../../../..")
+import { root } from "../../../../../root"
 
 test("the catalog in ai-skills.mdx lists each skill folder, and only those", () => {
   const rows = new Set(

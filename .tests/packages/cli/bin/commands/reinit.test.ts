@@ -1,23 +1,22 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, describe, expect, test } from "bun:test"
+import { readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
 import { join } from "pathe"
 
 import { nextSteps, reinit } from "../../../../../packages/cli/bin/commands/reinit"
+import { git } from "../../../../git"
+import { tmpDir } from "../../../../tmp"
 
 let dir: string
-const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
 
 const committedRepo = (): void => {
-  git("init", "-q", "-b", "canary")
-  git("config", "user.email", "t@t")
-  git("config", "user.name", "t")
+  git(dir, "init", "-q", "-b", "canary")
+  git(dir, "config", "user.email", "t@t")
+  git(dir, "config", "user.name", "t")
   writeFileSync(join(dir, "mine.txt"), "committed")
-  git("add", "-A")
-  git("commit", "-q", "-m", "init")
+  git(dir, "add", "-A")
+  git(dir, "commit", "-q", "-m", "init")
 }
 
 // Run the command and return what it printed (help goes through console.log, the flow through process.stdout.write) and what it threw.
@@ -47,10 +46,7 @@ const run = async (argv: string[]): Promise<{ error: string; out: string }> => {
 const plain = (lines: string[]) => lines.map((line) => stripVTControlCharacters(line))
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-reinit-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("reinit")
 })
 
 describe("reinit refuses before it deletes anything", () => {

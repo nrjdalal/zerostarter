@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test"
 
+import { fromRoot } from "../../../../../root"
+
 const source = await Bun.file(
-  new URL("../../../../../../web/next/src/components/shell/sidebar-user-menu.tsx", import.meta.url),
+  fromRoot("web/next/src/components/shell/sidebar-user-menu.tsx"),
 ).text()
 
 const logOut = source.slice(source.indexOf("authClient.signOut()"), source.indexOf("Log out"))

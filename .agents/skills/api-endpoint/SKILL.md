@@ -10,7 +10,7 @@ Every response is an envelope: `{ data }` on success, `{ error: { code, message 
 
 ## 1. Create the router
 
-`api/hono/src/routers/<name>.ts`:
+Start a top-level router with `bun run new route <name>`, `<name>` in kebab-case. It writes `api/hono/src/routers/<name>.ts` with one public `GET /`, its export from `routers/index.ts`, its mount in the `src/index.ts` chain and its test at `.tests/api/hono/src/routers/<name>.test.ts`, each list kept A to Z, so step 2 is already done. Then edit the router and its test into the routes you need, in this shape (`api/hono/src/routers/<name>.ts`):
 
 ```ts
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
@@ -51,8 +51,10 @@ export const exampleRouter = new Hono().post(
 
 ## 2. Wire it
 
+`bun run new route` wires a top-level router itself; wire a child router, or one written by hand, this way:
+
 - Export the router from `api/hono/src/routers/index.ts`.
-- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it.
+- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it. A child router is mounted by its parent instead (`adminRouter` in `v1.ts`). `.tests/api/hono/src/routers/index.test.ts` fails on a top-level `routers/<name>.ts` whose router (`teamNotesRouter` for `team-notes.ts`) is mounted in neither place.
 
 ## 3. Restart the stack and test
 
@@ -106,7 +108,7 @@ Two rules the routes depend on and a reader will not guess:
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
 
-On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
+On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts, and `useBulkAction` wraps the confirm, the mutation, the selection reset and the toast for a table. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
 
 ## WebSocket routes
 

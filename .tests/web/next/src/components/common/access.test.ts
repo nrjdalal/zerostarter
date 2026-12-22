@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const read = (name: string) =>
-  Bun.file(new URL(`../../../../../../web/next/src/components/common/${name}`, import.meta.url))
+import { fromRoot } from "../../../../../root"
+
+const read = (name: string) => Bun.file(fromRoot(`web/next/src/components/common/${name}`))
 
 const shell = await read("access.tsx").text()
 
@@ -60,9 +61,7 @@ describe("the dialog chunk", () => {
 describe("a failed sign-in", () => {
   test("reads ?error in render and shows the alert where the app's toasts sit, with no effect", async () => {
     const viewport = (
-      await Bun.file(
-        new URL("../../../../../../web/next/src/components/ui/toast.tsx", import.meta.url),
-      ).text()
+      await Bun.file(fromRoot("web/next/src/components/ui/toast.tsx")).text()
     ).match(/"(pointer-events-none fixed [^"]+)"/)?.[1]
     expect(viewport).toBeDefined()
     for (const cls of viewport!

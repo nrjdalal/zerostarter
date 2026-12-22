@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, expect, test } from "bun:test"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
 import { copyStandaloneAssets } from "../../../../packages/scripts/src/standalone-assets"
+import { tmpDir } from "../../../tmp"
 
 let root: string
 let app: string
@@ -14,13 +14,10 @@ const put = (path: string, text = path) => {
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "zs-standalone-"))
+  root = tmpDir("standalone")
   app = join(root, "web/next")
   put(join(app, ".next/static/chunks/main.js"))
   put(join(app, "public/marketing/zod.svg"))
-})
-afterEach(() => {
-  rmSync(root, { force: true, recursive: true })
 })
 
 test("copies .next/static and public beside the standalone server", () => {

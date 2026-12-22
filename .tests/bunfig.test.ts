@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test"
 
-import { join } from "pathe"
-
 import { MIN_AGE_MS } from "../packages/scripts/src/sync-deps"
+import { fromRoot } from "./root"
 
 type Entry = [string, string, { optionalDependencies?: Record<string, string> }?]
 
-const lock = Bun.JSONC.parse(await Bun.file(join(import.meta.dir, "../bun.lock")).text()) as {
+const lock = Bun.JSONC.parse(await Bun.file(fromRoot("bun.lock")).text()) as {
   packages: Record<string, Entry>
 }
 const resolved = new Set(Object.values(lock.packages).map(([id]) => id))
@@ -27,9 +26,9 @@ describe("bunfig.toml", () => {
   )
 
   test("sync:deps reads the same minimum package age", async () => {
-    const { install } = Bun.TOML.parse(
-      await Bun.file(join(import.meta.dir, "../bunfig.toml")).text(),
-    ) as { install: { minimumReleaseAge: number } }
+    const { install } = Bun.TOML.parse(await Bun.file(fromRoot("bunfig.toml")).text()) as {
+      install: { minimumReleaseAge: number }
+    }
     expect(MIN_AGE_MS).toBe(install.minimumReleaseAge * 1000)
   })
 })
