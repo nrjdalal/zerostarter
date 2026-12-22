@@ -198,6 +198,25 @@ test("a package writes its manifest, build config, source and test, and lists it
   expect(byPath[".agents/skills/codebase-map/SKILL.md"]).toContain("packages/team-notes/ #")
 })
 
+test("a package in a fork lists itself where the fork has a list, and skips the rest", async () => {
+  const {
+    ".tests/tsconfig.json": _tests,
+    "web/next/content/docs/getting-started/project-structure.mdx": _docs,
+    ...rest
+  } = PACKAGE_FILES
+  const fork = { ...rest, "README.md": "# a fork\n" }
+  const writes = await plan("package", "team-notes", await fixture(fork))
+  expect(writes.map(({ path }) => path).sort()).toEqual([
+    ".agents/skills/codebase-map/SKILL.md",
+    "AGENTS.md",
+    "packages/config/src/site.ts",
+    "packages/scripts/src/build-sizes.ts",
+    "packages/team-notes/package.json",
+    "packages/team-notes/src/index.ts",
+    "packages/team-notes/tsdown.config.ts",
+  ])
+})
+
 test("an unknown template refuses", async () => {
   await expect(plan("widget", "team-notes", await fixture(ROUTE_FILES))).rejects.toThrow(
     "unknown template widget",

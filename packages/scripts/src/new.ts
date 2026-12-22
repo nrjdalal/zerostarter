@@ -37,18 +37,22 @@ export const plan = async (template: string, name: string, root: string) => {
     kebab: name,
   })
   // WHY: a fork takes no .tests folder, so a template's test would land in a suite that does not exist there.
-  const created = files.filter(
-    ({ path }) => !path.startsWith(".tests/") || existsSync(join(root, ".tests")),
-  )
+  const fork = !existsSync(join(root, ".tests"))
+  const created = files.filter(({ path }) => !path.startsWith(".tests/") || !fork)
   for (const { path } of created) {
     if (await Bun.file(join(root, path)).exists()) throw new Error(`${path} already exists`)
   }
   const edited = new Map<string, string>()
   for (const { item, path, pattern, separator, shared } of edits) {
+    // WHY: a fork's own README and docs lack the anchors this repo's lists have, so a fork skips an edit it cannot place.
+    if (fork && !(await Bun.file(join(root, path)).exists())) continue
     const text = edited.get(path) ?? (await Bun.file(join(root, path)).text())
     const matches = [...text.matchAll(pattern)]
     const last = matches.at(-1)
-    if (!last) throw new Error(`${path} has no match for ${pattern}`)
+    if (!last) {
+      if (fork) continue
+      throw new Error(`${path} has no match for ${pattern}`)
+    }
     if (matches.some((match) => match[0] === item)) {
       if (shared) continue
       throw new Error(`${path} already has ${item}`)
@@ -72,8 +76,9 @@ if (import.meta.main) {
     const writes = await plan(template, name, root)
     for (const { path, text } of writes) await Bun.write(join(root, path), text)
     await Bun.$`bun fmt ${writes.map(({ path }) => path)}`.cwd(root).quiet()
-    await Bun.$`bun run sync`.cwd(root).quiet()
     for (const { path } of writes) console.log(path)
+    const sync = await Bun.$`bun run sync`.cwd(root).nothrow().quiet()
+    if (sync.exitCode) throw new Error(`bun run sync failed:\n${sync.stdout}${sync.stderr}`)
   } catch (error) {
     console.error(
       `bun run new ${template} ${name}: ${error instanceof Error ? error.message : error}`,
