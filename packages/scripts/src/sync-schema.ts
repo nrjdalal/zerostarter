@@ -20,9 +20,6 @@ export const indexText = (files: string[]): string =>
     .map((name) => `export * from "@/schema/${name}"\n`)
     .join("")
 
-export const newFiles = (before: string[], after: string[]): string[] =>
-  after.filter((file) => !before.includes(file))
-
 const list = (dir: string): string[] => readdirSync(dir, { recursive: true }).map(String)
 
 export const missingMigration = async (db = dbPackage): Promise<string | undefined> => {
@@ -52,7 +49,8 @@ export const missingMigration = async (db = dbPackage): Promise<string | undefin
     if (proc.signalCode)
       return `drizzle-kit generate timed out after ${TIMEOUT_MS / 1000} s; ${FIX}`
     if (status !== 0) return `drizzle-kit generate failed (${status}):\n${err || out}`
-    if (newFiles(list(migrations), list(scratch)).length)
+    const before = list(migrations)
+    if (list(scratch).some((file) => !before.includes(file)))
       return `the schema changed with no migration; ${FIX}`
     if (!out.includes("No schema changes"))
       return `drizzle-kit could not tell whether the schema changed (a rename prompt needs a terminal); ${FIX}`

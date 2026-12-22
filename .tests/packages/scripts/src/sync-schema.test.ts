@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:f
 
 import { join } from "pathe"
 
-import { indexText, missingMigration, newFiles } from "../../../../packages/scripts/src/sync-schema"
+import { indexText, missingMigration } from "../../../../packages/scripts/src/sync-schema"
 import { root } from "../../../root"
 
 const dirs: string[] = []
@@ -48,12 +48,6 @@ describe("sync-schema", () => {
     )
   })
 
-  test("newFiles returns only the files absent before", () => {
-    expect(newFiles(["0000_a.sql", "meta"], ["0000_a.sql", "0001_b.sql", "meta"])).toEqual([
-      "0001_b.sql",
-    ])
-  })
-
   test("a schema that matches its migrations passes", async () => {
     const dir = await fixture()
     expect(await missingMigration(dir)).toBeUndefined()
@@ -66,7 +60,7 @@ describe("sync-schema", () => {
       table('name: text("name"),\n  note: text("note"),'),
     )
     const files = readdirSync(join(dir, "drizzle"), { recursive: true })
-    expect(await missingMigration(dir)).toContain("bun run db:generate")
+    expect(await missingMigration(dir)).toContain("the schema changed with no migration")
     expect(readdirSync(join(dir, "drizzle"), { recursive: true })).toEqual(files)
   }, 60_000)
 
