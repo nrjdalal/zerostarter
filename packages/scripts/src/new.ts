@@ -73,16 +73,26 @@ export const plan = async (template: string, name: string, root: string) => {
 if (import.meta.main) {
   const [template = "", name = ""] = process.argv.slice(2)
   const root = process.cwd()
+  const written: string[] = []
   try {
     const writes = await plan(template, name, root)
-    for (const { path, text } of writes) await Bun.write(join(root, path), text)
-    await Bun.$`bun fmt ${writes.map(({ path }) => path)}`.cwd(root).quiet()
+    for (const { path, text } of writes) {
+      await Bun.write(join(root, path), text)
+      written.push(path)
+    }
+    await Bun.$`bun fmt ${written}`.cwd(root).quiet()
     await Bun.$`bun run sync`.cwd(root).quiet()
-    for (const { path } of writes) console.log(path)
+    for (const path of written) console.log(path)
   } catch (error) {
     console.error(
       `bun run new ${template} ${name}: ${error instanceof Error ? error.message : error}`,
     )
+    if (error instanceof Bun.$.ShellError) console.error(error.stderr.toString())
+    if (written.length) {
+      console.error(
+        `These files are already written. Before the next run, delete each new one and restore each edited one:\n${written.join("\n")}`,
+      )
+    }
     process.exit(1)
   }
 }
