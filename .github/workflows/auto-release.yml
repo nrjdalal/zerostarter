@@ -59,22 +59,22 @@ jobs:
               echo "No releasable commits since $LAST_TAG, skipping changelog"
               exit 0
             fi
-            bunx changelogen --bump --from "$LAST_TAG" --no-commit || true
+            bunx --bun changelogen --bump --from "$LAST_TAG" --no-commit || true
           elif [ -f CHANGELOG.md ] && [ -s CHANGELOG.md ]; then
             # pre-tags fallback: anchor on the last commit that touched the changelog
             FROM_COMMIT=$(git log -1 --format=%H -- CHANGELOG.md 2>/dev/null || echo "")
             if [ -n "$FROM_COMMIT" ]; then
-              bunx changelogen --bump --from "$FROM_COMMIT" --no-commit || true
+              bunx --bun changelogen --bump --from "$FROM_COMMIT" --no-commit || true
             else
-              bunx changelogen --bump --no-commit || true
+              bunx --bun changelogen --bump --no-commit || true
             fi
           else
-            bunx changelogen --bump --no-commit || true
+            bunx --bun changelogen --bump --no-commit || true
           fi
           # ship the target exactly: changelogen bumped from whatever package.json held, which differs from the target once the tree was moved or hand-set, so the number and the changelog header are rewritten to it
           AUTO_VERSION=$(bun -e 'console.log(JSON.parse(await Bun.file("package.json").text()).version)')
           if [ "$TARGET_VERSION" != "$AUTO_VERSION" ]; then
-            bunx json -I -f package.json -e "this.version=\"$TARGET_VERSION\""
+            bun pm pkg set version="$TARGET_VERSION"
             AUTO_ESC=$(printf '%s' "$AUTO_VERSION" | sed 's/[.]/\\./g')
             sed -i "s|v${AUTO_ESC}|v${TARGET_VERSION}|g" CHANGELOG.md
           fi

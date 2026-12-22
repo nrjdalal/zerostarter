@@ -118,6 +118,7 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 | `bun run build`                   | Build every workspace                        |
 | `bun run release:version`         | Print the release window's version decision  |
 | `bun run check-types`             | Type-check every workspace with `bun check`  |
+| `bun run new data-table <name>`   | Write a console table over a db table        |
 | `bun run new package <name>`      | Write a built, tested shared package to edit |
 | `bun run new page <name>`         | Write a wired console page to edit           |
 | `bun run new route <name>`        | Write a wired API route to edit              |

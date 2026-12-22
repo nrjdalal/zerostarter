@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
 
 import { join, relative, resolve } from "pathe"
 
-import { checkMode, syncFiles } from "./lib/generated"
+import { syncFiles } from "./lib/generated"
 
 // WHY: writes packages/db/src/schema/index.ts as one export per schema file, and with --check fails when a schema edit has no migration: it copies packages/db/drizzle to a scratch folder and runs drizzle-kit generate into the copy, which reads only the schema and the snapshot and never connects to a database, so its flags stand in for drizzle.config.ts, which would load the env. Only drizzle-kit's own "No schema changes" passes, since it exits 0 after refusing a rename prompt with no terminal. It never writes a migration; bun run db:generate stays the only way one is written.
 const root = resolve(import.meta.dir, "../../..")
@@ -19,9 +19,6 @@ export const indexText = (files: string[]): string =>
     .sort()
     .map((name) => `export * from "@/schema/${name}"\n`)
     .join("")
-
-export const newFiles = (before: string[], after: string[]): string[] =>
-  after.filter((file) => !before.includes(file))
 
 const list = (dir: string): string[] => readdirSync(dir, { recursive: true }).map(String)
 
@@ -52,7 +49,8 @@ export const missingMigration = async (db = dbPackage): Promise<string | undefin
     if (proc.signalCode)
       return `drizzle-kit generate timed out after ${TIMEOUT_MS / 1000} s; ${FIX}`
     if (status !== 0) return `drizzle-kit generate failed (${status}):\n${err || out}`
-    if (newFiles(list(migrations), list(scratch)).length)
+    const before = list(migrations)
+    if (list(scratch).some((file) => !before.includes(file)))
       return `the schema changed with no migration; ${FIX}`
     if (!out.includes("No schema changes"))
       return `drizzle-kit could not tell whether the schema changed (a rename prompt needs a terminal); ${FIX}`
@@ -66,7 +64,7 @@ if (import.meta.main) {
     [{ path: join(schemaDir, "index.ts"), want: indexText(readdirSync(schemaDir)) }],
     { fix: "bun run sync" },
   )
-  const problem = checkMode() ? await missingMigration() : undefined
+  const problem = process.argv.includes("--check") ? await missingMigration() : undefined
   if (problem) {
     console.error(problem)
     process.exit(1)

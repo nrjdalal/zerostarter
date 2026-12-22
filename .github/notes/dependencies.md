@@ -56,7 +56,12 @@ A dependency whose peer range does not admit a version the catalog holds. `bun i
 
 ## Active overrides
 
-None.
+### `domutils` → `^4.1.2`
+
+- **Advisory:** six, all fixed in 4.1.0, for nested or wide documents that burn CPU or memory, or overflow the stack. High: [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr). Moderate: [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp) and [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w). Together they affect `domutils >=1.0.0 <=4.0.2`.
+- **Why an override:** the one copy comes through `svgo@4.1.0`, already latest, and its `css-select@6.0.0`, which declares `domutils: ^3.2.2`. No 3.x is patched, so neither an update nor a parent bump lifts it.
+- **Risk:** low. It puts `css-select` one major past the range it declares, but `svgo` hands `css-select` its own adapter, so `domutils` is loaded and its functions stay unused. `svgo` runs only in `packages/scripts`, on the repo's own images and the build graph, and writes the same bytes with 3.2.2 and 4.1.2.
+- **Exit criteria:** remove once `svgo` resolves `domutils >=4.1.0` on its own, which `css-select@7` (`domutils: ^4.0.2`) allows.
 
 ## Ignored advisories
 

@@ -24,6 +24,23 @@ Tables are built the way the [shadcn data-table guide](https://ui.shadcn.com/doc
 | `features`                            | The registered TanStack features and row-model slots, re-exported from `lib/data-table-features.ts`. v9 bundles nothing by default, so a method is only on the instance when its feature is registered and a row model only exists when its slot is filled; every `ColumnDef`, `Column`, and `Table` type in the app is generic over this one value |
 | `ColumnConfig` + `applyColumnManager` | The per-column layout contract and the fold that applies a table's config onto its defs. Re-exported from `lib/data-table-layout.ts`, which also holds the list fetcher (`createListFetcher`) and the facet-option builder (`facetOptions`): no React, no DOM, unit-tested in `.tests/web/next/src/lib`                                             |
 
+## Generate one
+
+`bun run new data-table <name>` writes a console table over a table that `packages/db/src/schema` already exports (`team-note` for `teamNote`); add the table first ([Database](/docs/manage/database)), with a text `id` column, which the remove route needs. You get:
+
+- `api/hono/src/routers/admin-<name>.ts`, a searchable, sortable list and a set remove at `/api/v1/admin/<name>`, for admins and above.
+- `web/next/src/app/(console)/console/<name>/`, the page, its columns and its table, listed in the route table.
+- `<name>.remove` as an Activity action, with its label and its summary.
+- An end-to-end test for the two routes, in the starter's own suite.
+
+A text, varchar, timestamp, boolean or integer column gets a table column; any other type is left out. So is a column named `accessToken`, `hash`, `idToken`, `key`, `password`, `refreshToken`, `secret` or `token`. The command prints the columns it shows, the ones it skips, and any required column whose type the end-to-end test has no value for: add that value to the test's insert.
+
+<Callout type="warn">
+
+The secret names are a fixed list, so a secret column under any other name is shown. Read the printed list once, and delete a column that should not leave the API from the router's `rowSchema`, `columns` and `search()`, and from the table. Remove also deletes whatever cascades from a row, with no guard per row: add one before you point it at a table such as `user`.
+
+</Callout>
+
 ## Column config
 
 Layout is data that colocates with each table: its `data-columns.tsx` exports the column defs (content: header, cell, `meta.label`) and a `Record<string, ColumnConfig>` keyed by column id. There is no central registry; the file location is the namespace.

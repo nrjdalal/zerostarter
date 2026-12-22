@@ -3,8 +3,7 @@ import { createHash } from "node:crypto"
 import { Glob } from "bun"
 import path, { normalize } from "pathe"
 
-import { formatText, lf, replaceRegion, syncFiles } from "./lib/generated"
-import { readJson } from "./lib/json"
+import { formatText, replaceRegion, syncFiles } from "./lib/generated"
 
 // Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
 //   bun packages/scripts/src/skills-manager.ts            rewrite the AGENTS.md tables from the skills (default)
@@ -93,15 +92,14 @@ const render = async (): Promise<string> => {
 
 type LedgerEntry = { ref?: string; upstream: string; written: string }
 
-const readLedger = async (): Promise<Record<string, LedgerEntry>> => {
-  return ((await readJson(path.join(SKILLS_DIR, ".sync.json"))) ?? {}) as Record<
-    string,
-    LedgerEntry
-  >
-}
+const readLedger = (): Promise<Record<string, LedgerEntry>> =>
+  Bun.file(path.join(SKILLS_DIR, ".sync.json"))
+    .json()
+    .catch(() => ({}))
 
 // Line-ending-normalized, matching the CLI: a Windows checkout must not read as drifted over CRLF alone.
-const digest = (text: string) => createHash("sha256").update(lf(text)).digest("hex").slice(0, 12)
+const digest = (text: string) =>
+  createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
 
 const outdated = async (): Promise<void> => {
   const skills = await readSkills()
@@ -147,7 +145,6 @@ if (arg === "--outdated") {
 } else {
   const written = await syncFiles([{ path: AGENTS, want: await render() }], {
     fix: "bun packages/scripts/src/skills-manager.ts",
-    message: "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
   })
   console.log(
     written.length ? "Wrote AGENTS.md skills tables." : "AGENTS.md skills tables are up to date.",

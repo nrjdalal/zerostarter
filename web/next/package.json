@@ -5,7 +5,7 @@
   "scripts": {
     "build": "bun ../../packages/scripts/src/generate-env.ts web && bun ../../packages/scripts/src/compress-images.ts && bun ../../packages/scripts/src/docs.ts --strict && bun ../../packages/scripts/src/data-table-metrics.ts && next build && bun ../../packages/scripts/src/standalone-assets.ts",
     "build:vercel": "bun run --bun build",
-    "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && SKIP_ENV_VALIDATION=true bun x next typegen && bun check",
+    "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && SKIP_ENV_VALIDATION=true bun --bun x next typegen && bun check",
     "dev": "portless",
     "dev:app": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun ../../packages/scripts/src/portless.ts next dev",
     "start": "bun .next/standalone/web/next/server.js"

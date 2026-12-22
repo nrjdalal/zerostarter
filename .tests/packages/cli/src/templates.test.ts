@@ -23,7 +23,8 @@ test("siteTemplate capitalizes the brand and leaks no upstream identity", () => 
 
 test("siteTemplate emits the fork feature defaults (organizations and waitlist off)", () => {
   const out = siteTemplate(brand)
-  expect(out).toContain("export const features")
+  expect(out).toContain("export const features: Record<FeatureKey, boolean> = {")
+  expect(out).not.toContain("undefined")
   expect(out).toContain("organizations: false")
   expect(out).toContain("waitlist: false")
   expect(out).toContain("docs: true")

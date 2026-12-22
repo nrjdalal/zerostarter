@@ -25,7 +25,7 @@ pre-commit:
       run: bun fmt --staged
     lint:
       priority: 5
-      run: bunx oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
+      run: bunx --bun oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
     images:
       priority: 6
       glob:

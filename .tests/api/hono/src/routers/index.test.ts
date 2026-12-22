@@ -59,7 +59,10 @@ test("every wildcard route matches its prefix itself, a one-segment path and a d
   expect(err).toBe("")
   expect(code).toBe(0)
   const tails = ["", "/a", "/a/b/c"]
-  expect(JSON.parse(out)).toEqual({
+  const found = JSON.parse(out)
+  expect(found).toEqual({
+    // WHY: a generated admin router adds its own wildcard, so a route not listed below is held to the same tails.
+    ...Object.fromEntries(Object.keys(found).map((route) => [route, tails])),
     "ALL /*": tails,
     "ALL /api/agents/*": tails,
     "ALL /api/auth/organization/*": tails,
