@@ -31,7 +31,7 @@ describe("org switcher's saved org", () => {
   })
 })
 
-test("the org switcher warms the dialog's chunk on intent, never on render", async () => {
+test("the org switcher warms the dialog's chunk on intent", async () => {
   const menu = await Bun.file(
     fromRoot("web/next/src/components/shell/sidebar-dropdown-menu.tsx"),
   ).text()

@@ -20,6 +20,30 @@ for (const [name, url] of [
   }
 }
 
+// WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand. While window.lost is on, each of those misses, and window.misses counts how often each one did.
+export const LOSE_LATE_CHUNKS = `{
+  const append = Node.prototype.appendChild
+  window.lost = true
+  window.misses = {}
+  Node.prototype.appendChild = function (node) {
+    const { src } = node
+    if (window.lost && src?.includes("/_next/static/chunks/")) {
+      node.src = "/missing.js"
+      window.misses[src] ??= 0
+      node.addEventListener("error", () => window.misses[src]++)
+    }
+    return append.call(this, node)
+  }
+}`
+
+export const until = (condition: string): string => `new Promise((resolve) => {
+  const read = () => ((${condition}) ? resolve(true) : requestAnimationFrame(read))
+  read()
+})`
+
+// WHY: the bundler asks for a chunk twice before the import fails, so MISSED_TWICE is the end of a failed load.
+export const MISSED_TWICE = `Object.keys(window.misses).length && Object.values(window.misses).every((count) => count > 1)`
+
 // Every suite file guards itself with describe.skipIf(!enabled); bun run test:e2e is what names a stack.
 export const enabled = API !== "" && WEB !== ""
 

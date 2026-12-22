@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { enabled, WEB, withAgent } from "../../../../../stack"
-
-const until = (condition: string) => `new Promise((resolve) => {
-  const read = () => ((${condition}) ? resolve(true) : requestAnimationFrame(read))
-  read()
-})`
+import { enabled, until, WEB, withAgent } from "../../../../../stack"
 
 const CHUNKS = `${WEB}/_next/static/chunks/*`
 

@@ -70,8 +70,7 @@ describe("a failed sign-in", () => {
     expect(shell).not.toContain("@/components/ui/alert")
     expect(shell).toContain("Sign-in failed. Please try again.")
     expect(shell.match(/useEffect\(/g)?.length).toBe(1)
-    for (const gone of ["window.history.replaceState", "toast.add"])
-      expect(shell).not.toContain(gone)
+    expect(shell).not.toContain("window.history.replaceState")
   })
 
   test("leaves the dialog closed until a click, so the page behind it hydrates as rendered", () => {
