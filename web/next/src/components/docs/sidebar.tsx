@@ -2,6 +2,7 @@
 
 import { env } from "@packages/env/web-next-client"
 import { RiExternalLinkLine, RiSearchLine } from "@remixicon/react"
+import type { DefaultSearchDialogProps } from "fumadocs-ui/components/dialog/search-default"
 import { useCallback, useEffect, useState } from "react"
 
 import { useSidebarClose } from "@/components/shell/sidebar-nav"
@@ -14,6 +15,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { toastError } from "@/lib/toast-error"
 
 export const DocsFooter = () => {
   if (env.NEXT_PUBLIC_USERJOT_URL) {
@@ -53,6 +55,24 @@ const MetaOrControl = () => {
     setKey(isMacPlatform() ? "⌘" : "Ctrl")
   }, [])
   return key ?? "⌘"
+}
+
+const loadSearchDialog = () => import("fumadocs-ui/components/dialog/search-default")
+
+export const DocsSearchDialog = (props: DefaultSearchDialogProps) => {
+  const { onOpenChange, open } = props
+  const [dialog, setDialog] = useState<Awaited<ReturnType<typeof loadSearchDialog>>>()
+
+  // WHY: fumadocs holds the open state and hands it down, so the load follows it here, not a click
+  useEffect(() => {
+    loadSearchDialog().then(setDialog, () => {
+      if (!open) return
+      onOpenChange(false)
+      toastError(undefined, "Failed to load. Please try again, or reload the page.")
+    })
+  }, [onOpenChange, open])
+
+  return dialog && <dialog.default {...props} />
 }
 
 export const DocsSearch = () => {

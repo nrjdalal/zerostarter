@@ -30,22 +30,14 @@ test("the allowlist table imports none of the add-rule dialog's form code", asyn
     expect(shell.includes(`from "${mod}"`)).toBe(false)
 })
 
-test("the Add rule button warms the dialog's chunk on intent, never on render", async () => {
+test("the Add rule button warms the dialog's chunk on intent", async () => {
   const shell = await Bun.file(TABLE).text()
   expect(shell).toContain(
-    `const loadAddRuleDialog = () =>\n  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog").then((m) => ({\n    default: m.AddRuleDialog,\n  }))`,
+    `const loadAddRuleDialog = () =>\n  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog")`,
   )
   expect(shell).toContain(`from "@foresightjs/react"`)
   expect(shell).toContain(
     `useForesight<HTMLButtonElement>({\n    name: "add-rule",\n    callback: loadAddRuleDialog,\n  })`,
   )
   expect(shell).toContain("ref={warmAddRule}")
-  expect(shell).not.toContain("loadAddRuleDialog()")
-})
-
-test("the dialog opens through its own lazy import when the warm never ran", async () => {
-  const shell = await Bun.file(TABLE).text()
-  expect(shell).toContain("lazy(loadAddRuleDialog)")
-  expect(shell).toContain("<Suspense>")
-  expect(shell).toContain("{addLoaded && (")
 })

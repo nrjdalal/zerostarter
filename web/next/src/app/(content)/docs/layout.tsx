@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
 import { Navbar } from "@/components/common/navbar"
-import { DocsFooter, DocsSearch } from "@/components/docs/sidebar"
+import { DocsFooter, DocsSearch, DocsSearchDialog } from "@/components/docs/sidebar"
 import { SidebarNav } from "@/components/shell/sidebar-nav"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { contentSource } from "@/lib/content"
@@ -26,7 +26,9 @@ const Layout = ({ children }: { children: ReactNode }) => {
         nav={<SidebarNav groups={resolveDocsNav("docs")} />}
         footer={<DocsFooter />}
       >
-        <ContentLayout source={docs}>{children}</ContentLayout>
+        <ContentLayout source={docs} search={{ SearchDialog: DocsSearchDialog }}>
+          {children}
+        </ContentLayout>
       </SidebarShell>
     </>
   )
