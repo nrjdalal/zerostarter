@@ -8,13 +8,14 @@ Every script lives in the root `package.json`; run any of them with `bun run <na
 
 ## Dev loop
 
-| Script                     | What it does                                                                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `bun run clean`            | Remove build artifacts and caches (`.next`, `.turbo`, `dist`), every `node_modules`, and generated typedefs                  |
-| `bun run dev`              | Start both apps through portless on named `.localhost` URLs (`bunx portless list` shows them; branch-prefixed in a worktree) |
-| `bun run devtools`         | Open Turborepo DevTools                                                                                                      |
-| `bun run new route <name>` | Write a public API route under `api/hono/src/routers/`, exported, mounted and tested, for you to edit                        |
-| `bun run new page <name>`  | Write an admin console page under `web/next/src/app/(console)/console/`, listed in the route table, for you to edit          |
+| Script                       | What it does                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `bun run clean`              | Remove build artifacts and caches (`.next`, `.turbo`, `dist`), every `node_modules`, and generated typedefs                  |
+| `bun run dev`                | Start both apps through portless on named `.localhost` URLs (`bunx portless list` shows them; branch-prefixed in a worktree) |
+| `bun run devtools`           | Open Turborepo DevTools                                                                                                      |
+| `bun run new route <name>`   | Write a public API route under `api/hono/src/routers/`, exported, mounted and tested, for you to edit                        |
+| `bun run new package <name>` | Write a shared library under `packages/<name>/` with its build config, an `index.ts` and a test, for you to edit             |
+| `bun run new page <name>`    | Write an admin console page under `web/next/src/app/(console)/console/`, listed in the route table, for you to edit          |
 
 `PORTLESS=0 bun run dev` uses fixed ports instead: web `:3000`, api `:4000`. Either way both apps listen on `127.0.0.1` alone; `HOST=0.0.0.0 PORTLESS=0 bun run dev` opens them to the network ([Setup](/docs/getting-started/setup#bun-run-dev)).
 
