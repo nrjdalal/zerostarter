@@ -8,6 +8,7 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 
 import { CopyAsMarkdown } from "@/components/docs/copy-as-markdown"
+import { DocsSearchDialog } from "@/components/docs/sidebar"
 import { formatBlogDate, toBlogDate } from "@/lib/blog-policy"
 import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
@@ -23,7 +24,7 @@ export const ContentLayout = <K extends ContentKind>({
   children: ReactNode
 }) => {
   return (
-    <RootProvider theme={{ enabled: false }} search={search}>
+    <RootProvider theme={{ enabled: false }} search={{ SearchDialog: DocsSearchDialog, ...search }}>
       <DocsLayout nav={{ enabled: false }} sidebar={{ enabled: false }} tree={source.tree()}>
         {children}
       </DocsLayout>
