@@ -5,7 +5,7 @@ export const lf = (text: string) => text.replaceAll("\r\n", "\n")
 
 export const checkMode = () => process.argv.includes("--check")
 
-type Target = { path: string; same?: (have: string, want: string) => boolean; want: string }
+type Target = { path: string; want: string }
 
 // WHY: writes each target that drifted from its wanted text, or with --check writes nothing and exits 1 naming each; line endings never count as drift.
 export const syncFiles = async (
@@ -16,8 +16,7 @@ export const syncFiles = async (
   for (const target of targets) {
     const file = Bun.file(target.path)
     const have = (await file.exists()) ? await file.text() : undefined
-    const same = target.same ?? ((a, b) => lf(a) === lf(b))
-    if (have === undefined || !same(have, target.want)) drifted.push(target)
+    if (have === undefined || lf(have) !== lf(target.want)) drifted.push(target)
   }
   if (checkMode()) {
     if (drifted.length) {
