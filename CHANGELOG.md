@@ -1,3 +1,20 @@
+## v0.1.65
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.64...v0.1.65)
+
+### 🩹 Fixes
+
+- **web:** Say when the switch to a new organization fails ([#1253](https://github.com/nrjdalal/zerostarter/pull/1253))
+- **web:** A lazy dialog opens on a later click when its chunk failed ([#1254](https://github.com/nrjdalal/zerostarter/pull/1254))
+
+### ✅ Tests
+
+- **tools:** Fail when a retired tool returns or a step changes its runtime ([#1251](https://github.com/nrjdalal/zerostarter/pull/1251))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.64
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.63...v0.1.64)
