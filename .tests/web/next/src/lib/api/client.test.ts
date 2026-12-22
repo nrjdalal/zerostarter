@@ -3,8 +3,8 @@ import { describe, expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { scan } from "../../../../../glob"
+import { root } from "../../../../../root"
 
-const root = join(import.meta.dir, "../../../../../..")
 const src = "web/next/src"
 
 describe("web code reaches the api through lib/api/client", () => {

@@ -1,0 +1,124 @@
+name: auto-test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: ["canary", "main"]
+  push:
+    branches: ["canary"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      matrix: ${{ steps.shards.outputs.matrix }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Read the last passing run's timings
+        run: |
+          mkdir -p plan
+          # WHY: a run from a fork could upload any timings, so only this repo's own runs count
+          run_ids=$(gh api "repos/${{ github.repository }}/actions/workflows/auto-test.yml/runs?status=success&per_page=30" --jq '.workflow_runs[] | select(.head_repository.full_name == "${{ github.repository }}") | .id')
+          # WHY: the newest passing run may predate the timings artifacts, so walk back to one that has them
+          found=
+          for run_id in $run_ids; do
+            if gh run download "$run_id" --pattern 'test-timings-*' --dir plan; then
+              echo "plan read the timings of run $run_id"
+              found=1
+              break
+            fi
+          done
+          [ -n "$found" ] || echo "plan found no timings, so the suite runs as one shard"
+          # WHY: an empty file keeps the shard's download and --timings list valid when no run has timings yet
+          echo '{"files":{},"version":1}' > plan/base.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Pick the shard count
+        id: shards
+        run: |
+          matrix=$(bun packages/scripts/src/test-shards.ts test plan)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the plan
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-plan
+          path: plan
+          retention-days: 1
+
+  test-shard:
+    name: test-shard (${{ matrix.shard }}/${{ matrix.of }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Download the plan
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: test-plan
+          path: plan
+
+      - name: Run this shard of the unit suite
+        run: |
+          # WHY: a fork takes the workflow but not .tests/, and bun test exits 1 with no such folder
+          [ -d .tests ] || exit 0
+          bun run new route ci-sample && bun run new page ci-sample
+          bunx turbo run build --filter='./packages/*'
+          bun packages/scripts/src/data-table-metrics.ts
+          timings=$(for file in $(find plan -name '*.json'); do printf -- '--timings=%s ' "$file"; done)
+          bun test --timeout 30000 --parallel --shard=${{ matrix.shard }}/${{ matrix.of }} --timings=shard.json $timings --update-timings ./.tests
+        env:
+          NODE_ENV: production
+          SKIP_ENV_VALIDATION: true
+
+      - name: Upload this shard's timings
+        if: success()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-timings-${{ matrix.shard }}
+          path: shard.json
+          retention-days: 7
+
+  test:
+    name: test
+    needs: [plan, test-shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        run: |
+          [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.test-shard.result }}" = success ]

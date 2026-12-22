@@ -1,29 +1,23 @@
 import { expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
-
-import { join } from "pathe"
 
 import { FEATURE_DEFS } from "../../../packages/cli/bin/commands/init"
 import { DEFAULT_FEATURES, siteTemplate } from "../../../packages/cli/src/templates"
+import { FEATURES } from "../../../packages/config/src/features"
 
-// The canonical feature keys, read from the config source (not its build) so this guard needs no build step and runs in any test env. Guards the four places a flag lives against drift: the config's `features`, the CLI's DEFAULT_FEATURES + FEATURE_DEFS, and the generated site.ts block.
-const configFeatureKeys = (() => {
-  const src = readFileSync(join(import.meta.dir, "../../../packages/config/src/site.ts"), "utf8")
-  const match = src.match(/export const features = \{([^}]*)\}/)
-  const block = match ? match[1] : ""
-  return [...block.matchAll(/(\w+):/g)].map((m) => m[1]).sort()
-})()
+const keys = FEATURES.map((f) => f.key).sort()
 
-test("config declares a non-empty features set", () => {
-  expect(configFeatureKeys.length).toBeGreaterThan(0)
+test("the features table is non-empty and A to Z by key", () => {
+  expect(keys.length).toBeGreaterThan(0)
+  expect(FEATURES.map((f) => f.key)).toEqual(keys)
 })
 
-test("CLI DEFAULT_FEATURES and FEATURE_DEFS cover exactly the config feature keys", () => {
-  expect(Object.keys(DEFAULT_FEATURES).sort()).toEqual(configFeatureKeys)
-  expect(FEATURE_DEFS.map((f) => String(f.value)).sort()).toEqual(configFeatureKeys)
+test("CLI DEFAULT_FEATURES and FEATURE_DEFS cover exactly the table's keys", () => {
+  expect(Object.keys(DEFAULT_FEATURES).sort()).toEqual(keys)
+  expect(FEATURE_DEFS.map((f) => String(f.value)).sort()).toEqual(keys)
 })
 
-test("siteTemplate emits every config feature key", () => {
+test("siteTemplate emits every feature key and types the block by the table", () => {
   const out = siteTemplate({ name: "acme" })
-  for (const key of configFeatureKeys) expect(out).toContain(`${key}:`)
+  for (const key of keys) expect(out).toContain(`${key}:`)
+  expect(out).toContain("Record<FeatureKey, boolean>")
 })

@@ -29,4 +29,4 @@ After any `.gitignore` edit, run:
 bun run sync:ignore
 ```
 
-Done when `bun run sync:ignore --check` exits 0. The pre-commit hook runs the script whenever `.gitignore` or the script is staged, and stages `.dockerignore`; CI runs `--check`, so a hand edit to `.dockerignore` fails the pull request.
+Done when `bun run sync:ignore --check` exits 0. The pre-commit hook runs the script whenever `.gitignore` or the script is staged, and stages `.dockerignore`; CI runs it through `bun run sync --check`, so a hand edit to `.dockerignore` fails the pull request.

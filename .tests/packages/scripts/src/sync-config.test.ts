@@ -1,14 +1,20 @@
 import { describe, expect, test } from "bun:test"
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { cpSync, mkdirSync, symlinkSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
-const root = join(import.meta.dir, "../../../..")
-const script = join(root, "packages/scripts/src/sync-config.ts")
+import { git } from "../../../git"
+import { fromRoot, root } from "../../../root"
+import { tmpDir } from "../../../tmp"
+
+const script = fromRoot("packages", "scripts", "src", "sync-config.ts")
 
 const run = (cwd: string, ...args: string[]) => {
-  const out = Bun.spawnSync(["bun", script, ...args], { cwd, stderr: "pipe", stdout: "pipe" })
+  const out = Bun.spawnSync([process.execPath, script, ...args], {
+    cwd,
+    stderr: "pipe",
+    stdout: "pipe",
+  })
   return { code: out.exitCode, stderr: out.stderr.toString() }
 }
 
@@ -25,12 +31,14 @@ const withCopy = async (
   body: (dir: string) => Promise<void> | void,
   keep: (file: string) => boolean = () => true,
 ) => {
-  const dir = mkdtempSync(join(tmpdir(), "sync-config-"))
-  const files = Bun.spawnSync(
-    ["git", "ls-files", "*package.json", "*tsconfig.json", "packages/scripts/src/sync-config/"],
-    { cwd: root },
+  const dir = tmpDir("sync-config")
+  const files = git(
+    root,
+    "ls-files",
+    "*package.json",
+    "*tsconfig.json",
+    "packages/scripts/src/sync-config/",
   )
-    .stdout.toString()
     .split("\n")
     .filter((file) => file && keep(file))
   for (const file of files) {
@@ -38,11 +46,7 @@ const withCopy = async (
     cpSync(join(root, file), join(dir, file))
   }
   symlinkSync(join(root, "node_modules"), join(dir, "node_modules"))
-  try {
-    await body(dir)
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
-  }
+  await body(dir)
 }
 
 describe("sync:config --check", () => {
@@ -152,7 +156,7 @@ describe("sync:config", () => {
       await Bun.write(file, JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }))
       expect(run(dir).code).toBe(0)
       const written = await Bun.file(file).json()
-      expect(written.extends).toBe("@packages/config/tsconfig.json")
+      expect(written.extends).toBe("@packages/tooling/tsconfig.json")
       expect(written.compilerOptions).toEqual({ types: ["node"] })
       expect(run(dir, "--check")).toEqual({ code: 0, stderr: "" })
     }))

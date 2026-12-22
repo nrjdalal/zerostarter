@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
+import { root } from "../../../root"
+
 Object.assign(globalThis, { __BUILD_VERSION__: "1.2.3", __GIT_SHA__: "", __VERSION__: "1.2.3" })
 Object.assign(process.env, {
   NEXT_PUBLIC_API_URL: "https://api.example.com",
@@ -10,8 +12,6 @@ Object.assign(process.env, {
   NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: "",
 })
 delete process.env.NEXT_PUBLIC_USERJOT_URL
-
-const root = join(import.meta.dir, "../../../..")
 
 describe("web-next-client", () => {
   test("reads each public value from process.env, and an empty one as undefined", async () => {

@@ -1,19 +1,18 @@
 import { afterAll, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { writeFileSync } from "node:fs"
 
 import { delimiter, join } from "pathe"
 
 import { ok, printError, run, runTail } from "../../../../packages/cli/src/spawn"
+import { tmpDir } from "../../../tmp"
 
 // WHY: a node on PATH that answers after a minute stands in for a cold binary under load; every spawn here runs process.execPath, so none waits on one.
-const slowBin = mkdtempSync(join(tmpdir(), "zs-slow-node-"))
+const slowBin = tmpDir("slow-node")
 writeFileSync(join(slowBin, "node"), "#!/bin/sh\nsleep 60\n", { mode: 0o755 })
 const path = process.env.PATH
 process.env.PATH = `${slowBin}${delimiter}${path}`
 afterAll(() => {
   process.env.PATH = path
-  rmSync(slowBin, { force: true, recursive: true })
 })
 
 const captureStream = async (

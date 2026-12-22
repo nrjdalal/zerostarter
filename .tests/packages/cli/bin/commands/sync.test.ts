@@ -1,7 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, describe, expect, test } from "bun:test"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
 import { join } from "pathe"
@@ -14,18 +12,20 @@ import {
 } from "../../../../../packages/cli/bin/commands/sync"
 import { emptyReconcile } from "../../../../../packages/cli/src/skills"
 import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli/src/skills"
+import { siteTemplate } from "../../../../../packages/cli/src/templates"
 import { features } from "../../../../../packages/config/src/site"
+import { git } from "../../../../git"
+import { tmpDir } from "../../../../tmp"
 
 let dir: string
-const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" })
 
 const committedRepo = (): void => {
-  git("init", "-q", "-b", "canary")
-  git("config", "user.email", "t@t")
-  git("config", "user.name", "t")
+  git(dir, "init", "-q", "-b", "canary")
+  git(dir, "config", "user.email", "t@t")
+  git(dir, "config", "user.name", "t")
   writeFileSync(join(dir, "mine.txt"), "committed")
-  git("add", "-A")
-  git("commit", "-q", "-m", "init")
+  git(dir, "add", "-A")
+  git(dir, "commit", "-q", "-m", "init")
 }
 
 // Run `fn` and return what it printed (help goes through console.log, the flow through process.stdout.write) and what it threw.
@@ -56,10 +56,7 @@ const report = async (skills: Partial<SkillReconcile>, guide: GuideReconcile = "
   (await capture(() => reportReconcile({ ...emptyReconcile(), ...skills }, guide))).out
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-sync-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("sync")
 })
 
 describe("sync refuses before it fetches or overlays anything", () => {
@@ -117,6 +114,14 @@ describe("the fork's feature flags", () => {
         `features = {\n  organizations: ${features.organizations},\n`,
       ),
     )
+  })
+
+  test("a site.ts written by siteTemplate gets a dropped key back", () => {
+    mkdirSync(join(dir, "packages/config/src"), { recursive: true })
+    const src = siteTemplate({ name: "acme" }).replace(/^ {2}waitlist: .*\n/m, "")
+    writeFileSync(join(dir, "packages/config/src/site.ts"), src)
+    expect(addMissingFeatures(dir)).toEqual(["waitlist"])
+    expect(readSite()).toContain("  waitlist: ")
   })
 
   test("a custom key that ends in a starter key does not stand in for it", () => {

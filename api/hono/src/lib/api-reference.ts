@@ -2,8 +2,8 @@ import { site } from "@packages/config/site"
 import type { Context } from "hono"
 import { html, raw } from "hono/html"
 
-// Inlined from @scalar/api-reference 1.87.1, listed in packages/scripts/src/pins.json, which `bun run sync:deps` reads to name a newer Scalar: move both together (https://www.jsdelivr.com/package/npm/@scalar/api-reference).
-const SCALAR_ESM_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.1/esm.js"
+// Inlined from @scalar/api-reference 1.89.0, listed in packages/scripts/src/pins.json, which `bun run sync:deps` reads to name a newer Scalar: move both together (https://www.jsdelivr.com/package/npm/@scalar/api-reference).
+const SCALAR_ESM_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/esm.js"
 
 const config = {
   _integration: "hono",
@@ -12,7 +12,7 @@ const config = {
   url: "/api/openapi.json",
 }
 
-// Copied from @scalar/hono-api-reference 0.12.30: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), kept so the page looks as it did; listed in packages/scripts/src/pins.json.
+// Copied from @scalar/hono-api-reference 0.12.34: the dark theme it shipped (MIT, Copyright (c) 2023-present Scalar), kept so the page looks as it did; listed in packages/scripts/src/pins.json.
 const darkTheme = `
 :where(:root:not(:has([data-scalar-registered-theme]))) .dark-mode {
   --scalar-color-1: rgba(255, 255, 245, .86);
@@ -93,4 +93,57 @@ const apiReferencePolicy = [
 export const apiReference = (c: Context) => {
   c.header("Content-Security-Policy-Report-Only", apiReferencePolicy)
   return c.html(page)
+}
+
+type Property = { example?: unknown }
+type Operation = {
+  parameters?: { in: string; name: string; schema?: Property }[]
+  "x-codeSamples"?: unknown
+  requestBody?: {
+    content?: {
+      "application/json"?: {
+        schema?: { properties?: Record<string, Property>; required?: string[] }
+      }
+    }
+  }
+}
+
+// WHY: builds each operation's hono/client sample from its path, method and the examples on its query parameters and required body fields, so a route never hand-writes one; an operation that brings its own keeps it.
+export const addCodeSamples = (spec: { paths?: Record<string, Record<string, unknown>> }) => {
+  for (const [path, methods] of Object.entries(spec.paths ?? {})) {
+    for (const [method, value] of Object.entries(methods)) {
+      const operation = value as Operation
+      if (operation["x-codeSamples"]) continue
+      const schema = operation.requestBody?.content?.["application/json"]?.schema
+      const json = Object.entries(schema?.properties ?? {})
+        .filter(([key]) => schema?.required?.includes(key))
+        .map(([key, property]) => `${key}: ${JSON.stringify(property.example)}`)
+      const queries = (operation.parameters ?? []).filter((parameter) => parameter.in === "query")
+      const query = queries
+        .filter((parameter) => parameter.schema?.example !== undefined)
+        .map(
+          (parameter) => `${parameter.name}: ${JSON.stringify(String(parameter.schema?.example))}`,
+        )
+      const parts = [
+        ...(queries.length ? [`query: { ${query.join(", ")} }`] : []),
+        ...(json.length ? [`json: { ${json.join(", ")} }`] : []),
+      ]
+      const input = parts.length ? `{ ${parts.join(", ")} }` : ""
+      const segments = path
+        .replace(/^\/api/, "")
+        .split("/")
+        .slice(1)
+        .map((segment) =>
+          /^[A-Za-z_$][\w$]*$/.test(segment) ? `.${segment}` : `[${JSON.stringify(segment)}]`,
+        )
+      const call = `apiClient${segments.join("")}.$${method}(${input})`
+      operation["x-codeSamples"] = [
+        {
+          label: "hono/client",
+          lang: "typescript",
+          source: `import { apiClient, unwrap } from "@/lib/api/client"\n\nconst { data, error } = await unwrap(${call})`,
+        },
+      ]
+    }
+  }
 }

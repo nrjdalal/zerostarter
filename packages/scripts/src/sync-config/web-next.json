@@ -1,7 +1,7 @@
 {
   "package": {
     "scripts": {
-      "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && bun check"
+      "check-types": "bun ../../packages/scripts/src/docs.ts && bun ../../packages/scripts/src/data-table-metrics.ts && SKIP_ENV_VALIDATION=true bun x next typegen && bun check"
     }
   },
   "tsconfig": {

@@ -1,5 +1,7 @@
 import { join } from "pathe"
 
+import { syncFiles } from "./lib/generated"
+
 // Writes .dockerignore from .gitignore. Docker matches each pattern from the build context's root, while git matches a pattern with no slash before its end at any depth, so each such folder pattern gains a **/ prefix; a pattern with a slash before its end and a file pattern stay as written. The git-only tail, from its `# git overrides` line on, gives way to the docker-only tail. --check writes nothing and exits 1 when .dockerignore differs. Runs from the repo root (cwd).
 
 const GIT_TAIL = "# git overrides"
@@ -30,13 +32,7 @@ if (tail === -1) {
 }
 const want = [...lines.slice(0, tail).map(toDocker), ...DOCKER_TAIL, ""].join("\n")
 
-const path = join(root, ".dockerignore")
-const file = Bun.file(path)
-const have = (await file.exists()) ? (await file.text()).replaceAll("\r\n", "\n") : undefined
-
-if (process.argv.includes("--check")) {
-  if (have !== want) {
-    console.error(".dockerignore differs from .gitignore's mirror; run bun run sync:ignore")
-    process.exit(1)
-  }
-} else if (have !== want) await Bun.write(path, want)
+await syncFiles([{ path: join(root, ".dockerignore"), want }], {
+  fix: "bun run sync:ignore",
+  message: ".dockerignore differs from .gitignore's mirror; run bun run sync:ignore",
+})

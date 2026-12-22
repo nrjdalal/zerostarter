@@ -1,14 +1,14 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
+import { symlinkSync } from "node:fs"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "..")
-const config = join(root, ".oxlintrc.jsonc")
-const dir = mkdtempSync(join(tmpdir(), "oxlintrc-"))
+import { git } from "./git"
+import { root } from "./root"
+import { tmpDir } from "./tmp"
 
-afterAll(() => rmSync(dir, { force: true, recursive: true }))
+const config = join(root, ".oxlintrc.jsonc")
+const dir = tmpDir("oxlintrc")
 
 const matching = (stdout: Buffer, rule: string) => {
   const { diagnostics } = JSON.parse(stdout.toString()) as {
@@ -27,10 +27,11 @@ const lint = async (source: string, rule: string) => {
   return matching(proc.stdout, rule)
 }
 
-const lintTree = async (files: Record<string, string>) => {
+const lintTree = async (files: Record<string, string>, rule = "eslint(no-restricted-imports)") => {
   const tree = join(dir, crypto.randomUUID())
   await Bun.write(join(tree, ".oxlintrc.jsonc"), Bun.file(config))
   symlinkSync(join(root, "node_modules"), join(tree, "node_modules"))
+  symlinkSync(join(root, "packages"), join(tree, "packages"))
   for (const [path, text] of Object.entries(files)) await Bun.write(join(tree, path), text)
   const proc = Bun.spawnSync(
     [
@@ -43,7 +44,7 @@ const lintTree = async (files: Record<string, string>) => {
     ],
     { cwd: tree, stderr: "pipe", stdout: "pipe" },
   )
-  return matching(proc.stdout, "eslint(no-restricted-imports)")
+  return matching(proc.stdout, rule)
     .map(({ filename, help }) => `${filename}: ${help}`)
     .sort()
 }
@@ -97,6 +98,22 @@ describe(".oxlintrc.jsonc", () => {
     ])
   })
 
+  test("ui/ keeps shadcn's export lists, and every other file exports at the declaration", async () => {
+    const source = "const Card = () => null\nexport { Card }\n"
+    const found = await lintTree(
+      {
+        "api/hono/src/probe.ts": source,
+        "web/next/src/components/probe.tsx": source,
+        "web/next/src/components/ui/probe.tsx": source,
+      },
+      "local(export-at-declaration)",
+    )
+    expect(found.map((line) => line.split(":")[0])).toEqual([
+      "api/hono/src/probe.ts",
+      "web/next/src/components/probe.tsx",
+    ])
+  })
+
   test("a web file and lib/zod.ts still refuse node:path under the Zod overrides", async () => {
     const source = 'import { join } from "node:path"\nexport const at = join("a", "b")\n'
     expect(
@@ -110,12 +127,18 @@ describe(".oxlintrc.jsonc", () => {
 
 // WHY: func-style "expression" never flags a default-exported declaration, so this holds the `const Page = () => ...` plus `export default Page` shape.
 test("no file default-exports a function declaration", async () => {
-  const root = join(import.meta.dir, "..")
-  const tracked = Bun.spawnSync(
-    ["git", "ls-files", "-z", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.mts", "*.cjs"],
-    { cwd: root },
+  const tracked = git(
+    root,
+    "ls-files",
+    "-z",
+    "*.ts",
+    "*.tsx",
+    "*.js",
+    "*.jsx",
+    "*.mjs",
+    "*.mts",
+    "*.cjs",
   )
-    .stdout.toString()
     .split("\0")
     .filter(Boolean)
   expect(tracked.length).toBeGreaterThan(0)

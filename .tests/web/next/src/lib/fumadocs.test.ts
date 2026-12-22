@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
-const WEB = new URL("../../../../../web/next/src/", import.meta.url)
-const read = (path: string) => Bun.file(new URL(path, WEB)).text()
+import { fromRoot } from "../../../../root"
+
+const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
 
 test("the docs, blog and console docs layouts share ContentLayout's fumadocs chrome", async () => {
   for (const layout of [

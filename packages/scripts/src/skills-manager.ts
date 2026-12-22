@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto"
 
-import { $, Glob } from "bun"
+import { Glob } from "bun"
 import path, { normalize } from "pathe"
+
+import { formatText, lf, replaceRegion, syncFiles } from "./lib/generated"
+import { readJson } from "./lib/json"
 
 // Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
 //   bun packages/scripts/src/skills-manager.ts            rewrite the AGENTS.md tables from the skills (default)
@@ -77,47 +80,28 @@ const table = (skills: Skill[]) =>
     ...skills.map((s) => `| [${s.name}](.agents/skills/${s.dir}/SKILL.md) | ${s.summary} |`),
   ].join("\n")
 
-const replaceRegion = (doc: string, id: string, body: string): string => {
-  const re = new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`)
-  if (!re.test(doc)) throw new Error(`AGENTS.md is missing the skills:${id} markers`)
-  return doc.replace(re, `$1\n\n${body}\n\n$2`)
-}
+const skillsRegion = (doc: string, id: string, body: string) =>
+  replaceRegion(doc, `<!-- skills:${id} -->`, `<!-- /skills:${id} -->`, body)
 
 const render = async (): Promise<string> => {
   const skills = await readSkills()
   let doc = await Bun.file(AGENTS).text()
-  doc = replaceRegion(doc, "custom", table(skills.filter((s) => !isVendored(s.source))))
-  doc = replaceRegion(doc, "vendored", table(skills.filter((s) => isVendored(s.source))))
-  return format(doc)
-}
-
-// bun fmt owns the table-column alignment, so run the render through it, otherwise the compact output drifts from what pre-commit formats and the --check gate flip-flops.
-const format = async (doc: string): Promise<string> => {
-  const tmp = path.join(ROOT, ".skills.agents.tmp.md")
-  try {
-    await Bun.write(tmp, doc)
-    await $`bun fmt ${tmp}`.quiet()
-    return await Bun.file(tmp).text()
-  } finally {
-    await $`rm -f ${tmp}`.quiet()
-  }
+  doc = skillsRegion(doc, "custom", table(skills.filter((s) => !isVendored(s.source))))
+  doc = skillsRegion(doc, "vendored", table(skills.filter((s) => isVendored(s.source))))
+  return formatText(doc, "md")
 }
 
 type LedgerEntry = { ref?: string; upstream: string; written: string }
 
 const readLedger = async (): Promise<Record<string, LedgerEntry>> => {
-  const file = Bun.file(path.join(SKILLS_DIR, ".sync.json"))
-  if (!(await file.exists())) return {}
-  try {
-    return await file.json()
-  } catch {
-    return {}
-  }
+  return ((await readJson(path.join(SKILLS_DIR, ".sync.json"))) ?? {}) as Record<
+    string,
+    LedgerEntry
+  >
 }
 
 // Line-ending-normalized, matching the CLI: a Windows checkout must not read as drifted over CRLF alone.
-const digest = (text: string) =>
-  createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
+const digest = (text: string) => createHash("sha256").update(lf(text)).digest("hex").slice(0, 12)
 
 const outdated = async (): Promise<void> => {
   const skills = await readSkills()
@@ -160,16 +144,12 @@ const outdated = async (): Promise<void> => {
 const arg = process.argv[2]
 if (arg === "--outdated") {
   await outdated()
-} else if (arg === "--check") {
-  const want = await render()
-  if ((await Bun.file(AGENTS).text()) !== want) {
-    console.error(
-      "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
-    )
-    process.exit(1)
-  }
-  console.log("AGENTS.md skills tables are up to date.")
 } else {
-  await Bun.write(AGENTS, await render())
-  console.log("Wrote AGENTS.md skills tables.")
+  const written = await syncFiles([{ path: AGENTS, want: await render() }], {
+    fix: "bun packages/scripts/src/skills-manager.ts",
+    message: "AGENTS.md skills tables are stale. Run: bun packages/scripts/src/skills-manager.ts",
+  })
+  console.log(
+    written.length ? "Wrote AGENTS.md skills tables." : "AGENTS.md skills tables are up to date.",
+  )
 }

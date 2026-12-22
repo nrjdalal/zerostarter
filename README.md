@@ -28,7 +28,7 @@ Every item below is wired and working out of the box, not just a dependency in `
 - **Authentication**: [Better Auth](https://better-auth.com) with GitHub and Google OAuth, organizations, and teams
 - **Authorization**: a console at `/console` on a four-rung role ladder (`owner > admin > member > user`), with an allowlist that grants access by domain or address, and an activity trail of every change the console makes
 - **Public Waitlist**: a waitlist landing + signup API (`/api/waitlist`) with an approximate count, read back at Console > Waitlist > Signups; an optional surface that, when enabled, becomes a fresh fork's home
-- **Configurable Features**: toggle the allowlist, API reference, blog, docs, internal docs, organizations, and waitlist per fork from one config, chosen at `init` and flippable anytime
+- **Configurable Features**: toggle the <!-- features -->allowlist, API reference, blog, docs, internal docs, organizations, and waitlist<!-- /features --> per fork from one config, chosen at `init` and flippable anytime
 - **Rate Limiting**: [hono-rate-limiter](https://www.npmjs.com/package/hono-rate-limiter) keyed per user, API key, or IP (with [Arcjet](https://arcjet.com) IP detection)
 - **Data & Forms**: [TanStack Query](https://tanstack.com/query) for server state and [TanStack Form](https://tanstack.com/form) for forms
 - **Data Tables**: [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual), server-driven with infinite scroll, their state in the URL through [nuqs](https://nuqs.dev)
@@ -53,12 +53,13 @@ Every item below is wired and working out of the box, not just a dependency in `
     ├── auth/      # Better Auth instance (OAuth, organizations, teams, admin)
     ├── db/        # Drizzle ORM schema and PostgreSQL client
     ├── env/       # Type-safe environment variables (t3-oss/env + Zod)
-    ├── config/    # Shared config: TS/tsdown bases and the `site` brand identity
+    ├── config/    # App data: the `site` brand identity, console, limits and feature flags
     ├── scripts/   # Build tooling, auth schema regenerator; never bundled
+    ├── tooling/   # The TypeScript base and the tsdown factory; never bundled
     └── cli/       # The `zerostarter` npm binary: init, reinit, sync (stripped from a fork)
 ```
 
-Two deployable apps (`api/hono` and `web/next`), shared `packages/*` (auth, config, db, env, scripts), and the `cli` that scaffolds a fork. Brand identity lives in one place, `@packages/config/site`, so a fork rebrands by editing a single file.
+Two deployable apps (`api/hono` and `web/next`), shared `packages/*` (auth, config, db, env, scripts, tooling), and the `cli` that scaffolds a fork. Brand identity lives in one place, `@packages/config/site`, so a fork rebrands by editing a single file.
 
 📖 **[Full project structure →](https://zerostarter.dev/docs/getting-started/project-structure)**
 
@@ -111,25 +112,28 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 
 ## 📜 Scripts
 
-| Command                           | Description                                 |
-| --------------------------------- | ------------------------------------------- |
-| `bun run dev`                     | Start both dev servers on portless URLs     |
-| `bun run build`                   | Build every workspace                       |
-| `bun run release:version`         | Print the release window's version decision |
-| `bun run check-types`             | Type-check every workspace with `bun check` |
-| `bun run test`                    | Build, then run the suite in `.tests/`      |
-| `bun run test:e2e`                | Drive a running stack with the e2e suite    |
-| `bun run lint` / `bun run format` | Lint with Oxlint / format with bun fmt      |
-| `bun run sync:auth-schema`        | Regenerate the Better Auth tables           |
-| `bun run db:generate`             | Generate Drizzle migrations from the schema |
-| `bun run db:migrate`              | Apply pending migrations                    |
-| `bun run db:studio`               | Open Drizzle Studio                         |
-| `bun run console:roles`           | Grant, revoke, or list console access       |
-| `bun run sync:config`             | Sync every tsconfig and type-check setup    |
-| `bun run sync:deps`               | Update every dependency to its latest       |
-| `bun run sync:ignore`             | Write .dockerignore from .gitignore         |
-| `bun run sync:shadcn`             | Update shadcn/ui components                 |
-| `bun run sync:skills`             | Write the AGENTS.md skills tables           |
+| Command                           | Description                                  |
+| --------------------------------- | -------------------------------------------- |
+| `bun run dev`                     | Start both dev servers on portless URLs      |
+| `bun run build`                   | Build every workspace                        |
+| `bun run release:version`         | Print the release window's version decision  |
+| `bun run check-types`             | Type-check every workspace with `bun check`  |
+| `bun run new route <name>`        | Write a wired API route to edit              |
+| `bun run new page <name>`         | Write a wired console page to edit           |
+| `bun run test`                    | Build, then run the suite in `.tests/`       |
+| `bun run test:e2e`                | Drive a running stack (CI runs it in shards) |
+| `bun run lint` / `bun run format` | Lint with Oxlint / format with bun fmt       |
+| `bun run sync:auth-schema`        | Regenerate the Better Auth tables            |
+| `bun run db:generate`             | Generate Drizzle migrations from the schema  |
+| `bun run db:migrate`              | Apply pending migrations                     |
+| `bun run db:studio`               | Open Drizzle Studio                          |
+| `bun run console:roles`           | Grant, revoke, or list console access        |
+| `bun run sync:config`             | Sync every tsconfig and type-check setup     |
+| `bun run sync:deps`               | Update every dependency to its latest        |
+| `bun run sync:ignore`             | Write .dockerignore from .gitignore          |
+| `bun run sync:shadcn`             | Update shadcn/ui components                  |
+| `bun run sync:skills`             | Write the AGENTS.md skills tables            |
+| `bun run sync`                    | Run every generator, or `--check` them       |
 
 📖 **[All scripts →](https://zerostarter.dev/docs/getting-started/scripts)**
 

@@ -31,7 +31,7 @@ import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuq
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
-import { ErrorState, RetryButton } from "@/components/common/error-state"
+import { ErrorState } from "@/components/common/error-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -52,7 +52,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
@@ -228,6 +228,23 @@ export const selectColumn = <TData extends RowData>(
   }
 }
 
+// WHY: id names a column apart from its field (allowlist's rule, users' status), whose sort and config keys read that id.
+export const textColumn = <TData extends Partial<Record<TKey, ReactNode>>, TKey extends string>(
+  key: TKey,
+  label: string,
+  opts: { className?: string; id?: string; value?: (row: TData) => ReactNode } = {},
+): ColumnDef<Features, TData, unknown> => ({
+  id: opts.id,
+  accessorKey: key,
+  cell: ({ column, row }) => (
+    <DataTableCellText column={column} className={opts.className}>
+      {opts.value ? opts.value(row.original) : row.original[key]}
+    </DataTableCellText>
+  ),
+  header: ({ column }) => <DataTableColumnHeader column={column} />,
+  meta: { label },
+})
+
 // The generic server-driven table wiring. A page brings only what a generic hook cannot know (its columns, its fetcher, its filter ids, its column config) and spreads tableProps into DataTable. Client-side tables skip this and use useDataTableState directly.
 export const useDataTable = <TRow extends RowData>({
   batchSize = 25,
@@ -397,7 +414,7 @@ export const DataTable = <TData extends RowData>({
   total,
 }: {
   "aria-label": string
-  empty?: ReactNode
+  empty?: { title: string; description: string }
   errorMessage?: string
   hasMore?: boolean
   isError?: boolean
@@ -571,7 +588,12 @@ export const DataTable = <TData extends RowData>({
             <ErrorState description={errorMessage} onRetry={onRetry} />
           ) : empty && !filtering ? (
             // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
-            empty
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>{empty.title}</EmptyTitle>
+                <EmptyDescription>{empty.description}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <Empty>
               <EmptyHeader>
@@ -584,12 +606,7 @@ export const DataTable = <TData extends RowData>({
             <Spinner />
           </div>
         )}
-        {isError && rows.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-            Something went wrong
-            {onRetry && <RetryButton onRetry={onRetry} />}
-          </div>
-        )}
+        {isError && rows.length > 0 && <ErrorState compact onRetry={onRetry} />}
       </div>
       {selectionActions && selectedCount > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-20 flex justify-center">

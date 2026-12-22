@@ -1,7 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, describe, expect, test } from "bun:test"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join, normalize } from "pathe"
 
@@ -16,13 +14,12 @@ import {
   write,
   writeJson,
 } from "../../../../packages/cli/src/io"
+import { git } from "../../../git"
+import { tmpDir } from "../../../tmp"
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-io-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("io")
 })
 
 // Normalize to forward slashes so the assertion holds on Windows.
@@ -69,7 +66,7 @@ describe("removeMatch", () => {
 
 describe("emptyDir", () => {
   test("keeps the top-level .git and .env* at any depth, wipes everything else", () => {
-    execFileSync("git", ["init", "-q"], { cwd: dir })
+    git(dir, "init", "-q")
     writeFileSync(join(dir, ".env"), "ROOT=1")
     writeFileSync(join(dir, ".env.production.local"), "PROD=1")
     writeFileSync(join(dir, "app.ts"), "code")
@@ -95,7 +92,7 @@ describe("emptyDir", () => {
   })
 
   test("wipes a nested .git (embedded repo) but keeps the top-level .git", () => {
-    execFileSync("git", ["init", "-q"], { cwd: dir })
+    git(dir, "init", "-q")
     // A leftover embedded repo (a gitignored test fixture) whose nested .git must be wiped so a later `git add -A` does not choke on it.
     write(join(dir, ".test-artifacts/cli/61/.git/HEAD"), "ref: refs/heads/main\n")
     write(join(dir, "app.ts"), "code")

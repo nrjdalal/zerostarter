@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test"
 
-import { scan } from "../../../../glob"
+import { join } from "pathe"
 
-const app = new URL("../../../../../web/next/src/", import.meta.url).pathname
-const read = (path: string) => Bun.file(`${app}${path}`).text()
+import { scan } from "../../../../glob"
+import { fromRoot } from "../../../../root"
+
+const app = fromRoot("web/next/src")
+const read = (path: string) => Bun.file(join(app, path)).text()
 const layout = await read("app/layout.tsx")
 
 describe("web/next/src/app/layout.tsx", () => {

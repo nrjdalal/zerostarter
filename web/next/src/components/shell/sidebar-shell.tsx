@@ -1,4 +1,5 @@
 import { site } from "@packages/config/site"
+import type { Route } from "next"
 import { cookies } from "next/headers"
 import Link from "next/link"
 import type { ReactNode } from "react"
@@ -32,7 +33,7 @@ export const SidebarShell = async ({
 }: {
   mode?: "app" | "docs"
   badge?: string
-  homeHref?: string
+  homeHref?: Route
   header?: ReactNode
   nav?: ReactNode
   footer: ReactNode

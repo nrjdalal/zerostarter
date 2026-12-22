@@ -60,14 +60,14 @@ Mark it ready, let its build run, and merge with a **merge commit** (never squas
 ```bash
 gh pr ready <n>
 # the head was pushed by the workflow, so GitHub holds that commit's build for approval instead of running it
-RUN=$(gh run list --branch canary --workflow auto-check-build.yml --json databaseId,conclusion,headSha \
-  --jq "[.[] | select(.headSha == \"$(gh pr view <n> --json headRefOid --jq .headRefOid)\")][0] | select(.conclusion == \"action_required\") | .databaseId")
-[ -n "$RUN" ] && gh api -X POST "repos/{owner}/{repo}/actions/runs/$RUN/approve" && gh run watch "$RUN" --exit-status
+RUNS=$(gh run list --commit "$(gh pr view <n> --json headRefOid --jq .headRefOid)" --status action_required --json databaseId --jq '.[].databaseId')
+for RUN in $RUNS; do gh api -X POST "repos/{owner}/{repo}/actions/runs/$RUN/approve"; done
+for RUN in $RUNS; do gh run watch "$RUN" --exit-status; done
 gh pr review <n> --approve
 gh pr merge <n> --merge
 ```
 
-When the release PR's head is a commit the workflow pushed, the `ci(version)` bump or the changelog commit, its `pull_request` build lands as `action_required` and never runs on its own, and without it the PR merges with no build check at all. Approving the run starts it. When the last push was a human merge that moved no version, the head is that merge, the build runs by itself, and the lookup above finds nothing to approve. Wait for it to pass before merging: the merge state reads `CLEAN` once it does. If `canary` moves while the release PR is open, the new head brings a new held run and a stale approval, so approve both again.
+When the release PR's head is a commit the workflow pushed, the `ci(version)` bump or the changelog commit, its `pull_request` build lands as `action_required` and never runs on its own, and without it the PR merges with no build check at all. Approving the run starts it. When the last push was a human merge that moved no version, the head is that merge, the build runs by itself, and the lookup above finds nothing to approve. The build, `test` (`auto-test.yml`) and `e2e` (`auto-e2e.yml`) each hold their own run, so the loop approves every held run at the head. Wait for all three to pass before merging: the merge state reads `CLEAN` once it does. If `canary` moves while the release PR is open, the new head brings a new held run and a stale approval, so run the step again.
 
 ### 5. Verify
 

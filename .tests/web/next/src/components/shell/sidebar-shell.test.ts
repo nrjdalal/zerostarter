@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const WEB = new URL("../../../../../../web/next/src/", import.meta.url)
-const read = (path: string) => Bun.file(new URL(path, WEB)).text()
+import { fromRoot } from "../../../../../root"
+
+const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
 
 describe("SidebarShell modes", () => {
   test("the docs layout takes the shell in docs mode instead of its own copy of the chrome", async () => {

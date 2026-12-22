@@ -1,19 +1,16 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { citationsIn, scanFiles } from "../../../../packages/scripts/src/check-citations"
+import { git } from "../../../git"
+import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
-const root = join(import.meta.dir, "../../../..")
 const script = join(root, "packages/scripts/src/check-citations.ts")
 
-const tracked = (dir: string) =>
-  new TextDecoder()
-    .decode(Bun.spawnSync(["git", "-C", dir, "ls-files"]).stdout)
-    .split("\n")
-    .filter(Boolean)
+const tracked = (dir: string) => git(dir, "ls-files").split("\n").filter(Boolean)
 
 describe("citationsIn", () => {
   test("finds a citation in a line comment, a block comment, a JSONC comment and Markdown prose", () => {
@@ -108,23 +105,16 @@ describe("citationsIn", () => {
 })
 
 describe("the check", () => {
-  const dirs: string[] = []
-  afterAll(() => {
-    for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
-  })
-
   test("fails on a committed citation and names its line, while the notes and the changelog keep theirs", () => {
-    const dir = mkdtempSync(join(tmpdir(), "check-citations-"))
-    dirs.push(dir)
-    const git = (...args: string[]) => Bun.spawnSync(["git", "-C", dir, ...args])
-    git("init", "-q", "-b", "canary")
+    const dir = tmpDir("check-citations")
+    git(dir, "init", "-q", "-b", "canary")
     mkdirSync(join(dir, ".github/notes"), { recursive: true })
     writeFileSync(join(dir, "a.ts"), "const a = 1\n// fixed in (#12)\n")
     writeFileSync(join(dir, ".github/notes/a.md"), "Shipped in #12.\n")
     writeFileSync(join(dir, "CHANGELOG.md"), "- a fix (#12)\n")
-    git("add", ".")
-    git("-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "-m", "a")
-    const run = Bun.spawnSync(["bun", script], { cwd: dir })
+    git(dir, "add", ".")
+    git(dir, "commit", "-q", "-m", "a")
+    const run = Bun.spawnSync([process.execPath, script], { cwd: dir })
     expect(run.exitCode).toBe(1)
     expect(new TextDecoder().decode(run.stderr).trim().split("\n")).toEqual([
       "a.ts:2: #12, state the fact itself, or keep its history in .github/notes/",
@@ -132,8 +122,8 @@ describe("the check", () => {
   })
 
   test("today's tree holds no citation, though it holds colours, entities and fixtures", async () => {
-    const raw = Bun.spawnSync(["git", "-C", root, "grep", "-lE", "#[0-9]"]).stdout
-    expect(new TextDecoder().decode(raw)).toContain("web/next/src/app/shadcn.css")
+    const raw = git(root, "grep", "-lE", "#[0-9]")
+    expect(raw).toContain("web/next/src/app/shadcn.css")
     expect(await scanFiles(root, tracked(root))).toEqual([])
   })
 })

@@ -1,19 +1,15 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, expect, test } from "bun:test"
+import { readFileSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { hasPostgresUrl, parseLaunch, seedEnv } from "../../../../packages/cli/src/db"
+import { tmpDir } from "../../../tmp"
 
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-db-"))
-})
-
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("db")
 })
 
 const valueOf = (env: string, key: string): string =>

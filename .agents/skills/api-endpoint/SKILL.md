@@ -10,15 +10,14 @@ Every response is an envelope: `{ data }` on success, `{ error: { code, message 
 
 ## 1. Create the router
 
-`api/hono/src/routers/<name>.ts`:
+Start a top-level router with `bun run new route <name>`, `<name>` in kebab-case. It writes `api/hono/src/routers/<name>.ts` with one public `GET /`, its export from `routers/index.ts`, its mount in the `src/index.ts` chain and its test at `.tests/api/hono/src/routers/<name>.test.ts`, each list kept A to Z, so step 2 is already done. Then edit the router and its test into the routes you need, in this shape (`api/hono/src/routers/<name>.ts`):
 
 ```ts
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { Hono } from "hono"
-import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
-import { validated, validationErrorResponses } from "@/lib/error"
+import { route } from "@/lib/route"
 
 const bodySchema = z.object({
   // z.string().trim().pipe(...) for user-supplied strings
@@ -27,24 +26,12 @@ const bodySchema = z.object({
 
 export const exampleRouter = new Hono().post(
   "/",
-  describeRoute({
+  ...route({
     description: "...",
-    responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: resolver(
-              z.object({ data: z.object({ message: z.string().meta({ example: "ok" }) }) }),
-            ),
-          },
-        },
-        description: "OK",
-      },
-      ...validationErrorResponses,
-    },
+    json: bodySchema,
+    ok: z.object({ message: z.string().meta({ example: "ok" }) }),
     tags: ["Example"],
   }),
-  validated("json", bodySchema),
   async (c) => {
     const body = c.req.valid("json")
     return c.json({ data: { message: "ok" } })
@@ -55,8 +42,8 @@ export const exampleRouter = new Hono().post(
 - Validate with `validated(target, schema)` from `@/lib/error`, never `hono-openapi`'s `validator` with a hook of its own: it wraps that `validator`, which also writes the route's query params and body into the OpenAPI spec, and throws the one 400 `VALIDATION_ERROR` ("Invalid request payload", with the failing fields in `issues`). An email field caps at the shared `MAX_EMAIL_LENGTH`.
 - Give every request and response field a `.meta({ example })`, and a timestamp `isoTimestamp(example)` from `@/lib/schema`. `.tests/api/hono/src/index.test.ts` checks that every validated route shows its params and body in the spec, that every route under `/api` has a spec entry (or a reason on its short list), and that every field carries an example.
 - Gate a route on a feature flag, or on a check read per request, with `.use(requireFeature(...))` from `@/middlewares`: it answers 404 while the gate is off and keeps the route mounted.
-- Spread the matching error-response set into `responses` so its shape shows in the Scalar docs: `...validationErrorResponses` (400) for a validated route, `...authErrorResponses` (401) for an auth route, `...forbiddenErrorResponses` (403) for an admin route, `...notFoundErrorResponses` (404) for one addressing a row by id, and `...conflictErrorResponses` (409) for one that can lose a race to a unique constraint or to a concurrent edit. 429 and 500 are added globally in `index.ts`, so never per route.
-- Mirror `waitlist.ts`'s `x-codeSamples` block so Scalar shows the `hono/client` usage (the template above omits it).
+- `route()` (`@/lib/route`) declares the docs and the request validation in one call: `ok` is the 200 body's `data`, `json` and `query` each add a `validated(...)` and the 400 response, `sample` is a hand-written sample for a route that keeps its own text (other example values, or a wrapped call), and `errors` names the rest (`"auth"` 401, `"forbidden"` 403, `"conflict"` 409) for an auth, admin or racing route. 429 and 500 are added globally in `index.ts`, so never per route. Spread it before the handler, as `...route({...})`.
+- A `hono/client` code sample is written for every operation from its path, method and the examples on its query parameters and required body fields (`addCodeSamples` in `@/lib/api-reference`), so a route writes none unless it passes `sample`.
 - Auth-protected routes go in `v1.ts`, behind `authMiddleware` from `@/middlewares` with `Variables: Session` so `c.get("session")`/`c.get("user")` are typed. A public route gets its own router.
 - Console routes go in `routers/admin.ts`, mounted at `/admin` inside `v1.ts` behind the console gate (stacked after `authMiddleware`). Every route there is a console surface for admins, whether that is who reaches the console, the rules that let them, the trail of those changes, or the waitlist, so the router mounts `consoleAdminMiddleware` and requires admin throughout. That middleware is one instance of `requireConsoleRole(minimum)`, the factory to call if a surface ever wants a lower rung. It re-reads the session with `disableCookieCache: true` and also refuses a banned user, so a demotion or ban lands on the next request; never gate on the cached session's role.
 - A route the browser calls with a method other than GET or POST needs that method in the `cors()` `allowMethods` list in `index.ts`, and in the OpenAPI `defaultOptions` beside it, or the preflight fails and the request never leaves the page while its 429 and 500 go undocumented. curl will not catch the preflight.
@@ -64,8 +51,10 @@ export const exampleRouter = new Hono().post(
 
 ## 2. Wire it
 
+`bun run new route` wires a top-level router itself; wire a child router, or one written by hand, this way:
+
 - Export the router from `api/hono/src/routers/index.ts`.
-- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it.
+- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it. A child router is mounted by its parent instead (`adminRouter` in `v1.ts`). `.tests/api/hono/src/routers/index.test.ts` fails on a top-level `routers/<name>.ts` whose router (`teamNotesRouter` for `team-notes.ts`) is mounted in neither place.
 
 ## 3. Restart the stack and test
 
@@ -119,7 +108,7 @@ Two rules the routes depend on and a reader will not guess:
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
 
-On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
+On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts, and `useBulkAction` wraps the confirm, the mutation, the selection reset and the toast for a table. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
 
 ## WebSocket routes
 

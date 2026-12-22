@@ -1,13 +1,8 @@
-import { resolve } from "pathe"
-import { defineConfig } from "tsdown"
+import { definePackageConfig } from "@packages/tooling/tsdown"
 
-export default defineConfig({
-  alias: {
-    "@packages/config/site": resolve(import.meta.dirname, "../config/src/site.ts"),
-  },
+export default definePackageConfig({
   entry: {
     "bin/index": "bin/index.ts",
     index: "src/index.ts",
   },
-  minify: true,
 })

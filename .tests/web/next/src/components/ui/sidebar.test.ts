@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-const sidebar = await Bun.file(
-  new URL("../../../../../../web/next/src/components/ui/sidebar.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../root"
+
+const sidebar = await Bun.file(fromRoot("web/next/src/components/ui/sidebar.tsx")).text()
 
 test("the page behind the open mobile sheet is inert, so a screen reader stays in the sheet", () => {
   const wrapper = sidebar.slice(sidebar.indexOf('data-slot="sidebar-wrapper"'))

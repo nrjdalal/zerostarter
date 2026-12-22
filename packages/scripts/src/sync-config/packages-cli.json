@@ -1,6 +1,10 @@
 {
   "tsconfig": {
     "compilerOptions": {
+      "paths": {
+        "@packages/config/features": ["../config/src/features.ts"],
+        "@packages/config/site": ["../config/src/site.ts"]
+      },
       "types": ["node"]
     }
   }

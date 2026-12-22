@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-const css = await Bun.file(
-  new URL("../../../../../web/next/src/app/globals.css", import.meta.url),
-).text()
+import { fromRoot } from "../../../../root"
+
+const css = await Bun.file(fromRoot("web/next/src/app/globals.css")).text()
 
 test("an overlay keeps its fade and drops its scale when the visitor asks for reduced motion", () => {
   const reduce = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))

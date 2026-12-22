@@ -1,8 +1,37 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, spyOn, test } from "bun:test"
+import { createRequire } from "node:module"
+
+import { GlobalRegistrator } from "@happy-dom/global-registrator"
 
 import type { BatchOutcome, BatchRefusalCode } from "../../../../../../api/hono/src/lib/batch"
 import { MAX_BATCH } from "../../../../../../packages/config/src/console"
-import { describeBulk, foldBatch, runBatched } from "../../../../../../web/next/src/lib/api/bulk"
+import { toast } from "../../../../../../web/next/src/components/ui/toast"
+import {
+  describeBulk,
+  foldBatch,
+  runBatched,
+  useBulkAction,
+} from "../../../../../../web/next/src/lib/api/bulk"
+import { fromRoot } from "../../../../../root"
+
+const web = createRequire(fromRoot("web/next/package.json"))
+
+// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
+GlobalRegistrator.register()
+
+// WHY: the hook imports the ESM build, and the context lives per build, so the provider comes from the same one.
+const { QueryClient, QueryClientProvider } = await import(
+  Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
+)
+const { createElement } = await import(web.resolve("react"))
+const { createRoot } = await import(web.resolve("react-dom/client"))
+const { flushSync } = await import(web.resolve("react-dom"))
+
+// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await GlobalRegistrator.unregister()
+})
 
 const ok = (id: string): BatchOutcome => ({ id, ok: true })
 const no = (id: string, code: BatchRefusalCode, message: string): BatchOutcome => ({
@@ -156,5 +185,72 @@ describe("describeBulk", () => {
     expect(describeBulk({ done: 0, failed: 0, firstMessage: "x", refused: 2 }, "changed")).toBe(
       "0 changed, 2 refused",
     )
+  })
+})
+
+describe("useBulkAction", () => {
+  const row = (id: string) => ({ id, email: `${id}@x.com` })
+
+  const mount = async () => {
+    const calls: { arg: string; ids: string[] }[] = []
+    const resets: string[] = []
+    let done = 0
+    let bulk!: ReturnType<typeof useBulkAction<{ email: string; id: string }, string>>
+    const Probe = () => {
+      bulk = useBulkAction({
+        message: (rows, arg) => ({ singular: `Set ${rows[0].email} to ${arg}`, verb: "changed" }),
+        onDone: () => (done += 1),
+        run: async (ids, arg) => {
+          calls.push({ arg, ids })
+          return { data: { results: ids.map((id) => ({ id, ok: true as const })) }, error: null }
+        },
+        table: { resetRowSelection: () => resets.push("reset") },
+      })
+      return null
+    }
+    const root = createRoot(document.createElement("div"))
+    const tree = createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(Probe),
+    )
+    flushSync(() => root.render(tree))
+    const confirm = async () => {
+      flushSync(() => bulk.dialog.onConfirm())
+      while (done === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      flushSync(() => root.render(tree))
+    }
+    return { bulk: () => bulk, calls, confirm, done: () => done, resets }
+  }
+
+  test("a selection-bar action resets the selection once it has run", async () => {
+    const add = spyOn(toast, "add")
+    const h = await mount()
+    flushSync(() => h.bulk().ask([row("a"), row("b")], { arg: "admin", fromSelection: true }))
+    expect(h.bulk().dialog.open).toBe(true)
+    await h.confirm()
+    expect(h.calls).toEqual([{ arg: "admin", ids: ["a", "b"] }])
+    expect(h.resets).toEqual(["reset"])
+    expect(h.done()).toBe(1)
+    expect(h.bulk().dialog.open).toBe(false)
+    expect(add).toHaveBeenCalledWith({ title: "2 changed", type: "success" })
+  })
+
+  test("a row-menu action keeps the selection and names the one row", async () => {
+    const add = spyOn(toast, "add")
+    const h = await mount()
+    flushSync(() => h.bulk().ask([row("a")], { arg: "member", fromSelection: false }))
+    await h.confirm()
+    expect(h.resets).toEqual([])
+    expect(h.done()).toBe(1)
+    expect(add).toHaveBeenCalledWith({ title: "Set a@x.com to member", type: "success" })
+  })
+
+  test("closing the dialog drops the pending action", async () => {
+    const h = await mount()
+    flushSync(() => h.bulk().ask([row("a")], { arg: "member", fromSelection: false }))
+    flushSync(() => h.bulk().dialog.onOpenChange(false))
+    expect(h.bulk().pending).toBeNull()
+    expect(h.bulk().dialog.open).toBe(false)
   })
 })

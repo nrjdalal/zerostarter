@@ -1,10 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "jsPlugins": ["eslint-plugin-perfectionist"],
+  "jsPlugins": ["./packages/scripts/src/oxlint-plugin.ts", "eslint-plugin-perfectionist"],
   "overrides": [
     {
       "files": ["web/next/src/**"],
       "rules": {
+        "local/no-error-copy": "error",
+        "local/no-error-toast": "error",
         "no-console": "error",
         "no-restricted-imports": [
           "error",
@@ -29,6 +31,18 @@
       },
     },
     {
+      "files": ["web/next/src/components/common/error-state.tsx"],
+      "rules": { "local/no-error-copy": "off" },
+    },
+    {
+      "files": ["web/next/src/lib/toast-error.ts"],
+      "rules": { "local/no-error-toast": "off" },
+    },
+    {
+      "files": ["web/next/src/components/ui/**"],
+      "rules": { "local/export-at-declaration": "off" },
+    },
+    {
       "files": ["web/next/src/lib/zod.ts"],
       "rules": {
         "no-restricted-imports": [
@@ -49,6 +63,7 @@
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
+    "local/export-at-declaration": "error",
     "no-restricted-imports": [
       "error",
       {

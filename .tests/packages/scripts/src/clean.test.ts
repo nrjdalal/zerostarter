@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
-const script = join(import.meta.dir, "../../../../packages/scripts/src/clean.ts")
+import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
+
+const script = fromRoot("packages/scripts/src/clean.ts")
 
 const removed = [
   ".generated/env.ts",
@@ -29,32 +31,28 @@ const kept = [
   ".claude/worktrees/x/node_modules/z/index.js",
   ".env",
   ".git/HEAD",
-  "packages/scripts/src/modules.d.ts",
+  "packages/scripts/src/types.d.ts",
   "web/next/content/docs/index.mdx",
   "web/next/src/app/page.tsx",
 ]
 
 test("removes every generated artifact and keeps config, source and dot-folders it does not name", () => {
-  const dir = mkdtempSync(join(tmpdir(), "clean-"))
-  try {
-    for (const file of [...removed, ...kept]) {
-      mkdirSync(join(dir, dirname(file)), { recursive: true })
-      writeFileSync(join(dir, file), "")
-    }
-    const out = Bun.spawnSync(["bun", script], { cwd: dir, stderr: "pipe" })
-    expect(out.stderr.toString()).toBe("")
-    expect(out.exitCode).toBe(0)
-    expect(removed.filter((file) => existsSync(join(dir, file)))).toEqual([])
-    expect(kept.filter((file) => !existsSync(join(dir, file)))).toEqual([])
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
+  const dir = tmpDir("clean")
+  for (const file of [...removed, ...kept]) {
+    mkdirSync(join(dir, dirname(file)), { recursive: true })
+    writeFileSync(join(dir, file), "")
   }
+  const out = Bun.spawnSync([process.execPath, script], { cwd: dir, stderr: "pipe" })
+  expect(out.stderr.toString()).toBe("")
+  expect(out.exitCode).toBe(0)
+  expect(removed.filter((file) => existsSync(join(dir, file)))).toEqual([])
+  expect(kept.filter((file) => !existsSync(join(dir, file)))).toEqual([])
 })
 
 test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
   "records a removal that fails mid-walk, keeps going and exits nonzero",
   () => {
-    const dir = mkdtempSync(join(tmpdir(), "clean-walk-"))
+    const dir = tmpDir("clean-walk")
     const locked = join(dir, "node_modules/locked")
     try {
       mkdirSync(locked, { recursive: true })
@@ -64,7 +62,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
         writeFileSync(join(dir, file), "")
       }
       chmodSync(locked, 0o555)
-      const out = Bun.spawnSync(["bun", script], { cwd: dir, stderr: "pipe" })
+      const out = Bun.spawnSync([process.execPath, script], { cwd: dir, stderr: "pipe" })
       expect(out.exitCode).toBe(1)
       expect(out.stderr.toString()).not.toBe("")
       expect(existsSync(locked)).toBe(true)
@@ -72,7 +70,6 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
       expect(existsSync(join(dir, "web/next/content/docs/meta.json"))).toBe(false)
     } finally {
       chmodSync(locked, 0o755)
-      rmSync(dir, { force: true, recursive: true })
     }
   },
 )
@@ -80,7 +77,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
 test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
   "records a PATHS removal that fails, keeps going and exits nonzero",
   () => {
-    const dir = mkdtempSync(join(tmpdir(), "clean-paths-"))
+    const dir = tmpDir("clean-paths")
     const locked = join(dir, "web/next/content/blog")
     try {
       for (const file of [
@@ -93,7 +90,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
         writeFileSync(join(dir, file), "")
       }
       chmodSync(locked, 0o555)
-      const out = Bun.spawnSync(["bun", script], { cwd: dir, stderr: "pipe" })
+      const out = Bun.spawnSync([process.execPath, script], { cwd: dir, stderr: "pipe" })
       expect(out.exitCode).toBe(1)
       expect(out.stderr.toString()).not.toBe("")
       expect(existsSync(join(locked, "meta.json"))).toBe(true)
@@ -102,7 +99,6 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
       expect(existsSync(join(dir, "packages/db/dist/index.mjs"))).toBe(false)
     } finally {
       chmodSync(locked, 0o755)
-      rmSync(dir, { force: true, recursive: true })
     }
   },
 )
