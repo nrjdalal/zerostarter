@@ -53,6 +53,20 @@ describe("auto-labeler getLabelForFile", () => {
     expect(getLabelForFile(".github/workflows/x.yml", packageMap)).toBe("@workflows")
   })
 
+  test("labels a file under web/next/content as docs, so @web/next stays for the rest of the app", () => {
+    const labels = (files: string[]) => [
+      ...new Set(files.map((f) => getLabelForFile(f, packageMap))),
+    ]
+    expect(labels(["web/next/content/docs/manage/environment.mdx"])).toEqual(["@docs"])
+    expect(labels(["web/next/content/package.json"])).toEqual(["@docs"])
+    expect(labels(["web/next/src/app/page.tsx"])).toEqual(["@web/next"])
+    expect(labels(["web/next/content/docs/a.mdx", "web/next/src/app/page.tsx"])).toEqual([
+      "@docs",
+      "@web/next",
+    ])
+    expect(labels(["web/next/content-x/a.ts"])).toEqual(["@web/next"])
+  })
+
   test("keeps the fixed labels for dependency, docker and root files", () => {
     expect(getLabelForFile("bun.lock", packageMap)).toBe("@dependencies")
     expect(getLabelForFile("Dockerfile", packageMap)).toBe("@docker")

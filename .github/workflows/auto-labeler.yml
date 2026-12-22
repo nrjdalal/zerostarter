@@ -135,6 +135,10 @@ jobs:
               const fileName = pathParts[pathParts.length - 1];
               const [topLevel, secondLevel] = pathParts;
 
+              if (filePath.startsWith('web/next/content/')) {
+                return '@docs';
+              }
+
               const dependencyFiles = [
                 'bun.lock',
                 'bun.lockb',
@@ -192,8 +196,8 @@ jobs:
                 await github.rest.issues.getLabel({ owner, repo, name: labelName });
               } catch (error) {
                 if (error.status === 404) {
-                  const path = labelName.substring(1);
-                  const color = config.colors[path] || config.colors[path.split('/')[0]] || '6b7280';
+                  const scope = labelName.substring(1);
+                  const color = config.colors[scope] || config.colors[scope.split('/')[0]] || '6b7280';
                   const description = `Auto-created label for ${labelName}`;
                   await github.rest.issues.createLabel({
                     owner,
