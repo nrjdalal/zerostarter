@@ -101,6 +101,7 @@ jobs:
                 docker: '0ea5e9',
                 misc: '6b7280',
                 packages: '3b82f6',
+                'packages/scripts': '6b7280',
                 web: 'f97316',
                 workflows: 'ec4899',
               },
@@ -191,11 +192,8 @@ jobs:
                 await github.rest.issues.getLabel({ owner, repo, name: labelName });
               } catch (error) {
                 if (error.status === 404) {
-                  let category = labelName.substring(1);
-                  if (category.includes('/')) {
-                    category = category.split('/')[0];
-                  }
-                  const color = config.colors[category] || '6b7280';
+                  const path = labelName.substring(1);
+                  const color = config.colors[path] || config.colors[path.split('/')[0]] || '6b7280';
                   const description = `Auto-created label for ${labelName}`;
                   await github.rest.issues.createLabel({
                     owner,

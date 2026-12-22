@@ -99,6 +99,35 @@ describe("auto-labeler getLabelForFile", () => {
     expect(getLabelForFile("[a-z]*/x", packageMap)).toBe("@misc")
     expect(getLabelForFile("**/x", packageMap)).toBe("@misc")
   })
+
+  test("creates a new label in its full path's color, else its first part's, else gray", async () => {
+    const created: Record<string, string> = {}
+    const github = {
+      rest: {
+        issues: {
+          createLabel: async ({ color, name }: { color: string; name: string }) => {
+            created[name] = color
+          },
+          getLabel: async () => {
+            throw Object.assign(new Error("missing"), { status: 404 })
+          },
+        },
+      },
+    }
+    const ensureLabel = new Function(
+      "github",
+      "owner",
+      "repo",
+      `${slice("const config", "const findPackages")}${slice("const ensureLabel", "const packageMap = findPackages()")}; return ensureLabel`,
+    )(github, "acme", "app") as (name: string) => Promise<void>
+    for (const name of ["@packages/auth", "@packages/scripts", "@zerostarter"])
+      await ensureLabel(name)
+    expect(created).toEqual({
+      "@packages/auth": "3b82f6",
+      "@packages/scripts": "6b7280",
+      "@zerostarter": "6b7280",
+    })
+  })
 })
 
 type Step = { if?: string; name?: string; run?: string; uses?: string; with?: { script?: string } }
