@@ -284,7 +284,7 @@ export const metadata: Metadata = {
 const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   return (
-    <PageShell size="lg" className="flex h-svh flex-col">
+    <PageShell className="flex h-svh flex-col">
       <PageHeader
         title="${title}"
         description="The rows of the ${words} table. Each removal is recorded in Activity."

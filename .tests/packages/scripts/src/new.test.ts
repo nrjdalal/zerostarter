@@ -267,6 +267,9 @@ test("a data table writes its router, page, columns, table and end-to-end test",
     "web/next/src/lib/activity.ts",
     "web/next/src/lib/routes.ts",
   ])
+  expect(writes["web/next/src/app/(console)/console/team-note/page.tsx"]).toContain(
+    '<PageShell className="flex h-svh flex-col">\n',
+  )
 })
 
 test.each([
