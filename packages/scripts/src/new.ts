@@ -10,7 +10,14 @@ import { route } from "./new/route"
 type Input = { camel: string; kebab: string; root: string; title: string }
 
 type Output = {
-  edits: { item: string; path: string; pattern: RegExp; separator: string; shared?: true }[]
+  edits: {
+    item: string
+    path: string
+    pattern: RegExp
+    separator: string
+    shared?: true
+    skippable?: true
+  }[]
   files: { path: string; text: string }[]
 }
 
@@ -49,11 +56,16 @@ export const plan = async (template: string, name: string, root: string) => {
     if (await Bun.file(join(root, path)).exists()) throw new Error(`${path} already exists`)
   }
   const edited = new Map<string, string>()
-  for (const { item, path, pattern, separator, shared } of edits) {
+  for (const { item, path, pattern, separator, shared, skippable } of edits) {
+    // WHY: a skippable edit is a list a fork may not have, so it is left out where its file or anchor is missing, while any other edit refuses.
+    if (skippable && !(await Bun.file(join(root, path)).exists())) continue
     const text = edited.get(path) ?? (await Bun.file(join(root, path)).text())
     const matches = [...text.matchAll(pattern)]
     const last = matches.at(-1)
-    if (!last) throw new Error(`${path} has no match for ${pattern}`)
+    if (!last) {
+      if (skippable) continue
+      throw new Error(`${path} has no match for ${pattern}`)
+    }
     if (matches.some((match) => match[0] === item)) {
       if (shared) continue
       throw new Error(`${path} already has ${item}`)
@@ -87,7 +99,7 @@ if (import.meta.main) {
     console.error(
       `bun run new ${template} ${name}: ${error instanceof Error ? error.message : error}`,
     )
-    if (error instanceof Bun.$.ShellError) console.error(error.stderr.toString())
+    if (error instanceof Bun.$.ShellError) console.error(`${error.stdout}${error.stderr}`)
     if (written.length) {
       console.error(
         `These files are already written. Before the next run, delete each new one and restore each edited one:\n${written.join("\n")}`,
