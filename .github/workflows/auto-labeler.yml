@@ -103,6 +103,7 @@ jobs:
                 packages: '3b82f6',
                 'packages/scripts': '6b7280',
                 web: 'f97316',
+                'web/next/content': '6b7280',
                 workflows: 'ec4899',
               },
             };
@@ -136,7 +137,7 @@ jobs:
               const [topLevel, secondLevel] = pathParts;
 
               if (filePath.startsWith('web/next/content/')) {
-                return '@docs';
+                return '@web/next/content';
               }
 
               const dependencyFiles = [

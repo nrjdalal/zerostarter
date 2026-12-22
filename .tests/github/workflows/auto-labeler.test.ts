@@ -53,15 +53,20 @@ describe("auto-labeler getLabelForFile", () => {
     expect(getLabelForFile(".github/workflows/x.yml", packageMap)).toBe("@workflows")
   })
 
-  test("labels a file under web/next/content as docs, so @web/next stays for the rest of the app", () => {
+  test("labels web/next/content apart from the app, so @web/next needs a file outside it", () => {
     const labels = (files: string[]) => [
       ...new Set(files.map((f) => getLabelForFile(f, packageMap))),
     ]
-    expect(labels(["web/next/content/docs/manage/environment.mdx"])).toEqual(["@docs"])
-    expect(labels(["web/next/content/package.json"])).toEqual(["@docs"])
+    const alone = labels([
+      "web/next/content/docs/manage/environment.mdx",
+      "packages/scripts/src/sync.ts",
+      ".tests/sync.test.ts",
+    ])
+    expect(alone).toContain("@web/next/content")
+    expect(alone).not.toContain("@web/next")
     expect(labels(["web/next/src/app/page.tsx"])).toEqual(["@web/next"])
     expect(labels(["web/next/content/docs/a.mdx", "web/next/src/app/page.tsx"])).toEqual([
-      "@docs",
+      "@web/next/content",
       "@web/next",
     ])
     expect(labels(["web/next/content-x/a.ts"])).toEqual(["@web/next"])
@@ -134,11 +139,12 @@ describe("auto-labeler getLabelForFile", () => {
       "repo",
       `${slice("const config", "const findPackages")}${slice("const ensureLabel", "const packageMap = findPackages()")}; return ensureLabel`,
     )(github, "acme", "app") as (name: string) => Promise<void>
-    for (const name of ["@packages/auth", "@packages/scripts", "@zerostarter"])
+    for (const name of ["@packages/auth", "@packages/scripts", "@web/next/content", "@zerostarter"])
       await ensureLabel(name)
     expect(created).toEqual({
       "@packages/auth": "3b82f6",
       "@packages/scripts": "6b7280",
+      "@web/next/content": "6b7280",
       "@zerostarter": "6b7280",
     })
   })
