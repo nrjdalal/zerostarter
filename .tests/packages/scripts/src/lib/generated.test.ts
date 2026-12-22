@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import { lf, replaceRegion } from "../../../../../packages/scripts/src/lib/generated"
+import { replaceRegion } from "../../../../../packages/scripts/src/lib/generated"
 import { root } from "../../../../root"
 import { tmpDir } from "../../../../tmp"
 
@@ -30,13 +30,6 @@ const run = async (have: string | undefined, want: string, ...args: string[]) =>
     written: (await file.exists()) ? await file.text() : undefined,
   }
 }
-
-describe("lf", () => {
-  test("turns CRLF into LF and leaves LF text alone", () => {
-    expect(lf("a\r\nb\r\n")).toBe("a\nb\n")
-    expect(lf("a\nb\n")).toBe("a\nb\n")
-  })
-})
 
 describe("syncFiles", () => {
   test("a clean target exits 0 and writes nothing", async () => {

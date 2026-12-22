@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { Glob } from "bun"
 import path, { normalize } from "pathe"
 
-import { formatText, lf, replaceRegion, syncFiles } from "./lib/generated"
+import { formatText, replaceRegion, syncFiles } from "./lib/generated"
 import { readJson } from "./lib/json"
 
 // Skill maintainer: the AGENTS.md skills tables duplicate each skill's own description, so they are GENERATED from .agents/skills/*/SKILL.md frontmatter instead of hand-kept.
@@ -101,7 +101,8 @@ const readLedger = async (): Promise<Record<string, LedgerEntry>> => {
 }
 
 // Line-ending-normalized, matching the CLI: a Windows checkout must not read as drifted over CRLF alone.
-const digest = (text: string) => createHash("sha256").update(lf(text)).digest("hex").slice(0, 12)
+const digest = (text: string) =>
+  createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12)
 
 const outdated = async (): Promise<void> => {
   const skills = await readSkills()
