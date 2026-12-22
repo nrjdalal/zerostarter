@@ -227,6 +227,7 @@ jobs:
               const label = getLabelForFile(file.filename, packageMap);
               if (label) labelsToAdd.add(label);
             }
+            if (labelsToAdd.has('@web/next')) labelsToAdd.delete('@web/next/content');
 
             if (labelsToAdd.size === 0) {
               console.log('No files to label.');

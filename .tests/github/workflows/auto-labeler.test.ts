@@ -53,7 +53,7 @@ describe("auto-labeler getLabelForFile", () => {
     expect(getLabelForFile(".github/workflows/x.yml", packageMap)).toBe("@workflows")
   })
 
-  test("labels web/next/content apart from the app, so @web/next needs a file outside it", () => {
+  test("labels web/next/content apart from the app", () => {
     const labels = (files: string[]) => [
       ...new Set(files.map((f) => getLabelForFile(f, packageMap))),
     ]
@@ -65,10 +65,6 @@ describe("auto-labeler getLabelForFile", () => {
     expect(alone).toContain("@web/next/content")
     expect(alone).not.toContain("@web/next")
     expect(labels(["web/next/src/app/page.tsx"])).toEqual(["@web/next"])
-    expect(labels(["web/next/content/docs/a.mdx", "web/next/src/app/page.tsx"])).toEqual([
-      "@web/next/content",
-      "@web/next",
-    ])
     expect(labels(["web/next/content-x/a.ts"])).toEqual(["@web/next"])
   })
 
@@ -215,5 +211,60 @@ describe("auto-labeler Clear review score", () => {
     expect(clearScore?.run).toBeUndefined()
     const at = (name: string) => steps.findIndex((step) => step.name === name)
     expect(at("Clear review score")).toBeLessThan(at("Checkout"))
+  })
+})
+
+const labelStep = steps.find((step) => step.name === "Add labels based on files in PR")
+
+const runLabeler = async (files: string[], current: string[]) => {
+  const removed: string[] = []
+  const added: string[] = []
+  const github = {
+    paginate: async () => files.map((filename) => ({ filename })),
+    rest: {
+      issues: {
+        addLabels: async ({ labels }: { labels: string[] }) => {
+          added.push(...labels)
+        },
+        createLabel: async () => {},
+        getLabel: async () => ({}),
+        listLabelsOnIssue: async () => ({ data: current.map((name) => ({ name })) }),
+        removeLabel: async ({ name }: { name: string }) => {
+          removed.push(name)
+        },
+      },
+      pulls: { listFiles: async () => {} },
+    },
+  }
+  const context = { payload: { pull_request: { number: 7 } }, repo: { owner: "acme", repo: "app" } }
+  const AsyncFunction = (async () => {}).constructor as new (
+    ...args: string[]
+  ) => (...args: unknown[]) => Promise<void>
+  await new AsyncFunction("github", "context", "require", labelStep?.with?.script ?? "")(
+    github,
+    context,
+    createRequire(import.meta.url),
+  )
+  return { added, removed }
+}
+
+describe("auto-labeler web/next labels", () => {
+  const cwd = process.cwd()
+  beforeAll(() => process.chdir(root))
+  afterAll(() => process.chdir(cwd))
+
+  test("a PR that changes web/next/src beside content ends with @web/next alone, and drops a stale content label", async () => {
+    const { added, removed } = await runLabeler(
+      ["web/next/content/docs/a.mdx", "web/next/src/app/page.tsx"],
+      ["@web/next/content"],
+    )
+    expect(added).toEqual(["@web/next"])
+    expect(removed).toEqual(["@web/next/content"])
+  })
+
+  test("a PR that changes content alone ends with @web/next/content alone, and drops a stale @web/next", async () => {
+    const { added, removed } = await runLabeler(["web/next/content/docs/a.mdx"], ["@web/next"])
+    expect(added).toEqual(["@web/next/content"])
+    expect(removed).toEqual(["@web/next"])
   })
 })
