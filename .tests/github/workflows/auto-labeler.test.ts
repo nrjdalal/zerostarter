@@ -64,6 +64,7 @@ describe("auto-labeler getLabelForFile", () => {
     ])
     expect(alone).toContain("@web/next/content")
     expect(alone).not.toContain("@web/next")
+    expect(labels(["web/next/content/package.json"])).toEqual(["@web/next/content"])
     expect(labels(["web/next/src/app/page.tsx"])).toEqual(["@web/next"])
     expect(labels(["web/next/content-x/a.ts"])).toEqual(["@web/next"])
   })
