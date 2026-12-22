@@ -7,7 +7,9 @@ import { root } from "../root"
 
 const read = (file: string) => readFileSync(join(root, file), "utf8")
 
+// WHY: CI generates ci-sample from the package template and commits none of it, so no mirror lists it.
 const packages = readdirSync(join(root, "packages"))
+  .filter((name) => name !== "ci-sample")
   .filter((name) => existsSync(join(root, "packages", name, "package.json")))
   .sort()
 const isLibrary = (name: string) =>

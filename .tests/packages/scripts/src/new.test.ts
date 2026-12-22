@@ -346,6 +346,21 @@ test("a data table's edits each land A to Z, and its route entry just before Con
   )
 })
 
+test("a package writes its manifest, build config, source and test, and edits no file", async () => {
+  const writes = await plan("package", "team-notes", await fixture(ROUTE_FILES))
+  const byPath = Object.fromEntries(writes.map(({ path, text }) => [path, text]))
+  expect(Object.keys(byPath).sort()).toEqual([
+    ".tests/packages/team-notes/src/index.test.ts",
+    "packages/team-notes/package.json",
+    "packages/team-notes/src/index.ts",
+    "packages/team-notes/tsdown.config.ts",
+  ])
+  expect(JSON.parse(byPath["packages/team-notes/package.json"] ?? "")).toMatchObject({
+    name: "@packages/team-notes",
+  })
+  expect(byPath["packages/team-notes/src/index.ts"]).toContain("export const teamNotes =")
+})
+
 test("an unknown template refuses", async () => {
   await expect(plan("widget", "team-notes", await fixture(ROUTE_FILES))).rejects.toThrow(
     "unknown template widget",

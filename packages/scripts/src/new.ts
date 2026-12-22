@@ -3,6 +3,7 @@ import { existsSync } from "node:fs"
 import { join } from "pathe"
 
 import { dataTable } from "./new/data-table"
+import { pkg } from "./new/package"
 import { page } from "./new/page"
 import { route } from "./new/route"
 
@@ -17,6 +18,7 @@ export type Template = (input: Input) => Output | Promise<Output>
 
 const TEMPLATES = new Map<string, Template>([
   ["data-table", dataTable],
+  ["package", pkg],
   ["page", page],
   ["route", route],
 ])
@@ -75,6 +77,7 @@ if (import.meta.main) {
     const writes = await plan(template, name, root)
     for (const { path, text } of writes) await Bun.write(join(root, path), text)
     await Bun.$`bun fmt ${writes.map(({ path }) => path)}`.cwd(root).quiet()
+    await Bun.$`bun run sync`.cwd(root).quiet()
     for (const { path } of writes) console.log(path)
   } catch (error) {
     console.error(

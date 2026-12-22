@@ -71,6 +71,8 @@ Any other difference goes in the package's patch, `packages/scripts/src/sync-con
 
 ## Library shape (adds to the skeleton)
 
+Start a library with `bun run new package <name>`, `<name>` in kebab-case. It writes `packages/<name>/package.json`, `tsdown.config.ts`, `src/index.ts` with one exported function and `.tests/packages/<name>/src/index.test.ts`, then runs `bun run sync`, which writes the `tsconfig.json` and the type-check set. Fill it in, then run `bun install` and the Wire it up steps below. The shape it writes:
+
 ```jsonc
 {
   // ...skeleton...
