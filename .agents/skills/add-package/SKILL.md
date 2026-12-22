@@ -71,6 +71,8 @@ Any other difference goes in the package's patch, `packages/scripts/src/sync-con
 
 ## Library shape (adds to the skeleton)
 
+Start a library with `bun run new package <name>`, `<name>` in kebab-case. It writes `packages/<name>/package.json`, `tsdown.config.ts`, `src/index.ts` with one exported function and `.tests/packages/<name>/src/index.test.ts`, lists the package in each mirror below with a plain description, then runs `bun run sync`, which writes the `tsconfig.json` and the type-check set. Replace the descriptions and fill it in, then follow the Wire it up steps below from step 2. The shape it writes:
+
 ```jsonc
 {
   // ...skeleton...
@@ -125,7 +127,7 @@ Write any generated-but-disposable artifact to the repo-root `.generated/` dir (
 
 ## Keep docs in sync
 
-Adding a package touches the map. In the same change, update: the `packages/*` list in `AGENTS.md`/`CLAUDE.md`; both structure trees, `README.md` (`## Monorepo Structure`) and `web/next/content/docs/getting-started/project-structure.mdx` (the tree and the "The packages" list); the `codebase-map` skill; and any skill whose globs name package paths (e.g. `runtime-apis`). A fork keeps build-only packages like `scripts` (unlike `cli`, which `init` strips), so they belong in the user-facing trees too. A library also goes in the `llms-full` preamble in `packages/config/src/site.ts` and in `nodeSizes` in `packages/scripts/src/build-sizes.ts`. Add the package to each mirror; `.tests/packages/mirrors.test.ts` names any you missed. See the `sync-docs` skill.
+Adding a package touches the map. In the same change, update: the `packages/*` list in `AGENTS.md`/`CLAUDE.md`; both structure trees, `README.md` (`## Monorepo Structure`) and `web/next/content/docs/getting-started/project-structure.mdx` (the tree and the "The packages" list); the `codebase-map` skill; and any skill whose globs name package paths (e.g. `runtime-apis`). A fork keeps build-only packages like `scripts` (unlike `cli`, which `init` strips), so they belong in the user-facing trees too. A library also goes in the `llms-full` preamble in `packages/config/src/site.ts` and in `nodeSizes` in `packages/scripts/src/build-sizes.ts`. `bun run new package` adds the package to each mirror with a plain description for you to improve; for a package made by hand, add it to each yourself, and `.tests/packages/mirrors.test.ts` names any you missed. See the `sync-docs` skill.
 
 ## Gotchas
 

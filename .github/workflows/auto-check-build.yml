@@ -40,8 +40,15 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
+      # WHY: each bun run new also runs bun run sync in write mode, so a stale generated file or a badly formatted one is checked here, before any sample exists
+      - name: Check generated files and formatting before any sample is written
+        run: |
+          bun run format:check
+          bun run sync --check
+
       - name: Generate a sample from each template, for every check below to run over
-        run: bun run new route ci-sample && bun run new page ci-sample
+        # WHY: the sample package is in no lockfile, and turbo refuses a workspace the lockfile lacks, so this one install is not frozen, and tests read workspaces from git, so the sample is added as intent only
+        run: bun run new route ci-sample && bun run new page ci-sample && bun run new package ci-sample && git add --intent-to-add packages/ci-sample && bun install --ignore-scripts
 
       - name: Audit, Format, Lint, Sync, Docs, Check-types, and Build
         run: |
