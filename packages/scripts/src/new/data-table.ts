@@ -107,12 +107,6 @@ export const dataTable: Template = async ({ camel, kebab, root, title }) => {
         separator: "\n\n",
       },
       {
-        item: `  "${kebab}.remove": "Removed ${words}",`,
-        path: "web/next/src/lib/activity.ts",
-        pattern: /^ {2}"[^".]+\.[^".]+": "[^"]+",$/gm,
-        separator: "\n",
-      },
-      {
         item: `  {
     title: "${title}",
     nav: { group: "${title}", icon: RiTableLine },
