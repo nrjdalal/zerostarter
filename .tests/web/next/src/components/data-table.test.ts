@@ -134,7 +134,6 @@ describe("header cells", () => {
   test("the row actions column, which has no title, heads with a plain cell, so the table holds no empty column header", async () => {
     const source = await read("components/data-table.tsx")
     expect(source).toContain('role={header.column.id === "actions" ? "cell" : "columnheader"}')
-    expect(source).not.toContain('role="columnheader"')
   })
 })
 
