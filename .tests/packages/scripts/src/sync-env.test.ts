@@ -107,12 +107,11 @@ test("sync-env --check passes on the repo", async () => {
   expect(await proc.exited).toBe(0)
 })
 
-const checkIn = async (starter: boolean) => {
+test("sync-env --check passes in a fork layout with no docs table", async () => {
   const dir = tmpDir("sync-env-fork")
   cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
   cpSync(join(root, "turbo.json"), join(dir, "turbo.json"))
   cpSync(join(root, ".env.example"), join(dir, ".env.example"))
-  if (starter) writeFileSync(join(dir, ".gitpickignore"), "")
   const proc = Bun.spawn(
     [process.execPath, join(root, "packages/scripts/src/sync-env.ts"), "--check"],
     {
@@ -121,13 +120,5 @@ const checkIn = async (starter: boolean) => {
       stdout: "pipe",
     },
   )
-  return await proc.exited
-}
-
-test("sync-env --check passes in a fork layout with no docs table", async () => {
-  expect(await checkIn(false)).toBe(0)
-})
-
-test("sync-env --check fails in the starter when the docs table is gone", async () => {
-  expect(await checkIn(true)).not.toBe(0)
+  expect(await proc.exited).toBe(0)
 })

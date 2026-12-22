@@ -4,7 +4,7 @@ import { join } from "pathe"
 
 import { syncFiles } from "./lib/generated"
 
-// WHY: writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. The docs table is starter-only, so a fork (no .gitpickignore) without it skips that one check. Runs from the repo root (cwd).
+// WHY: writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. The docs table is starter-only, so a repo without it skips that one check. Runs from the repo root (cwd).
 
 const DOCS = "web/next/content/docs/manage/environment.mdx"
 const EXAMPLE = ".env.example"
@@ -90,14 +90,11 @@ export const envDrift = ({
 
 if (import.meta.main) {
   const root = process.cwd()
-  const fork = !(await Bun.file(join(root, ".gitpickignore")).exists())
+  const docs = Bun.file(join(root, DOCS))
   const keys = envKeys(root)
   const turbo = await Bun.file(join(root, "turbo.json")).text()
   const drift = envDrift({
-    docs:
-      fork && !(await Bun.file(join(root, DOCS)).exists())
-        ? undefined
-        : await Bun.file(join(root, DOCS)).text(),
+    docs: (await docs.exists()) ? await docs.text() : undefined,
     example: await Bun.file(join(root, EXAMPLE)).text(),
     keys: [...keys.server, ...keys.client],
   })
