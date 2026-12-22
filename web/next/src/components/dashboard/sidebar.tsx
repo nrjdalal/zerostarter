@@ -170,6 +170,7 @@ export const OrgSwitcher = () => {
             await Promise.all([refetchOrgs(), refetchActiveOrg()])
           }}
           open={createDialogOpen}
+          orgTransitioning={orgTransitioning}
           setOpen={setCreateDialogOpen}
           setOrgTransitioning={setOrgTransitioning}
         />

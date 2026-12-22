@@ -16,20 +16,23 @@ const source = await Bun.file(
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()
 
-let setActive: () => Promise<Response>
+const ok = () => Promise.resolve(Response.json({ id: "org-1" }))
+const refused = () => Promise.resolve(Response.json({ message: "no" }, { status: 500 }))
+const dropped = () => Promise.reject(new TypeError("Failed to fetch"))
+
+let create = ok
+let setActive = ok
 
 // WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the dialog's import.
 const fetch = spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(
     (url: string | URL | Request) =>
-      String(url).endsWith("/organization/set-active")
-        ? setActive()
-        : Promise.resolve(Response.json({ id: "org-1" })),
+      String(url).endsWith("/organization/set-active") ? setActive() : create(),
     { preconnect: globalThis.fetch.preconnect },
   ),
 )
 
-const { createElement } = await import(web.resolve("react"))
+const { createElement, useState } = await import(web.resolve("react"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { flushSync } = await import(web.resolve("react-dom"))
 const { toast } = await import("../../../../../../web/next/src/components/ui/toast")
@@ -52,6 +55,41 @@ test("the dialog awaits onCreated inside its try, so the switcher keeps loading 
   expect(submit).toContain("await onCreated(result.data.id)\n        }\n      } finally {")
 })
 
+// WHY: the switcher re-renders the dialog only as its own loading state turns, so this parent holds that state as the switcher does.
+const submit = async () => {
+  const add = spyOn(toast, "add")
+  const onCreated = mock(async () => {})
+  const setOpen = mock<(open: boolean) => void>(() => {})
+  const settled = Promise.withResolvers<void>()
+  const Switcher = () => {
+    const [orgTransitioning, setTransitioning] = useState(false)
+    const setOrgTransitioning = (transitioning: boolean) => {
+      flushSync(() => setTransitioning(transitioning))
+      if (!transitioning) settled.resolve()
+    }
+    const props = { onCreated, open: true, orgTransitioning, setOpen, setOrgTransitioning }
+    return createElement(CreateOrgDialog, props)
+  }
+  const root = createRoot(document.createElement("div"))
+  flushSync(() => root.render(createElement(Switcher)))
+  const input = document.querySelector<HTMLInputElement>("#create-org input")!
+  const button = document.querySelector("#create-org [type=submit]")!
+  // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Acme")
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+  document
+    .querySelector("#create-org")!
+    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  await settled.promise
+  await new Promise((resolve) => setTimeout(resolve))
+  const toasts = add.mock.calls.map(([options]) => options)
+  const stuck = input.disabled || button.getAttribute("aria-disabled") === "true"
+  const { value } = input
+  flushSync(() => root.unmount())
+  add.mockRestore()
+  return { onCreated, setOpen, stuck, toasts, value }
+}
+
 const failed = {
   title:
     "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
@@ -61,19 +99,19 @@ const failed = {
 test.each([
   {
     name: "passes",
-    answer: () => Promise.resolve(Response.json({ id: "org-1" })),
+    answer: ok,
     created: 1,
     shown: { title: "Organization created!", type: "success" },
   },
   {
     name: "is refused",
-    answer: () => Promise.resolve(Response.json({ message: "no" }, { status: 500 })),
+    answer: refused,
     created: 0,
     shown: failed,
   },
   {
     name: "is dropped",
-    answer: () => Promise.reject(new TypeError("Failed to fetch")),
+    answer: dropped,
     created: 0,
     shown: failed,
   },
@@ -81,32 +119,20 @@ test.each([
   "a switch that $name says so, and closes the dialog so a second press cannot create a twin",
   async ({ answer, created, shown }) => {
     setActive = answer
-    const add = spyOn(toast, "add")
-    const onCreated = mock(async () => {})
-    const setOpen = mock<(open: boolean) => void>(() => {})
-    const root = createRoot(document.createElement("div"))
-    const settled = new Promise<void>((resolve) => {
-      const setOrgTransitioning = (transitioning: boolean) => {
-        if (!transitioning) resolve()
-      }
-      const props = { onCreated, open: true, setOpen, setOrgTransitioning }
-      flushSync(() => root.render(createElement(CreateOrgDialog, props)))
-    })
-    const input = document.querySelector<HTMLInputElement>("#create-org input")!
-    // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Acme")
-    input.dispatchEvent(new Event("input", { bubbles: true }))
-    document
-      .querySelector("#create-org")!
-      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-    await settled
-    const toasts = add.mock.calls.map(([options]) => options)
-    const { value } = input
-    flushSync(() => root.unmount())
-    add.mockRestore()
+    const { onCreated, setOpen, toasts, value } = await submit()
     expect(value).toBe("")
     expect(onCreated).toHaveBeenCalledTimes(created)
     expect(setOpen.mock.calls).toEqual([[false]])
     expect(toasts).toEqual([shown])
   },
 )
+
+test("a refused create says so, and leaves the dialog open with a form that works again", async () => {
+  create = refused
+  const { setOpen, stuck, toasts, value } = await submit()
+  create = ok
+  expect(toasts).toEqual([{ title: "no", type: "error" }])
+  expect(setOpen).not.toHaveBeenCalled()
+  expect(value).toBe("Acme")
+  expect(stuck).toBe(false)
+})

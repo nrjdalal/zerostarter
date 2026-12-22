@@ -26,11 +26,13 @@ const formSchema = z.object({
 export const CreateOrgDialog = ({
   onCreated,
   open,
+  orgTransitioning,
   setOpen,
   setOrgTransitioning,
 }: {
   onCreated: (organizationId: string) => Promise<unknown>
   open: boolean
+  orgTransitioning: boolean
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
 }) => {
@@ -118,7 +120,7 @@ export const CreateOrgDialog = ({
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
-                      disabled={form.state.isSubmitting}
+                      disabled={orgTransitioning}
                     />
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
                   </Field>
@@ -130,10 +132,10 @@ export const CreateOrgDialog = ({
             type="submit"
             variant="secondary"
             className="w-full"
-            disabled={form.state.isSubmitting}
+            disabled={orgTransitioning}
             focusableWhenDisabled
           >
-            {form.state.isSubmitting ? <Spinner /> : null}
+            {orgTransitioning ? <Spinner /> : null}
             Create organization
           </Button>
         </form>
