@@ -15,7 +15,7 @@ export const env = createEnv({
   },
   clientPrefix: "NEXT_PUBLIC_",
   emptyStringAsUndefined: true,
-  runtimeEnv: {
+  runtimeEnvStrict: {
     INTERNAL_API_URL: process.env.INTERNAL_API_URL,
     NODE_ENV: process.env.NODE_ENV,
     ...clientEnv,
