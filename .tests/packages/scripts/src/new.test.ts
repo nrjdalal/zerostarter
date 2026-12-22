@@ -346,19 +346,46 @@ test("a data table's edits each land A to Z, and its route entry just before Con
   )
 })
 
-test("a package writes its manifest, build config, source and test, and edits no file", async () => {
-  const writes = await plan("package", "team-notes", await fixture(ROUTE_FILES))
+const PACKAGE_FILES = {
+  ...ROUTE_FILES,
+  ".agents/skills/codebase-map/SKILL.md": "packages/auth/ # a\npackages/db/ # b\n",
+  "AGENTS.md": "shared `packages/*` (auth, db, env), with build-only tooling in `x`\n",
+  "packages/config/src/site.ts": "- \\`packages/auth/\\` - a\n- \\`packages/db/\\` - b\n",
+  "packages/scripts/src/build-sizes.ts": '  "@packages/auth": 1,\n  "@packages/db": 2,\n',
+  "README.md": "    ├── auth/ # a\n    ├── db/ # b\n    └── cli/ # c\n",
+  "web/next/content/docs/getting-started/project-structure.mdx":
+    "│  ├─ auth/ # a\n│  ├─ db/ # b\n│  └─ tooling/ # c\n\n| Package | Holds |\n| `auth` | a |\n| `db` | b |\n",
+}
+
+test("a package writes its manifest, build config, source and test, and lists itself in each mirror", async () => {
+  const writes = await plan("package", "team-notes", await fixture(PACKAGE_FILES))
   const byPath = Object.fromEntries(writes.map(({ path, text }) => [path, text]))
   expect(Object.keys(byPath).sort()).toEqual([
+    ".agents/skills/codebase-map/SKILL.md",
     ".tests/packages/team-notes/src/index.test.ts",
+    "AGENTS.md",
+    "README.md",
+    "packages/config/src/site.ts",
+    "packages/scripts/src/build-sizes.ts",
     "packages/team-notes/package.json",
     "packages/team-notes/src/index.ts",
     "packages/team-notes/tsdown.config.ts",
+    "web/next/content/docs/getting-started/project-structure.mdx",
   ])
   expect(JSON.parse(byPath["packages/team-notes/package.json"] ?? "")).toMatchObject({
     name: "@packages/team-notes",
   })
   expect(byPath["packages/team-notes/src/index.ts"]).toContain("export const teamNotes =")
+  expect(byPath["AGENTS.md"]).toContain("(auth, db, env, team-notes), with")
+  expect(byPath["README.md"]).toBe(
+    "    ├── auth/ # a\n    ├── db/ # b\n    ├── team-notes/ # A package to fill in\n    └── cli/ # c\n",
+  )
+  expect(byPath["packages/scripts/src/build-sizes.ts"]).toContain('"@packages/team-notes": await')
+  expect(byPath["packages/config/src/site.ts"]).toContain("\\`packages/team-notes/\\` - ")
+  const docs = byPath["web/next/content/docs/getting-started/project-structure.mdx"]
+  expect(docs).toContain("│  ├─ team-notes/ # a package to fill in\n│  └─ tooling/")
+  expect(docs).toContain("| `team-notes` | A package to fill in |")
+  expect(byPath[".agents/skills/codebase-map/SKILL.md"]).toContain("packages/team-notes/ #")
 })
 
 test("an unknown template refuses", async () => {

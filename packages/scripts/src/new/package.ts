@@ -1,7 +1,53 @@
 import type { Template } from "../new"
 
+const TICK = "\\`"
+
+// WHY: each edit adds the package to one place .tests/packages/mirrors.test.ts requires, with a plain description to replace.
 export const pkg: Template = ({ camel, kebab }) => ({
-  edits: [],
+  edits: [
+    {
+      item: kebab,
+      path: "AGENTS.md",
+      pattern: /[\w-]+(?=(?:, [\w-]+)*\), with build-only tooling)/g,
+      separator: ", ",
+    },
+    {
+      item: `    ├── ${kebab}/ # A package to fill in`,
+      path: "README.md",
+      pattern: /^ {4}├── [\w-]+\/.*$/gm,
+      separator: "\n",
+    },
+    {
+      item: `packages/${kebab}/ # a package to fill in`,
+      path: ".agents/skills/codebase-map/SKILL.md",
+      pattern: /^packages\/[\w-]+\/ .*$/gm,
+      separator: "\n",
+    },
+    {
+      item: `│  ├─ ${kebab}/ # a package to fill in`,
+      path: "web/next/content/docs/getting-started/project-structure.mdx",
+      pattern: /^│ {2}├─ [\w-]+\/ .*$/gm,
+      separator: "\n",
+    },
+    {
+      item: `| \`${kebab}\` | A package to fill in |`,
+      path: "web/next/content/docs/getting-started/project-structure.mdx",
+      pattern: /^\| `[\w-]+` .*$/gm,
+      separator: "\n",
+    },
+    {
+      item: `- ${TICK}packages/${kebab}/${TICK} - a package to fill in.`,
+      path: "packages/config/src/site.ts",
+      pattern: /^- \\`packages\/[\w-]+\/\\` - .*$/gm,
+      separator: "\n",
+    },
+    {
+      item: `  "@packages/${kebab}": await dirSize("packages/${kebab}/dist", "*.d.mts"),`,
+      path: "packages/scripts/src/build-sizes.ts",
+      pattern: /^ {2}"@packages\/[\w-]+": .*,$/gm,
+      separator: "\n",
+    },
+  ],
   files: [
     {
       path: `packages/${kebab}/package.json`,
