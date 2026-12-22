@@ -33,19 +33,11 @@ import { z } from "zod"
 import { answerFor, batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
 import { ApiError } from "@/lib/error"
-import { countedTotal, paging, pagingFields } from "@/lib/paging"
+import { countedTotal, listQueryShape, paging, pagingFields } from "@/lib/paging"
 import { route } from "@/lib/route"
 import { isoTimestamp } from "@/lib/schema"
 import { isUniqueViolation, search } from "@/lib/sql"
 import { consoleAdminMiddleware, requireFeature } from "@/middlewares"
-
-// What every list endpoint here takes, so a cap stated once cannot drift between two routes. Each route adds its own sort enum and facets.
-const listQueryShape = {
-  dir: z.enum(["asc", "desc"]).default("desc").meta({ example: "asc" }),
-  page: z.coerce.number().int().min(1).max(10000).default(1).meta({ example: 2 }),
-  perPage: z.coerce.number().int().min(1).max(100).default(10).meta({ example: 25 }),
-  q: z.string().trim().max(MAX_EMAIL_LENGTH).optional().meta({ example: "ada" }),
-}
 
 // A comma-separated facet, deduped and held to the values the endpoint accepts: an empty facet reads as unfiltered, and any other value returns 400.
 const facetSchema = <T extends readonly [string, ...string[]]>(values: T) =>

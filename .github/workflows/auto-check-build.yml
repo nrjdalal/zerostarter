@@ -50,6 +50,9 @@ jobs:
         # WHY: the sample package is in no lockfile, and turbo refuses a workspace the lockfile lacks, so this one install is not frozen, and tests read workspaces from git, so the sample is added as intent only
         run: bun run new route ci-sample && bun run new page ci-sample && bun run new package ci-sample && git add --intent-to-add packages/ci-sample && bun install --ignore-scripts
 
+      - name: Generate the data table samples, over a one-word and a two-word table the console does not list
+        run: bun run new data-table session && bun run new data-table team-member
+
       - name: Audit, Format, Lint, Sync, Docs, Check-types, and Build
         run: |
           bun audit --audit-level high
