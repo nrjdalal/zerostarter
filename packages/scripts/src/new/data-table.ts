@@ -287,6 +287,7 @@ export type ${pascal}Row = InferResponseType<
 >["data"]["rows"][number]
 
 export const ${camel}ColumnConfig: Record<string, ColumnConfig> = {
+  id: { extra: 36 },
   actions: { align: "center", width: 12 },
   select: { width: 12 },
 }
