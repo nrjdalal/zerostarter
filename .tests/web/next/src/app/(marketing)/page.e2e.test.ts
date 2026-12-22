@@ -11,4 +11,31 @@ describe.skipIf(!enabled)("web/next/src/app/(marketing)/page.tsx", () => {
     expect(response.headers.get("content-type")).toContain("text/html")
     expect(await response.text()).toContain("<title>")
   })
+
+  test("the landing page stays when the chunks it asks for after hydration fail", async () => {
+    // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
+    await using view = new Bun.WebView({ backend: { type: "chrome", url: false } })
+    await view.navigate("about:blank")
+    // WHY: the page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
+    await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
+      source: `{
+        const append = Node.prototype.appendChild
+        window.missed = 0
+        Node.prototype.appendChild = function (node) {
+          if (node.src?.includes("/_next/static/chunks/")) {
+            node.src = "/missing.js"
+            window.missed++
+          }
+          return append.call(this, node)
+        }
+      }`,
+    })
+    await view.navigate(WEB)
+    // WHY: the bundler asks for a failed chunk once more, up to 600 ms later, before the import rejects.
+    await Bun.sleep(1500)
+    expect(await view.evaluate<number>("window.missed")).toBeGreaterThan(0)
+    expect(await view.evaluate<string>("document.body.innerText")).not.toContain(
+      "Something went wrong",
+    )
+  })
 })

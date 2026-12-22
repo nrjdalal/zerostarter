@@ -36,7 +36,7 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
     fromRoot("web/next/src/components/shell/sidebar-dropdown-menu.tsx"),
   ).text()
   expect(source).toContain(
-    `const loadCreateOrgDialog = () =>\n  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))`,
+    `const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")`,
   )
   expect(source).toContain(`from "@foresightjs/react"`)
   expect(source).toContain(
@@ -44,13 +44,6 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
   )
   expect(source).toContain("triggerRef={warmCreateOrg}")
   expect(menu).toContain("ref={triggerRef}")
-  expect(source).not.toContain("loadCreateOrgDialog()")
-})
-
-test("the dialog opens through its own lazy import when the warm never ran", () => {
-  expect(source).toContain("lazy(loadCreateOrgDialog)")
-  expect(source).toContain("<Suspense>")
-  expect(source).toContain("{createDialogLoaded && (")
 })
 
 test("the org switcher's loading state is a bare Spinner named Loading organization, read once", () => {

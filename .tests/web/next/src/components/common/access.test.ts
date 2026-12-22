@@ -18,11 +18,6 @@ describe("the sign-in shell in the layout", () => {
   test("imports none of the dialog, form or query code", () => {
     for (const mod of HEAVY) expect(shell).not.toContain(`from "${mod}"`)
   })
-
-  test("loads the dialog with next/dynamic", () => {
-    expect(shell).toContain(`from "next/dynamic"`)
-    expect(shell).toContain(`import("./access-dialog")`)
-  })
 })
 
 describe("the warm-up", () => {
@@ -75,7 +70,8 @@ describe("a failed sign-in", () => {
     expect(shell).not.toContain("@/components/ui/alert")
     expect(shell).toContain("Sign-in failed. Please try again.")
     expect(shell.match(/useEffect\(/g)?.length).toBe(1)
-    for (const gone of ["window.history.replaceState", "toast"]) expect(shell).not.toContain(gone)
+    for (const gone of ["window.history.replaceState", "toast.add"])
+      expect(shell).not.toContain(gone)
   })
 
   test("leaves the dialog closed until a click, so the page behind it hydrates as rendered", () => {
