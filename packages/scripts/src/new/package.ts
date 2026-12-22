@@ -55,6 +55,7 @@ export const pkg: Template = ({ camel, kebab }) => ({
   "name": "@packages/${kebab}",
   "version": "0.0.0",
   "private": true,
+  "types": "./dist/index.d.mts",
   "files": ["dist"],
   "type": "module",
   "exports": {
