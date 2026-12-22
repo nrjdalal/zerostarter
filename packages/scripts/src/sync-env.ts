@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -6,7 +6,6 @@ import { lf, syncFiles } from "./lib/generated"
 
 // WHY: writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. The docs table is starter-only, so a fork (no .gitpickignore) without it skips that one check. Runs from the repo root (cwd).
 
-const SLICES = ["api-hono", "auth", "db", "lib/origins", "web-next"]
 const DOCS = "web/next/content/docs/manage/environment.mdx"
 const EXAMPLE = ".env.example"
 // WHY: turbo.json lists HOST under globalPassThroughEnv, so it never joins globalEnv.
@@ -28,8 +27,10 @@ const blockKeys = (source: string, name: "client" | "server"): string[] => {
 export const envKeys = (root: string): Keys => {
   const server = new Set<string>(["NODE_ENV"])
   const client = new Set<string>()
-  for (const slice of SLICES) {
-    const source = lf(readFileSync(join(root, "packages/env/src", `${slice}.ts`), "utf8"))
+  const dir = join(root, "packages/env/src")
+  for (const file of readdirSync(dir, { recursive: true }).map(String)) {
+    if (!file.endsWith(".ts")) continue
+    const source = lf(readFileSync(join(dir, file), "utf8"))
     for (const key of blockKeys(source, "server")) server.add(key)
     for (const key of blockKeys(source, "client")) if (!DERIVED.has(key)) client.add(key)
   }
