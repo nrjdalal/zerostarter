@@ -5,7 +5,7 @@ import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import type { InferRequestType } from "hono/client"
-import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 
 import {
   allowlistColumnConfig,
@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button"
 import { useBulkAction } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
+import { toastError } from "@/lib/toast-error"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
@@ -42,10 +43,7 @@ const SORT_FIELDS = {
 const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 
 const loadAddRuleDialog = () =>
-  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog").then((m) => ({
-    default: m.AddRuleDialog,
-  }))
-const AddRuleDialog = lazy(loadAddRuleDialog)
+  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
 
 const fetchRules = createListFetcher({
   defaultSort: DEFAULT_SORT,
@@ -64,8 +62,8 @@ const fetchRules = createListFetcher({
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const AllowlistDataTable = () => {
   const { canWrite } = useConsoleRole()
-  const [addOpen, setAddOpen] = useState<boolean>()
-  const addLoaded = useDeferredValue(addOpen !== undefined)
+  const [addDialog, setAddDialog] = useState<Awaited<ReturnType<typeof loadAddRuleDialog>>>()
+  const [addOpen, setAddOpen] = useState(false)
   const { elementRef: warmAddRule } = useForesight<HTMLButtonElement>({
     name: "add-rule",
     callback: loadAddRuleDialog,
@@ -100,9 +98,15 @@ export const AllowlistDataTable = () => {
           canWrite ? (
             <Button
               ref={warmAddRule}
-              aria-expanded={addLoaded && addOpen}
+              aria-expanded={addOpen}
               aria-haspopup="dialog"
-              onClick={() => setAddOpen(true)}
+              onClick={() => {
+                setAddOpen(true)
+                loadAddRuleDialog().then(setAddDialog, () => {
+                  setAddOpen(false)
+                  toastError(undefined, "Failed to load. Please try again, or reload the page.")
+                })
+              }}
             >
               Add rule
             </Button>
@@ -148,11 +152,9 @@ export const AllowlistDataTable = () => {
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
-      <Suspense>
-        {addLoaded && (
-          <AddRuleDialog onAdded={refresh} open={addOpen ?? false} setOpen={setAddOpen} />
-        )}
-      </Suspense>
+      {addDialog && (
+        <addDialog.AddRuleDialog onAdded={refresh} open={addOpen} setOpen={setAddOpen} />
+      )}
     </div>
   )
 }
