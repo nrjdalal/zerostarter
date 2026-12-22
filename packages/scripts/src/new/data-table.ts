@@ -15,15 +15,25 @@ const SECRETS = new Set([
   "token",
 ])
 
-// WHY: seed is the SQL value the generated end-to-end test inserts for a column that needs one.
-const TEXT = { meta: '.meta({ example: "text" })', schema: "z.string()", seed: "'e2e'" }
+const TEXT = { meta: '.meta({ example: "text" })', schema: "z.string()" }
 const KINDS = new Map([
-  ["PgBoolean", { meta: ".meta({ example: true })", schema: "z.boolean()", seed: "false" }],
-  ["PgInteger", { meta: ".meta({ example: 1 })", schema: "z.number()", seed: "0" }],
+  ["PgBoolean", { meta: ".meta({ example: true })", schema: "z.boolean()" }],
+  ["PgInteger", { meta: ".meta({ example: 1 })", schema: "z.number()" }],
   ["PgText", TEXT],
-  ["PgTimestamp", { meta: "", schema: 'isoTimestamp("2026-01-21T13:06:25.712Z")', seed: "now()" }],
+  ["PgTimestamp", { meta: "", schema: 'isoTimestamp("2026-01-21T13:06:25.712Z")' }],
   ["PgVarchar", TEXT],
 ])
+
+// WHY: the generated end-to-end test inserts a row, and Postgres reads each literal here as a value of every type on its line.
+const SEEDS = [
+  { type: /^PgArray$/, value: "'{}'" },
+  { type: /^Pg(Date|Time)/, value: "'now'" },
+  { type: /^PgUUID$/, value: "gen_random_uuid()" },
+  {
+    type: /^Pg(Big|Boolean|Char|Double|Integer|Interval|Json|Numeric|Real|Serial|Small|Text|Varchar)/,
+    value: "'0'",
+  },
+]
 
 export const dataTable: Template = async ({ camel, kebab, root, title }) => {
   const { [camel]: table } = await import(join(root, "packages/db/src/schema/index.ts"))
@@ -47,21 +57,40 @@ export const dataTable: Template = async ({ camel, kebab, root, title }) => {
     else if (!kind) console.log(`skipped ${key}: no mapping for ${column.columnType}`)
   }
 
+  const required = all
+    .filter(
+      ({ column, key }) =>
+        key !== "id" &&
+        column.notNull &&
+        column.default === undefined &&
+        !column.generated &&
+        !column.generatedIdentity,
+    )
+    .map(({ column, key }) => ({
+      column,
+      key,
+      seed: column.enumValues?.length
+        ? `'${column.enumValues[0]}'`
+        : SEEDS.find(({ type }) => type.test(column.columnType))?.value,
+    }))
+  for (const { column, key, seed } of required) {
+    if (!seed) {
+      console.log(`${key} needs a value in the end-to-end test: no seed for ${column.columnType}`)
+    }
+  }
+  const seeded = required.filter(({ seed }) => seed)
+
   const pascal = camel.charAt(0).toUpperCase() + camel.slice(1)
   const words = kebab.replaceAll("-", " ")
   const client = `apiClient.v1.admin${kebab.includes("-") ? `["${kebab}"]` : `.${kebab}`}`
   const sort = shown.some(({ key }) => key === "createdAt") ? "createdAt" : "id"
-  const seeded = all.filter(
-    ({ column, key }) =>
-      key !== "id" && column.notNull && column.default === undefined && !column.generated,
-  )
   const columns = shown.map(({ column, key, kind }) => {
     const spaced = key.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)
     const label = spaced.charAt(0).toUpperCase() + spaced.slice(1)
     const time = `relativeTime(row.${key}, new Date())`
     const value =
       column.columnType === "PgBoolean"
-        ? `(row.${key} ? "Yes" : "No")`
+        ? `(${column.notNull ? "" : `row.${key} === null ? "-" : `}row.${key} ? "Yes" : "No")`
         : column.columnType !== "PgTimestamp"
           ? undefined
           : column.notNull
@@ -283,7 +312,7 @@ import type { apiClient } from "@/lib/api/client"
 import type { Features } from "@/lib/data-table-features"
 ${columns.some(({ cell }) => cell.includes("relativeTime(")) ? 'import { relativeTime } from "@/lib/time"\n' : ""}
 export type ${pascal}Row = InferResponseType<
-  typeof ${client}.$get
+  (typeof apiClient.v1.admin)["${kebab}"]["$get"]
 >["data"]["rows"][number]
 
 export const ${camel}ColumnConfig: Record<string, ColumnConfig> = {
@@ -340,7 +369,7 @@ const SORT_FIELDS = {
 ${columns.map(({ key }) => `  ${key}: "${key}",`).join("\n")}
 } as const satisfies Record<
   string,
-  NonNullable<InferRequestType<typeof ${client}.$get>["query"]["sort"]>
+  NonNullable<InferRequestType<(typeof apiClient.v1.admin)["${kebab}"]["$get"]>["query"]["sort"]>
 >
 
 const fetchRows = createListFetcher({
@@ -435,7 +464,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("api/hono/src/routers/admin-${kebab}.
       await sql.begin(async (tx) => {
         // WHY: a replica session skips foreign keys, so the row needs no parent rows.
         await tx\`set local session_replication_role = replica\`
-        await tx\`insert into "${getTableName(table)}" (${["id", ...seeded.map(({ column }) => column.name)].map((name) => `"${name}"`).join(", ")}) values (${["${ROW_ID}", ...seeded.map(({ kind }) => (kind ? kind.seed : "null"))].join(", ")})\`
+        await tx\`insert into "${getTableName(table)}" (${["id", ...seeded.map(({ column }) => column.name)].map((name) => `"${name}"`).join(", ")}) values (${["${ROW_ID}", ...seeded.map(({ seed }) => seed)].join(", ")})\`
       })
     } finally {
       await sql.end()

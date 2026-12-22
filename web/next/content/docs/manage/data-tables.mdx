@@ -26,14 +26,14 @@ Tables are built the way the [shadcn data-table guide](https://ui.shadcn.com/doc
 
 ## Generate one
 
-`bun run new data-table <name>` writes a console table over a table that `packages/db/src/schema` already exports (`team-note` for `teamNote`); add the table first ([Database](/docs/manage/database)). You get:
+`bun run new data-table <name>` writes a console table over a table that `packages/db/src/schema` already exports (`team-note` for `teamNote`); add the table first ([Database](/docs/manage/database)), with a text `id` column, which the remove route needs. You get:
 
 - `api/hono/src/routers/admin-<name>.ts`, a searchable, sortable list and a set remove at `/api/v1/admin/<name>`, for admins and above.
 - `web/next/src/app/(console)/console/<name>/`, the page, its columns and its table, listed in the route table.
 - `<name>.remove` as an Activity action, with its label and its summary.
 - An end-to-end test for the two routes, in the starter's own suite.
 
-A text, varchar, timestamp, boolean or integer column gets a table column; any other type is left out. So is a column named `accessToken`, `hash`, `idToken`, `key`, `password`, `refreshToken`, `secret` or `token`. The command prints the columns it shows and the ones it skips.
+A text, varchar, timestamp, boolean or integer column gets a table column; any other type is left out. So is a column named `accessToken`, `hash`, `idToken`, `key`, `password`, `refreshToken`, `secret` or `token`. The command prints the columns it shows, the ones it skips, and any required column whose type the end-to-end test has no value for: add that value to the test's insert.
 
 <Callout type="warn">
 
