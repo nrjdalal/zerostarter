@@ -54,9 +54,18 @@ export const CreateOrgDialog = ({
         }
 
         if (result.data) {
-          await authClient.organization.setActive({ organizationId: result.data.id })
+          const switched = await authClient.organization
+            .setActive({ organizationId: result.data.id })
+            .catch(() => null)
           setOpen(false)
           form.reset()
+          if (!switched?.data) {
+            toastError(
+              undefined,
+              "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
+            )
+            return
+          }
           toast.add({ title: "Organization created!", type: "success" })
           await onCreated(result.data.id)
         }
