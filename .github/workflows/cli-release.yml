@@ -94,18 +94,20 @@ jobs:
 
       - name: Release Package
         run: |
-          PACKAGE_NAME=$(bunx json -f package.json -a name)
+          PACKAGE_NAME=$(jq -r .name package.json)
           npm view "$PACKAGE_NAME" 2>/dev/null || { echo "$PACKAGE_NAME does not exist in the npm registry. Skipping publish."; exit 0; }
           VERSIONS=$(npm view $PACKAGE_NAME dist-tags --json)
-          LATEST_VERSION=$(echo $VERSIONS | bunx json latest)
+          # WHY: jq reads an empty answer as no value and ends with 0, so an empty one stops here
+          [ -n "$VERSIONS" ] || { echo "::error::npm answered nothing for the dist-tags of $PACKAGE_NAME"; exit 1; }
+          LATEST_VERSION=$(echo $VERSIONS | jq -r '.latest // empty')
           # the CLI has no version of its own (package.json is a 0.0.0 placeholder CI stamps): it ships the repo's release version, read from the tag auto-release created
           if [[ $GITHUB_EVENT_NAME == 'issue_comment' ]]; then
             PR_NUMBER=$(echo "$PR_URL" | grep -o '[0-9]*$')
             PR=$(curl -fsSL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
-            HEAD_REPO=$(echo "$PR" | bunx json head.repo.full_name)
+            HEAD_REPO=$(echo "$PR" | jq -r '.head.repo.full_name // empty')
             # same-repo only: this builds and publishes the PR's own code with the job able to publish, so a fork's install scripts and build must never run here (a fork head is not even fetched today, but the gate must not rest on that)
-            [[ $HEAD_REPO == "$GITHUB_REPOSITORY" ]] || { echo "::error::/release publishes same-repo PRs only; #$PR_NUMBER comes from $HEAD_REPO"; exit 1; }
-            LATEST_COMMIT_SHA=$(echo "$PR" | bunx json head.sha)
+            [[ $HEAD_REPO == "$GITHUB_REPOSITORY" ]] || { echo "::error::/release publishes same-repo PRs only; #$PR_NUMBER comes from ${HEAD_REPO:-an unknown repo}"; exit 1; }
+            LATEST_COMMIT_SHA=$(echo "$PR" | jq -r .head.sha)
             git checkout $LATEST_COMMIT_SHA
             TAG="test"
             RELEASE_VERSION="0.0.0-${LATEST_COMMIT_SHA:0:7}"
@@ -127,17 +129,15 @@ jobs:
               echo "::error::release-version answered nothing usable: $DECISION"
               exit 1
             fi
-            TAGGED_VERSION=$(echo $VERSIONS | bunx json $TAG)
+            TAGGED_VERSION=$(echo $VERSIONS | jq -r --arg tag "$TAG" '.[$tag] // empty')
             RELEASE_VERSION=$([[ $TAGGED_VERSION == $NEXT_VERSION-canary* ]] && bunx semver $TAGGED_VERSION -i prerelease || echo $NEXT_VERSION-canary.0)
           fi
 
-          bunx json -I -f package.json -e "this.version=\"$RELEASE_VERSION\""
+          bun pm pkg set version="$RELEASE_VERSION"
           # no lifecycle scripts while the job can publish; the build needs none
           bun install --frozen-lockfile --ignore-scripts
           bun run build
-          bunx json -I -f package.json -e 'delete this.scripts'
-          bunx json -I -f package.json -e 'delete this.commitlint'
-          bunx json -I -f package.json -e 'delete this.devDependencies'
+          bun pm pkg delete scripts commitlint devDependencies
           # npm Trusted Publishing (OIDC): npm trusts this repo and workflow through id-token: write, so there is no NPM_TOKEN secret, and provenance comes without --provenance
           npm publish --access public --no-git-checks --tag $TAG
 
