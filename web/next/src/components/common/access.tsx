@@ -4,15 +4,13 @@ import { useForesight } from "@foresightjs/react"
 import { RiCloseCircleLine, RiCloseLine } from "@remixicon/react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { Route } from "next"
-import dynamic from "next/dynamic"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { toastError } from "@/lib/toast-error"
 
-const AccessDialog = dynamic(() => import("./access-dialog").then((m) => m.AccessDialog), {
-  ssr: false,
-})
+const loadAccessDialog = () => import("./access-dialog")
 
 export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const pathname = usePathname()
@@ -21,12 +19,12 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const failed = searchParams.has("error")
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const [loaded, setLoaded] = useState(false)
+  const [dialog, setDialog] = useState<Awaited<ReturnType<typeof loadAccessDialog>>>()
   const queryClient = useQueryClient()
 
   const { elementRef } = useForesight<HTMLButtonElement>({
     name: "login",
-    callback: () => void import("./access-dialog").then((m) => m.warmAccess(queryClient)),
+    callback: () => void loadAccessDialog().then((m) => m.warmAccess(queryClient)),
   })
 
   useEffect(() => {
@@ -53,8 +51,11 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
         aria-expanded={open}
         onClick={() => {
           if (failed) clearError()
-          setLoaded(true)
           setOpen(true)
+          loadAccessDialog().then(setDialog, () => {
+            setOpen(false)
+            toastError(undefined, "Failed to load. Please try again, or reload the page.")
+          })
         }}
       >
         <span className={labelClassName}>Login</span>
@@ -77,7 +78,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
           </Button>
         </div>
       )}
-      {loaded && <AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
+      {dialog && <dialog.AccessDialog open={open} onOpenChange={setOpen} triggerRef={triggerRef} />}
     </>
   )
 }

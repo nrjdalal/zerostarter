@@ -12,7 +12,7 @@ test("the docs, blog and console docs layouts share ContentLayout's fumadocs chr
     "app/(content)/docs/layout.tsx",
   ]) {
     const source = await read(layout)
-    expect(source).toContain("<ContentLayout ")
+    expect(source).toContain("<ContentLayout")
     expect(source).not.toContain("fumadocs-ui/")
   }
   expect(await read("lib/fumadocs.tsx")).toContain("export const ContentLayout")
