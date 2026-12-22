@@ -146,7 +146,7 @@ describe("sync:config on a patch that does not parse", () => {
 })
 
 describe("sync:config", () => {
-  test("rewrites a drifted file from the template and its patch, null removing a key", () =>
+  test("rewrites a drifted or missing file from the template and its patch, null removing a key", () =>
     withCopy(async (dir) => {
       await Bun.write(
         join(dir, "packages/scripts/src/sync-config/packages-cli.json"),
@@ -154,6 +154,7 @@ describe("sync:config", () => {
       )
       const file = join(dir, "packages/cli/tsconfig.json")
       await Bun.write(file, JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }))
+      await Bun.file(join(dir, "packages/db/tsconfig.json")).delete()
       expect(run(dir).code).toBe(0)
       const written = await Bun.file(file).json()
       expect(written.extends).toBe("@packages/tooling/tsconfig.json")

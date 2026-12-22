@@ -84,5 +84,5 @@ Nothing remains. The last two (`execFileSync` in `ensure-remote-branches.ts`; `e
 `writeFileSync` in `shadcn-customize.ts`) moved to `Bun.spawnSync`, `Bun.file` and `Bun.write` in 2026-08.
 What is left on a Bun-only file is `node:os` or the directory half of `node:fs`, which Bun's
 own docs route to `node:` ("for operations they don't cover, such as `mkdir` or `readdir`, use `node:fs`"),
-plus two deliberate keeps: `skills-manager.ts`'s `createHash` mirrors the CLI's (Node) ledger digest, its CRLF
-replace taken through `lf` from `lib/generated.ts`, and the CLI tests mirror the CLI's `node:` style on purpose.
+plus two deliberate keeps: `skills-manager.ts`'s `createHash` and CRLF replace mirror the CLI's (Node)
+ledger digest, and the CLI tests mirror the CLI's `node:` style on purpose.

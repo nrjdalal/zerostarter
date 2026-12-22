@@ -47,7 +47,5 @@ try {
 
 const written = await syncFiles([{ path: target, want: generated }], {
   fix: "bun run sync:auth-schema",
-  message:
-    "packages/db/src/schema/auth.ts is not what the generator emits; run: bun run sync:auth-schema",
 })
 console.log(written.length ? `wrote ${target}` : "auth schema is in sync")

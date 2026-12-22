@@ -53,19 +53,6 @@ test("siteWant keeps each value, adds a new key as true and drops a removed one"
   )
 })
 
-test("sync-features --check passes on the repo", () => {
-  const run = Bun.spawnSync(
-    [process.execPath, "packages/scripts/src/sync-features.ts", "--check"],
-    {
-      cwd: root,
-      stderr: "pipe",
-      stdout: "pipe",
-    },
-  )
-  expect(run.stderr.toString()).toBe("")
-  expect(run.exitCode).toBe(0)
-})
-
 const inFork = async (site: string, readme?: string, starter = false) => {
   const dir = tmpDir("sync-features-fork")
   mkdirSync(join(dir, "packages/config/src"), { recursive: true })

@@ -87,22 +87,20 @@ if (import.meta.main) {
       targets.push({ path: join(root, SITE), want: site })
     } else console.log(`sync-features: skipped ${SITE}, which has no typed features export`)
   }
-  const docs: [string, string, (doc: string) => string, "mdx" | "md"][] = [
+  const docs: [string, string, (doc: string) => string][] = [
     [
       FEATURES_DOC,
       "{/* features:code */}",
       (doc) => region(region(doc, "code", renderCode(values)), "table", renderTable(entries)),
-      "mdx",
     ],
-    [CLI_DOC, "{/* features:flags */}", (doc) => region(doc, "flags", renderFlags(entries)), "mdx"],
+    [CLI_DOC, "{/* features:flags */}", (doc) => region(doc, "flags", renderFlags(entries))],
     [
       README,
       "<!-- features -->",
       (doc) => replaceInline(doc, "<!-- features -->", "<!-- /features -->", renderList(entries)),
-      "md",
     ],
   ]
-  for (const [path, marker, render, ext] of docs) {
+  for (const [path, marker, render] of docs) {
     if (fork && !(await exists(path))) console.log(`sync-features: skipped ${path}, not found`)
     else {
       const doc = await read(path)
@@ -112,7 +110,7 @@ if (import.meta.main) {
         const want = render(doc)
         targets.push({
           path: join(root, path),
-          want: path === README ? want : await formatText(want, ext),
+          want: path === README ? want : await formatText(want, "mdx"),
         })
       }
     }
