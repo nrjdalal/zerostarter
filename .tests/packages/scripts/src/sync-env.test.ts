@@ -49,7 +49,7 @@ test("envKeys reads every slice's server and client keys", () => {
   ])
 })
 
-test("envKeys reads a slice no fixed list named", () => {
+test("envKeys reads a new slice file", () => {
   const dir = tmpDir("sync-env-new-slice")
   cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
   writeFileSync(

@@ -24,7 +24,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/scripts/src/shadcn-css.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/skills-manager.ts` | Bun | `node:crypto` (createHash) |
 | `packages/scripts/src/standalone-assets.ts` | Bun | `node:fs` (cpSync, existsSync) |
-| `packages/scripts/src/sync-env.ts` | Bun | `node:fs` (readFileSync, readdirSync) |
+| `packages/scripts/src/sync-env.ts` | Bun | `node:fs` (readFileSync) |
 | `packages/scripts/src/sync-schema.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync) |
 | `packages/scripts/src/sync-shadcn.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/sync.ts` | Bun | `node:fs` (readdirSync) |

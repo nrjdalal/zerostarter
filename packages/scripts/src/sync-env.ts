@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs"
+import { readFileSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -28,8 +28,7 @@ export const envKeys = (root: string): Keys => {
   const server = new Set<string>(["NODE_ENV"])
   const client = new Set<string>()
   const dir = join(root, "packages/env/src")
-  for (const file of readdirSync(dir, { recursive: true }).map(String)) {
-    if (!file.endsWith(".ts")) continue
+  for (const file of new Bun.Glob("**/*.ts").scanSync(dir)) {
     const source = lf(readFileSync(join(dir, file), "utf8"))
     for (const key of blockKeys(source, "server")) server.add(key)
     for (const key of blockKeys(source, "client")) if (!DERIVED.has(key)) client.add(key)
