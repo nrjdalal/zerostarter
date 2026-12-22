@@ -15,7 +15,6 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { toastError } from "@/lib/toast-error"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
 
@@ -49,7 +48,10 @@ export const CreateOrgDialog = ({
         })
 
         if (result.error) {
-          toastError(result.error.message, "Failed to create organization")
+          toast.add({
+            title: result.error.message || "Failed to create organization",
+            type: "error",
+          })
           return
         }
 
@@ -60,10 +62,11 @@ export const CreateOrgDialog = ({
           setOpen(false)
           form.reset()
           if (!switched?.data) {
-            toastError(
-              undefined,
-              "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
-            )
+            toast.add({
+              title:
+                "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
+              type: "error",
+            })
             return
           }
           toast.add({ title: "Organization created!", type: "success" })
