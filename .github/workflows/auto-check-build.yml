@@ -55,9 +55,11 @@ jobs:
 
       - name: Audit, Format, Lint, Sync, Docs, Check-types, and Build
         run: |
+          set -o pipefail
           bun audit --audit-level high
           bun run format:check
-          bun run lint
+          # WHY: GitHub reads an annotation only at the start of a line, and bun run --parallel puts the script's name there
+          bun run lint | sed 's/^lint:oxlint *| ::/::/'
           # WHY: the publish job builds the CLI before any package's dist exists, so it builds here before the config build too; a fork takes this workflow but not packages/cli
           [ ! -d packages/cli ] || bun run --cwd packages/cli build
           # WHY: check-types rewrites drifted docs, so the strict check runs before it
