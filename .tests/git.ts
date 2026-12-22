@@ -7,6 +7,7 @@ export const git = (cwd: string, ...args: string[]): string => {
       GIT_AUTHOR_NAME: "test",
       GIT_COMMITTER_EMAIL: "test@example.com",
       GIT_COMMITTER_NAME: "test",
+      GIT_CONFIG_GLOBAL: "/dev/null",
     },
   })
   if (proc.exitCode !== 0) throw new Error(new TextDecoder().decode(proc.stderr))
