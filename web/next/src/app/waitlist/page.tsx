@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { toastError } from "@/lib/toast-error"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -73,7 +73,7 @@ const WaitlistPage = () => {
       if (error) throw new Error(error.message)
     },
     onError: (error) => {
-      toastError(error, "Request failed")
+      toast.add({ title: error.message || "Request failed", type: "error" })
     },
     onSuccess: () => {
       setJoined(true)

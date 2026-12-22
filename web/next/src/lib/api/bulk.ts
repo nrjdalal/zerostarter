@@ -4,7 +4,6 @@ import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { toast } from "@/components/ui/toast"
-import { toastError } from "@/lib/toast-error"
 
 export type BulkOutcome = {
   done: number
@@ -77,7 +76,7 @@ export const describeBulk = (outcome: BulkOutcome, verb: string): string => {
 // The toast every bulk caller was writing by hand: the reason on its own when nothing got through, a warning when part of it failed, a success otherwise.
 const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string) => {
   if (!outcome.done && outcome.firstMessage)
-    return toastError(outcome.firstMessage, "Request failed")
+    return toast.add({ title: outcome.firstMessage, type: "error" })
   if (singular && outcome.done === 1 && !outcome.failed && !outcome.refused) {
     return toast.add({ title: singular, type: "success" })
   }
