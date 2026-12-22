@@ -41,7 +41,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Generate a sample from each template, for every check below to run over
-        run: bun run new route ci-sample
+        run: bun run new route ci-sample && bun run new page ci-sample
 
       - name: Audit, Format, Lint, Sync, Docs, Check-types, and Build
         run: |

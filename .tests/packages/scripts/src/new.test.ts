@@ -20,6 +20,25 @@ const ROUTE_FILES = {
   "api/hono/src/routers/index.ts": BARREL,
 }
 
+const ROUTES = `import {
+  RiBookLine,
+  RiGroupLine,
+} from "@remixicon/react"
+import type { RemixiconComponentType } from "@remixicon/react"
+
+export const routes: AppRoute[] = [
+  {
+    title: "Activity",
+    nav: { group: "History", icon: RiHistoryLine },
+    path: "/console/activity",
+    role: "admin",
+  },
+  { title: "Console", path: "/console", role: "member" },
+  { title: "Dashboard", path: "/dashboard", role: "user" },
+]
+`
+const PAGE_FILES = { ...ROUTE_FILES, "web/next/src/lib/routes.ts": ROUTES }
+
 const fixture = async (files: Record<string, string>) => {
   const root = tmpDir("new")
   for (const [path, text] of Object.entries(files)) await Bun.write(join(root, path), text)
@@ -105,6 +124,36 @@ test.each([
   ],
 ])("%s refuses", async (_, name, files, message) => {
   await expect(planned(name, files)).rejects.toThrow(message)
+})
+
+test("a page writes its page file and lists itself in the route table just before Console", async () => {
+  const writes = await plan("page", "team-notes", await fixture(PAGE_FILES))
+  const byPath = Object.fromEntries(writes.map(({ path, text }) => [path, text]))
+  expect(Object.keys(byPath).sort()).toEqual([
+    "web/next/src/app/(console)/console/team-notes/page.tsx",
+    "web/next/src/lib/routes.ts",
+  ])
+  const page = byPath["web/next/src/app/(console)/console/team-notes/page.tsx"]
+  expect(page).toContain('title: "Team notes"')
+  expect(page).toContain('canonical: "/console/team-notes"')
+  expect(byPath["web/next/src/lib/routes.ts"]).toBe(
+    ROUTES.replace("RiBookLine,\n  RiGroupLine", "RiBookLine,\n  RiFileLine, RiGroupLine").replace(
+      '  { title: "Console"',
+      '  {\n    title: "Team notes",\n    nav: { group: "Team notes", icon: RiFileLine },\n    path: "/console/team-notes",\n    role: "admin",\n  },\n  { title: "Console"',
+    ),
+  )
+})
+
+test("a second page imports the icon once and takes its entry", async () => {
+  const routes = ROUTES.replace("RiBookLine,", "RiBookLine,\n  RiFileLine,")
+  const writes = await plan(
+    "page",
+    "more-notes",
+    await fixture({ ...PAGE_FILES, "web/next/src/lib/routes.ts": routes }),
+  )
+  const text = writes.find(({ path }) => path.endsWith("routes.ts"))?.text
+  expect(text?.match(/RiFileLine,/g)).toHaveLength(1)
+  expect(text).toContain('path: "/console/more-notes"')
 })
 
 test("an unknown template refuses", async () => {

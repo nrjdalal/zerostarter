@@ -2,16 +2,20 @@ import { existsSync } from "node:fs"
 
 import { join } from "pathe"
 
+import { page } from "./new/page"
 import { route } from "./new/route"
 
 type Names = { camel: string; kebab: string; title: string }
 
 export type Template = (names: Names) => {
-  edits: { item: string; path: string; pattern: RegExp; separator: string }[]
+  edits: { item: string; path: string; pattern: RegExp; separator: string; shared?: true }[]
   files: { path: string; text: string }[]
 }
 
-const TEMPLATES = new Map<string, Template>([["route", route]])
+const TEMPLATES = new Map<string, Template>([
+  ["page", page],
+  ["route", route],
+])
 
 // WHY: the formatter sorts neither export lines nor a .route chain, so each edit places its item A to Z among the pattern's matches itself.
 export const plan = async (template: string, name: string, root: string) => {
@@ -38,12 +42,15 @@ export const plan = async (template: string, name: string, root: string) => {
     if (await Bun.file(join(root, path)).exists()) throw new Error(`${path} already exists`)
   }
   const edited = new Map<string, string>()
-  for (const { item, path, pattern, separator } of edits) {
+  for (const { item, path, pattern, separator, shared } of edits) {
     const text = edited.get(path) ?? (await Bun.file(join(root, path)).text())
     const matches = [...text.matchAll(pattern)]
     const last = matches.at(-1)
     if (!last) throw new Error(`${path} has no match for ${pattern}`)
-    if (matches.some((match) => match[0] === item)) throw new Error(`${path} already has ${item}`)
+    if (matches.some((match) => match[0] === item)) {
+      if (shared) continue
+      throw new Error(`${path} already has ${item}`)
+    }
     const next = matches.find((match) => match[0] > item)
     const at = next ? next.index : last.index + last[0].length
     edited.set(
