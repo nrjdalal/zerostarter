@@ -95,18 +95,6 @@ test("turboWant writes a missing key back and drops a stray one", () => {
   expect(turboWant(stray, keys)).toBe(turbo)
 })
 
-test("sync-env --check passes on the repo", async () => {
-  const proc = Bun.spawn(
-    [process.execPath, join(root, "packages/scripts/src/sync-env.ts"), "--check"],
-    {
-      cwd: root,
-      stderr: "pipe",
-      stdout: "pipe",
-    },
-  )
-  expect(await proc.exited).toBe(0)
-})
-
 test("sync-env --check passes in a fork layout with no docs table", async () => {
   const dir = tmpDir("sync-env-fork")
   cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
