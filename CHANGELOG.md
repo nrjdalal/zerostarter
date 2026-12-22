@@ -1,3 +1,37 @@
+## v0.1.63
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.62...v0.1.63)
+
+### 🚀 Enhancements
+
+- **web:** One route table for the console nav, the e2e list and a page contract test ([#1229](https://github.com/nrjdalal/zerostarter/pull/1229))
+- **scripts:** Bun run new route writes a wired api route ([#1232](https://github.com/nrjdalal/zerostarter/pull/1232))
+- **scripts:** Bun run new page writes a wired console page ([#1237](https://github.com/nrjdalal/zerostarter/pull/1237))
+- **scripts:** Bun run new package writes a built, tested shared package ([#1241](https://github.com/nrjdalal/zerostarter/pull/1241))
+
+### 🩹 Fixes
+
+- **tests:** Leave a temp folder before tmpDir removes it ([#1239](https://github.com/nrjdalal/zerostarter/pull/1239))
+- **web:** Sidebar and docs toc landmarks, and no empty actions column header ([#1180](https://github.com/nrjdalal/zerostarter/pull/1180))
+- **ci:** Gray packages/scripts label, and a gray label for web/next/content ([#1240](https://github.com/nrjdalal/zerostarter/pull/1240))
+- **env:** Read every env slice, and make web-next's runtimeEnv strict ([#1243](https://github.com/nrjdalal/zerostarter/pull/1243))
+
+### 💅 Refactors
+
+- **web:** The console tables run their confirmed set actions through useBulkAction ([#1231](https://github.com/nrjdalal/zerostarter/pull/1231))
+
+### ✅ Tests
+
+- **api:** Mount the real router chain and fail on an unmounted router file ([#1228](https://github.com/nrjdalal/zerostarter/pull/1228))
+- Build repo-root test paths with the root helper ([#1233](https://github.com/nrjdalal/zerostarter/pull/1233))
+- Build the tests' temp folders with one helper ([#1234](https://github.com/nrjdalal/zerostarter/pull/1234))
+- Add the git test helper and move every git call site ([#1235](https://github.com/nrjdalal/zerostarter/pull/1235))
+- Ignore the host's global git config in the git test helper ([#1238](https://github.com/nrjdalal/zerostarter/pull/1238))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.62
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.61...v0.1.62)
