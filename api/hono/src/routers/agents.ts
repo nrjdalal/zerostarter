@@ -2,6 +2,7 @@ import { auth } from "@packages/auth"
 import { site } from "@packages/config/site"
 import { db, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
 import { env } from "@packages/env/api-hono"
+import { isAPIError } from "better-auth/api"
 import { makeSignature } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { Hono } from "hono"
@@ -73,7 +74,12 @@ export const agentsRouter = new Hono()
       })
     }
 
-    const session = await ctx.internalAdapter.createSession(user.id)
+    const session = await ctx.internalAdapter.createSession(user.id).catch((err: unknown) => {
+      if (isAPIError(err) && err.body?.code === "BANNED_USER") {
+        throw new ApiError(403, "FORBIDDEN", err.message)
+      }
+      throw err
+    })
     const signed = `${session.token}.${await makeSignature(session.token, ctx.secret)}`
     const { name, attributes } = ctx.authCookies.sessionToken
     setCookie(c, name, signed, {
