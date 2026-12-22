@@ -33,7 +33,6 @@
     "format:changed": "bun fmt --check --changed=origin/canary",
     "format:check": "bun fmt --check",
     "lint": "bun run --parallel --no-exit-on-error lint:citations lint:comments lint:oxlint lint:sort",
-    "lint:before": "oxlint --deny-warnings && bun packages/scripts/src/check-citations.ts && bun packages/scripts/src/check-comments.ts && bun packages/scripts/src/sort-check.ts",
     "lint:citations": "bun packages/scripts/src/check-citations.ts",
     "lint:comments": "bun packages/scripts/src/check-comments.ts",
     "lint:oxlint": "oxlint --deny-warnings",
