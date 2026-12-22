@@ -22,7 +22,7 @@ This is the internal, fork-excluded backlog. It is separate from the published `
 - [A logo](logo.md) - #113.
 - [A better landing page](landing-page.md) - #26.
 - [Org-creation name and other restrictions](org-creation-restrictions.md) - #349.
-- [Standardize and pin the release-workflow tooling](workflow-tooling-consistency.md) - deferred from #683 (JSON tool standardized on `json`; pinning, read-helper unification and the version pass-through left).
+- [Standardize and pin the release-workflow tooling](workflow-tooling-consistency.md) - deferred from #683 (`bunx json` is gone; the `semver` pin, read-helper unification and the version pass-through left).
 - [An API route harness](api-route-test-harness.md) - the last-owner FOR UPDATE, the set routes' target lock and the sign-in grant hook are only checked by hand; a mock cannot tell you whether a lock blocks (PR #758 review).
 - [Next.js 16.3 adoption](next-163-adoption.md) - what was taken (`agentRules: false`, PR #786, and the Rust React Compiler, PR #1010, about 7% off a cold build against a claimed 34-46% off dev start), and what Instant Navigations costs: `cacheComponents` spiked to 10 of 14 routes 500ing, with the blocker list; adopted in PR #1051, with the gated layouts' shells still open.
 - [Unit-test the pure web seams](web-content-source-tests.md) - the contentSource gate, which needs module mocks for the fumadocs source (its macro `defineDocs` throws outside the bundler) and `next/navigation`; the data-table layout math is already covered (PR #691, #754 reviews).
