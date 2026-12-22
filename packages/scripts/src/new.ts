@@ -70,6 +70,7 @@ if (import.meta.main) {
     const writes = await plan(template, name, root)
     for (const { path, text } of writes) await Bun.write(join(root, path), text)
     await Bun.$`bun fmt ${writes.map(({ path }) => path)}`.cwd(root).quiet()
+    await Bun.$`bun run sync`.cwd(root).quiet()
     for (const { path } of writes) console.log(path)
   } catch (error) {
     console.error(
