@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   return (
-    <PageShell size="lg" className="flex h-svh flex-col">
+    <PageShell className="flex h-svh flex-col">
       <PageHeader
         title="Users"
         description="Everyone with an account, most recently active first. Search by name or email, filter by role, or sort by any column."
