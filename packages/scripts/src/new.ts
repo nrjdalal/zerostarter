@@ -2,17 +2,21 @@ import { existsSync } from "node:fs"
 
 import { join } from "pathe"
 
+import { dataTable } from "./new/data-table"
 import { page } from "./new/page"
 import { route } from "./new/route"
 
-type Names = { camel: string; kebab: string; title: string }
+type Input = { camel: string; kebab: string; root: string; title: string }
 
-export type Template = (names: Names) => {
+type Output = {
   edits: { item: string; path: string; pattern: RegExp; separator: string; shared?: true }[]
   files: { path: string; text: string }[]
 }
 
+export type Template = (input: Input) => Output | Promise<Output>
+
 const TEMPLATES = new Map<string, Template>([
+  ["data-table", dataTable],
   ["page", page],
   ["route", route],
 ])
@@ -27,12 +31,13 @@ export const plan = async (template: string, name: string, root: string) => {
     throw new Error(`${name} is not kebab-case: a-z and 0-9 words joined by single hyphens`)
   }
   const words = name.split("-")
-  const { edits, files } = write({
+  const { edits, files } = await write({
     title: name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " "),
     camel: words
       .map((word, i) => (i ? word.charAt(0).toUpperCase() + word.slice(1) : word))
       .join(""),
     kebab: name,
+    root,
   })
   // WHY: a fork takes no .tests folder, so a template's test would land in a suite that does not exist there.
   const created = files.filter(
