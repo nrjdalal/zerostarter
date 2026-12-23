@@ -114,8 +114,8 @@ const countries = [
 
 <Callout type="warn" title="Three mistakes the type check lets through">
 
-- An imported field outside `form.AppField`: the page throws as it loads.
-- A field whose value is of another type, such as a `TextField` on a number: it shows an error at once.
+- An imported field outside `form.AppField`: it throws as it renders.
+- A field whose value is of another type, such as a `TextField` on a number: every send is refused once someone types in it.
 - A value the schema refuses with no field on screen: the send stops, and the browser's console names it (`No field on screen shows: role`).
 
 </Callout>
@@ -515,7 +515,7 @@ After a send, `queryClient.invalidateQueries({ queryKey })` fetches a TanStack Q
 
 ## First values, reset and saving
 
-`defaultValues` can come straight from a query or a server component's props. While the person has changed nothing, new values from there show in the form.
+`defaultValues` can come straight from a query or a server component's props. Until someone enters a field, new values from there show in the form; after that the form keeps its own until a reset.
 
 `form.reset()` goes back to them, which is all a Cancel button needs:
 
