@@ -63,6 +63,14 @@ test("starts at the end of each check that skips itself on that pull request", a
   expect(skipping.length).toBeGreaterThan(0)
   expect(on.workflow_run.workflows).toEqual(expect.arrayContaining(skipping))
   expect(on.workflow_run.types).toEqual(["completed"])
+  expect(on.workflow_run.branches).toEqual(["canary"])
+})
+
+test("reads the head of the open pull request from this repo's canary into main", async () => {
+  const { jobs } = await load()
+  expect(jobs["auto-clean-skipped"].steps[0].run).toContain(
+    "pulls?state=open&base=main&head=${{ github.repository_owner }}:canary",
+  )
 })
 
 test("holds the right to delete a run on its one job alone, and a failed step fails nothing", async () => {
