@@ -115,7 +115,7 @@ document.body.appendChild(Object.assign(document.createElement("form"), { method
 
 ### In CI
 
-The `auto-e2e` workflow runs this recipe on every pull request into `canary` or `main` and on each push to `canary`, through `docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. It splits the suite into shards, one compose stack each, as many as the time budget in `packages/scripts/src/test-shards.ts` needs, and `e2e` is the one check over every shard. Reproduce one shard locally in a scratch checkout with the workflow's commands.
+The `auto-e2e` workflow runs this recipe on every pull request into `canary` or `main` and on each push to `canary`, through `.github/docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. It splits the suite into shards, one compose stack each, as many as the time budget in `packages/scripts/src/test-shards.ts` needs, and `e2e` is the one check over every shard. Reproduce one shard locally in a scratch checkout with the workflow's commands.
 
 ## Notes
 
