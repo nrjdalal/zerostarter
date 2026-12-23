@@ -5,7 +5,14 @@ import { basename, dirname, join, normalize, parse, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
 import { dockerRunning, hasPostgresUrl, provisionDatabase, seedEnv } from "@/db"
-import { bunInstall, fetchZerostarter, gitBranch, gitCommitAll, gitInit } from "@/git"
+import {
+  bunInstall,
+  fetchZerostarter,
+  gitBranch,
+  gitCommitAll,
+  gitInit,
+  requireGitIdentity,
+} from "@/git"
 import { exists } from "@/io"
 import { regenerateSkillTables } from "@/skills"
 import { DEFAULT_FEATURES } from "@/templates"
@@ -183,6 +190,8 @@ export const init = async (argv: string[]) => {
     }
     return
   }
+
+  await requireGitIdentity(target)
 
   if (convertInPlace && interactive) {
     const ok = await promptConfirm(

@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test"
+import { afterEach, beforeEach, expect, test } from "bun:test"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
@@ -11,12 +11,14 @@ import {
   gitIsClean,
   gitResetHard,
   gitRestore,
+  requireGitIdentity,
   withRollback,
 } from "../../../../packages/cli/src/git"
 import { git } from "../../../git"
 import { tmpDir } from "../../../tmp"
 
 let dir: string
+const env = { ...process.env }
 
 beforeEach(() => {
   dir = tmpDir("git")
@@ -24,6 +26,10 @@ beforeEach(() => {
   // WHY: the cli's own spawn runs git without the helper's identity env, so the repo sets its own identity here.
   git(dir, "config", "user.email", "t@t")
   git(dir, "config", "user.name", "t")
+})
+
+afterEach(() => {
+  process.env = { ...env }
 })
 
 // WHY: one git start, gitInit's own; a second one timed this test out at 30 s in a loaded full suite.
@@ -123,4 +129,27 @@ test("withRollback returns what its callback returns, and rolls back on a throw"
     }),
   ).rejects.toThrow("boom")
   expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("orig")
+})
+
+test("requireGitIdentity takes a gitdir rule's identity for a folder that does not exist yet", async () => {
+  const config = join(dir, "gitconfig")
+  process.env.GIT_CONFIG_GLOBAL = config
+  const unset = "[user]\n  useConfigOnly = true\n"
+  writeFileSync(join(dir, "work"), "[user]\n  name = t\n  email = t@t\n")
+  writeFileSync(config, `${unset}[includeIf "gitdir:${dir}/"]\n  path = ${join(dir, "work")}\n`)
+  await requireGitIdentity(join(dir, "clients/my-app"))
+  writeFileSync(config, unset)
+  await expect(requireGitIdentity(join(dir, "clients/my-app"))).rejects.toThrow(
+    "missing a name or email",
+  )
+})
+
+test("requireGitIdentity takes a name and email from the environment", async () => {
+  writeFileSync(join(dir, "gitconfig"), "[user]\n  useConfigOnly = true\n")
+  process.env.GIT_CONFIG_GLOBAL = join(dir, "gitconfig")
+  for (const role of ["AUTHOR", "COMMITTER"]) {
+    process.env[`GIT_${role}_NAME`] = "t"
+    process.env[`GIT_${role}_EMAIL`] = "t@t"
+  }
+  await requireGitIdentity(tmpDir("git-env"))
 })

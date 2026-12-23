@@ -2,7 +2,14 @@ import { basename, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
 import { hasPostgresUrl, seedEnv } from "@/db"
-import { bunInstall, gitCommitAll, overlayZerostarter, requireCleanRepo, withRollback } from "@/git"
+import {
+  bunInstall,
+  gitCommitAll,
+  overlayZerostarter,
+  requireCleanRepo,
+  requireGitIdentity,
+  withRollback,
+} from "@/git"
 import { emptyDir } from "@/io"
 import { regenerateSkillTables } from "@/skills"
 
@@ -68,6 +75,7 @@ export const reinit = async (argv: string[]) => {
     `No git repository in ${target}. reinit re-scaffolds an existing repo; use init for a new project.`,
     "Working tree has uncommitted changes. Commit or stash them first; reinit deletes every tracked file.",
   )
+  await requireGitIdentity(target)
 
   intro(link("https://zerostarter.dev"))
 
