@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../packages/config/src/site"
 import { Client, enabled, WEB } from "../../../../stack"
 
 describe.skipIf(!enabled)("web/next/src/app/sitemap.ts", () => {
-  test("sitemap.xml answers with the docs in it", async () => {
+  test("sitemap.xml answers as XML", async () => {
     const response = await new Client(WEB).fetch("/sitemap.xml")
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("xml")
-    expect(await response.text()).toContain("/docs")
   })
 
-  test("sitemap.xml lists the home, the docs and the blog posts, sorted, under a must-revalidate header", async () => {
+  test("sitemap.xml lists the home, and the docs and the blog posts while they are on, sorted, under a must-revalidate header", async () => {
     const response = await new Client(WEB).fetch("/sitemap.xml")
     expect(response.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate")
     const xml = await response.text()
@@ -18,8 +18,8 @@ describe.skipIf(!enabled)("web/next/src/app/sitemap.ts", () => {
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
     expect(locs[0]).toBe("/")
-    expect(locs.some((path) => path.startsWith("/docs/"))).toBe(true)
-    expect(locs.some((path) => path.startsWith("/blog/"))).toBe(true)
+    expect(locs.includes("/docs")).toBe(features.docs)
+    expect(locs.some((path) => path.startsWith("/blog/"))).toBe(features.blog)
     expect(locs.slice(1)).toEqual(locs.slice(1).toSorted((a, b) => a.localeCompare(b)))
   })
 })

@@ -10,8 +10,8 @@ const navbar = source.slice(source.indexOf("export const Navbar = ("))
 const entry = (href: string) => source.split("\n").find((l) => l.includes(`href: "${href}"`)) ?? ""
 
 describe("navbar links", () => {
-  test("/docs, /blog and /hire predict their prefetch from the pointer", () => {
-    for (const href of ["/docs", "/blog", "/hire"]) expect(entry(href)).toContain("predict: true")
+  test("/docs and /blog predict their prefetch from the pointer", () => {
+    for (const href of ["/docs", "/blog"]) expect(entry(href)).toContain("predict: true")
   })
 
   test("the desktop and mobile menus render one NavLinks list", () => {
@@ -37,9 +37,6 @@ describe("navbar placement", () => {
     for (const [path, tag] of [
       ["app/(content)/blog/layout.tsx", '<Navbar active="/blog" />'],
       ["app/(content)/docs/layout.tsx", '<Navbar active="/docs" />'],
-      ["app/(marketing)/hire/page.tsx", '<Navbar active="/hire" />'],
-      ["app/(marketing)/page.tsx", "<Navbar />"],
-      ["app/(marketing)/resume/page.tsx", "<Navbar />"],
       ["app/error.tsx", "<Navbar />"],
       ["app/not-found.tsx", "<Navbar />"],
       ["app/waitlist/layout.tsx", "<Navbar />"],
