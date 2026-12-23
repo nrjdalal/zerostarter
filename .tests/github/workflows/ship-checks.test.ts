@@ -15,7 +15,7 @@ const runs = (condition: string | undefined, github: object, plan = "success"): 
     "needs",
     "cancelled",
     `return ${condition?.replace(/^\$\{\{|\}\}$/g, "")}`,
-  )(github, { plan: { result: plan } }, () => false) as boolean
+  )(github, { plan: { result: plan } }, () => false)
 
 const pullRequest = (
   head_ref: string,
