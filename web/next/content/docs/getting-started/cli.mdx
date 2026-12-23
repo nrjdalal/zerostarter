@@ -45,7 +45,7 @@ bunx zerostarter reinit [dir]
 
 Deletes every file except `.git` and any `.env*`, re-fetches the latest starter, rebrands to the directory name, installs, and commits on the current branch. It always uses `main` and the default features, so there is no picker and no `--canary` or `--db`. The only flag is `--yes` to skip the confirmation.
 
-The operation is atomic: any failure resets the working tree to your last commit. It also requires a clean repo up front.
+The operation is atomic: any failure resets the working tree to your last commit. It also requires a clean repo and, like `init`, a git name and email up front.
 
 <Callout type="warn" title="reinit deletes files">
 
