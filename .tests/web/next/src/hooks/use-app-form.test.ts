@@ -43,14 +43,18 @@ const options = [
   { label: "Second", value: "second" },
 ]
 
-const FIELDS: [name: string, children: (field: any) => unknown][] = [
-  ["name", (field) => h(field.TextField, { description: "Shown to your team.", label: "Name" })],
-  ["seats", (field) => h(field.NumberField, { label: "Seats" })],
-  ["bio", (field) => h(field.TextareaField, { label: "Bio" })],
-  ["role", () => h(SelectField, { label: "Role", options })],
-  ["plan", () => h(RadioGroupField, { label: "Plan", options })],
-  ["agree", () => h(CheckboxField, { label: "I agree" })],
-  ["alerts", () => h(SwitchField, { label: "Alerts" })],
+const FIELDS: [name: string, children: (field: any, words: object) => unknown][] = [
+  [
+    "name",
+    (field, words) =>
+      h(field.TextField, { description: "Shown to your team.", label: "Name", ...words }),
+  ],
+  ["seats", (field, words) => h(field.NumberField, { label: "Seats", ...words })],
+  ["bio", (field, words) => h(field.TextareaField, { label: "Bio", ...words })],
+  ["role", (_, words) => h(SelectField, { label: "Role", options, ...words })],
+  ["plan", (_, words) => h(RadioGroupField, { label: "Plan", options, ...words })],
+  ["agree", (_, words) => h(CheckboxField, { label: "I agree", ...words })],
+  ["alerts", (_, words) => h(SwitchField, { label: "Alerts", ...words })],
 ]
 
 const GOOD = {
@@ -73,10 +77,12 @@ const mount = ({
   hide,
   onSubmit = () => {},
   values = GOOD,
+  words = {},
 }: {
   hide?: string
   onSubmit?: (value: typeof GOOD) => unknown
   values?: typeof GOOD
+  words?: object
 } = {}) => {
   const Trial = () => {
     const form = useAppForm({
@@ -92,7 +98,11 @@ const mount = ({
         form.Form,
         null,
         ...FIELDS.filter(([name]) => name !== hide).map(([name, children]) =>
-          h(form.AppField, { name, children, key: name }),
+          h(form.AppField, {
+            name,
+            children: (field: unknown) => children(field, words),
+            key: name,
+          }),
         ),
         h(form.SubmitButton, null, "Save"),
       ),
@@ -143,6 +153,39 @@ test("an empty send names every fault, and the focus goes to the first, then to 
   send()
   await settle()
   expect(document.activeElement).toBe(find("[name=bio]"))
+})
+
+test.each([
+  ["agree", "checkbox"],
+  ["plan", "radio"],
+  ["role", "combobox"],
+] as const)("a refused %s takes the focus", async (name, role) => {
+  const { send } = mount({ values: { ...GOOD, [name]: EMPTY[name] } })
+  send()
+  await settle()
+  expect(document.activeElement?.getAttribute("role")).toBe(role)
+})
+
+test.each([
+  ["disabled", ":disabled, [aria-disabled=true]"],
+  ["readOnly", "[readonly], [aria-readonly=true]"],
+  ["required", "[required], [aria-required=true]"],
+])("%s reaches all seven kinds of field", (word, selector) => {
+  const reached = (words: object) => {
+    const { find } = mount({ words })
+    return [...find("form").querySelectorAll("[data-slot=field], [data-slot=field-set]")]
+      .filter((row) => !row.parentElement!.closest("[data-slot=field-set]"))
+      .map((row) => !!row.querySelector(selector))
+  }
+  expect([reached({}), reached({ [word]: true })]).toEqual([
+    FIELDS.map(() => false),
+    FIELDS.map(() => true),
+  ])
+})
+
+test("a hidden label stays for a screen reader", () => {
+  const { find } = mount({ words: { hideLabel: true } })
+  expect(find("form").querySelectorAll("label.sr-only, legend.sr-only").length).toBe(7)
 })
 
 test("a hint, then the error in its place, is read out with its input", async () => {

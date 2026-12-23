@@ -103,12 +103,12 @@ export const runTail = async (
   }
   render()
   setWrap(false)
-  // Ctrl-C terminates via signal, not a throw, so neither restore path below runs; re-enable auto-wrap here or the shell is left with it off.
+  // WHY: Ctrl-C skips both restore paths below, so this turns auto-wrap back on, ahead of a handler that exits
   const onSigint = (): void => {
     setWrap(true)
     process.exit(130)
   }
-  process.once("SIGINT", onSigint)
+  process.prependOnceListener("SIGINT", onSigint)
   const pulse = setInterval(() => {
     frame = frame + 1
     render()

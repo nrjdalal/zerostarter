@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import {
   bunAvailable,
+  bunInstall,
   gitBranch,
   gitCommitAll,
   gitInit,
@@ -44,6 +45,8 @@ test("gitIsClean reflects the working tree, including untracked files", async ()
   await gitCommitAll(dir, "init")
   expect(await gitIsClean(dir)).toBe(true)
   writeFileSync(join(dir, "b.txt"), "2")
+  expect(await gitIsClean(dir)).toBe(false)
+  git(dir, "config", "status.showUntrackedFiles", "no")
   expect(await gitIsClean(dir)).toBe(false)
 })
 
@@ -156,4 +159,30 @@ test("requireGitIdentity takes a name and email from the environment", async () 
     process.env[`GIT_${role}_EMAIL`] = "t@t"
   }
   await requireGitIdentity(tmpDir("git-env"))
+})
+
+test("bunInstall leaves out bun's lines on a blocked script and a removed package", async () => {
+  const app = join(dir, "package.json")
+  await Bun.write(
+    join(dir, "dep/package.json"),
+    '{ "name": "dep", "scripts": { "postinstall": "exit 1" }, "version": "1.0.0" }',
+  )
+  await Bun.write(join(dir, "gone/package.json"), '{ "name": "gone", "version": "1.0.0" }')
+  const { isTTY } = process.stdout
+  let printed = ""
+  const write = spyOn(process.stdout, "write").mockImplementation(() => true)
+  Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true })
+  try {
+    await Bun.write(app, '{ "dependencies": { "dep": "file:./dep", "gone": "file:./gone" } }')
+    await bunInstall(dir)
+    await Bun.write(app, '{ "dependencies": { "dep": "file:./dep" } }')
+    await bunInstall(dir)
+  } finally {
+    printed = write.mock.calls.join("")
+    Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: isTTY })
+    write.mockRestore()
+  }
+  expect(existsSync(join(dir, "node_modules/dep"))).toBe(true)
+  expect(printed).toContain("Installed dependencies")
+  expect(printed).not.toMatch(/blocked|removed/i)
 })

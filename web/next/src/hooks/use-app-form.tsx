@@ -8,10 +8,7 @@ import { NumberField, TextareaField, TextField } from "@/components/form/text-fi
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
-const Form = ({
-  onSubmit,
-  ...props
-}: Omit<ComponentProps<"form">, "onSubmit"> & { onSubmit?: () => unknown }) => {
+const Form = (props: Omit<ComponentProps<"form">, "onSubmit">) => {
   const form = useFormContext()
   return (
     <form
@@ -21,12 +18,11 @@ const Form = ({
         e.preventDefault()
         const { currentTarget } = e
         if (form.state.isSubmitting) return
-        await (onSubmit ?? form.handleSubmit)()
+        await form.handleSubmit()
         const invalid = currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")
         invalid?.focus()
         const missing = Object.keys(form.state.errorMap.onDynamic ?? {}).filter(Boolean)
-        if (!invalid && !onSubmit && missing.length)
-          throw new Error(`No field on screen shows: ${missing}`)
+        if (!invalid && missing.length) throw new Error(`No field on screen shows: ${missing}`)
       }}
     />
   )
