@@ -275,9 +275,7 @@ export const sync = async (argv: string[]) => {
       await gitRestore(target, preserve)
 
       // WHY: the restore also drops a table the starter added since, which the synced code reads
-      const newTables = untracked.filter(
-        (path) => path.startsWith(SCHEMA) && !local.has(path) && !wasDeleted.has(path),
-      )
+      const newTables = untracked.filter((path) => path.startsWith(SCHEMA) && !local.has(path))
       if (newTables.length > 0) {
         const add = ["checkout", "-q", "main", "--", ...newTables]
         await run("git", ["--git-dir", history, "--work-tree", target, ...add], target)
