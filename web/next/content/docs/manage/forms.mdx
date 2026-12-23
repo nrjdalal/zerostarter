@@ -584,7 +584,7 @@ A link inside the app asks for itself:
 
 ```tsx
 <Link
-  href="/pricing"
+  href="/"
   onNavigate={(event) => {
     if (isDirty && !window.confirm("Leave without saving?")) event.preventDefault()
   }}
@@ -599,30 +599,35 @@ Neither covers the browser's Back button when it goes to another page of the app
 
 ## Steps
 
-Each step is a `form.FormGroup` with its own schema, on one key of the form's values. `group.handleSubmit` checks that step alone, and the last step sends the whole form:
+Each step is a small form of its own, with its own schema, and the page above keeps what the finished steps gave:
 
 ```tsx
-<form.FormGroup
-  key="account"
-  name="account"
-  onGroupSubmit={() => setStep("plan")}
-  validationLogic={revalidateLogic()}
-  validators={{ onDynamic: accountSchema }}
->
-  {(group) => (
-    <form.Form onSubmit={group.handleSubmit}>
-      <FieldGroup>
-        <form.AppField name="account.name">
-          {(field) => <field.TextField label="Name" />}
-        </form.AppField>
-        <form.SubmitButton>Next</form.SubmitButton>
-      </FieldGroup>
-    </form.Form>
-  )}
-</form.FormGroup>
+const AccountStep = ({ account, onNext }: { account: Account; onNext: (value: Account) => void }) => {
+  const form = useAppForm({
+    defaultValues: account,
+    onSubmit: ({ value }) => onNext(value),
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: accountSchema },
+  })
 ```
 
-On the last one, `onGroupSubmit={() => form.handleSubmit()}`. Give each step its own `key`, and put `autoFocus` on a later step's first field, since the button that had the focus is gone.
+```tsx
+const [account, setAccount] = useState({ name: "" })
+const [step, setStep] = useState("account")
+return step === "account" ? (
+  <AccountStep
+    account={account}
+    onNext={(value) => {
+      setAccount(value)
+      setStep("plan")
+    }}
+  />
+) : (
+  <PlanStep account={account} onBack={() => setStep("account")} />
+)
+```
+
+The last step sends the whole: `send({ ...account, ...value })`. Put `autoFocus` on a later step's first field, since the button that had the focus is gone. Back brings a finished step's values with it; text typed in the step you leave is gone, unless its Back button hands `form.state.values` up too.
 
 ## State in the URL
 
