@@ -30,7 +30,8 @@ test("a class in the app's source gets a style, and one that only a docs page na
   await Bun.write(join(web, "content/docs/page.mdx"), '<p className="mt-[42px]" />')
 
   const from = join(web, "src/app/globals.css")
-  const built = await load("postcss")([load(plugin)({ base: web })]).process(css, { from })
+  const tailwind = load(plugin)({ base: web, optimize: false })
+  const built = await load("postcss")([tailwind]).process(css, { from })
 
   expect(built.css).toContain("margin-top: 41px")
   expect(built.css).not.toContain("margin-top: 42px")
