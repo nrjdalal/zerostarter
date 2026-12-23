@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
+import { parseForkLayout } from "../packages/cli/src/fork-layout"
 import { git } from "./git"
 import { root } from "./root"
 
@@ -14,7 +15,7 @@ const RETIRED_FIX = "take it out: bun fmt formats and oxlint lints"
 
 const OXLINT = /(?<![\w:-])oxlint(?![\w.-])/
 const LINT_ALONE = /\bbun (?:--\S+ )*(?:lint\b|run (?:--\S+ )*lint:)/
-const LINT_PARTS = ["lint:citations", "lint:comments", "lint:oxlint", "lint:sort"]
+const LINT_PARTS = ["lint:citations", "lint:oxlint", "lint:sort"]
 
 const ON_BUN = [
   { command: /\bchangelogen\b/, form: "bunx --bun changelogen" },
@@ -103,6 +104,17 @@ test("no retired tool is back, and each step starts on the runtime it was measur
   expect(drift(files)).toEqual([])
 })
 
+test("a script or workflow a project takes names nothing that stays in the starter", async () => {
+  const { excludes } = parseForkLayout(await Bun.file(join(root, ".gitpickignore")).text())
+  const naming = Object.keys(files).filter(
+    (file) =>
+      /\.gitpickignore|packages\/cli/.test(files[file]!) &&
+      !excludes.some((path) => file.startsWith(path)),
+  )
+  // WHY: turbo exits 1 on a filter for a folder that is not there, so build-sizes.ts has to ask
+  expect(naming).toEqual(["packages/scripts/src/build-sizes.ts"])
+})
+
 const AUTH = "packages/scripts/src/sync-auth-schema.ts"
 const CHECK = ".github/workflows/auto-check-build.yml"
 const DEPLOY = "packages/scripts/src/migrate-on-deploy.ts"
@@ -118,7 +130,7 @@ test.each([
   [SHIP, "bun fmt CHANGELOG.md", "bunx prettier CHANGELOG.md", "starts a retired tool"],
   [AUTH, '["bun", "fmt",', '["bunx", "oxfmt",', "starts a retired tool"],
   ["package.json", "bun run --parallel", "bun run --sequential", "lost --parallel"],
-  ["package.json", " lint:comments ", " ", "lost lint:comments"],
+  ["package.json", " lint:citations ", " ", "lost lint:citations"],
   ["lefthook.yml", "bunx --bun oxlint", "bunx oxlint", "use bunx --bun oxlint"],
   [WEB, "bun --bun x next typegen", "bun x next typegen", "use bun --bun x next typegen"],
   [SHIP, "bunx --bun changelogen", "bunx changelogen", "use bunx --bun changelogen"],

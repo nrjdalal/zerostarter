@@ -27,12 +27,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: No file holds more unmarked comment lines than on canary
+        run: bun packages/scripts/src/count-comments.ts
 
       # WHY: the publish job builds the CLI before any package's dist exists, so nothing else is built here first
       - name: Build the CLI
