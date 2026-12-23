@@ -149,7 +149,7 @@ export const convertRepo = (
   scaffoldContent(root, brand)
   fixDangling(root)
   rebrand(root, brand, features)
-  reconcileForkSkills(root, brand)
-  // The guide ships whole like the skills, so it takes the same rebrand; after the skills, whose pass rebuilds the ledger this one adds to.
+  // The guide ships whole like the skills, so it takes the same rebrand; before the skills, whose pass writes the ledger last and in order.
   reconcileForkGuide(root, brand)
+  reconcileForkSkills(root, brand)
 }
