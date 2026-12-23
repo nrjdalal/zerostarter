@@ -169,7 +169,7 @@ Better Auth caches the session in a cookie for `maxAge: 300` (~5 minutes), so a 
 
 Four reads deliberately skip that cache: the console page gate, the API's console middleware, the site navbar's Login or Dashboard button (`web/next/src/components/common/navbar.tsx`), and `assertDashboardAccess()`, which each dashboard page and the dashboard layout share through React `cache()`, so a request makes it once. Each is correctness, since a demotion, a ban or a sign-out elsewhere has to land on the next request rather than at the end of a window. The dashboard's read also draws the Console cross-link, and there the direction that matters is promotion: on a cached read someone you just lifted to `member` cannot see the console for up to five minutes, even though `/console` already admits them, and that link is how they would find it. The cost is a session lookup per dashboard render, on the API side of a round trip that happens anyway. The navbar's read is what lets someone signed out elsewhere see Login at once: on a cached read it would show Dashboard for up to five minutes, and the button would send them to `/dashboard` and straight back home. It runs through TanStack Query (`useQuery` around `authClient.getSession({ query: { disableCookieCache: true } })`), since Better Auth's `useSession()` has no option to skip the cache on its first read. That uncached read also clears the dead session cookies, which a server-side read cannot do. A ban written straight to the database keeps the session, so the navbar shows Login when the session's user is `banned`, as the dashboard gate redirects one home.
 
-`freshAge: 0` turns off Better Auth's session age check. By default it refuses to list a person's devices (`listSessions`) or unlink a sign-in method (`unlinkAccount`) once the sign-in is a day old, and a sign-in never gets younger, so [Settings](/docs/manage/dashboard#settings) would lose its device list on the second day. Account deletion, which is off here, relies on the same check: a project that turns on `user.deleteUser` loses it too, so ask for a new sign-in there yourself.
+`freshAge: 0` turns off Better Auth's session age check. By default it refuses to list a person's devices (`listSessions`) or unlink a sign-in method (`unlinkAccount`) once the sign-in is a day old, and a sign-in never gets younger, so [Settings](/docs/manage/dashboard#settings) would lose its device list on the second day. It also means that [deleting an account](#delete-account) does not ask for a recent sign-in.
 
 Reading the session is one call on either side:
 
@@ -184,6 +184,41 @@ const { data: session } = authClient.useSession()
 ```
 
 A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no session cookie home, and `assertDashboardAccess()` (`web/next/src/lib/auth/dashboard.ts`), which the `(protected)` layout and each of its pages await, redirects one whose session does not check out (see [Dashboard](/docs/manage/dashboard#the-guard)); API routes validate the session in the auth middleware (`api/hono/src/middlewares/auth.ts`). Both refuse a banned account as if it had no session: a ban from the console ends the sessions anyway, and the check covers a ban written straight to the database, which leaves them. The web gates and the console's API see such a ban on the next request, while the auth middleware reads the cookie-cached session, so the rest of the API refuses it within the cache's ~5 minutes.
+
+## Delete account
+
+A person deletes their own account at the end of [Settings](/docs/manage/dashboard#settings), through Better Auth's `deleteUser`. They type their email address first. That guards against a slip, not against an attacker: only the browser checks the typed address, and the API deletes the account of any open session that asks. Once your project sends email, add [`sendDeleteAccountVerification`](https://better-auth.com/docs/concepts/users-accounts#delete-user) to `user.deleteUser` in `packages/auth/src/index.ts`, and an account goes only after a click in that email.
+
+`packages/auth/src/delete-user.ts` runs the delete in one transaction and locks the rows it checks. It refuses, with a sentence the dialog shows:
+
+- **The last console owner** who can still sign in.
+- **The only owner of an organization with other members.** The sentence names it. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
+- **A banned person**, since a new sign-up would clear the ban.
+- **An admin acting as that person** (a session with `impersonatedBy` set).
+
+| Goes with the account                        | Stays                                                                  |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| Name, email address and picture              | The [activity log](/docs/manage/activity), which names people by email |
+| Sign-in methods and sessions                 | An [allowlist](/docs/manage/allowlist) rule for their address          |
+| Memberships, team seats and invitations sent | A [waitlist](/docs/manage/waitlist) signup with their address          |
+| Every organization that has no other member  | Every organization that has one                                        |
+
+**Your own data** goes along when its `user_id` column cascades (`references(() => user.id, { onDelete: "cascade" })`). For what no foreign key reaches, such as a stored file or a customer at a payment service, use Better Auth's `afterDelete`:
+
+```ts
+// packages/auth/src/index.ts
+user: {
+  ...schemaOptions.user,
+  deleteUser: {
+    afterDelete: async (user) => {
+      await deleteFiles(user.id)
+    },
+    enabled: true,
+  },
+},
+```
+
+**Other devices** are sent home on their next page load. An API call that reads the cached session, such as `/api/v1/user`, can still answer one for up to 5 minutes. A write that stores the person's `user_id` fails, since the account is gone. Creating an organization reads the session past the cache, so it cannot leave one with no members.
 
 ## Next
 

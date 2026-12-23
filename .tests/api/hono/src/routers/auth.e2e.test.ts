@@ -15,6 +15,7 @@ import {
   SEEDED_ID,
   SEEDED_OWNER_EMAIL,
   SEEDED_OWNER_ID,
+  signInAs,
   signInAsAgent,
   signOut,
 } from "../../../../stack"
@@ -241,15 +242,6 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
   let agentId = ""
   let sql: Bun.SQL
 
-  // WHY: the agent sign-in is the only one a test can make, so a session of it is handed to the made-up person.
-  const signInAs = async (userId: string, impersonatedBy: string | null = null) => {
-    const client = await signInAsAgent()
-    const cookie = [...client.cookies].find(([name]) => name.endsWith("session_token"))?.[1] ?? ""
-    const [token] = decodeURIComponent(cookie).split(".")
-    await sql`update session set user_id = ${userId}, impersonated_by = ${impersonatedBy} where token = ${token}`
-    return client
-  }
-
   const deleteAccount = async (client: Client) => {
     const { body, status } = await client.send<{ message: string }>(
       "POST",
@@ -301,8 +293,8 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
   })
 
   test("the account goes with its sessions, and the activity page still names who acted", async () => {
-    const person = await signInAs(SEEDED_ID)
-    const other = await signInAs(SEEDED_ID)
+    const person = await signInAs(sql, SEEDED_ID)
+    const other = await signInAs(sql, SEEDED_ID)
     const summary = `Unbanned ${SEEDED_ID}`
     await sql`insert into activity (id, actor_id, actor, action, summary) values ('golden-activity', ${SEEDED_ID}, ${SEEDED_EMAIL}, 'user.unban', ${summary})`
     try {
@@ -331,7 +323,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     await sql`update "user" set role = 'user' where id = ${agentId}`
     await sql`update "user" set role = 'owner' where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
     try {
-      const owners = await Promise.all([signInAs(SEEDED_ID), signInAs(SEEDED_OWNER_ID)])
+      const owners = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
       const answers = await racing(
         sql,
         (writer) =>
@@ -350,14 +342,14 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       await join("golden-alone", { [SEEDED_ID]: "owner" })
       await join("golden-joined", { [SEEDED_ID]: "member", [SEEDED_OWNER_ID]: "owner" })
       await join("golden-shared", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "admin,owner" })
-      expect(await deleteAccount(await signInAs(SEEDED_ID))).toEqual(deleted)
+      expect(await deleteAccount(await signInAs(sql, SEEDED_ID))).toEqual(deleted)
       expect(await organizations()).toEqual(["golden-joined", "golden-shared"])
     })
 
     test("the only owner of an organization with other members is refused, with its name", async () => {
       await join("golden-alone", { [SEEDED_ID]: "owner" })
       await join("golden-led", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "admin" })
-      const { message, status } = await deleteAccount(await signInAs(SEEDED_ID))
+      const { message, status } = await deleteAccount(await signInAs(sql, SEEDED_ID))
       expect(status).toBe(403)
       expect(message).toContain("Org golden-led")
       expect(await organizations()).toEqual(["golden-alone", "golden-led"])
@@ -370,7 +362,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
         [SEEDED_ID]: "owner",
         [SEEDED_OWNER_ID]: "owner",
       })
-      const owners = await Promise.all([signInAs(SEEDED_ID), signInAs(SEEDED_OWNER_ID)])
+      const owners = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
       const answers = await racing(
         sql,
         (writer) =>
@@ -382,10 +374,10 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     })
 
     test("another device cannot create an organization after the delete", async () => {
-      const other = await signInAs(SEEDED_ID)
+      const other = await signInAs(sql, SEEDED_ID)
       // WHY: this read caches the session in a cookie, which stays good for 5 minutes.
       await other.json("/api/auth/get-session")
-      expect(await deleteAccount(await signInAs(SEEDED_ID))).toEqual(deleted)
+      expect(await deleteAccount(await signInAs(sql, SEEDED_ID))).toEqual(deleted)
       const { status } = await other.send("POST", "/api/auth/organization/create", {
         name: "Golden Late",
         slug: "golden-late",
@@ -399,14 +391,14 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       await join("golden-shared", { [SEEDED_ID]: "member", [SEEDED_OWNER_ID]: "owner" })
       await sql`insert into team (id, name, organization_id, member_count, created_at) values ('golden-team', 'Golden Team', 'golden-shared', 2, now())`
       await sql`insert into team_member (id, team_id, user_id) values ('golden-seat-1', 'golden-team', ${SEEDED_ID}), ('golden-seat-2', 'golden-team', ${SEEDED_OWNER_ID})`
-      expect(await deleteAccount(await signInAs(SEEDED_ID))).toEqual(deleted)
+      expect(await deleteAccount(await signInAs(sql, SEEDED_ID))).toEqual(deleted)
       const [team] = await sql`select member_count from team where id = 'golden-team'`
       expect(team.member_count).toBe(1)
     })
   }
 
   test("a banned person is refused, so a new sign-up cannot clear the ban", async () => {
-    const person = await signInAs(SEEDED_ID)
+    const person = await signInAs(sql, SEEDED_ID)
     await sql`update "user" set banned = true where id = ${SEEDED_ID}`
     const { message, status } = await deleteAccount(person)
     expect(status).toBe(403)
@@ -415,7 +407,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
   })
 
   test("an admin acting as someone cannot delete that account", async () => {
-    const { message, status } = await deleteAccount(await signInAs(SEEDED_ID, agentId))
+    const { message, status } = await deleteAccount(await signInAs(sql, SEEDED_ID, agentId))
     expect(status).toBe(403)
     expect(message).toContain("acting as")
     expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])

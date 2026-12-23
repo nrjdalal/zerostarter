@@ -4,7 +4,6 @@ import { features } from "@packages/config/site"
 import { useForm } from "@tanstack/react-form"
 import { useState } from "react"
 
-import { clearLastOrgId } from "@/components/dashboard/sidebar"
 import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -42,7 +41,8 @@ export const DeleteAccountDialog = ({
         setError(result?.error.message || "Failed to delete your account. Please try again.")
         return
       }
-      clearLastOrgId(userId)
+      // WHY: named here, since an import from the sidebar's file copies code into every page.
+      document.cookie = `last-active-org_${userId}=; path=/; max-age=0; SameSite=Lax`
       window.location.assign("/")
       // WHY: the button stays busy until the home page takes over, since a second press would show an error for an account that is gone.
       await new Promise(() => {})

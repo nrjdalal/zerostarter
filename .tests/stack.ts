@@ -209,6 +209,19 @@ export const withBannedAgent = async (step: (agent: Client) => Promise<void>): P
   }
 }
 
+// WHY: the agent sign-in is the only one a test can make, so a session of it is handed to the made-up person.
+export const signInAs = async (
+  sql: Bun.SQL,
+  userId: string,
+  impersonatedBy: string | null = null,
+): Promise<Client> => {
+  const client = await signInAsAgent()
+  const cookie = [...client.cookies].find(([name]) => name.endsWith("session_token"))?.[1] ?? ""
+  const [token] = decodeURIComponent(cookie).split(".")
+  await sql`update session set user_id = ${userId}, impersonated_by = ${impersonatedBy} where token = ${token}`
+  return client
+}
+
 export const removeSeededUser = async (): Promise<void> => {
   const sql = await openDisposable()
   await sql`delete from "user" where email in (${SEEDED_EMAIL}, ${SEEDED_OWNER_EMAIL})`
