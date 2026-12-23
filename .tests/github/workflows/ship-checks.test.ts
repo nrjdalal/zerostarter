@@ -62,37 +62,65 @@ describe.each([
   })
 })
 
-describe("cli-release, the publish job", () => {
-  const comment = { comment: { body: "/release", user: { login: "acme" } } }
-  test.each([
-    ["push", "success", "success", true],
-    ["push", "failure", "success", false],
-    ["push", "success", "skipped", false],
-    ["workflow_run", "success", "success", true],
-    ["workflow_run", "success", "failure", false],
-    ["issue_comment", "skipped", "skipped", true],
-  ])("on %s, with test %s and cli-check %s", async (event_name, tests, check, expected) => {
+describe("cli-release", () => {
+  const starts = async (job: string, event_name: string, tested = "", tests = "", check = "") => {
     const { jobs } = await import(join(root, ".github/workflows/cli-release.yml"))
     const scope = {
       always: () => true,
       cancelled: () => false,
       github: {
-        event: { ...comment, workflow_run: { conclusion: "success" } },
+        event: {
+          comment: { body: "/release", user: { login: "acme" } },
+          workflow_run: { conclusion: "success" },
+        },
         event_name,
+        ref: "refs/heads/canary",
         repository_owner: "acme",
       },
-      needs: { check: { result: check }, test: { result: tests } },
+      needs: { check: { result: check }, tag: { outputs: { tested } }, test: { result: tests } },
       startsWith: (text: string, start: string) => text.startsWith(start),
     }
-    const runs = new Function(...Object.keys(scope), `return ${jobs.release.if}`)
-    expect(runs(...Object.values(scope))).toBe(expected)
+    return new Function(...Object.keys(scope), `return ${jobs[job].if}`)(...Object.values(scope))
+  }
+
+  test.each([
+    ["push", "", "success", "success", true],
+    ["push", "", "failure", "success", false],
+    ["push", "", "cancelled", "success", false],
+    ["push", "", "success", "skipped", false],
+    ["workflow_run", "true", "skipped", "success", true],
+    ["workflow_run", "true", "skipped", "failure", false],
+    ["workflow_run", "false", "success", "success", true],
+    ["workflow_run", "false", "failure", "success", false],
+    ["workflow_run", "false", "cancelled", "success", false],
+    ["workflow_run", "false", "skipped", "success", false],
+    ["workflow_run", "", "skipped", "success", false],
+    ["issue_comment", "", "skipped", "skipped", true],
+  ])(
+    "the publish job on %s, with tested '%s', test %s and cli-check %s",
+    async (event, tested, tests, check, expected) => {
+      expect(await starts("release", event, tested, tests, check)).toBe(expected)
+    },
+  )
+
+  test.each([
+    ["push", "", true],
+    ["workflow_run", "true", false],
+    ["workflow_run", "false", true],
+    ["workflow_run", "", true],
+    ["release", "true", false],
+    ["workflow_dispatch", "true", false],
+    ["workflow_dispatch", "false", true],
+    ["issue_comment", "", false],
+  ])("the tests on %s, with tested '%s'", async (event, tested, expected) => {
+    expect(await starts("test", event, tested)).toBe(expected)
   })
 
-  test("needs the tests and cli-check, which start on the same events", async () => {
+  test("the publish job needs the tests and cli-check, which start on the same events", async () => {
     const { jobs } = await import(join(root, ".github/workflows/cli-release.yml"))
-    expect(jobs.release.needs).toEqual(["test", "check"])
+    expect(jobs.release.needs).toEqual(["tag", "test", "check"])
     expect(jobs.check.uses).toBe("./.github/workflows/cli-check.yml")
-    expect(jobs.check.if).toBe(jobs.test.if)
+    expect(jobs.test.if).toContain(`(${jobs.check.if})`)
   })
 })
 

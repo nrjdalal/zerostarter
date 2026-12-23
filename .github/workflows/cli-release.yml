@@ -25,8 +25,36 @@ on:
 concurrency: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'issue_comment' && github.event.comment.id || github.ref }}
 
 jobs:
+  tag:
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.tag.outputs.name }}
+      sha: ${{ steps.tag.outputs.sha }}
+      tested: ${{ steps.tag.outputs.tested }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # WHY: a push run succeeds only when the tests pass on every system, so a tag on its commit needs no second run, and a look-up that fails counts as untested
+      - name: Find the latest tag and the push run that tested it
+        id: tag
+        run: |
+          NAME=$(git describe --tags --abbrev=0 --match "v*")
+          SHA=$(git rev-parse "$NAME^{commit}")
+          TESTED=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cli-release.yml/runs?event=push&branch=canary&status=success&head_sha=$SHA" --jq '(.total_count | numbers) > 0') || TESTED=false
+          printf 'name=%s\nsha=%s\ntested=%s\n' "$NAME" "$SHA" "$TESTED" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   test:
-    if: github.event_name == 'push' || github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    needs: tag
+    if: needs.tag.outputs.tested != 'true' && !cancelled() && (github.event_name == 'push' || github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
     # the publish scopes live on the release job alone; a test matrix needs none of them
     permissions:
       contents: read
@@ -40,6 +68,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.sha }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -64,14 +94,14 @@ jobs:
 
   release:
     if: |
-      always() && !cancelled() && ((needs.test.result == 'success' && needs.check.result == 'success') || github.event_name == 'issue_comment') && (
+      always() && !cancelled() && (((needs.tag.outputs.tested == 'true' || needs.test.result == 'success') && needs.check.result == 'success') || github.event_name == 'issue_comment') && (
         github.event_name == 'push' ||
         github.event_name == 'release' ||
         (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
         github.event_name == 'issue_comment' && github.event.comment.user.login == github.repository_owner && startsWith(github.event.comment.body, '/release')
       )
-    needs: [test, check]
+    needs: [tag, test, check]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,9 +149,7 @@ jobs:
             RELEASE_VERSION="0.0.0-${LATEST_COMMIT_SHA:0:7}"
           elif [[ $GITHUB_EVENT_NAME == 'workflow_run' || $GITHUB_EVENT_NAME == 'release' || $GITHUB_EVENT_NAME == 'workflow_dispatch' ]]; then
             # after auto-release cuts the release, publish the CLI at that version from the latest tag. workflow_run fires even though auto-release used GITHUB_TOKEN (release:published does not), and gives a default-branch checkout, so read the tag rather than the event payload.
-            git fetch --tags --force --quiet
-            RELEASE_TAG=$(git describe --tags --abbrev=0 --match "v*")
-            git checkout --quiet "$RELEASE_TAG"
+            git checkout --quiet "$RELEASE_SHA"
             RELEASE_VERSION="${RELEASE_TAG#v}"
             [[ $RELEASE_VERSION == $LATEST_VERSION ]] && { echo "CLI already at $RELEASE_VERSION on npm. Skipping publish."; exit 0; }
             TAG="latest"
@@ -166,3 +194,5 @@ jobs:
         env:
           COMMENT_ID: ${{ github.event.comment.id }}
           PR_URL: ${{ github.event.issue.pull_request.url }}
+          RELEASE_SHA: ${{ needs.tag.outputs.sha }}
+          RELEASE_TAG: ${{ needs.tag.outputs.name }}
