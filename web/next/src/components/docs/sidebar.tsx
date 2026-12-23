@@ -15,7 +15,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { toastError } from "@/lib/toast-error"
+import { toast } from "@/components/ui/toast"
 
 export const DocsFooter = () => {
   if (env.NEXT_PUBLIC_USERJOT_URL) {
@@ -68,7 +68,7 @@ export const DocsSearchDialog = (props: DefaultSearchDialogProps) => {
     loadSearchDialog().then(setDialog, () => {
       if (!open) return
       onOpenChange(false)
-      toastError(undefined, "Failed to load. Please try again, or reload the page.")
+      toast.add({ title: "Failed to load. Please try again, or reload the page.", type: "error" })
     })
   }, [onOpenChange, open])
 

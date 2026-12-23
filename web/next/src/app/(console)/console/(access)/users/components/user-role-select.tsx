@@ -19,7 +19,6 @@ import {
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import type { Features } from "@/lib/data-table-features"
-import { toastError } from "@/lib/toast-error"
 
 // The role cell for someone who may change roles. A member never renders this, and every rule it appears to enforce is enforced again on the API, which refuses with the reason shown here.
 export const UserRoleSelect = ({
@@ -52,7 +51,7 @@ export const UserRoleSelect = ({
     },
     onError: (error) => {
       setPending(null)
-      toastError(error, "Request failed")
+      toast.add({ title: error.message || "Request failed", type: "error" })
     },
     onSuccess: async (changed) => {
       // Says who, like every other line this table raises, so the toast still means something after you have scrolled away from the row.
