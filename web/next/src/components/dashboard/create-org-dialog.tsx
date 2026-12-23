@@ -1,7 +1,9 @@
 "use client"
 
-import { revalidateLogic } from "@tanstack/react-form"
+import { useForm } from "@tanstack/react-form"
 
+import { Form, SubmitButton } from "@/components/form/form"
+import { TextField } from "@/components/form/text-field"
 import {
   Dialog,
   DialogContent,
@@ -9,9 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
-import { useAppForm } from "@/hooks/use-app-form"
 import { authClient } from "@/lib/auth/client"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
@@ -31,7 +31,7 @@ export const CreateOrgDialog = ({
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
 }) => {
-  const form = useAppForm({
+  const form = useForm({
     defaultValues: {
       name: "",
     },
@@ -43,11 +43,7 @@ export const CreateOrgDialog = ({
         const result = await authClient.organization.create({ name, slug }).catch(() => null)
 
         if (!result || result.error) {
-          toast.add({
-            title: result?.error.message || "Failed to create organization",
-            type: "error",
-          })
-          return
+          throw new Error(result?.error.message || "Failed to create organization")
         }
 
         if (result.data) {
@@ -71,8 +67,7 @@ export const CreateOrgDialog = ({
         setOrgTransitioning(false)
       }
     },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: formSchema },
+    validators: { onSubmit: formSchema },
   })
 
   return (
@@ -90,24 +85,21 @@ export const CreateOrgDialog = ({
             Create a new organization to collaborate with others.
           </DialogDescription>
         </DialogHeader>
-        <form.AppForm>
-          <form.Form id="create-org" className="space-y-4">
-            <FieldGroup>
-              <form.AppField name="name">
-                {(field) => (
-                  <field.TextField
-                    className="focus:placeholder:opacity-0"
-                    label="Name"
-                    placeholder="Acme Inc."
-                  />
-                )}
-              </form.AppField>
-            </FieldGroup>
-            <form.SubmitButton variant="secondary" className="w-full">
-              Create organization
-            </form.SubmitButton>
-          </form.Form>
-        </form.AppForm>
+        <Form form={form} id="create-org" className="space-y-4">
+          <form.Field name="name">
+            {(field) => (
+              <TextField
+                field={field}
+                className="focus:placeholder:opacity-0"
+                label="Name"
+                placeholder="Acme Inc."
+              />
+            )}
+          </form.Field>
+          <SubmitButton form={form} variant="secondary" className="w-full">
+            Create organization
+          </SubmitButton>
+        </Form>
       </DialogContent>
     </Dialog>
   )

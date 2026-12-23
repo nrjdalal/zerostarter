@@ -1,11 +1,11 @@
 "use client"
 
-import { revalidateLogic } from "@tanstack/react-form"
+import { useForm } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
 
-import { FieldGroup } from "@/components/ui/field"
+import { Form, SubmitButton } from "@/components/form/form"
+import { TextField } from "@/components/form/text-field"
 import { toast } from "@/components/ui/toast"
-import { useAppForm } from "@/hooks/use-app-form"
 import { authClient } from "@/lib/auth/client"
 import { z } from "@/lib/zod"
 
@@ -21,32 +21,26 @@ const formSchema = z.object({
 
 export const NameForm = ({ name }: { name: string }) => {
   const router = useRouter()
-  const form = useAppForm({
+  const form = useForm({
     defaultValues: { name },
     onSubmit: async ({ value }) => {
       const result = await authClient.updateUser(formSchema.parse(value)).catch(() => null)
       if (!result || result.error) {
-        toast.add({ title: "Failed to update your name. Please try again.", type: "error" })
-        return
+        throw new Error("Failed to update your name. Please try again.")
       }
       toast.add({ title: "Name updated", type: "success" })
       // WHY: the sidebar's name comes from the layout's server read, which a refresh runs again.
       router.refresh()
     },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: formSchema },
+    validators: { onSubmit: formSchema },
   })
 
   return (
-    <form.AppForm>
-      <form.Form className="flex flex-col items-start gap-4">
-        <FieldGroup>
-          <form.AppField name="name">
-            {(field) => <field.TextField autoComplete="name" label="Name" />}
-          </form.AppField>
-        </FieldGroup>
-        <form.SubmitButton>Save</form.SubmitButton>
-      </form.Form>
-    </form.AppForm>
+    <Form form={form} className="flex flex-col items-start gap-4">
+      <form.Field name="name">
+        {(field) => <TextField field={field} autoComplete="name" label="Name" />}
+      </form.Field>
+      <SubmitButton form={form}>Save</SubmitButton>
+    </Form>
   )
 }

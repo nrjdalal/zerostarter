@@ -7,7 +7,7 @@ const source = await Bun.file(fromRoot("web/next/src/components/dashboard/sideba
 test("the sidebar imports none of the create-organization dialog's form code", () => {
   for (const mod of [
     "@/components/ui/dialog",
-    "@/hooks/use-app-form",
+    "@/components/form/form",
     "@/lib/zod",
     "@tanstack/react-form",
   ])

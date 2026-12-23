@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from "bun:test"
+import { afterAll, expect, spyOn, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
@@ -32,21 +32,22 @@ test.each([
     value: `@${"a".repeat(250)}.com`,
   },
 ])("an allowlist rule of $name", async ({ value, shown }) => {
+  const fetch = spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"))
   const root = createRoot(document.createElement("div"))
   const props = { onAdded: () => {}, open: true, setOpen: () => {} }
   flushSync(() => root.render(createElement(AddRuleDialog, props)))
   const input = document.querySelector<HTMLInputElement>("[name=value]")!
-  // WHY: errors wait for the first send, so an empty form is sent before the value is typed.
+  // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
+  flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))
   document
     .querySelector("form")!
     .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
   await new Promise((resolve) => setTimeout(resolve))
-  // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
-  flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))
   const cuts = input.hasAttribute("maxlength")
   const error = document.querySelector("[role=alert]")?.textContent
   flushSync(() => root.unmount())
+  fetch.mockRestore()
   expect(cuts).toBe(false)
   expect(error).toBe(shown)
 })

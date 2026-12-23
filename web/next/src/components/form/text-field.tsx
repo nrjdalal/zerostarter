@@ -1,78 +1,29 @@
 "use client"
+"use no memo"
+
+// WHY: React Compiler's caching in form.tsx, field-row.tsx and text-field.tsx adds about 0.7 KB to a page with a form, and no field reads stale with it on, so this is for size alone.
 
 import type { ComponentProps } from "react"
 
-import { FieldRow, useFieldContext } from "@/components/form/field-row"
-import type { RowProps } from "@/components/form/field-row"
+import { FieldRow } from "@/components/form/field-row"
+import type { OwnProps, RowProps } from "@/components/form/field-row"
 import { Input } from "@/components/ui/input"
-import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
-import { Textarea } from "@/components/ui/textarea"
 
-type Own = keyof RowProps | "id" | "name" | "onBlur" | "onChange" | "value"
-type InputProps = Omit<ComponentProps<typeof Input>, Own> & RowProps
-
-const GroupedInput = ({ children, ...props }: ComponentProps<typeof Input>) =>
-  children ? (
-    <InputGroup>
-      <InputGroupInput {...props} />
-      {children}
-    </InputGroup>
-  ) : (
-    <Input {...props} />
-  )
-
-export const TextField = ({ description, hideLabel, label, ...props }: InputProps) => {
-  const field = useFieldContext<string>()
-  return (
-    <FieldRow {...props} description={description} hideLabel={hideLabel} label={label}>
-      {(control) => (
-        <GroupedInput
-          {...props}
-          {...control}
-          value={field.state.value}
-          onChange={(e) => field.handleChange(e.target.value)}
-        />
-      )}
-    </FieldRow>
-  )
-}
-
-export const NumberField = ({ description, hideLabel, label, ...props }: InputProps) => {
-  const field = useFieldContext<number | undefined>()
-  return (
-    <FieldRow {...props} description={description} hideLabel={hideLabel} label={label}>
-      {(control) => (
-        <GroupedInput
-          {...props}
-          {...control}
-          type="number"
-          value={field.state.value ?? ""}
-          onChange={({ target: { valueAsNumber } }) =>
-            field.handleChange(Number.isNaN(valueAsNumber) ? undefined : valueAsNumber)
-          }
-        />
-      )}
-    </FieldRow>
-  )
-}
-
-export const TextareaField = ({
+export const TextField = ({
   description,
+  field,
   hideLabel,
   label,
   ...props
-}: Omit<ComponentProps<typeof Textarea>, Own | "children"> & RowProps) => {
-  const field = useFieldContext<string>()
-  return (
-    <FieldRow {...props} description={description} hideLabel={hideLabel} label={label}>
-      {(control) => (
-        <Textarea
-          {...props}
-          {...control}
-          value={field.state.value}
-          onChange={(e) => field.handleChange(e.target.value)}
-        />
-      )}
-    </FieldRow>
-  )
-}
+}: Omit<ComponentProps<typeof Input>, OwnProps> & RowProps<string>) => (
+  <FieldRow {...props} description={description} field={field} hideLabel={hideLabel} label={label}>
+    {(control) => (
+      <Input
+        {...props}
+        {...control}
+        value={field.state.value}
+        onChange={(e) => field.handleChange(e.target.value)}
+      />
+    )}
+  </FieldRow>
+)

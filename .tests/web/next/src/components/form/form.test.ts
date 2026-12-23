@@ -3,7 +3,7 @@ import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 
-import { fromRoot } from "../../../../root"
+import { fromRoot } from "../../../../../root"
 
 const web = createRequire(fromRoot("web/next/package.json"))
 
@@ -13,14 +13,22 @@ GlobalRegistrator.register()
 const { createElement: h } = await import(web.resolve("react"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { flushSync } = await import(web.resolve("react-dom"))
-const { revalidateLogic } = await import(
-  Bun.resolveSync("@tanstack/react-form", fromRoot("web/next"))
-)
-const { CheckboxField, RadioGroupField, SwitchField } =
-  await import("../../../../../web/next/src/components/form/choice-field")
-const { SelectField } = await import("../../../../../web/next/src/components/form/select-field")
-const { useAppForm } = await import("../../../../../web/next/src/hooks/use-app-form")
-const { z } = await import("../../../../../web/next/src/lib/zod")
+const { useForm } = await import(Bun.resolveSync("@tanstack/react-form", fromRoot("web/next")))
+const { CheckboxField } =
+  await import("../../../../../../web/next/src/components/form/checkbox-field")
+const { Form, SubmitButton } = await import("../../../../../../web/next/src/components/form/form")
+const { InputGroupField } =
+  await import("../../../../../../web/next/src/components/form/input-group-field")
+const { NumberField } = await import("../../../../../../web/next/src/components/form/number-field")
+const { RadioGroupField } =
+  await import("../../../../../../web/next/src/components/form/radio-group-field")
+const { SelectField } = await import("../../../../../../web/next/src/components/form/select-field")
+const { SwitchField } = await import("../../../../../../web/next/src/components/form/switch-field")
+const { TextField } = await import("../../../../../../web/next/src/components/form/text-field")
+const { TextareaField } =
+  await import("../../../../../../web/next/src/components/form/textarea-field")
+const { toast } = await import("../../../../../../web/next/src/components/ui/toast")
+const { z } = await import("../../../../../../web/next/src/lib/zod")
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
 afterAll(async () => {
@@ -36,6 +44,7 @@ const formSchema = z.object({
   plan: z.string().check(z.minLength(1, { error: "Pick a plan." })),
   role: z.string().check(z.minLength(1, { error: "Pick a role." })),
   seats: z.number({ error: "Enter a number of seats." }),
+  site: z.string().check(z.minLength(1, { error: "Enter a site." })),
 })
 
 const options = [
@@ -43,18 +52,15 @@ const options = [
   { label: "Second", value: "second" },
 ]
 
-const FIELDS: [name: string, children: (field: any, words: object) => unknown][] = [
-  [
-    "name",
-    (field, words) =>
-      h(field.TextField, { description: "Shown to your team.", label: "Name", ...words }),
-  ],
-  ["seats", (field, words) => h(field.NumberField, { label: "Seats", ...words })],
-  ["bio", (field, words) => h(field.TextareaField, { label: "Bio", ...words })],
-  ["role", (_, words) => h(SelectField, { label: "Role", options, ...words })],
-  ["plan", (_, words) => h(RadioGroupField, { label: "Plan", options, ...words })],
-  ["agree", (_, words) => h(CheckboxField, { label: "I agree", ...words })],
-  ["alerts", (_, words) => h(SwitchField, { label: "Alerts", ...words })],
+const FIELDS: [name: string, Field: unknown, words: object][] = [
+  ["name", TextField, { description: "Shown to your team.", label: "Name" }],
+  ["seats", NumberField, { label: "Seats" }],
+  ["bio", TextareaField, { label: "Bio" }],
+  ["site", InputGroupField, { label: "Site" }],
+  ["role", SelectField, { label: "Role", options }],
+  ["plan", RadioGroupField, { label: "Plan", options }],
+  ["agree", CheckboxField, { label: "I agree" }],
+  ["alerts", SwitchField, { label: "Alerts" }],
 ]
 
 const GOOD = {
@@ -65,8 +71,18 @@ const GOOD = {
   plan: "first",
   role: "second",
   seats: 3 as number | undefined,
+  site: "example.com",
 }
-const EMPTY = { ...GOOD, name: "", agree: false, bio: "", plan: "", role: "", seats: undefined }
+const EMPTY = {
+  ...GOOD,
+  name: "",
+  agree: false,
+  bio: "",
+  plan: "",
+  role: "",
+  seats: undefined,
+  site: "",
+}
 
 const ends: (() => void)[] = []
 afterEach(() => {
@@ -85,27 +101,22 @@ const mount = ({
   words?: object
 } = {}) => {
   const Trial = () => {
-    const form = useAppForm({
+    const form = useForm({
       defaultValues: values,
       onSubmit: ({ value }: { value: typeof GOOD }) => onSubmit(value),
-      validationLogic: revalidateLogic(),
-      validators: { onDynamic: formSchema },
+      validators: { onSubmit: formSchema },
     })
     return h(
-      form.AppForm,
-      null,
-      h(
-        form.Form,
-        null,
-        ...FIELDS.filter(([name]) => name !== hide).map(([name, children]) =>
-          h(form.AppField, {
-            name,
-            children: (field: unknown) => children(field, words),
-            key: name,
-          }),
-        ),
-        h(form.SubmitButton, null, "Save"),
+      Form,
+      { form },
+      ...FIELDS.filter(([name]) => name !== hide).map(([name, Field, own]) =>
+        h(form.Field, {
+          name,
+          children: (field: unknown) => h(Field, { field, ...own, ...words }),
+          key: name,
+        }),
       ),
+      h(SubmitButton, { form }, "Save"),
     )
   }
   const host = document.body.appendChild(document.createElement("div"))
@@ -143,6 +154,7 @@ test("an empty send names every fault, and the focus goes to the first, then to 
     "Enter a name.",
     "Enter a number of seats.",
     "Enter a bio.",
+    "Enter a site.",
     "Pick a role.",
     "Pick a plan.",
     "Agree to go on.",
@@ -170,12 +182,12 @@ test.each([
   ["disabled", ":disabled, [aria-disabled=true]"],
   ["readOnly", "[readonly], [aria-readonly=true]"],
   ["required", "[required], [aria-required=true]"],
-])("%s reaches all seven kinds of field", (word, selector) => {
+])("%s reaches all eight kinds of field", (word, selector) => {
   const reached = (words: object) => {
     const { find } = mount({ words })
-    return [...find("form").querySelectorAll("[data-slot=field], [data-slot=field-set]")]
-      .filter((row) => !row.parentElement!.closest("[data-slot=field-set]"))
-      .map((row) => !!row.querySelector(selector))
+    return [...find("form").querySelectorAll(":scope > [data-slot=field]")].map(
+      (row) => !!row.querySelector(selector),
+    )
   }
   expect([reached({}), reached({ [word]: true })]).toEqual([
     FIELDS.map(() => false),
@@ -193,7 +205,7 @@ test("a disabled field greys its labels, each choice's too", () => {
 
 test("a hidden label stays for a screen reader", () => {
   const { find } = mount({ words: { hideLabel: true } })
-  expect(find("form").querySelectorAll("label.sr-only, legend.sr-only").length).toBe(7)
+  expect(find("form").querySelectorAll("label.sr-only").length).toBe(8)
 })
 
 test("a hint, then the error in its place, is read out with its input", async () => {
@@ -218,10 +230,9 @@ test("every field's label names its control", () => {
     !!label.htmlFor && !!document.getElementById(label.htmlFor),
   ])
   expect(named).toEqual(
-    ["Name", "Seats", "Bio", "Role", "First", "Second", "I agree", "Alerts"].map((text) => [
-      text,
-      true,
-    ]),
+    ["Name", "Seats", "Bio", "Site", "Role", "Plan", "First", "Second", "I agree", "Alerts"].map(
+      (text) => [text, true],
+    ),
   )
   const group = find("[role=radiogroup]")
   expect(document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent).toBe("Plan")
@@ -277,4 +288,25 @@ test("a number field holds a number, and an empty one holds nothing, never 0", a
   await settle()
   expect(sent).toEqual([12])
   expect(alerts()).toEqual(["Enter a number of seats."])
+})
+
+test("a send that throws shows the error's message and lets nothing escape", async () => {
+  const shown: unknown[] = []
+  const { add } = toast
+  toast.add = (options: { title?: unknown }) => {
+    shown.push(options.title)
+    return ""
+  }
+  ends.push(() => {
+    toast.add = add
+  })
+  const { find, send } = mount({
+    onSubmit: () => {
+      throw new Error("That rule is on the list.")
+    },
+  })
+  send()
+  await settle()
+  expect(shown).toEqual(["That rule is on the list."])
+  expect(find("[type=submit]").getAttribute("aria-disabled")).toBe("false")
 })
