@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { toastError } from "@/lib/toast-error"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -32,7 +31,8 @@ export const NameForm = ({ name }: { name: string }) => {
     },
     // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
     networkMode: "always",
-    onError: () => toastError(undefined, "Failed to update your name. Please try again."),
+    onError: () =>
+      toast.add({ title: "Failed to update your name. Please try again.", type: "error" }),
     onSuccess: () => {
       toast.add({ title: "Name updated", type: "success" })
       // WHY: the sidebar's name comes from the layout's server read, which a refresh runs again.

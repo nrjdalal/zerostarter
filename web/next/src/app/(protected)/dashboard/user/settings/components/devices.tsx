@@ -2,14 +2,14 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query"
 
-import { ErrorState } from "@/components/common/error-state"
+import { RetryButton } from "@/components/common/error-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { relativeTime } from "@/lib/time"
-import { toastError } from "@/lib/toast-error"
 
 // KEEP ORDER: Edge and Opera also say Chrome, and Chrome also says Safari
 const BROWSERS: [string, RegExp][] = [
@@ -50,7 +50,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
     },
     // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
     networkMode: "always",
-    onError: () => toastError(undefined, "Failed to log out. Please try again."),
+    onError: () => toast.add({ title: "Failed to log out. Please try again.", type: "error" }),
     onSuccess: () => sessions.refetch(),
   })
 
@@ -78,7 +78,12 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
         )}
       </div>
       {sessions.isPending && <Spinner />}
-      {sessions.isError && <ErrorState compact onRetry={() => sessions.refetch()} />}
+      {sessions.isError && (
+        <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
+          Something went wrong
+          <RetryButton onRetry={() => sessions.refetch()} />
+        </div>
+      )}
       {[...current, ...others].map((session) => {
         const device =
           [BROWSERS, SYSTEMS]
