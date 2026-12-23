@@ -206,13 +206,15 @@ A button that shows the password:
 A button that copies, with `copyToClipboard` from `@/lib/clipboard`, which says in a toast how it went:
 
 ```tsx
-<InputGroupButton
-  aria-label="Copy"
-  onClick={() => copyToClipboard(field.state.value, "Copied")}
-  size="icon-xs"
->
-  <RiFileCopyLine />
-</InputGroupButton>
+<InputGroupAddon align="inline-end">
+  <InputGroupButton
+    aria-label="Copy"
+    onClick={() => copyToClipboard(field.state.value, "Copied")}
+    size="icon-xs"
+  >
+    <RiFileCopyLine />
+  </InputGroupButton>
+</InputGroupAddon>
 ```
 
 A button that clears. The click takes the button away, so it gives the focus back to the input:
@@ -580,7 +582,7 @@ This form then follows what it saved, so newer values from a query no longer sho
 
 ### Save without a button
 
-One mutation autosaves the form half a second after the last change. `settings` is what `useQuery(settingsQuery)` loaded, so draw the form once it is there. `scope` runs the saves in order. The form resets only when nothing was typed while the save ran; a reset without that check loses the text typed in between.
+One mutation autosaves the form half a second after the last change. `settings` is what `useQuery(settingsQuery)` loaded, so draw the form once it is there. `saveSettings` throws what the server refused, as `onSubmit` does: `if (error) throw new Error(error.message)`. Without that, a refused save reads as saved. `scope` runs the saves in order. The form resets only when nothing was typed while the save ran; a reset without that check loses the text typed in between.
 
 ```tsx
 const save = useMutation({ mutationFn: saveSettings, scope: { id: "settings" } })
