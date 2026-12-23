@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
 
 import { features } from "../../../../../packages/config/src/site"
 import {
@@ -9,6 +9,12 @@ import {
   normalize,
   openDisposable,
   POSTGRES_URL,
+  racing,
+  removeSeededUser,
+  SEEDED_EMAIL,
+  SEEDED_ID,
+  SEEDED_OWNER_EMAIL,
+  SEEDED_OWNER_ID,
   signInAsAgent,
   signOut,
 } from "../../../../stack"
@@ -226,5 +232,192 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     } finally {
       await sql.end()
     }
+  })
+})
+
+// WHY: a delete cannot be taken back, so each refusal and each row it takes along is held against the database itself.
+describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
+  let agent: Client
+  let agentId = ""
+  let sql: Bun.SQL
+
+  // WHY: the agent sign-in is the only one a test can make, so a session of it is handed to the made-up person.
+  const signInAs = async (userId: string, impersonatedBy: string | null = null) => {
+    const client = await signInAsAgent()
+    const cookie = [...client.cookies].find(([name]) => name.endsWith("session_token"))?.[1] ?? ""
+    const [token] = decodeURIComponent(cookie).split(".")
+    await sql`update session set user_id = ${userId}, impersonated_by = ${impersonatedBy} where token = ${token}`
+    return client
+  }
+
+  const deleteAccount = async (client: Client) => {
+    const { body, status } = await client.send<{ message: string }>(
+      "POST",
+      "/api/auth/delete-user",
+      {},
+    )
+    return { message: body.message, status }
+  }
+
+  const deleted = { message: "User deleted", status: 200 }
+
+  const accounts = async (): Promise<string[]> =>
+    (
+      await sql`select id from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID}) order by id`.values()
+    ).flat()
+
+  const organizations = async (): Promise<string[]> =>
+    (await sql`select id from organization where id like 'golden-%' order by id`.values()).flat()
+
+  const join = async (organizationId: string, members: Record<string, string>) => {
+    await sql`insert into organization (id, name, slug, created_at) values (${organizationId}, ${`Org ${organizationId}`}, ${organizationId}, now()) on conflict do nothing`
+    for (const [userId, role] of Object.entries(members)) {
+      await sql`insert into member (id, organization_id, user_id, role, created_at) values (${`${organizationId}-${userId}`}, ${organizationId}, ${userId}, ${role}, now())`
+    }
+  }
+
+  beforeAll(async () => {
+    agent = await signInAsAgent()
+    const user = await agent.json<{ data: { id: string } }>("/api/v1/user")
+    agentId = user.body.data.id
+    sql = await openDisposable()
+  })
+
+  beforeEach(async () => {
+    await removeSeededUser()
+    await sql`delete from organization where id like 'golden-%'`
+    await sql`insert into "user" (id, name, email, email_verified, role) values (${SEEDED_ID}, 'Golden Seed', ${SEEDED_EMAIL}, true, 'user'), (${SEEDED_OWNER_ID}, 'Golden Owner', ${SEEDED_OWNER_EMAIL}, true, 'user')`
+  })
+
+  afterAll(async () => {
+    try {
+      await removeSeededUser()
+      await sql`delete from organization where id like 'golden-%'`
+      await sql`update "user" set role = 'owner' where id = ${agentId}`
+      await sql.end()
+    } finally {
+      await signOut(agent)
+    }
+  })
+
+  test("the account goes with its sessions, and the activity page still names who acted", async () => {
+    const person = await signInAs(SEEDED_ID)
+    const other = await signInAs(SEEDED_ID)
+    const summary = `Unbanned ${SEEDED_ID}`
+    await sql`insert into activity (id, actor_id, actor, action, summary) values ('golden-activity', ${SEEDED_ID}, ${SEEDED_EMAIL}, 'user.unban', ${summary})`
+    try {
+      expect(await deleteAccount(person)).toEqual(deleted)
+      expect(await accounts()).toEqual([SEEDED_OWNER_ID])
+      expect(person.cookies.size).toBe(0)
+      const elsewhere = await other.json("/api/auth/get-session?disableCookieCache=true")
+      expect(elsewhere.body).toBeNull()
+      const activity = await agent.json<{
+        data: { events: { actorId: string | null; actor: string }[] }
+      }>(`/api/v1/admin/activity?q=${encodeURIComponent(summary)}`)
+      expect(activity.body.data.events).toMatchObject([{ actorId: null, actor: SEEDED_EMAIL }])
+    } finally {
+      await sql`delete from activity where id = 'golden-activity'`
+    }
+  })
+
+  test("the last owner who can sign in is refused", async () => {
+    await sql`update "user" set role = 'owner', banned = true where id = ${SEEDED_ID}`
+    const { message, status } = await deleteAccount(agent)
+    expect(status).toBe(403)
+    expect(message).toContain("last console owner")
+  })
+
+  test("of the last two owners at once, one stays", async () => {
+    await sql`update "user" set role = 'user' where id = ${agentId}`
+    await sql`update "user" set role = 'owner' where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
+    try {
+      const owners = await Promise.all([signInAs(SEEDED_ID), signInAs(SEEDED_OWNER_ID)])
+      const answers = await racing(
+        sql,
+        (writer) =>
+          writer`select id from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID}) order by id for update`,
+        ...owners.map((owner) => () => deleteAccount(owner)),
+      )
+      expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 403])
+      expect(await accounts()).toHaveLength(1)
+    } finally {
+      await sql`update "user" set role = 'owner' where id = ${agentId}`
+    }
+  })
+
+  if (features.organizations) {
+    test("an organization with no one else goes, and one with another owner stays", async () => {
+      await join("golden-alone", { [SEEDED_ID]: "owner" })
+      await join("golden-joined", { [SEEDED_ID]: "member", [SEEDED_OWNER_ID]: "owner" })
+      await join("golden-shared", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "admin,owner" })
+      expect(await deleteAccount(await signInAs(SEEDED_ID))).toEqual(deleted)
+      expect(await organizations()).toEqual(["golden-joined", "golden-shared"])
+    })
+
+    test("the only owner of an organization with other members is refused, with its name", async () => {
+      await join("golden-alone", { [SEEDED_ID]: "owner" })
+      await join("golden-led", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "admin" })
+      const { message, status } = await deleteAccount(await signInAs(SEEDED_ID))
+      expect(status).toBe(403)
+      expect(message).toContain("Org golden-led")
+      expect(await organizations()).toEqual(["golden-alone", "golden-led"])
+      expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+    })
+
+    test("of an organization's last two owners at once, one stays", async () => {
+      await join("golden-led", {
+        [agentId]: "member",
+        [SEEDED_ID]: "owner",
+        [SEEDED_OWNER_ID]: "owner",
+      })
+      const owners = await Promise.all([signInAs(SEEDED_ID), signInAs(SEEDED_OWNER_ID)])
+      const answers = await racing(
+        sql,
+        (writer) =>
+          writer`select id from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID}) order by id for update`,
+        ...owners.map((owner) => () => deleteAccount(owner)),
+      )
+      expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 403])
+      expect(await accounts()).toHaveLength(1)
+    })
+
+    test("another device cannot create an organization after the delete", async () => {
+      const other = await signInAs(SEEDED_ID)
+      // WHY: this read caches the session in a cookie, which stays good for 5 minutes.
+      await other.json("/api/auth/get-session")
+      expect(await deleteAccount(await signInAs(SEEDED_ID))).toEqual(deleted)
+      const { status } = await other.send("POST", "/api/auth/organization/create", {
+        name: "Golden Late",
+        slug: "golden-late",
+      })
+      const [late] = await sql`delete from organization where slug = 'golden-late' returning id`
+      expect(status).toBe(401)
+      expect(late).toBeUndefined()
+    })
+
+    test("a team counts one seat less", async () => {
+      await join("golden-shared", { [SEEDED_ID]: "member", [SEEDED_OWNER_ID]: "owner" })
+      await sql`insert into team (id, name, organization_id, member_count, created_at) values ('golden-team', 'Golden Team', 'golden-shared', 2, now())`
+      await sql`insert into team_member (id, team_id, user_id) values ('golden-seat-1', 'golden-team', ${SEEDED_ID}), ('golden-seat-2', 'golden-team', ${SEEDED_OWNER_ID})`
+      expect(await deleteAccount(await signInAs(SEEDED_ID))).toEqual(deleted)
+      const [team] = await sql`select member_count from team where id = 'golden-team'`
+      expect(team.member_count).toBe(1)
+    })
+  }
+
+  test("a banned person is refused, so a new sign-up cannot clear the ban", async () => {
+    const person = await signInAs(SEEDED_ID)
+    await sql`update "user" set banned = true where id = ${SEEDED_ID}`
+    const { message, status } = await deleteAccount(person)
+    expect(status).toBe(403)
+    expect(message).toContain("banned")
+    expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+  })
+
+  test("an admin acting as someone cannot delete that account", async () => {
+    const { message, status } = await deleteAccount(await signInAs(SEEDED_ID, agentId))
+    expect(status).toBe(403)
+    expect(message).toContain("acting as")
+    expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
   })
 })

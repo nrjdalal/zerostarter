@@ -15,6 +15,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
+import { deleteUser } from "@/delete-user"
 import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
@@ -86,6 +87,7 @@ export const auth = betterAuth({
       create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
       update: { after: recordLastActive },
     },
+    user: { delete: { before: deleteUser } },
   },
   onAPIError: {
     throw: true,
@@ -121,6 +123,7 @@ export const auth = betterAuth({
       ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
       : {}),
   },
+  user: { ...schemaOptions.user, deleteUser: { enabled: true } },
 })
 
 // Magic-link sign-in shows in the UI only when its server plugin is registered; add `magicLink({ sendMagicLink })` to `plugins` in @/schema (and implement the sender) to enable it.

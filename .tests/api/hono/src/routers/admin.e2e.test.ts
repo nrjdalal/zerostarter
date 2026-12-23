@@ -9,6 +9,7 @@ import {
   normalize,
   openDisposable,
   POSTGRES_URL,
+  racing,
   removeSeededUser,
   SEEDED_EMAIL,
   SEEDED_ID,
@@ -17,6 +18,7 @@ import {
   seedUser,
   signInAsAgent,
   signOut,
+  waitForBlocked,
   withAgentAs,
 } from "../../../../stack"
 
@@ -38,38 +40,6 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   const banSet = (ids: string[]) =>
     agent.send<Batch>("PATCH", "/api/v1/admin/users/status", { banned: true, ids })
 
-  const waitForBlocked = async (sql: Bun.SQL, count: number) => {
-    let waiting = 0
-    for (let tries = 0; waiting < count && tries < 200; tries++) {
-      await Bun.sleep(25)
-      const [row] =
-        await sql`select count(*)::int as n from pg_stat_activity where cardinality(pg_blocking_pids(pid)) > 0`
-      waiting = row.n
-    }
-    expect(waiting).toBe(count)
-  }
-
-  // WHY: the write stays open on the test's own connection until each request in turn waits on a lock, so the race lands the same way on every run.
-  const racing = async <T>(
-    sql: Bun.SQL,
-    write: (writer: Bun.ReservedSQL) => Promise<unknown>,
-    ...requests: (() => Promise<T>)[]
-  ): Promise<T[]> => {
-    const writer = await sql.reserve()
-    try {
-      await writer`begin`
-      await write(writer)
-      const answers: Promise<T>[] = []
-      for (const request of requests) {
-        answers.push(request())
-        await waitForBlocked(sql, answers.length)
-      }
-      await writer`commit`
-      return await Promise.all(answers)
-    } finally {
-      writer.release()
-    }
-  }
   let agentId = ""
   let activityBefore = 0
 

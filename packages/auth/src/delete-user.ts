@@ -1,0 +1,85 @@
+import { db, member, organization, team, teamMember, user } from "@packages/db"
+import type { GenericEndpointContext } from "better-auth"
+import { APIError } from "better-auth/api"
+import { and, asc, eq, gt, inArray, ne, or, sql } from "drizzle-orm"
+
+import { isBanned } from "@/access"
+
+const refuse = (message: string) => new APIError("FORBIDDEN", { message })
+
+// WHY: Better Auth runs its own delete after this hook and outside any lock, so the guards and the delete share one transaction here, and its delete then finds nothing left to do.
+export const deleteUser = async (
+  { id }: { id: string },
+  context: GenericEndpointContext | null,
+) => {
+  if (context?.context.session?.session.impersonatedBy) {
+    throw refuse("You are acting as this person, so you cannot delete their account.")
+  }
+  await db.transaction(async (tx) => {
+    // WHY: the owners and the account lock in id order, as the console's own writes do, so of the last two owners the second one waits and then reads the first one gone.
+    const accounts = await tx
+      .select({ id: user.id, banned: user.banned, role: user.role })
+      .from(user)
+      .where(or(eq(user.role, "owner"), eq(user.id, id)))
+      .orderBy(asc(user.id))
+      .for("update")
+    const self = accounts.find((account) => account.id === id)
+    if (!self) return
+    if (isBanned(self)) throw refuse("This account is banned, so it cannot be deleted.")
+    const owners = accounts.filter((account) => account.role === "owner" && !isBanned(account))
+    if (owners.length === 1 && owners[0].id === id) {
+      throw refuse("You are the last console owner. Make someone else an owner first.")
+    }
+
+    const organizations = await tx
+      .select({ id: organization.id, name: organization.name, role: member.role })
+      .from(organization)
+      .innerJoin(member, and(eq(member.organizationId, organization.id), eq(member.userId, id)))
+      .orderBy(asc(organization.id))
+      .for("update", { of: organization })
+    const others = await tx
+      .select({
+        id: member.organizationId,
+        owned: sql<boolean>`bool_or('owner' = any(string_to_array(${member.role}, ',')))`,
+      })
+      .from(member)
+      .where(
+        and(
+          inArray(
+            member.organizationId,
+            organizations.map((row) => row.id),
+          ),
+          ne(member.userId, id),
+        ),
+      )
+      .groupBy(member.organizationId)
+    const owned = new Map(others.map((row) => [row.id, row.owned]))
+    const led = organizations.filter(
+      (row) => row.role.split(",").includes("owner") && owned.get(row.id) === false,
+    )
+    if (led.length > 0) {
+      const names = led.map((row) => row.name).join(", ")
+      throw refuse(`You are the only owner of ${names}. Make another member an owner first.`)
+    }
+    const alone = organizations.filter((row) => !owned.has(row.id)).map((row) => row.id)
+    await tx.delete(organization).where(inArray(organization.id, alone))
+
+    const seats = await tx
+      .delete(teamMember)
+      .where(eq(teamMember.userId, id))
+      .returning({ teamId: teamMember.teamId })
+    await tx
+      .update(team)
+      .set({ memberCount: sql`${team.memberCount} - 1` })
+      .where(
+        and(
+          gt(team.memberCount, 0),
+          inArray(
+            team.id,
+            seats.map((seat) => seat.teamId),
+          ),
+        ),
+      )
+    await tx.delete(user).where(eq(user.id, id))
+  })
+}

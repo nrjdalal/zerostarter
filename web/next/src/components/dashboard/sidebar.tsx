@@ -39,10 +39,14 @@ const readLastOrgId = (userId: string) => {
   return pair && decodeURIComponent(pair.slice(name.length + 1))
 }
 
+export const clearLastOrgId = (userId: string) => {
+  document.cookie = `${LAST_ORG_COOKIE}_${userId}=; path=/; max-age=0; SameSite=Lax`
+}
+
 const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
   const saved = readLastOrgId(userId)
   if (!saved || orgs.some((org) => org.id === saved)) return false
-  document.cookie = `${LAST_ORG_COOKIE}_${userId}=; path=/; max-age=0; SameSite=Lax`
+  clearLastOrgId(userId)
   return true
 }
 
