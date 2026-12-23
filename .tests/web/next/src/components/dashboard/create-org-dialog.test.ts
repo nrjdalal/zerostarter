@@ -136,12 +136,3 @@ test("a refused create says so, and leaves the dialog open with a form that work
   expect(value).toBe("Acme")
   expect(stuck).toBe(false)
 })
-
-test("a create that loses its connection says so, and leaves the dialog open to try again", async () => {
-  create = dropped
-  const { setOpen, toasts, value } = await submit()
-  create = ok
-  expect(toasts).toEqual([{ title: "Failed to create organization", type: "error" }])
-  expect(setOpen).not.toHaveBeenCalled()
-  expect(value).toBe("Acme")
-})

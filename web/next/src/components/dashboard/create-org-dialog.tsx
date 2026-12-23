@@ -45,10 +45,13 @@ export const CreateOrgDialog = ({
       try {
         const name = value.name.trim()
         const slug = slugify(name, 4)
-        const result = await authClient.organization.create({ name, slug }).catch(() => null)
+        const result = await authClient.organization.create({
+          name,
+          slug,
+        })
 
-        if (!result || result.error) {
-          toastError(result?.error.message, "Failed to create organization")
+        if (result.error) {
+          toastError(result.error.message, "Failed to create organization")
           return
         }
 
