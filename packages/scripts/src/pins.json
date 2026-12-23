@@ -29,7 +29,6 @@
     "marker": "nano-spawn@3.0.0",
     "package": "nano-spawn",
     "recopy": "re-condense the new release's spawn and its Windows shim handling into the file, then update the version in its first line",
-    "starterOnly": true,
     "version": "3.0.0"
   },
   {
@@ -46,7 +45,6 @@
     "marker": "@paper-design/shaders 0.0.84",
     "package": "@paper-design/shaders",
     "recopy": "compare the new release's grain-gradient fragment shader with FRAG in the file, then update the version in the comment at the top",
-    "starterOnly": true,
     "version": "0.0.84"
   },
   {

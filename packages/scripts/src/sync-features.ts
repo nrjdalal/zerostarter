@@ -52,7 +52,6 @@ export const siteValues = (site: string): Record<string, boolean> => {
 }
 
 export const siteWant = (site: string, keys: string[]): string => {
-  if (!siteRe.test(site)) throw new Error("site.ts lost its features export")
   const have = siteValues(site)
   const body = keys.map((key) => `  ${key}: ${have[key] ?? true},`).join("\n")
   return site.replace(siteRe, (_, a: string, __: string, c: string) => `${a}${body}${c}`)
@@ -73,20 +72,17 @@ if (import.meta.main) {
   const exists = (path: string) => Bun.file(join(root, path)).exists()
   const read = (path: string) => Bun.file(join(root, path)).text()
   const entries: readonly Entry[] = FEATURES
-  const fork = !(await exists(".gitpickignore"))
   const targets: { path: string; want: string }[] = []
   let values: Record<string, boolean> = Object.fromEntries(entries.map((e) => [e.key, true]))
-  if (await exists(SITE)) {
-    const have = await read(SITE)
-    if (!fork || siteRe.test(have)) {
-      const site = siteWant(
-        have,
-        entries.map((e) => e.key),
-      )
-      values = siteValues(site)
-      targets.push({ path: join(root, SITE), want: site })
-    } else console.log(`sync-features: skipped ${SITE}, which has no typed features export`)
-  }
+  const have = (await exists(SITE)) ? await read(SITE) : ""
+  if (siteRe.test(have)) {
+    const site = siteWant(
+      have,
+      entries.map((e) => e.key),
+    )
+    values = siteValues(site)
+    targets.push({ path: join(root, SITE), want: site })
+  } else console.log(`sync-features: skipped ${SITE}, no typed features export`)
   const docs: [string, string, (doc: string) => string][] = [
     [
       FEATURES_DOC,
@@ -101,11 +97,10 @@ if (import.meta.main) {
     ],
   ]
   for (const [path, marker, render] of docs) {
-    if (fork && !(await exists(path))) console.log(`sync-features: skipped ${path}, not found`)
+    if (!(await exists(path))) console.log(`sync-features: skipped ${path}, not found`)
     else {
       const doc = await read(path)
-      if (fork && !doc.includes(marker))
-        console.log(`sync-features: skipped ${path}, no features markers`)
+      if (!doc.includes(marker)) console.log(`sync-features: skipped ${path}, no features markers`)
       else {
         const want = render(doc)
         targets.push({

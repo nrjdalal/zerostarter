@@ -13,6 +13,12 @@ test("every tracked test file sits under .tests/, the folder bun run test runs",
   expect(tracked.filter((file) => !file.startsWith(".tests/"))).toEqual([])
 })
 
+test("every file sort-exceptions.json names is tracked here, so sort-check skips none of its entries", async () => {
+  const exceptions = await Bun.file(join(root, "packages/scripts/src/sort-exceptions.json")).json()
+  const tracked = git(root, "ls-files", "-z").split("\0")
+  expect(exceptions.filter((e: { path: string }) => !tracked.includes(e.path))).toEqual([])
+})
+
 const bunVersion = async () => {
   const { packageManager } = await Bun.file(join(root, "package.json")).json()
   const version = /^bun@(\d+\.\d+\.\d+)$/.exec(packageManager)?.[1]

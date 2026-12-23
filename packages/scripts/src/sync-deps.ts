@@ -11,7 +11,6 @@ export type Pin = {
   marker: string
   package: string
   recopy: string
-  starterOnly?: boolean
   version: string
 }
 
@@ -64,8 +63,8 @@ export const checkPins = async (
       const text = await Bun.file(join(root, pin.file))
         .text()
         .catch(() => null)
-      if (text === null && pin.starterOnly) return { id: pin.id, kind: "skipped", pin }
-      if (text === null || !text.includes(pin.marker)) return { id: pin.id, kind: "drift", pin }
+      if (text === null) return { id: pin.id, kind: "skipped", pin }
+      if (!text.includes(pin.marker)) return { id: pin.id, kind: "drift", pin }
       try {
         const latest = latestEligible(await fetchPackument(pin.package), now)
         if (latest !== undefined && Bun.semver.order(latest, pin.version) === 1) {
@@ -87,7 +86,7 @@ export const report = (results: Result[]): string[] =>
       case "drift":
         return `drift ${pin.id}: ${pin.file} no longer holds "${pin.marker}"; update pins.json with the file`
       case "skipped":
-        return `skipped ${pin.id}: ${pin.file} is not in this tree (a file the starter keeps and forks do not take)`
+        return `skipped ${pin.id}: ${pin.file} is not in this tree`
       case "stale":
         return `stale ${pin.id}: ${pin.package} pinned ${pin.version}, latest ${result.latest}: ${pin.recopy}`
       case "unchecked":
