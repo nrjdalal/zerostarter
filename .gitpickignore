@@ -40,9 +40,12 @@ web/next/public/
 .tests/toolchain.test.ts
 .tests/web/next/content/
 .tests/web/next/next.config.e2e.test.ts
+.tests/web/next/src/app/(console)/not-found.test.ts
 .tests/web/next/src/app/(marketing)/
+.tests/web/next/src/app/error.test.ts
 .tests/web/next/src/app/globals.test.ts
 .tests/web/next/src/app/layout.e2e.test.ts
+.tests/web/next/src/components/blog/blog-post-list.test.ts
 .tests/web/next/src/components/file-names.test.ts
 .tests/web/next/src/components/marketing/
 .tests/web/next/src/components/shell/page-shell.e2e.test.ts

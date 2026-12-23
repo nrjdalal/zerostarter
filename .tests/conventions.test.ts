@@ -13,6 +13,7 @@ import { fromRoot, root } from "./root"
 const ROUTERS = fromRoot("api/hono/src/routers")
 const app = fromRoot("web/next/src/app")
 const web = fromRoot("web/next/src")
+const readWeb = (path: string) => Bun.file(join(web, path)).text()
 
 const src = "api/hono/src"
 
@@ -101,9 +102,7 @@ test("no file renders two mains, and no layout wraps Fumadocs' own main in anoth
   const files = (await Array.fromAsync(scan("**/*.tsx", web))).filter(
     (file) => !file.startsWith("components/ui/"),
   )
-  const sources = await Promise.all(
-    files.map(async (file) => [file, await Bun.file(join(web, file)).text()] as const),
-  )
+  const sources = await Promise.all(files.map(async (file) => [file, await readWeb(file)] as const))
   for (const [file, text] of sources) {
     const mains = text.match(/<main\b/g)?.length ?? 0
     expect(`${file} ${mains <= 1}`).toBe(`${file} true`)
@@ -128,3 +127,24 @@ test("the manifests read are the root's and every workspace's, the package.json 
     .sort()
   expect(await manifestPaths(rootPkg, root)).toEqual(files)
 })
+
+test("the root layout renders no navbar; each area outside the two shells renders its own", async () => {
+  expect(await readWeb("app/layout.tsx")).not.toContain("Navbar")
+  for (const [path, tag] of [
+    ["app/(content)/blog/layout.tsx", '<Navbar active="/blog" />'],
+    ["app/(content)/docs/layout.tsx", '<Navbar active="/docs" />'],
+    ["app/error.tsx", "<Navbar />"],
+    ["app/not-found.tsx", "<Navbar />"],
+    ["app/waitlist/layout.tsx", "<Navbar />"],
+  ])
+    expect(await readWeb(path)).toContain(tag)
+  for (const shell of ["app/(console)/console/layout.tsx", "app/(protected)/layout.tsx"])
+    expect(await readWeb(shell)).not.toContain("Navbar")
+})
+
+test.each(["app/(content)/blog/[[...slug]]/page.tsx", "app/(content)/docs/[[...slug]]/page.tsx"])(
+  "%s is allowed to block, with its reason on the line above",
+  async (page) => {
+    expect(await readWeb(page)).toMatch(/\n\/\/ WHY: [^\n]+\nexport const instant = false\n/)
+  },
+)

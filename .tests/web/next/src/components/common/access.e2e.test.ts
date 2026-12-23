@@ -31,7 +31,8 @@ const LOSE_CHUNKS = `{
 }`
 
 describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
-  const dialogs: [string, string, string[]][] = [["Login", "/", ["Login"]]]
+  // WHY: an owner's home may have no navbar, and the not-found page shows it.
+  const dialogs: [string, string, string[]][] = [["Login", "/no-such-page", ["Login"]]]
   if (features.allowlist) dialogs.push(["Add rule", "/console/allowlist", ["Add rule"]])
   if (features.organizations)
     dialogs.push([

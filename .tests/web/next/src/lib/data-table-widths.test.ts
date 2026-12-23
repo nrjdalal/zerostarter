@@ -5,7 +5,7 @@ import { autoWidthUnits, measureLabelPx } from "../../../../../web/next/src/lib/
 // WHY: these widths are DM Sans's own, so the file stays in the starter, where no owner's font can turn it red.
 
 test("sums the per-character advances of the generated metrics", () => {
-  // The generator asserts these against real font shaping, so a drift here means the consumer drifted, not the data.
+  // WHY: the generator asserts these against real font shaping, so a drift here means the consumer drifted, not the data.
   expect(measureLabelPx("Name")).toBeCloseTo(38.44, 1)
   expect(measureLabelPx("Joined")).toBeCloseTo(44.31, 1)
 })

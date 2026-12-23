@@ -41,7 +41,6 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       expect(response.status).toBe(200)
       const html = await response.text()
       expect(html).toContain("agent@local.host")
-      expect(html).toContain(HEADER)
     })
   })
 
