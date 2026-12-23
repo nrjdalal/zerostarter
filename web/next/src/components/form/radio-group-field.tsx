@@ -21,7 +21,7 @@ export const RadioGroupField = ({
         onValueChange={(value: string) => field.handleChange(value)}
       >
         {options.map(({ disabled, label, value }) => (
-          <Field key={value} data-disabled={disabled || control.disabled} orientation="horizontal">
+          <Field key={value} data-disabled={disabled} orientation="horizontal">
             <RadioGroupItem
               aria-invalid={isInvalid}
               disabled={disabled}

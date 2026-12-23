@@ -92,11 +92,13 @@ afterEach(() => {
 const mount = ({
   hide,
   onSubmit = () => {},
+  schema = formSchema,
   values = GOOD,
   words = {},
 }: {
   hide?: string
   onSubmit?: (value: typeof GOOD) => unknown
+  schema?: typeof formSchema
   values?: typeof GOOD
   words?: object
 } = {}) => {
@@ -104,7 +106,7 @@ const mount = ({
     const form = useForm({
       defaultValues: values,
       onSubmit: ({ value }: { value: typeof GOOD }) => onSubmit(value),
-      validators: { onSubmit: formSchema },
+      validators: { onSubmit: schema },
     })
     return h(
       Form,
@@ -165,6 +167,19 @@ test("an empty send names every fault, and the focus goes to the first, then to 
   send()
   await settle()
   expect(document.activeElement).toBe(find("[name=bio]"))
+})
+
+test("an error stays when the focus leaves a field that is still wrong", async () => {
+  const { alerts, find, send } = mount({ values: EMPTY })
+  send()
+  await settle()
+  const shown = alerts()
+  expect(shown.length).toBe(7)
+  for (const wrong of find("form").querySelectorAll<HTMLElement>("[aria-invalid=true]"))
+    wrong.focus()
+  find("[type=submit]").focus()
+  await settle()
+  expect(alerts()).toEqual(shown)
 })
 
 test.each([
@@ -264,16 +279,38 @@ test("one send at a time: a second one while the first is out does nothing", asy
   expect(sent).toEqual(["Jane Roe", "Jane Roe"])
 })
 
-test("a send stopped by a field that is not on the page names the field", async () => {
+test("a rule over two fields is checked again at each send, whichever of them changed", async () => {
+  const sent: string[] = []
+  const { alerts, send, type } = mount({
+    onSubmit: ({ name }) => sent.push(name),
+    schema: formSchema.check(
+      z.refine(({ name, site }) => name === site, { error: "They differ.", path: ["site"] }),
+    ),
+  })
+  send()
+  await settle()
+  expect(alerts()).toEqual(["They differ."])
+  type("[name=name]", GOOD.site)
+  send()
+  await settle()
+  expect(sent).toEqual([GOOD.site])
+})
+
+test.each([
+  ["development", "No field on screen shows: role"],
+  ["production", undefined],
+])("in %s, a send stopped by a field that is not on the page says %s", async (mode, message) => {
+  const { NODE_ENV } = process.env
+  ends.push(() => Object.assign(process.env, { NODE_ENV }))
+  Object.assign(process.env, { NODE_ENV: mode })
   const { find } = mount({ hide: "role", values: { ...GOOD, role: "" } })
   const button = find("[type=submit]")
   // WHY: bun test fails on any unhandled rejection, so the test calls the form's own handler, read off React's tree, and awaits what it throws.
   let fiber = Object.entries<any>(button).find(([key]) => key.startsWith("__reactFiber$"))![1]
   while (fiber.type !== "form") fiber = fiber.return
   const event = { currentTarget: find("form"), preventDefault: () => {} }
-  await expect(fiber.memoizedProps.onSubmit(event)).rejects.toThrow(
-    "No field on screen shows: role",
-  )
+  const outcome = await fiber.memoizedProps.onSubmit(event).catch((error: Error) => error.message)
+  expect(outcome).toBe(message)
   await settle()
 })
 
