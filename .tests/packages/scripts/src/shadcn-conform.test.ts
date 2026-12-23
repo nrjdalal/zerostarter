@@ -6,6 +6,7 @@ import { join } from "pathe"
 import {
   parse,
   patchButton,
+  patchCalendar,
   patchCheckbox,
   patchSidebar,
   patchSpinner,
@@ -377,6 +378,32 @@ describe("patches", () => {
     expect(() => patch(patchCheckbox, raw.replaceAll("CheckboxPrimitive.Root", "Box"))).toThrow(
       "shape changed",
     )
+  })
+
+  test("patchCalendar passes the day button the ref that focuses it once", () => {
+    const raw = [
+      "function CalendarDayButton({ day, modifiers, ...props }: Props) {",
+      "  const ref = React.useRef<HTMLButtonElement>(null)",
+      "  React.useEffect(() => {",
+      "    if (modifiers.focused) ref.current?.focus()",
+      "  }, [modifiers.focused])",
+      '  return (<Button variant="ghost" data-day={day.date} {...props} />)',
+      "}",
+    ].join("\n")
+    const once = patch(patchCalendar, raw)
+    expect(once).toBe(raw.replace("<Button variant", "<Button ref={ref} variant"))
+    expect(patch(patchCalendar, once)).toBe(once)
+    for (const [from, to] of [
+      ["data-day", "data-date"],
+      ["ref.current?.focus()", "focusDay()"],
+    ] as const)
+      expect(() => patch(patchCalendar, raw.replace(from, to))).toThrow("shape changed")
+  })
+
+  test("the committed calendar.tsx is patchCalendar's fixed point", async () => {
+    const text = await Bun.file(fromRoot("web/next/src/components/ui/calendar.tsx")).text()
+    expect(text).toContain("ref={ref}")
+    expect(patch(patchCalendar, text)).toBe(text)
   })
 
   test("patchSpinner types the props off the Remixicon component once", () => {
