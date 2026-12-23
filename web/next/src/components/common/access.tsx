@@ -8,7 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { toastError } from "@/lib/toast-error"
+import { toast } from "@/components/ui/toast"
 
 const loadAccessDialog = () => import("./access-dialog")
 
@@ -54,7 +54,10 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
           setOpen(true)
           loadAccessDialog().then(setDialog, () => {
             setOpen(false)
-            toastError(undefined, "Failed to load. Please try again, or reload the page.")
+            toast.add({
+              title: "Failed to load. Please try again, or reload the page.",
+              type: "error",
+            })
           })
         }}
       >
