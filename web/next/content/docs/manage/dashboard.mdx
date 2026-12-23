@@ -68,7 +68,7 @@ The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link w
 
 Pages never hand-roll centering, width, or padding. They wrap content in two components:
 
-- **`PageShell`** (`web/next/src/components/shell/page-shell.tsx`): the container. Owns `mx-auto`, width, and `p-4 sm:p-6` via a `size` variant: `sm`, `md`, `lg` (default), `full`. Leave `size` out, so every page places its header at the same spot.
+- **`PageShell`** (`web/next/src/components/shell/page-shell.tsx`): the container. Owns `mx-auto`, width, and `p-4 sm:p-6` via a `size` variant: `sm`, `md`, `lg` (default), `full`. Leave `size` out, so every page places its header at the same spot. A form page may cap its content column, never its header, at `max-w-2xl`, as [Settings](#settings) does.
 - **`PageHeader`** (`web/next/src/components/shell/page-header.tsx`): the title row. Takes `title`, an optional `description`, and optional `actions`, and renders the page's single `<h1>`.
 
 A new protected page is a file under `(protected)/` that awaits the guard first (it inherits the sidebar automatically), with its content wrapped in the shell:
