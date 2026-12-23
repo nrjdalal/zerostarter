@@ -65,6 +65,15 @@ A failing test or type error blocks the merge. The details worth knowing:
 - **`sync:ignore`** writes `.dockerignore` from `.gitignore`: each folder pattern git matches at any depth gains a `**/` prefix, since Docker matches each pattern from the build context's root, and the git-only tail gives way to the docker-only one. The pre-commit hook runs it when `.gitignore` is staged, so a hand edit to `.dockerignore` fails CI's `--check`.
 - **`test`** builds `packages/*` and regenerates the data-table font metrics first. The build comes first because a test reaches a shared package the way the apps do, through its published `exports`, which point at `dist`; without it a fresh checkout fails to resolve the import rather than failing an assertion. Turbo caches the build, so a repeat run costs milliseconds. `bun test` skips a dot folder when it scans, so the script names the suite as a path, `bun test ./.tests`; run one file the same way, `bun test ./.tests/<path>`, since without the leading `./` the path reads as a name filter and matches nothing. Each test gets 30 s (`--timeout 30000`), and a test passes its own timeout as the third argument only to run longer. The files run in parallel (`--parallel`), one worker process per core with each file in a fresh global object, so a test listens on port `0` and writes under a folder of its own (`tmpDir` from `.tests/tmp.ts`) rather than a fixed port or path another file could hold at the same moment. CI runs this suite in the `auto-test` workflow's `test-shard` jobs, each with `--shard=<i>/<n>`, and `test` is the one check over every shard.
 
+### Your first test
+
+A new project has no `.tests/` folder, and the test scripts pass without one. Your first test starts it:
+
+1. Put the test under `.tests/`, at the path of the file it covers: `api/hono/src/lib/sql.ts` is tested by `.tests/api/hono/src/lib/sql.test.ts`. `bun run test` runs it.
+2. To give it a type check and its `@/` imports, write `{}` to a `tsconfig.json` that mirrors the workspace's own, `.tests/api/hono/tsconfig.json` here, and run `bun run sync:config`, which fills it in. `bun run check-types` then covers every `.ts` test below it.
+
+A test with no `tsconfig.json` above it runs but is not type-checked, and `bun run test:e2e` passes while there is no `*.e2e.test.ts`. Once `.tests/` exists, `bun run new route` and `bun run new package` each write a test there too.
+
 ### The end-to-end suite
 
 `bun run test:e2e` is a golden suite: every contract response is snapshotted, and `bun run test:e2e --update-snapshots` accepts a deliberate change. It needs a running **local-stage** stack:
