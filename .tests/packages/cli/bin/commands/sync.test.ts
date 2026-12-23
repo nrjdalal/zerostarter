@@ -471,10 +471,11 @@ describe("a sync against a local copy of the starter", () => {
 
   test.each([
     ["its install fails", { dependencies: { gone: "file:./gone" } }],
+    ["its rollback fails", {}],
     ["the owner presses Ctrl-C", { scripts: { postinstall: "bun wait.ts" } }],
   ])("a sync that stops halfway because %s says how to go back", async (_, latest) => {
     const interrupted = "scripts" in latest
-    // WHY: Windows has no signal to send another process, only a hard stop
+    // WHY: a Windows terminal writes its own version of the wrap codes read below
     if (interrupted && process.platform === "win32") return
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
@@ -494,6 +495,8 @@ describe("a sync against a local copy of the starter", () => {
       "wait.ts": 'await Bun.write("waiting", "")\nawait Bun.sleep(60_000)\n',
     })
 
+    const lock = join(project, ".git/index.lock")
+    if (Object.keys(latest).length === 0) writeFileSync(lock, "")
     let screen = ""
     const proc = Bun.spawn(
       [process.execPath, fromRoot("packages/cli/bin/index.ts"), "sync", project],
@@ -523,6 +526,7 @@ describe("a sync against a local copy of the starter", () => {
     const out = stripVTControlCharacters(screen || (await new Response(proc.stdout).text()))
     expect(git(project, "status", "--porcelain")).not.toBe("")
     expect(out).toContain(`Sync stopped before it finished, and ${project} holds the changes`)
+    rmSync(lock, { force: true })
     for (const [, path = "", args = ""] of out.matchAll(/git -C "(.+)" (reset --hard|clean -fd)/g))
       git(starter, "-C", path, ...args.split(" "))
     expect(git(project, "status", "--porcelain")).toBe("")
