@@ -64,7 +64,7 @@ To add a field end to end: edit and migrate the schema, then select and return i
 
 - `api/hono/src/index.ts`, the `.route()` chain and `export type AppType`, the whole API shape in one file.
 - `web/next/src/app/layout.tsx`, the web root.
-- `packages/config/src/site.ts`, brand identity and injectable content.
+- `packages/config/src/site.ts`, brand identity and the feature flags.
 
 ## Fast find
 
