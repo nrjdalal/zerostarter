@@ -1,3 +1,41 @@
+## v0.1.66
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.65...v0.1.66)
+
+### 🚀 Enhancements
+
+- **web:** A settings page for your name, email and signed-in devices ([#1264](https://github.com/nrjdalal/zerostarter/pull/1264))
+- **tests:** Give a new project the tests it can use ([#1271](https://github.com/nrjdalal/zerostarter/pull/1271))
+
+### 🩹 Fixes
+
+- **web:** Name the length limit for a long waitlist email and allowlist rule ([#1259](https://github.com/nrjdalal/zerostarter/pull/1259))
+- **web:** Show each failed organization action above what is open, and free the create form ([#1256](https://github.com/nrjdalal/zerostarter/pull/1256))
+- **cli:** Stop init and reinit when git has no name or email ([#1261](https://github.com/nrjdalal/zerostarter/pull/1261))
+- **cli:** A new project passes its own checks ([#1260](https://github.com/nrjdalal/zerostarter/pull/1260))
+- **scripts:** Pass the test scripts when they have no file to run on ([#1262](https://github.com/nrjdalal/zerostarter/pull/1262))
+- **cli:** The suite passes on windows, check-types:tests included ([#1270](https://github.com/nrjdalal/zerostarter/pull/1270))
+- **scripts:** What the generators write passes a project's own checks ([#1269](https://github.com/nrjdalal/zerostarter/pull/1269))
+- **ci:** Skip a data table sample the project already has ([#1265](https://github.com/nrjdalal/zerostarter/pull/1265))
+- **cli:** Sync leaves the files the owner changed or deleted ([#1267](https://github.com/nrjdalal/zerostarter/pull/1267))
+- **ci:** Run each check once on the canary to main pull request ([#1272](https://github.com/nrjdalal/zerostarter/pull/1272))
+
+### 💅 Refactors
+
+- **web:** Cut the error toast helper, its lint rules and the compact error state ([#1257](https://github.com/nrjdalal/zerostarter/pull/1257))
+
+### 📦 Build
+
+- **deps:** Refresh every dependency but typescript ([#1266](https://github.com/nrjdalal/zerostarter/pull/1266))
+
+### ✅ Tests
+
+- **web:** The dialog tests click again once the failing files have ended ([#1268](https://github.com/nrjdalal/zerostarter/pull/1268))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.65
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.64...v0.1.65)
