@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Textarea } from "@/components/ui/textarea"
 
-type InputProps = Omit<ComponentProps<typeof Input>, keyof RowProps> & RowProps
+type Own = keyof RowProps | "id" | "name" | "onBlur" | "onChange" | "value"
+type InputProps = Omit<ComponentProps<typeof Input>, Own> & RowProps
 
 const GroupedInput = ({ children, ...props }: ComponentProps<typeof Input>) =>
   children ? (
@@ -60,7 +61,7 @@ export const TextareaField = ({
   hideLabel,
   label,
   ...props
-}: Omit<ComponentProps<typeof Textarea>, keyof RowProps> & RowProps) => {
+}: Omit<ComponentProps<typeof Textarea>, Own> & RowProps) => {
   const field = useFieldContext<string>()
   return (
     <FieldRow {...props} description={description} hideLabel={hideLabel} label={label}>

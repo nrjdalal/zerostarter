@@ -18,7 +18,6 @@ export const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts()
 
 export type Option = { disabled?: boolean; label: string; value: string }
-export type Options = readonly Option[] | readonly { items: readonly Option[]; label: string }[]
 
 export type RowProps = {
   description?: ReactNode

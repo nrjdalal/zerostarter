@@ -70,8 +70,12 @@ export const AccessDialog = ({
       const result = await authClient.signIn
         .magicLink({ callbackURL: `${config.app.url}/dashboard`, email: value.email })
         .catch(() => null)
-      if (!result || result.error) {
-        toast.add({ title: result?.error.message || "Provider Not Found", type: "error" })
+      if (!result) {
+        toast.add({ title: "Network request failed", type: "error" })
+        return
+      }
+      if (result.error) {
+        toast.add({ title: result.error.message || "Provider Not Found", type: "error" })
         return
       }
       toast.add({ title: "Check your email for the magic link!", type: "success" })

@@ -1,7 +1,7 @@
 "use client"
 
 import { FieldRow, useFieldContext } from "@/components/form/field-row"
-import type { Option, Options, RowProps } from "@/components/form/field-row"
+import type { Option, RowProps } from "@/components/form/field-row"
 import {
   Select,
   SelectContent,
@@ -11,6 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+
+type Options = readonly Option[] | readonly { items: readonly Option[]; label: string }[]
 
 const toItem = ({ label, ...option }: Option) => (
   <SelectItem key={option.value} {...option}>

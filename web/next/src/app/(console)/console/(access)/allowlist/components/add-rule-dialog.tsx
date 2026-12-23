@@ -70,7 +70,7 @@ export const AddRuleDialog = ({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) form.reset()
+        if (!next && !form.state.isSubmitting) form.reset()
       }}
     >
       <form.AppForm>

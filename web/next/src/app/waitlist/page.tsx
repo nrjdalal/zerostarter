@@ -98,7 +98,7 @@ const WaitlistPage = () => {
           </div>
         ) : (
           <form.AppForm>
-            <form.Form className="flex w-full flex-col gap-2 **:data-[slot=field]:relative **:data-[slot=field-error]:mt-1 **:data-[slot=field-error]:text-center **:data-[slot=field-label]:sr-only sm:flex-row sm:items-center sm:**:data-[slot=field-error]:absolute sm:**:data-[slot=field-error]:top-full sm:**:data-[slot=field-error]:left-0 sm:**:data-[slot=field-error]:text-left">
+            <form.Form className="flex w-full flex-col gap-2 **:data-[slot=field]:relative **:data-[slot=field-error]:mt-1 **:data-[slot=field-error]:text-center sm:flex-row sm:items-center sm:**:data-[slot=field-error]:absolute sm:**:data-[slot=field-error]:top-full sm:**:data-[slot=field-error]:left-0 sm:**:data-[slot=field-error]:text-left">
               <form.Field name="subject">
                 {(field) => (
                   <input
@@ -118,6 +118,7 @@ const WaitlistPage = () => {
                   <field.TextField
                     type="email"
                     className="h-12 px-4 text-center text-base sm:text-left"
+                    hideLabel
                     label="Email"
                     placeholder="you@example.com"
                   />
