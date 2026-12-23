@@ -1,0 +1,56 @@
+import { afterAll, expect, test } from "bun:test"
+import { createRequire } from "node:module"
+
+import { GlobalRegistrator } from "@happy-dom/global-registrator"
+
+import { fromRoot } from "../../../../../../../../../root"
+
+const web = createRequire(fromRoot("web/next/package.json"))
+
+process.env.SKIP_ENV_VALIDATION = "true"
+
+// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
+GlobalRegistrator.register()
+
+const { createElement } = await import(web.resolve("react"))
+const { createRoot } = await import(web.resolve("react-dom/client"))
+const { flushSync } = await import(web.resolve("react-dom"))
+// WHY: require.resolve picks the CommonJS build, whose context the page does not read.
+const { QueryClient, QueryClientProvider } = await import(
+  Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
+)
+const { AddRuleDialog } =
+  await import("../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
+
+// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await GlobalRegistrator.unregister()
+})
+
+test.each([
+  { name: "254 characters passes", shown: undefined, value: `@${"a".repeat(249)}.com` },
+  {
+    name: "255 characters is refused, and the input never cuts it",
+    shown: "Enter a rule of at most 254 characters.",
+    value: `@${"a".repeat(250)}.com`,
+  },
+])("an allowlist rule of $name", ({ value, shown }) => {
+  const root = createRoot(document.createElement("div"))
+  const client = new QueryClient()
+  const props = { onAdded: () => {}, open: true, setOpen: () => {} }
+  flushSync(() =>
+    root.render(
+      createElement(QueryClientProvider, { client }, createElement(AddRuleDialog, props)),
+    ),
+  )
+  const input = document.querySelector<HTMLInputElement>("#value")!
+  // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
+  flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))
+  const cuts = input.hasAttribute("maxlength")
+  const error = document.querySelector("[role=alert]")?.textContent
+  flushSync(() => root.unmount())
+  expect(cuts).toBe(false)
+  expect(error).toBe(shown)
+})
