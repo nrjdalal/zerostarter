@@ -95,6 +95,8 @@ export const auth = betterAuth({
       enabled: true,
       maxAge: 300,
     },
+    // WHY: Better Auth lists devices only for a sign-in younger than freshAge, a day by default, and a sign-in never gets younger, so the settings page would lose the list on its second day.
+    freshAge: 0,
   },
   trustedOrigins: env.HONO_TRUSTED_ORIGINS,
   ...schemaOptions,

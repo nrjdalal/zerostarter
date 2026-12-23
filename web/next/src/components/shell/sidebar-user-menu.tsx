@@ -7,6 +7,7 @@ import {
   RiHome4Line,
   RiLogoutBoxLine,
   RiMessage2Line,
+  RiSettings3Line,
   RiTerminalBoxLine,
 } from "@remixicon/react"
 import type { User } from "better-auth/types"
@@ -26,7 +27,7 @@ const getInitials = (name: string) => {
   return name.slice(0, 2).toUpperCase()
 }
 
-// Shared sidebar user dropdown (avatar, identity, home link, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
+// Shared sidebar user dropdown (avatar, identity, home link, settings, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
   const [signingOut, setSigningOut] = useState(false)
 
@@ -67,6 +68,12 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          render={<Link href="/dashboard/user/settings" className="cursor-pointer" />}
+        >
+          <RiSettings3Line />
+          Settings
+        </DropdownMenuItem>
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
