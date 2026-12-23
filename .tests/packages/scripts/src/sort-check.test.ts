@@ -221,12 +221,11 @@ describe("unknownExceptions", () => {
   test("returns each entry that matches no list out of order", () => {
     const entry = { anchor: "/", path: "a.json", reason: "kept" }
     const stale = { anchor: "/", path: "b.json", reason: "gone" }
-    expect(unknownExceptions([entry, stale], checkJson("a.json", '{ "b": 1, "a": 2 }'))).toEqual([
-      stale,
-    ])
+    const findings = checkJson("a.json", '{ "b": 1, "a": 2 }')
+    expect(unknownExceptions([entry, stale], findings, ["a.json", "b.json"])).toEqual([stale])
   })
 
-  test("in a fork, skips an entry for a file the fork does not have", () => {
+  test("skips an entry for a file that is not there", () => {
     const missing = { anchor: "/", path: "packages/cli/a.json", reason: "kept" }
     const stale = { anchor: "/", path: "b.json", reason: "gone" }
     expect(unknownExceptions([missing, stale], [], ["b.json"])).toEqual([stale])

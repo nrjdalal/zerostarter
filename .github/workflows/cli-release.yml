@@ -56,16 +56,22 @@ jobs:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
 
+  check:
+    if: github.event_name == 'push' || github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/cli-check.yml
+
   release:
     if: |
-      always() && !cancelled() && (needs.test.result == 'success' || github.event_name == 'issue_comment') && (
+      always() && !cancelled() && ((needs.test.result == 'success' && needs.check.result == 'success') || github.event_name == 'issue_comment') && (
         github.event_name == 'push' ||
         github.event_name == 'release' ||
         (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/canary') ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
         github.event_name == 'issue_comment' && github.event.comment.user.login == github.repository_owner && startsWith(github.event.comment.body, '/release')
       )
-    needs: [test]
+    needs: [test, check]
     runs-on: ubuntu-latest
     permissions:
       contents: write

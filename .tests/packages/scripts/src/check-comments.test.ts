@@ -5,15 +5,18 @@ import { join } from "pathe"
 
 import {
   baseCounts,
-  checkCounts,
   commentLines,
-  isStarter,
+  filesOver,
   renamedFiles,
   resolveBase,
   scanFiles,
 } from "../../../../packages/scripts/src/check-comments"
 import { git } from "../../../git"
+import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
+
+const LEDGER = ".agents/skills/.sync.json"
+const script = fromRoot("packages/scripts/src/check-comments.ts")
 
 describe("commentLines", () => {
   test("counts a line comment, a trailing one and each line of a block", () => {
@@ -61,6 +64,19 @@ describe("commentLines", () => {
       "// a plain comment",
     ].join("\n")
     expect(commentLines(text)).toBe(1)
+  })
+
+  test("leaves out a comment that a compiler or a bundler reads", () => {
+    const text = [
+      "const a = /* @__PURE__ */ make()",
+      "const b = /* #__PURE__ */ make()",
+      '/** @type {import("next").NextConfig} */',
+      "/** @jsxImportSource react */",
+      'import(/* webpackIgnore: true */ "./a.js")',
+      'import(/* turbopackIgnore: true */ "./a.js")',
+    ].join("\n")
+    expect(commentLines(text)).toBe(0)
+    expect(commentLines("/** the @type of a row */")).toBe(1)
   })
 
   test("leaves sort-check's KEEP ORDER: marker out, in TS and in JSX, and counts a lowercase one", () => {
@@ -130,19 +146,6 @@ describe("commentLines", () => {
   })
 })
 
-describe("checkCounts", () => {
-  test("a file above its base count fails, a file new to the base has none allowed", () => {
-    expect(checkCounts({ "a.ts": 3, "b.ts": 1 }, { "a.ts": 2 })).toEqual([
-      "a.ts: 3 comment lines, 2 on canary",
-      "b.ts: 1 comment line, 0 on canary",
-    ])
-  })
-
-  test("equal and lower counts pass", () => {
-    expect(checkCounts({ "a.ts": 2, "b.ts": 0 }, { "a.ts": 2, "b.ts": 5 })).toEqual([])
-  })
-})
-
 describe("against a base commit", () => {
   const scratch = () => {
     const root = tmpDir("check-comments")
@@ -153,25 +156,15 @@ describe("against a base commit", () => {
     return root
   }
 
-  test("the base itself passes, since it compares with itself", async () => {
-    const root = scratch()
-    const base = await baseCounts(root, ["a.ts"], "canary")
-    expect(base).toEqual({ "a.ts": 1 })
-    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
-  })
-
   test("a rise in a file and a new file with a comment fail, a fall passes", async () => {
     const root = scratch()
     writeFileSync(join(root, "a.ts"), "// one\n// two\nconst a = 1\n")
     writeFileSync(join(root, "b.ts"), "// new\n")
     const files = ["a.ts", "b.ts"]
     const base = await baseCounts(root, files, "canary")
-    expect(checkCounts(await scanFiles(root, files), base)).toEqual([
-      "a.ts: 2 comment lines, 1 on canary",
-      "b.ts: 1 comment line, 0 on canary",
-    ])
+    expect(filesOver(await scanFiles(root, files), base)).toEqual(files)
     writeFileSync(join(root, "a.ts"), "const a = 1\n")
-    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([])
+    expect(filesOver(await scanFiles(root, ["a.ts"]), base)).toEqual([])
   })
 
   test("a new WHY: marker passes in a file and in a file new to the base, a new plain comment still fails", async () => {
@@ -180,14 +173,12 @@ describe("against a base commit", () => {
     writeFileSync(join(root, "b.ts"), "const b = 2 // WHY: two is the floor\n")
     const files = ["a.ts", "b.ts"]
     const base = await baseCounts(root, files, "canary")
-    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+    expect(filesOver(await scanFiles(root, files), base)).toEqual([])
     writeFileSync(join(root, "a.ts"), "// one\n// two\nconst a = 1\n")
-    expect(checkCounts(await scanFiles(root, ["a.ts"]), base)).toEqual([
-      "a.ts: 2 comment lines, 1 on canary",
-    ])
+    expect(filesOver(await scanFiles(root, ["a.ts"]), base)).toEqual(["a.ts"])
   })
 
-  test("a repo with no origin/canary has no base, so the check skips", () => {
+  test("a repo with no origin has no base, so the check skips", () => {
     expect(resolveBase(scratch())).toBeNull()
   })
 
@@ -206,13 +197,69 @@ describe("against a base commit", () => {
     const renames = renamedFiles(root, "canary")
     expect(renames).toEqual({ "c.ts": "a.ts" })
     const base = await baseCounts(root, files, "canary", renames)
-    expect(checkCounts(await scanFiles(root, files), base)).toEqual([])
+    expect(filesOver(await scanFiles(root, files), base)).toEqual([])
+  })
+})
+
+describe("the check, in a clone", () => {
+  const clone = async (branch: string, files: Record<string, string>) => {
+    const origin = tmpDir("check-comments-origin")
+    git(origin, "init", "-q", "-b", branch)
+    for (const [path, text] of Object.entries(files)) await Bun.write(join(origin, path), text)
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "base")
+    const root = join(tmpDir("check-comments-clone"), "app")
+    git(origin, "clone", "-q", origin, root)
+    return root
+  }
+  const ledger = (hash: string) =>
+    `{\n  "dev": { "ref": "main", "upstream": "${hash}", "written": "${hash}" }\n}\n`
+  const check = (root: string) => {
+    git(root, "add", ".")
+    const run = Bun.spawnSync([process.execPath, script], { cwd: root })
+    return { code: run.exitCode, out: `${run.stdout}${run.stderr}` }
+  }
+
+  test("names the line of each new comment and what to do with it, and leaves the old ones alone", async () => {
+    const root = await clone("canary", { "a.ts": "// old\nconst a = 1\n" })
+    expect(check(root)).toEqual({ code: 0, out: "" })
+    await Bun.write(join(root, "a.ts"), "// new\n// old\nconst a = 1 // new\n// old\n")
+    const fix = "is a new comment. Delete it, or mark it `// WHY: <fact>` when no name can say it."
+    expect(check(root)).toEqual({ code: 1, out: `a.ts:1 ${fix}\na.ts:3 ${fix}\na.ts:4 ${fix}\n` })
+    await Bun.write(join(root, "a.ts"), "// WHY: a rate limit\n// old\nconst a = 1\n")
+    expect(check(root)).toEqual({ code: 0, out: "" })
   })
 
-  test("only a tree holding .gitpickignore is the starter, since gitpick never copies it into a fork", async () => {
-    const root = scratch()
-    expect(await isStarter(root)).toBe(false)
-    writeFileSync(join(root, ".gitpickignore"), ".tests/\n")
-    expect(await isStarter(root)).toBe(true)
+  test("a change that takes a sync passes with the comments the sync brings, and the next change is held again", async () => {
+    const root = await clone("canary", { "a.ts": "// old\n", [LEDGER]: ledger("0123456789ab") })
+    await Bun.write(join(root, LEDGER), ledger("ba9876543210"))
+    await Bun.write(join(root, "b.ts"), "// from the starter\n")
+    expect(check(root)).toEqual({
+      code: 0,
+      out: `check-comments: skipped, since this change takes a sync (new hashes in ${LEDGER})\n`,
+    })
+    git(root, "commit", "-q", "-m", "chore: sync")
+    git(root, "update-ref", "refs/remotes/origin/canary", "HEAD")
+    expect(check(root)).toEqual({ code: 0, out: "" })
+    await Bun.write(join(root, "b.ts"), "// from the starter\n// mine\n")
+    expect(check(root).out).toStartWith("b.ts:2 is a new comment")
+  })
+
+  test("a sync record that is deleted, emptied or formatted by hand does not skip the check", async () => {
+    const root = await clone("canary", { "a.ts": "// old\n", [LEDGER]: ledger("0123456789ab") })
+    await Bun.write(join(root, "a.ts"), "// old\n// new\n")
+    for (const text of [JSON.stringify(JSON.parse(ledger("0123456789ab"))), "{}\n", null]) {
+      if (text === null) rmSync(join(root, LEDGER))
+      else await Bun.write(join(root, LEDGER), text)
+      expect(check(root).out).toStartWith("a.ts:2 is a new comment")
+    }
+  })
+
+  test("a project with no canary branch compares with the default branch of its origin", async () => {
+    const root = await clone("trunk", { "a.ts": "// old\n" })
+    git(root, "remote", "set-head", "origin", "--delete")
+    expect(check(root)).toEqual({ code: 0, out: "" })
+    await Bun.write(join(root, "a.ts"), "// old\n// new\n")
+    expect(check(root).out).toStartWith("a.ts:2 is a new comment")
   })
 })
