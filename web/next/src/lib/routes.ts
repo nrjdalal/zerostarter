@@ -59,4 +59,5 @@ export const routes: AppRoute[] = [
   },
   { title: "Console", path: "/console", role: "member" },
   { title: "Dashboard", path: "/dashboard", role: "user" },
+  { title: "Settings", path: "/dashboard/user/settings", role: "user" },
 ]

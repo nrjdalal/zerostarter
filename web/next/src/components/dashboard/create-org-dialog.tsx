@@ -15,7 +15,6 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { toastError } from "@/lib/toast-error"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
 
@@ -26,11 +25,13 @@ const formSchema = z.object({
 export const CreateOrgDialog = ({
   onCreated,
   open,
+  orgTransitioning,
   setOpen,
   setOrgTransitioning,
 }: {
   onCreated: (organizationId: string) => Promise<unknown>
   open: boolean
+  orgTransitioning: boolean
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
 }) => {
@@ -43,13 +44,13 @@ export const CreateOrgDialog = ({
       try {
         const name = value.name.trim()
         const slug = slugify(name, 4)
-        const result = await authClient.organization.create({
-          name,
-          slug,
-        })
+        const result = await authClient.organization.create({ name, slug }).catch(() => null)
 
-        if (result.error) {
-          toastError(result.error.message, "Failed to create organization")
+        if (!result || result.error) {
+          toast.add({
+            title: result?.error.message || "Failed to create organization",
+            type: "error",
+          })
           return
         }
 
@@ -60,10 +61,11 @@ export const CreateOrgDialog = ({
           setOpen(false)
           form.reset()
           if (!switched?.data) {
-            toastError(
-              undefined,
-              "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
-            )
+            toast.add({
+              title:
+                "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
+              type: "error",
+            })
             return
           }
           toast.add({ title: "Organization created!", type: "success" })
@@ -118,7 +120,7 @@ export const CreateOrgDialog = ({
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       aria-invalid={isInvalid}
-                      disabled={form.state.isSubmitting}
+                      disabled={orgTransitioning}
                     />
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
                   </Field>
@@ -130,10 +132,10 @@ export const CreateOrgDialog = ({
             type="submit"
             variant="secondary"
             className="w-full"
-            disabled={form.state.isSubmitting}
+            disabled={orgTransitioning}
             focusableWhenDisabled
           >
-            {form.state.isSubmitting ? <Spinner /> : null}
+            {orgTransitioning ? <Spinner /> : null}
             Create organization
           </Button>
         </form>

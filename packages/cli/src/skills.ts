@@ -24,7 +24,7 @@ export const GUIDE = "AGENTS.md"
 // What a reconcile did with the guide: `absent` when the starter ref supplied none, `adopted` when the fork took it, `customized` when the fork has edited the one the CLI wrote, `forkOwned` when the fork's predates the ledger and is not the untouched stub.
 export type GuideReconcile = "absent" | "adopted" | "customized" | "forkOwned"
 
-// What a reconcile did, so sync can name the skills it left alone (or took without proof) instead of folding them into "edits overwritten".
+// What a reconcile did, so sync can name the skills it left alone (or took without proof).
 export type SkillReconcile = {
   adopted: string[]
   customized: string[]
@@ -190,7 +190,11 @@ export const reconcileForkSkills = (
   }
   // This pass rebuilds the ledger from the skill directories, so carry the guide's entry across it.
   if (ledger[GUIDE]) next[GUIDE] = ledger[GUIDE]
-  writeJson(join(root, SKILL_LEDGER), next)
+  // WHY: a fork's own bun run lint holds the ledger's keys to the order sort-check.ts compares in
+  const entries = Object.entries(next).sort(([a], [b]) =>
+    a.localeCompare(b, "en", { numeric: true, sensitivity: "base" }),
+  )
+  writeJson(join(root, SKILL_LEDGER), Object.fromEntries(entries))
   return result
 }
 

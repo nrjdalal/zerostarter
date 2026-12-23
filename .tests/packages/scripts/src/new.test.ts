@@ -90,7 +90,7 @@ test("a route's export, import and mount each land A to Z among the existing one
   )
 })
 
-test("a checkout with no .tests folder, as a fork has, gets no test file", async () => {
+test("a project that deleted its .tests folder gets no test file", async () => {
   const { ".tests/tsconfig.json": _, ...fork } = ROUTE_FILES
   expect(Object.keys(await planned("team-notes", fork))).not.toContain(
     ".tests/api/hono/src/routers/team-notes.test.ts",
@@ -169,6 +169,7 @@ test("a second page imports the icon once and takes its entry", async () => {
 
 const TABLE_FILES = {
   ...PAGE_FILES,
+  ".tests/stack.ts": "",
   "api/hono/src/routers/index.ts":
     'export * from "@/routers/admin"\nexport * from "@/routers/agents"\nexport * from "@/routers/waitlist"\n',
   "api/hono/src/routers/v1.ts": `import { adminRouter } from "@/routers/admin"
@@ -236,10 +237,10 @@ export const undated = pgTable("undated", { id: text("id").primaryKey() })
 `,
 }
 
-const planTable = async (name: string) => {
+const planTable = async (name: string, files: Record<string, string> = TABLE_FILES) => {
   const log = spyOn(console, "log").mockImplementation(() => {})
   try {
-    const writes = await plan("data-table", name, await fixture(TABLE_FILES))
+    const writes = await plan("data-table", name, await fixture(files))
     return {
       printed: log.mock.calls.map(([line]) => line),
       writes: Object.fromEntries(writes.map(({ path, text }) => [path, text])),
@@ -270,6 +271,14 @@ test("a data table writes its router, page, columns, table and end-to-end test",
   expect(writes["web/next/src/app/(console)/console/team-note/page.tsx"]).toContain(
     '<PageShell className="flex h-svh flex-col">\n',
   )
+})
+
+test("a project whose .tests folder has no stack.ts gets no end-to-end test, and a line that says so", async () => {
+  const { ".tests/stack.ts": _, ...files } = TABLE_FILES
+  const { printed, writes } = await planTable("team-note", files)
+  const path = ".tests/api/hono/src/routers/admin-team-note.e2e.test.ts"
+  expect(Object.keys(writes)).not.toContain(path)
+  expect(printed).toContain(`skipped ${path}: this project has no .tests/stack.ts`)
 })
 
 test.each([

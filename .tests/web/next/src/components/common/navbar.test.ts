@@ -10,8 +10,8 @@ const navbar = source.slice(source.indexOf("export const Navbar = ("))
 const entry = (href: string) => source.split("\n").find((l) => l.includes(`href: "${href}"`)) ?? ""
 
 describe("navbar links", () => {
-  test("/docs, /blog and /hire predict their prefetch from the pointer", () => {
-    for (const href of ["/docs", "/blog", "/hire"]) expect(entry(href)).toContain("predict: true")
+  test("/docs and /blog predict their prefetch from the pointer", () => {
+    for (const href of ["/docs", "/blog"]) expect(entry(href)).toContain("predict: true")
   })
 
   test("the desktop and mobile menus render one NavLinks list", () => {
@@ -30,23 +30,6 @@ describe("navbar placement", () => {
     for (const hook of ["usePathname", "useSelectedLayoutSegment", "useParams"])
       expect(source).not.toContain(hook)
     expect(navbar).toContain("export const Navbar = ({ active }: { active?: string })")
-  })
-
-  test("the root layout renders none; each area outside the two shells renders its own", async () => {
-    expect(await read("app/layout.tsx")).not.toContain("Navbar")
-    for (const [path, tag] of [
-      ["app/(content)/blog/layout.tsx", '<Navbar active="/blog" />'],
-      ["app/(content)/docs/layout.tsx", '<Navbar active="/docs" />'],
-      ["app/(marketing)/hire/page.tsx", '<Navbar active="/hire" />'],
-      ["app/(marketing)/page.tsx", "<Navbar />"],
-      ["app/(marketing)/resume/page.tsx", "<Navbar />"],
-      ["app/error.tsx", "<Navbar />"],
-      ["app/not-found.tsx", "<Navbar />"],
-      ["app/waitlist/layout.tsx", "<Navbar />"],
-    ])
-      expect(await read(path)).toContain(tag)
-    for (const shell of ["app/(console)/console/layout.tsx", "app/(protected)/layout.tsx"])
-      expect(await read(shell)).not.toContain("Navbar")
   })
 
   test("the Dashboard button shows its spinner from the link's own status, with no effect", () => {

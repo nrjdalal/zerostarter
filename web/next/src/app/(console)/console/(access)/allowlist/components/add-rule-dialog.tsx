@@ -20,14 +20,13 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { toastError } from "@/lib/toast-error"
 import { z } from "@/lib/zod"
 
 const RULE_MAX = MAX_EMAIL_LENGTH
 
 const formSchema = z.object({
   value: z.string().check(
-    z.maxLength(RULE_MAX),
+    z.maxLength(RULE_MAX, `Enter a rule of at most ${RULE_MAX} characters.`),
     z.refine((input) => parseAllowlistRule(input) !== null, {
       message: "Enter a domain like @example.com or a full email address.",
     }),
@@ -57,7 +56,7 @@ export const AddRuleDialog = ({
       if (error) throw new Error(error.message)
       return data
     },
-    onError: (error) => toastError(error, "Request failed"),
+    onError: (error) => toast.add({ title: error.message || "Request failed", type: "error" }),
     onSuccess: (data) => {
       setOpen(false)
       form.reset()
@@ -112,7 +111,6 @@ export const AddRuleDialog = ({
                     id={field.name}
                     name={field.name}
                     autoComplete="off"
-                    maxLength={RULE_MAX}
                     placeholder="@example.com"
                     value={field.state.value}
                     onBlur={field.handleBlur}

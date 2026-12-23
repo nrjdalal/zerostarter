@@ -4,6 +4,7 @@ import { join } from "pathe"
 
 import { git } from "./git"
 import { root } from "./root"
+import { tmpDir } from "./tmp"
 
 // WHY: `bun run test` runs `./.tests` alone, so a test file anywhere else, such as one a branch from before the move added under tests/, never runs and never fails.
 test("every tracked test file sits under .tests/, the folder bun run test runs", () => {
@@ -29,4 +30,18 @@ test("both Dockerfiles build on the Bun that packageManager names", async () => 
     expect(tags.length).toBeGreaterThan(0)
     expect(tags).toEqual(tags.map(() => `${version}-alpine`))
   }
+})
+
+test("a project whose one test has no tsconfig.json and is not end-to-end passes check-types:tests and test:e2e", async () => {
+  const { scripts } = await Bun.file(join(root, "package.json")).json()
+  const dir = tmpDir("first-test")
+  await Bun.write(join(dir, "package.json"), JSON.stringify({ scripts }))
+  await Bun.write(join(dir, ".tests/first.test.ts"), "")
+  // WHY: bun run uses Bun's own shell on Windows and the system's elsewhere, and the two read an empty $(find) apart
+  for (const flags of [[], ["--shell=bun"]])
+    for (const script of ["check-types:tests", "test:e2e"]) {
+      const command = [process.execPath, "run", ...flags, script]
+      const run = Bun.spawnSync(command, { cwd: dir, stderr: "pipe" })
+      expect({ code: run.exitCode, flags, script }).toEqual({ code: 0, flags, script })
+    }
 })

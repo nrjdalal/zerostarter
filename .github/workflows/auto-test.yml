@@ -17,6 +17,12 @@ permissions:
 jobs:
   plan:
     name: plan
+    # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
+    if: >-
+      github.event.action != 'synchronize' ||
+      github.head_ref != 'canary' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -93,11 +99,20 @@ jobs:
 
       - name: Run this shard of the unit suite
         run: |
-          # WHY: a fork takes the workflow but not .tests/, and bun test exits 1 with no such folder
+          # WHY: a project may delete its .tests/, and bun test exits 1 with no such folder
           [ -d .tests ] || exit 0
           # WHY: the sample package is in no lockfile, and turbo refuses a workspace the lockfile lacks, so this one install is not frozen, and tests read workspaces from git, so the sample is added as intent only
           bun run new route ci-sample && bun run new page ci-sample && bun run new package ci-sample && git add --intent-to-add packages/ci-sample && bun install --ignore-scripts
-          bun run new data-table session && bun run new data-table team-member
+          # WHY: a project may have no such table, or a console table of its own over it
+          for table in session team-member; do
+            if ! grep -rq "\"${table//-/_}\"" packages/db/src/schema ||
+              grep -q "\"$table.remove\"" packages/config/src/console.ts ||
+              find api/hono/src/routers "web/next/src/app/(console)" -name "admin-$table.ts" -o -path "*/$table/page.tsx" | grep -q .; then
+              echo "skipped the $table sample: the schema lacks its table, or the console already has it"
+            else
+              bun run new data-table "$table"
+            fi
+          done
           bunx turbo run build --filter='./packages/*'
           bun packages/scripts/src/data-table-metrics.ts
           timings=$(for file in $(find plan -name '*.json'); do printf -- '--timings=%s ' "$file"; done)
@@ -117,7 +132,7 @@ jobs:
   test:
     name: test
     needs: [plan, test-shard]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

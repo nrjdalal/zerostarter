@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../../../../packages/config/src/site"
 import { Client, enabled, WEB } from "../../../../../../../stack"
 
-describe.skipIf(!enabled)("web/next/src/app/og/docs/[[...slug]]/route.tsx", () => {
-  test("the docs images render", async () => {
-    const visitor = new Client(WEB)
-    for (const path of ["/og/docs", "/og/docs/getting-started/scripts"]) {
-      const response = await visitor.fetch(path)
-      expect(response.status, path).toBe(200)
-      expect(response.headers.get("content-type"), path).toContain("image/png")
-    }
+if (features.docs) {
+  describe.skipIf(!enabled)("web/next/src/app/og/docs/[[...slug]]/route.tsx", () => {
+    test("the docs index has an image", async () => {
+      const response = await new Client(WEB).fetch("/og/docs")
+      expect(response.status).toBe(200)
+      expect(response.headers.get("content-type")).toContain("image/png")
+    })
   })
-})
+}

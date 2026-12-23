@@ -19,3 +19,15 @@ test("the hero's GitHub link is an outline buttonVariants link, with no ! overri
   expect(actions).not.toMatch(/[\w\])]!(?=[\s"])/)
   expect(actions).not.toContain("size-5")
 })
+
+test("each marketing page renders its own Navbar, and the /hire link predicts its prefetch", async () => {
+  const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
+  for (const [path, tag] of [
+    ["hire/page.tsx", '<Navbar active="/hire" />'],
+    ["page.tsx", "<Navbar />"],
+    ["resume/page.tsx", "<Navbar />"],
+  ])
+    expect(await read(`app/(marketing)/${path}`)).toContain(tag!)
+  const links = (await read("components/common/navbar.tsx")).split("\n")
+  expect(links.find((line) => line.includes('href: "/hire"'))).toContain("predict: true")
+})

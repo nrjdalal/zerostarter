@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../../../../packages/config/src/site"
 import { Client, enabled, WEB } from "../../../../../../../stack"
 
 describe.skipIf(!enabled)("web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/route.ts", () => {
-  test("llms.txt is markdown that links the docs", async () => {
+  test("llms.txt is markdown that links the docs while they are on", async () => {
     const response = await new Client(WEB).fetch("/llms.txt")
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("text/markdown")
-    expect(await response.text()).toContain("/docs/")
+    expect(await response.text()).toContain(features.docs ? "/docs" : "# ")
   })
 
   test("an unknown path is not found", async () => {

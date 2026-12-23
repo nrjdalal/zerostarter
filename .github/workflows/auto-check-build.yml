@@ -18,6 +18,12 @@ concurrency:
 jobs:
   auto-check-build:
     name: Audit, Lint, and Build
+    # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
+    if: >-
+      github.event.action != 'synchronize' ||
+      github.head_ref != 'canary' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -50,8 +56,17 @@ jobs:
         # WHY: the sample package is in no lockfile, and turbo refuses a workspace the lockfile lacks, so this one install is not frozen, and tests read workspaces from git, so the sample is added as intent only
         run: bun run new route ci-sample && bun run new page ci-sample && bun run new package ci-sample && git add --intent-to-add packages/ci-sample && bun install --ignore-scripts
 
-      - name: Generate the data table samples, over a one-word and a two-word table the console does not list
-        run: bun run new data-table session && bun run new data-table team-member
+      - name: Generate the data table samples, over a one-word and a two-word table, each skipped where the schema lacks it or the console has it
+        run: |
+          for table in session team-member; do
+            if ! grep -rq "\"${table//-/_}\"" packages/db/src/schema ||
+              grep -q "\"$table.remove\"" packages/config/src/console.ts ||
+              find api/hono/src/routers "web/next/src/app/(console)" -name "admin-$table.ts" -o -path "*/$table/page.tsx" | grep -q .; then
+              echo "skipped the $table sample: the schema lacks its table, or the console already has it"
+            else
+              bun run new data-table "$table"
+            fi
+          done
 
       - name: Audit, Format, Lint, Sync, Docs, Check-types, and Build
         run: |
@@ -67,6 +82,45 @@ jobs:
           bun run sync --check
           bun packages/scripts/src/docs.ts --strict
           bun run check-types
+          bun run build
+        env:
+          NODE_ENV: production
+          SKIP_ENV_VALIDATION: true
+
+      # WHY: a new project runs this workflow on its first pull request, so what the CLI writes has to pass it; a fork has no packages/cli to make a project with
+      - name: A fresh project passes its own checks
+        if: hashFiles('packages/cli/package.json') != ''
+        run: |
+          set -o pipefail
+          # WHY: a name this long wraps a line of the site.ts the CLI writes
+          fresh="$RUNNER_TEMP/a-project-name-long-enough-to-wrap-a-line"
+          mkdir "$fresh"
+          # WHY: HEAD leaves out the samples written above
+          git archive HEAD | tar -x -C "$fresh"
+          # WHY: init starts a database unless .env names one
+          echo 'POSTGRES_URL=postgres://localhost/unused' > "$fresh/.env"
+          git config --global user.name ci
+          git config --global user.email ci@localhost
+          bun packages/cli/dist/bin/index.mjs init "$fresh"
+          cd "$fresh"
+          # WHY: a first table is a project's next step, and its columns are out of the order lint wants, so what the generators write from it has to be put in order
+          cat > packages/db/src/schema/client.ts <<'TS'
+          // oxlint-disable perfectionist/sort-objects
+          import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
+          export const client = pgTable("client", {
+            createdAt: timestamp("created_at").defaultNow().notNull(),
+            name: text("name").notNull(),
+            id: text("id").primaryKey(),
+          })
+          TS
+          bun run sync
+          bun run db:generate
+          bun run new data-table client
+          bun run format:check
+          bun run lint
+          bun run check-types
+          bun run test
           bun run build
         env:
           NODE_ENV: production

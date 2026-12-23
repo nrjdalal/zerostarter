@@ -48,10 +48,13 @@ export const plan = async (template: string, name: string, root: string) => {
     kebab: name,
     root,
   })
-  // WHY: a fork takes no .tests folder, so a template's test would land in a suite that does not exist there.
-  const created = files.filter(
-    ({ path }) => !path.startsWith(".tests/") || existsSync(join(root, ".tests")),
-  )
+  // WHY: a project may have deleted its .tests, or lack the stack helper that each end-to-end test imports, so a test that cannot run there is left out.
+  const created = files.filter(({ path }) => {
+    const needs = path.endsWith(".e2e.test.ts") ? ".tests/stack.ts" : ".tests"
+    if (!path.startsWith(".tests/") || existsSync(join(root, needs))) return true
+    console.log(`skipped ${path}: this project has no ${needs}`)
+    return false
+  })
   for (const { path } of created) {
     if (await Bun.file(join(root, path)).exists()) throw new Error(`${path} already exists`)
   }
@@ -92,6 +95,8 @@ if (import.meta.main) {
       await Bun.write(join(root, path), text)
       written.push(path)
     }
+    // WHY: a table's columns come in its schema's order, and lint holds an object's keys to its own; an error it cannot fix is left for bun run lint to report.
+    await Bun.$`bunx --bun oxlint --fix ${written}`.cwd(root).quiet().nothrow()
     await Bun.$`bun fmt ${written}`.cwd(root).quiet()
     await Bun.$`bun run sync`.cwd(root).quiet()
     for (const path of written) console.log(path)

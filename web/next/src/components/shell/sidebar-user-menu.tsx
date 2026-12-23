@@ -7,6 +7,7 @@ import {
   RiHome4Line,
   RiLogoutBoxLine,
   RiMessage2Line,
+  RiSettings3Line,
   RiTerminalBoxLine,
 } from "@remixicon/react"
 import type { User } from "better-auth/types"
@@ -17,8 +18,8 @@ import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { SidebarMenuItem } from "@/components/ui/sidebar"
+import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { toastError } from "@/lib/toast-error"
 
 const getInitials = (name: string) => {
   const words = name.trim().split(/\s+/)
@@ -26,7 +27,7 @@ const getInitials = (name: string) => {
   return name.slice(0, 2).toUpperCase()
 }
 
-// Shared sidebar user dropdown (avatar, identity, home link, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
+// Shared sidebar user dropdown (avatar, identity, home link, settings, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
   const [signingOut, setSigningOut] = useState(false)
 
@@ -67,6 +68,12 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          render={<Link href="/dashboard/user/settings" className="cursor-pointer" />}
+        >
+          <RiSettings3Line />
+          Settings
+        </DropdownMenuItem>
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
@@ -92,7 +99,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
               await authClient.signOut()
               window.location.assign("/")
             } catch {
-              toastError(undefined, "Failed to sign out. Please try again.")
+              toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
               setSigningOut(false)
             }
           }}

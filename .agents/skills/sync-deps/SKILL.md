@@ -28,7 +28,7 @@ These name a version no `package.json` range covers:
 
 | Pin | Where it lives | Latest release |
 | --- | --- | --- |
-| Bun | `packageManager` in the root `package.json`, which every workflow's setup-bun step reads, and `FROM oven/bun:<version>-alpine` in both Dockerfiles, which `.tests/package.test.ts` holds to it | `npm view bun version` |
+| Bun | `packageManager` in the root `package.json`, which every workflow's setup-bun step reads, and `FROM oven/bun:<version>-alpine` in both Dockerfiles, which `.tests/package.test.ts` holds to it in the canonical starter | `npm view bun version` |
 | CLI-executed packages (canonical starter only) | `GITPICK` in `packages/cli/src/git.ts`, `PGLAUNCH` in `packages/cli/src/db.ts` | `npm view <name> version` |
 | GitHub Actions | every `uses:` in `.github/workflows/`, and its commit in `.github/workflows/actions.lock` | `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name` |
 | Node (canonical starter only) | `node-version:` in `.github/workflows/cli-release.yml` | the newest LTS line at https://nodejs.org/en/about/previous-releases |
@@ -55,7 +55,7 @@ Run `bun run sync:shadcn` (the `sync-shadcn` skill). The sync runs `shadcn@lates
 A refresh touches every surface, so verify every surface:
 
 1. **Gates:** the audit command `lefthook.yml` runs, then `bun run format:check`, `bun run lint`, `bun run check-types`, `bun run test`, and `bun run build`, with `TURBO_FORCE=true` set so every turbo task executes, since a cache hit replays an old green.
-2. **End to end (canonical starter only):** the golden suite against a local stack, twice (the `docker-test` skill).
+2. **End to end:** the golden suite against a local stack, twice (the `docker-test` skill).
 3. **Docker:** when Bun or anything in the image moved, build both images with `--no-cache` and run the single-libc and offline checks (the `docker-test` skill).
 4. **Browser:** drive the pages built on the packages that moved (the `ui-verify` skill), for example the docs search after Fumadocs moves, or the console tables and their menus after Base UI moves.
 

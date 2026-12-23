@@ -30,7 +30,7 @@ Enforcement is only partial by design. Specs the rule cannot convert are reporte
 
 A version the catalog range admits but the lock keeps back, because the newer one breaks the build. The range stays a caret; the hold lives in `bun.lock` alone, so a refresh (`bun update -r --latest`) moves past it and hits the break. Read each entry before a refresh, and move the group forward only with its fix.
 
-- **`typescript` held at 7.0.2** (latest 7.1.2; the `^7.0.2` range admits it, so put the lock back after a refresh): tsdown emits `api/hono/dist/index.d.mts` through it, and `web/next` reads the API's route types from that file. With 7.1.2 the emit drops the `/api/auth/get-session` route and widens some fields to `any` (the audit log's `actor`, the session rows' columns), so `apiClient.auth["get-session"]` in `web/next/src/lib/auth/index.ts` fails `bun run check-types` with TS7053. With tsdown 0.23.9 and 7.1.2 the emit breaks the same way, so the cause is TypeScript, not tsdown.
+- **`typescript` held at 7.0.2** (latest 7.1.2; the `^7.0.2` range admits it, so put the lock back after a refresh): tsdown emits `api/hono/dist/index.d.mts` through it, and `web/next` reads the API's route types from that file. With 7.1.2 the emit drops the `/api/auth/get-session` route and widens some fields to `any` (the audit log's `actor`, the session rows' columns), so `apiClient.auth["get-session"]` in `web/next/src/lib/auth/index.ts` fails `bun run check-types` with TS7053. With 7.1.2 the type check fails the same way on tsdown 0.23.9 and 0.23.11, so the cause is TypeScript, not tsdown.
   - **Exit criteria:** a TypeScript whose `api/hono/dist/index.d.mts` still holds the `/get-session` route, checked by `bun run check-types`.
 
 ## Patched dependencies
@@ -40,9 +40,6 @@ A package `bun patch` edits in place: its patch file sits under `.github/patches
 - **`@standard-community/standard-json@0.4.1`** (`.github/patches/@standard-community%2Fstandard-json@0.4.1.patch`): its zod converter loads the optional `zod-to-json-schema` through a helper whose `try` sits outside each `import()`, so `bun build` cannot resolve it and the API bundle fails. The patch puts each `import()` in its own `try`, which `bun build` treats as optional. It also takes only `toJSONSchema` from `zod/v4/core`: returning the whole module keeps every export, every zod locale included, which grew the API bundle by 330 KB.
   - **Risk:** the key names 0.4.1 alone, so a refresh that moves standard-json leaves the new version unpatched, and the API bundle build fails again until the patch is dropped or redone.
   - **Exit criteria:** standard-json ships [standard-json#42](https://github.com/standard-community/standard-json/pull/42), which makes the same `try` change, and a fix that imports `toJSONSchema` alone; then delete the patch file and its `patchedDependencies` entry.
-- **`hono-openapi@1.6.0`** (`.github/patches/hono-openapi@1.6.0.patch`): its ESM build imports `checkOptionalParameter` from `hono/utils/url`, which hono 5 no longer exports, so the API fails as soon as it loads hono-openapi. The patch inlines hono 4's helper in its place. Its `hono` peer range (`^4.11.2`) does not admit 5 either: `bun install` prints no warning for it and links the one hono 5, but `bun.lock` records a hono 4 entry under it that nothing installs.
-  - **Risk:** the key names 1.6.0 alone, so a refresh that moves hono-openapi leaves the new version unpatched, and the API fails at load again until the patch is dropped or redone.
-  - **Exit criteria:** hono-openapi ships a hono 5 fix, such as [hono-openapi#335](https://github.com/rhinobase/hono-openapi/pull/335); then delete the patch file and its `patchedDependencies` entry.
 - **`next@16.5.3`** (`.github/patches/next@16.5.3.patch`): when a prerender's signal is already aborted, `makeHangingPromiseWithError` in `dist/server/dynamic-rendering-utils.js` returns a bare `Promise.reject(error)` with no handler. Under Bun the build's export worker prints that rejection, so `next build --bun` logs a `CLIENT_HOOK_DYNAMIC` "outside of `<Suspense>`" error for each URL hook on each route with fallback params; a build under Node logs none. The patch attaches the same no-op `catch` the other branch has, as [next.js#99676](https://github.com/vercel/next.js/pull/99676) does. On canary it takes the `--bun` build from 9 such errors to 0, with the same route table.
   - **Risk:** the key names 16.5.3 alone, so a Next bump that lacks the fix leaves the new version unpatched: `bun install` only warns that the patch no longer applies, `.tests/github/patches/next@16.5.3.test.ts` goes red, and the `--bun` build logs the errors again until the patch is redone.
   - **Exit criteria:** Next ships [next.js#99676](https://github.com/vercel/next.js/pull/99676) or another fix for [next.js#99575](https://github.com/vercel/next.js/issues/99575); then delete the patch file, its `patchedDependencies` entry and `.tests/github/patches/next@16.5.3.test.ts`.
@@ -51,8 +48,7 @@ A package `bun patch` edits in place: its patch file sits under `.github/patches
 
 A dependency whose peer range does not admit a version the catalog holds. `bun install` prints no warning for it and links the catalog's version, so nothing fails; the entry says why that version still works, and the upstream change that ends it.
 
-- **`hono-rate-limiter@0.5.4`** declares `hono: ^4.10.8`, which does not admit hono 5. It imports only types from hono, each still in hono 5, so it runs unchanged. `bun.lock` records a hono 4 entry under it too, which nothing installs.
-  - **Exit criteria:** hono-rate-limiter ships a range that admits hono 5, such as [hono-rate-limiter#71](https://github.com/rhinobase/hono-rate-limiter/pull/71).
+None.
 
 ## Active overrides
 

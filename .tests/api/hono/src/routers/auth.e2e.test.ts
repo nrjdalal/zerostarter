@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../packages/config/src/site"
 import {
   AGENT_EMAIL,
   API,
@@ -42,6 +43,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     agent = await signInAsAgent()
     const user = await agent.json<{ data: { id: string } }>("/api/v1/user")
     agentId = user.body.data.id
+    if (!features.organizations) return
     const { body: organizations } = await agent.json<{ id: string; slug: string }[]>(
       "/api/auth/organization/list",
     )
@@ -86,59 +88,65 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     expect(normalize(signedIn.body)).toMatchSnapshot()
   })
 
-  test("an organization is created, made active, and read back whole", async () => {
-    const created = await agent.send<{ id: string; slug: string }>(
-      "POST",
-      "/api/auth/organization/create",
-      { name: "Golden Org", slug: ORG_SLUG },
-    )
-    expect(created.status).toBe(200)
-    organizationId = created.body.id
-    const active = await agent.send("POST", "/api/auth/organization/set-active", {
-      organizationId,
+  if (features.organizations) {
+    test("an organization is created, made active, and read back whole", async () => {
+      const created = await agent.send<{ id: string; slug: string }>(
+        "POST",
+        "/api/auth/organization/create",
+        { name: "Golden Org", slug: ORG_SLUG },
+      )
+      expect(created.status).toBe(200)
+      organizationId = created.body.id
+      const active = await agent.send("POST", "/api/auth/organization/set-active", {
+        organizationId,
+      })
+      expect(active.status).toBe(200)
+      const full = await fullOrganization()
+      expect(full.slug).toBe(ORG_SLUG)
+      expect(normalize(full)).toMatchSnapshot()
     })
-    expect(active.status).toBe(200)
-    const full = await fullOrganization()
-    expect(full.slug).toBe(ORG_SLUG)
-    expect(normalize(full)).toMatchSnapshot()
-  })
 
-  test("a team counts its seats as a member comes and goes", async () => {
-    const created = await agent.send<{ id: string }>("POST", "/api/auth/organization/create-team", {
-      organizationId,
-      name: "Golden Team",
+    test("a team counts its seats as a member comes and goes", async () => {
+      const created = await agent.send<{ id: string }>(
+        "POST",
+        "/api/auth/organization/create-team",
+        {
+          organizationId,
+          name: "Golden Team",
+        },
+      )
+      expect(created.status).toBe(200)
+      teamId = created.body.id
+      const seats = async () => {
+        const team = (await fullOrganization()).teams.find((t) => t.id === teamId)
+        return team ? team.memberCount : -1
+      }
+      expect(await seats()).toBe(0)
+      const added = await agent.send("POST", "/api/auth/organization/add-team-member", {
+        teamId,
+        userId: agentId,
+      })
+      expect(added.status).toBe(200)
+      expect(await seats()).toBe(1)
+      const removed = await agent.send("POST", "/api/auth/organization/remove-team-member", {
+        teamId,
+        userId: agentId,
+      })
+      expect(removed.status).toBe(200)
+      expect(await seats()).toBe(0)
+      expect(normalize({ added: added.body, removed: removed.body })).toMatchSnapshot()
     })
-    expect(created.status).toBe(200)
-    teamId = created.body.id
-    const seats = async () => {
-      const team = (await fullOrganization()).teams.find((t) => t.id === teamId)
-      return team ? team.memberCount : -1
-    }
-    expect(await seats()).toBe(0)
-    const added = await agent.send("POST", "/api/auth/organization/add-team-member", {
-      teamId,
-      userId: agentId,
-    })
-    expect(added.status).toBe(200)
-    expect(await seats()).toBe(1)
-    const removed = await agent.send("POST", "/api/auth/organization/remove-team-member", {
-      teamId,
-      userId: agentId,
-    })
-    expect(removed.status).toBe(200)
-    expect(await seats()).toBe(0)
-    expect(normalize({ added: added.body, removed: removed.body })).toMatchSnapshot()
-  })
 
-  test("the organization is deleted with its team", async () => {
-    const deleted = await agent.send("POST", "/api/auth/organization/delete", { organizationId })
-    expect(deleted.status).toBe(200)
-    organizationId = ""
-    const { body: organizations } = await agent.json<{ slug: string }[]>(
-      "/api/auth/organization/list",
-    )
-    expect(organizations.some((o) => o.slug === ORG_SLUG)).toBe(false)
-  })
+    test("the organization is deleted with its team", async () => {
+      const deleted = await agent.send("POST", "/api/auth/organization/delete", { organizationId })
+      expect(deleted.status).toBe(200)
+      organizationId = ""
+      const { body: organizations } = await agent.json<{ slug: string }[]>(
+        "/api/auth/organization/list",
+      )
+      expect(organizations.some((o) => o.slug === ORG_SLUG)).toBe(false)
+    })
+  }
 
   // WHY: only when E2E_POSTGRES_URL names the database, since no route reads last_active_at or updated_at back.
   test.skipIf(!POSTGRES_URL)(
@@ -198,6 +206,22 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
         expect(await lastActive()).toEqual(newer)
       } finally {
         await sql`update "user" set last_active_at = ${kept} where email = ${AGENT_EMAIL}`
+      }
+    } finally {
+      await sql.end()
+    }
+  })
+
+  test.skipIf(!POSTGRES_URL)("a sign-in older than a day still lists its devices", async () => {
+    const sql = await openDisposable()
+    try {
+      const signedIn = await signInAsAgent()
+      try {
+        await sql`update session set created_at = now() - interval '2 days' from "user" where "user".id = session.user_id and "user".email = ${AGENT_EMAIL}`
+        const { status } = await signedIn.json("/api/auth/list-sessions")
+        expect(status).toBe(200)
+      } finally {
+        await signOut(signedIn)
       }
     } finally {
       await sql.end()

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../../packages/config/src/site"
 import { routes } from "../../../../../../web/next/src/lib/routes"
 import { enabled, WEB, withAgent } from "../../../../../stack"
 
@@ -16,7 +17,9 @@ const HEADER_BOX = `new Promise((resolve) => {
 })`
 
 // WHY: the docs are laid out by their own columns, with no page header.
-const paths = routes.map(({ path }) => path).filter((path) => path !== "/console/docs")
+const paths = routes
+  .filter(({ feature, path }) => path !== "/console/docs" && (!feature || features[feature]))
+  .map(({ path }) => path)
 
 describe.skipIf(!enabled)("web/next/src/components/shell/page-shell.tsx", () => {
   test.each([

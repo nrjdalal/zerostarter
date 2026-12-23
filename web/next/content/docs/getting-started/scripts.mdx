@@ -13,7 +13,7 @@ Every script lives in the root `package.json`; run any of them with `bun run <na
 | `bun run clean`                 | Remove build artifacts and caches (`.next`, `.turbo`, `dist`), every `node_modules`, and generated typedefs                                                                                |
 | `bun run dev`                   | Start both apps through portless on named `.localhost` URLs (`bunx portless list` shows them; branch-prefixed in a worktree)                                                               |
 | `bun run devtools`              | Open Turborepo DevTools                                                                                                                                                                    |
-| `bun run new data-table <name>` | Write an admin console table over a table the schema already exports: its list and remove routes, page, columns and end-to-end test ([Data Tables](/docs/manage/data-tables#generate-one)) |
+| `bun run new data-table <name>` | Write an admin console table over a table the schema already exports: its routes, page, columns and, if it can run, end-to-end test ([Data Tables](/docs/manage/data-tables#generate-one)) |
 | `bun run new package <name>`    | Write a shared library under `packages/<name>/` with its build config, an `index.ts` and a test, for you to edit                                                                           |
 | `bun run new page <name>`       | Write an admin console page under `web/next/src/app/(console)/console/`, listed in the route table, for you to edit                                                                        |
 | `bun run new route <name>`      | Write a public API route under `api/hono/src/routers/`, exported, mounted and tested, for you to edit                                                                                      |
@@ -60,10 +60,25 @@ A failing test or type error blocks the merge. The details worth knowing:
 
 - **`check-types`** runs [`bun check`](/docs/manage/code-quality#bun-check-not-tsc) in passes: every workspace through Turbo, then `check-types:tests` (one `bun check` run per `.tests/**/tsconfig.json`). The web app's pass runs `next typegen` first, so `typedRoutes` knows every page and a link to one that does not exist fails here.
 - **`lint`** runs its four parts at once, and each one also runs alone: `lint:citations`, `lint:comments`, `lint:oxlint` and `lint:sort`. Every part finishes, so one run shows every problem, and the script fails when any part does.
-- **Each tool's runtime** is held by `.tests/toolchain.test.ts`: `changelogen`, `next typegen` and the commit hook's oxlint start on Bun, and `next build`, `drizzle-kit generate`, `drizzle-kit migrate` and `auth generate` stay on Node, each with its reason there. It also fails when a retired formatter or linter comes back, or when a workflow lints by another command than `bun run lint`.
+- **Each tool's runtime** is held by `.tests/toolchain.test.ts` in the canonical starter: `changelogen`, `next typegen` and the commit hook's oxlint start on Bun, and `next build`, `drizzle-kit generate`, `drizzle-kit migrate` and `auth generate` stay on Node, each with its reason there. It also fails when a retired formatter or linter comes back, or when a workflow lints by another command than `bun run lint`.
 - **`sync:config`** writes every package's `tsconfig.json`, its type-check devDependencies (`@packages/tooling`, `@types/bun`, `@types/node`, `typescript`) and its `check-types` script, plus the `.tests/**` configs, from `packages/scripts/src/sync-config/template.json`. A package that must differ keeps the difference in its own patch beside the template, named by its path (`web-next.json`), so a hand edit to a generated file fails CI's `--check`.
 - **`sync:ignore`** writes `.dockerignore` from `.gitignore`: each folder pattern git matches at any depth gains a `**/` prefix, since Docker matches each pattern from the build context's root, and the git-only tail gives way to the docker-only one. The pre-commit hook runs it when `.gitignore` is staged, so a hand edit to `.dockerignore` fails CI's `--check`.
 - **`test`** builds `packages/*` and regenerates the data-table font metrics first. The build comes first because a test reaches a shared package the way the apps do, through its published `exports`, which point at `dist`; without it a fresh checkout fails to resolve the import rather than failing an assertion. Turbo caches the build, so a repeat run costs milliseconds. `bun test` skips a dot folder when it scans, so the script names the suite as a path, `bun test ./.tests`; run one file the same way, `bun test ./.tests/<path>`, since without the leading `./` the path reads as a name filter and matches nothing. Each test gets 30 s (`--timeout 30000`), and a test passes its own timeout as the third argument only to run longer. The files run in parallel (`--parallel`), one worker process per core with each file in a fresh global object, so a test listens on port `0` and writes under a folder of its own (`tmpDir` from `.tests/tmp.ts`) rather than a fixed port or path another file could hold at the same moment. CI runs this suite in the `auto-test` workflow's `test-shard` jobs, each with `--shard=<i>/<n>`, and `test` is the one check over every shard.
+
+### The tests a project gets
+
+A new project starts with tests in `.tests/` for the parts it starts with: the API, the auth, database and env packages, the root scripts, and the web app's pages and components. `bun run test` runs them, and CI runs them on each pull request. A project does not get the tests of the starter's CLI, marketing pages and docs, or the ones that hold the starter's own rules: on its repo, on its font and colors, and on how each file is written.
+
+- **When you change a part, change its test too.** Many of them read the code itself, so an edit to the navbar can turn the navbar's test red. Update that test in the same change, or delete it when it no longer says something you want to keep.
+- **When you turn a feature on or off**, its end-to-end tests follow. They read the flag in `packages/config/src/site.ts`, so they run only while the feature is on. The blog's need one post, so turn `blog` off if you delete the sample post before you write your own.
+- **To run without tests**, delete `.tests/`. The test scripts then pass with nothing to run.
+
+To add a test:
+
+1. Put it under `.tests/`, at the path of the file it covers: `api/hono/src/lib/sql.ts` is tested by `.tests/api/hono/src/lib/sql.test.ts`. `bun run new route`, `bun run new package` and `bun run new data-table` each write one for what they make.
+2. A test in a workspace that has a `tsconfig.json` under `.tests/` gets its type check and its `@/` imports from it. For a workspace without one, write `{}` to a `tsconfig.json` that mirrors the workspace's own, such as `.tests/packages/billing/tsconfig.json`, and run `bun run sync:config`, which fills it in.
+
+A test with no `tsconfig.json` above it runs but is not type-checked.
 
 ### The end-to-end suite
 
@@ -78,7 +93,7 @@ The machine also needs Chrome or Chromium, or `BUN_CHROME_PATH` naming one, sinc
 
 The stack can be a production build or `bun run dev`. On a dev stack, the check that every public page is prerendered skips, since `next dev` prerenders nothing. A signed-in or refused page's `cache-control` must hold `private` and `no-store` on a build, and `no-store` alone on a dev stack, since `next dev` sends only that. `next dev` compiles each route on its first request, so a first run on a cold dev stack can pass the 30 s timeout on the pages it visits first; the second run is the one that counts.
 
-It skips itself when no stack is named, so `bun run test` stays green without one. The `auto-e2e` workflow names one, on its own compose stack, and runs it on every pull request: run it yourself after a dependency refresh, which is what can move a library's internals under a snapshot.
+It skips itself when no stack is named, so `bun run test` stays green without one. The `auto-e2e` workflow names one, on its own compose stack, and runs it on pull requests and on each push to `canary` ([Code Quality](/docs/manage/code-quality) says when): run it yourself after a dependency refresh, which is what can move a library's internals under a snapshot.
 
 ## Release / production
 

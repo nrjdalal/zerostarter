@@ -1,4 +1,4 @@
-import { join } from "pathe"
+import { dirname, join } from "pathe"
 
 import { exists } from "@/io"
 import { ok, run, runTail } from "@/spawn"
@@ -50,14 +50,6 @@ export const overlayZerostarter = async (dir: string, ref = "main"): Promise<voi
   ])
 }
 
-// Read the starter's .gitpickignore from GitHub (gitpick never copies it into a fork).
-export const fetchGitpickignore = async (ref = "main"): Promise<string> => {
-  const url = `https://raw.githubusercontent.com/nrjdalal/zerostarter/${ref}/.gitpickignore`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`Could not fetch .gitpickignore from ${ref} (HTTP ${res.status}).`)
-  return res.text()
-}
-
 export const gitIsClean = async (dir: string): Promise<boolean> =>
   (await run("git", ["status", "--porcelain"], dir)).trim() === ""
 
@@ -85,6 +77,21 @@ export const requireCleanRepo = async (
 ): Promise<void> => {
   if (!exists(join(dir, ".git"))) throw new Error(notGitMsg)
   if (!(await gitIsClean(dir))) throw new Error(dirtyMsg)
+}
+
+export const requireGitIdentity = async (dir: string): Promise<void> => {
+  // WHY: git reads the identity `dir` itself will have, `includeIf "gitdir:"` rules counted and a surrounding repo's own config not, and it fails on a path missing more than its last part.
+  let gitDir = join(dir, ".git")
+  while (!exists(dirname(gitDir))) gitDir = dirname(gitDir)
+  for (const ident of ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"]) {
+    if (await ok("git", [`--git-dir=${gitDir}`, "var", ident])) continue
+    throw new Error(
+      `Git is missing a name or email for its commits. Set both, then run this again:
+
+  git config --global user.name "Your Name"
+  git config --global user.email "you@example.com"`,
+    )
+  }
 }
 
 export const withRollback = async <T>(

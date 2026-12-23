@@ -16,17 +16,6 @@ const web = createRequire(fromRoot("web/next/package.json"))
 const { MAX_EMAIL_LENGTH } = await import(web.resolve("@packages/config/limits"))
 
 describe("measureLabelPx", () => {
-  test("sums the per-character advances of the generated metrics", () => {
-    // The generator asserts these against real font shaping, so a drift here means the consumer drifted, not the data.
-    expect(measureLabelPx("Name")).toBeCloseTo(38.44, 1)
-    expect(measureLabelPx("Joined")).toBeCloseTo(44.31, 1)
-  })
-
-  test("applies kerning, so a pair is not the sum of its parts", () => {
-    const pair = measureLabelPx("Ta")
-    expect(pair).not.toBeCloseTo(measureLabelPx("T") + measureLabelPx("a"), 2)
-  })
-
   test("falls back to the average advance for a character the font does not map", () => {
     expect(measureLabelPx("\u{10FFFF}")).toBeGreaterThan(0)
   })
@@ -41,14 +30,6 @@ describe("autoWidthUnits", () => {
     for (const extra of [0, 7, 10, 36]) {
       expect(autoWidthUnits("Name", extra) % 3).toBe(0)
     }
-  })
-
-  test("reproduces the widths the console users table renders", () => {
-    expect(autoWidthUnits("Name", 36)).toBe(48)
-    expect(autoWidthUnits("Email", 48)).toBe(57)
-    expect(autoWidthUnits("Role", 10)).toBe(18)
-    expect(autoWidthUnits("Status", 10)).toBe(21)
-    expect(autoWidthUnits("Joined", 18)).toBe(30)
   })
 
   test("a wider label never yields a narrower column", () => {

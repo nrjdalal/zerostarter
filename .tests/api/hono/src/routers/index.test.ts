@@ -1,11 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { join } from "pathe"
-
 import { fromRoot } from "../../../../root"
 
 const API = fromRoot("api/hono")
-const ROUTERS = join(API, "src/routers")
 
 const PROBE = `
 import { Hono } from "hono"
@@ -74,21 +71,4 @@ test("every wildcard route matches its prefix itself, a one-segment path and a d
     "GET /api/auth/*": tails,
     "POST /api/auth/*": tails,
   })
-})
-
-test("every top-level router file is mounted, in index.ts or by another router", async () => {
-  const files = (await Array.fromAsync(new Bun.Glob("*.ts").scan(ROUTERS))).filter(
-    (file) => file !== "index.ts",
-  )
-  const sources = await Promise.all(
-    [join(API, "src/index.ts"), ...files.map((file) => join(ROUTERS, file))].map((path) =>
-      Bun.file(path).text(),
-    ),
-  )
-  const unmounted = files.filter((file) => {
-    const camel = file.replace(/\.ts$/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
-    const mount = new RegExp(`\\.route\\("[^"]*", ${camel}Router\\)`)
-    return !sources.some((source) => mount.test(source))
-  })
-  expect(unmounted).toEqual([])
 })

@@ -19,35 +19,23 @@ export const RetryButton = ({ onRetry }: { onRetry: () => void }) => {
   )
 }
 
-const TITLE = "Something went wrong"
-
 // WHY: a route's error body is the page, so it passes level 1 and its title is the page's one h1; a table's error sits under its page's own h1 and passes none.
 export const ErrorState = ({
   className,
-  compact,
   description,
   level,
   onRetry,
 }: {
   className?: string
-  compact?: boolean
   description?: ReactNode
   level?: 1
   onRetry?: () => void
 }) => {
-  if (compact) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-        {TITLE}
-        {onRetry && <RetryButton onRetry={onRetry} />}
-      </div>
-    )
-  }
   return (
     <Empty className={className}>
       <EmptyHeader>
         <EmptyTitle role={level && "heading"} aria-level={level}>
-          {TITLE}
+          Something went wrong
         </EmptyTitle>
         {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
