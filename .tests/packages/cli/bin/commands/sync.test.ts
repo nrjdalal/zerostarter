@@ -487,10 +487,12 @@ describe("a sync against a local copy of the starter", () => {
   test.each([
     ["its install fails", { dependencies: { gone: "file:./gone" } }],
     ["its rollback fails", {}],
-    ["the owner presses Ctrl-C", { scripts: { postinstall: "bun wait.ts" } }],
-  ])("a sync that stops halfway because %s says how to go back", async (_, latest) => {
+    ["Ctrl-C stops it", { scripts: { postinstall: "bun wait.ts" } }],
+    ["Ctrl-C stops it in a terminal", { scripts: { postinstall: "bun wait.ts" } }],
+  ])("a sync that stops halfway because %s says how to go back", async (reason, latest) => {
     const interrupted = "scripts" in latest
-    // WHY: a Windows terminal writes its own version of the wrap codes read below
+    const inTerminal = reason.endsWith("terminal")
+    // WHY: Windows sends no Ctrl-C to a process group, and its terminal writes its own wrap codes
     if (interrupted && process.platform === "win32") return
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
@@ -516,6 +518,7 @@ describe("a sync against a local copy of the starter", () => {
     const proc = Bun.spawn(
       [process.execPath, fromRoot("packages/cli/bin/index.ts"), "sync", project],
       {
+        detached: interrupted,
         env: {
           ...process.env,
           GIT_CONFIG_COUNT: "1",
@@ -524,7 +527,7 @@ describe("a sync against a local copy of the starter", () => {
         },
         stderr: "pipe",
         stdout: "pipe",
-        ...(interrupted && {
+        ...(inTerminal && {
           terminal: {
             cols: 400,
             data: (_: Bun.Terminal, chunk: Uint8Array) => (screen += Buffer.from(chunk)),
@@ -534,16 +537,17 @@ describe("a sync against a local copy of the starter", () => {
     )
     if (interrupted) {
       while (!existsSync(join(project, "waiting"))) await Bun.sleep(50)
-      proc.terminal?.write("\x03")
+      if (inTerminal) proc.terminal?.write("\x03")
+      else process.kill(-proc.pid, "SIGINT")
     }
     expect(await proc.exited).not.toBe(0)
-    if (interrupted) expect(screen.lastIndexOf("[?7h")).toBeGreaterThan(screen.lastIndexOf("[?7l"))
+    if (inTerminal) expect(screen.lastIndexOf("[?7h")).toBeGreaterThan(screen.lastIndexOf("[?7l"))
     const out = stripVTControlCharacters(screen || (await new Response(proc.stdout).text()))
     expect(git(project, "status", "--porcelain")).not.toBe("")
     expect(out).toContain(`Sync stopped before it finished, and ${project} holds the changes`)
     rmSync(lock, { force: true })
     for (const [, path = "", args = ""] of out.matchAll(/git -C "(.+)" (reset --hard|clean -fd)/g))
-      git(starter, "-C", path, ...args.split(" "))
+      git(path, ...args.split(" "))
     expect(git(project, "status", "--porcelain")).toBe("")
   })
 
