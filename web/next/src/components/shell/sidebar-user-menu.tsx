@@ -7,6 +7,7 @@ import {
   RiHome4Line,
   RiLogoutBoxLine,
   RiMessage2Line,
+  RiSettings3Line,
   RiTerminalBoxLine,
 } from "@remixicon/react"
 import type { User } from "better-auth/types"
@@ -67,6 +68,12 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          render={<Link href="/dashboard/user/settings" className="cursor-pointer" />}
+        >
+          <RiSettings3Line />
+          Settings
+        </DropdownMenuItem>
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={

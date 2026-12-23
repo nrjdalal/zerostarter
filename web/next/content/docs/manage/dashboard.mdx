@@ -54,7 +54,15 @@ A fresh sign-in writes that cache itself, before the restore runs. So when the s
 
 ### User actions
 
-The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out, which returns to the home page with a full page load, so the browser's Back button asks the server again rather than showing the signed-in page from the client cache.
+The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), a [Settings](#settings) link, an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out, which returns to the home page with a full page load, so the browser's Back button asks the server again rather than showing the signed-in page from the client cache.
+
+## Settings
+
+`/dashboard/user/settings` (`web/next/src/app/(protected)/dashboard/user/settings/page.tsx`) is where a signed-in person looks after their own account. It runs on Better Auth's client calls, so it has no table or API route of its own:
+
+- **Name** saves through `updateUser`, then `router.refresh()` reads the layout again, so the sidebar shows the new name without a reload.
+- **Email** is shown only.
+- **Devices** lists the person's sessions (`listSessions`), this device first, each named from the browser and system in its stored user agent. The time beside another device is right to about a day, since Better Auth moves a session's `updatedAt` once a day. **Log out** ends one session (`revokeSession`) and **Log out others** ends all but this one (`revokeOtherSessions`). A logged-out device is sent home on its next dashboard page load, while an API call that reads the [cached session](/docs/manage/authentication#sessions-and-cookies) can still answer it for up to 5 minutes.
 
 ## Page content
 

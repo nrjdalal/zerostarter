@@ -1,0 +1,116 @@
+"use client"
+
+import { useMutation, useQuery } from "@tanstack/react-query"
+
+import { ErrorState } from "@/components/common/error-state"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
+import { Spinner } from "@/components/ui/spinner"
+import { authClient } from "@/lib/auth/client"
+import { relativeTime } from "@/lib/time"
+import { toastError } from "@/lib/toast-error"
+
+// KEEP ORDER: Edge and Opera also say Chrome, and Chrome also says Safari
+const BROWSERS: [string, RegExp][] = [
+  ["Edge", /Edg/],
+  ["Opera", /OPR/],
+  ["Firefox", /Firefox|FxiOS/],
+  ["Chrome", /Chrome|CriOS/],
+  ["Safari", /Safari/],
+]
+
+// KEEP ORDER: an iPhone and an iPad also say Mac OS X, and Android also says Linux
+const SYSTEMS: [string, RegExp][] = [
+  ["iPhone", /iPhone/],
+  ["iPad", /iPad/],
+  ["Android", /Android/],
+  ["ChromeOS", /CrOS/],
+  ["macOS", /Mac OS X/],
+  ["Windows", /Windows/],
+  ["Linux", /Linux/],
+]
+
+const deviceName = (userAgent: string) =>
+  [BROWSERS, SYSTEMS]
+    .map((list) => list.find(([, pattern]) => pattern.test(userAgent))?.[0])
+    .filter(Boolean)
+    .join(" on ") || "Unknown device"
+
+export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
+  const sessions = useQuery({
+    queryFn: async () => {
+      const { data, error } = await authClient.listSessions()
+      if (error) throw new Error(error.message)
+      return data
+    },
+    queryKey: ["user-sessions"],
+  })
+
+  const logOut = useMutation({
+    mutationFn: async (token?: string) => {
+      const { error } = token
+        ? await authClient.revokeSession({ token })
+        : await authClient.revokeOtherSessions()
+      if (error) throw new Error(error.message)
+    },
+    // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
+    networkMode: "always",
+    onError: () => toastError(undefined, "Failed to log out. Please try again."),
+    onSuccess: () => sessions.refetch(),
+  })
+
+  const current = sessions.data?.filter((session) => session.id === currentSessionId) ?? []
+  const others = (sessions.data ?? [])
+    .filter((session) => session.id !== currentSessionId)
+    .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+
+  return (
+    <section aria-labelledby="devices" className="flex flex-col gap-2">
+      <div className="flex min-h-8 items-center justify-between gap-4">
+        <h2 id="devices" className="text-sm font-medium">
+          Devices
+        </h2>
+        {others.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={logOut.isPending}
+            focusableWhenDisabled
+            onClick={() => logOut.mutate(undefined)}
+          >
+            Log out others
+          </Button>
+        )}
+      </div>
+      {sessions.isPending && <Spinner />}
+      {sessions.isError && <ErrorState compact onRetry={() => sessions.refetch()} />}
+      {[...current, ...others].map((session) => (
+        <Item key={session.id} variant="outline">
+          <ItemContent>
+            <ItemTitle>{deviceName(session.userAgent ?? "")}</ItemTitle>
+            {session.id !== currentSessionId && (
+              <ItemDescription>{relativeTime(session.updatedAt, new Date())}</ItemDescription>
+            )}
+          </ItemContent>
+          <ItemActions>
+            {session.id === currentSessionId ? (
+              <Badge variant="secondary">This device</Badge>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={`Log out ${deviceName(session.userAgent ?? "")}`}
+                disabled={logOut.isPending}
+                focusableWhenDisabled
+                onClick={() => logOut.mutate(session.token)}
+              >
+                Log out
+              </Button>
+            )}
+          </ItemActions>
+        </Item>
+      ))}
+    </section>
+  )
+}
