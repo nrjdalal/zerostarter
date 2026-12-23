@@ -109,7 +109,7 @@ test.skipIf(!enabled)(
     await view.evaluate(until(SHOWN))
     expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
     await view.evaluate("window.lost = false")
-    // WHY: the dialog loads its chunks again as it closes, and a click during that failing load closes it again.
+    // WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
     await view.evaluate(until("window.failing === 0"))
     await view.evaluate(search)
     await view.evaluate(until(`document.querySelector("[role=dialog] input")`))
