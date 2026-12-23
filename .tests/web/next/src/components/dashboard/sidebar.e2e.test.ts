@@ -69,11 +69,9 @@ test.skipIf(!enabled)(
         }
 
         await view.navigate(`${WEB}/dashboard`)
-        // WHY: a server-rendered button ignores a click until React hydrates it, which is when it gets its props key.
+        // WHY: a click before React hydrates the page is lost, and hydration is what replaces the laptop's sidebar with the phone's closed one.
         const trigger = `document.querySelector("[data-sidebar=trigger]")`
-        await view.evaluate(
-          until(`Object.keys(${trigger} ?? {}).some((key) => key.startsWith("__reactProps"))`),
-        )
+        await view.evaluate(until(`${trigger} && !document.querySelector("[data-slot=sidebar]")`))
         await click(trigger)
         await click(find("No organization selected"))
         await click(find("Toast Acme"))
