@@ -1,0 +1,40 @@
+name: auto-clean-skipped
+
+on:
+  # WHY: a check's own end starts this, so the skipped run is there and has ended, and nothing waits for it
+  workflow_run:
+    workflows: ["auto-check-build", "auto-e2e", "auto-test", "cli-check"]
+    types: [completed]
+    branches: ["canary"]
+
+permissions: {}
+
+jobs:
+  auto-clean-skipped:
+    name: Remove a skipped check from the canary to main pull request
+    if: >-
+      github.event.workflow_run.status == 'completed' &&
+      github.event.workflow_run.conclusion == 'skipped' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_branch == 'canary' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # WHY: a failed clean-up only leaves the rows, so neither step may fail the run
+      - name: Read the head of the open canary to main pull request
+        id: ship
+        continue-on-error: true
+        run: |
+          head=$(gh api "repos/${{ github.repository }}/pulls?state=open&base=main&head=${{ github.repository_owner }}:canary" --jq '.[0].head.sha // empty')
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+
+      - name: Delete the skipped run
+        if: steps.ship.outputs.head == github.event.workflow_run.head_sha
+        continue-on-error: true
+        run: gh api -X DELETE "repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}"

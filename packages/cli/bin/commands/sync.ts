@@ -228,6 +228,10 @@ export const sync = async (argv: string[]) => {
       const range = since ? `${since}..HEAD` : "HEAD"
       const deletions = await rawEntries(target, "log", "--format=", "--diff-filter=D", range)
       const wasDeleted = new Set(deletions.map(({ path }) => path))
+      const shippedPaths = new Set(
+        [...shipped].map((version) => version.slice(0, version.lastIndexOf(" "))),
+      )
+      const starterDeletions = [...wasDeleted].filter((path) => shippedPaths.has(path))
 
       const tracked = new Set((await run("git", ["ls-files", "-z"], target)).split("\0"))
       const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
@@ -293,7 +297,13 @@ export const sync = async (argv: string[]) => {
         const inDeletedPkg = deletedPkgs.some((pkg) =>
           join(target, path).startsWith(dirname(pkg) + "/"),
         )
-        if (arrived ? !wasDeleted.has(path) && !inDeletedPkg : shipped.has(before)) continue
+        // WHY: the owner deleted the starter's files there and left none, so a file the starter adds stays out
+        const inDeletedFolder = [...path.matchAll(/\//g)].some(({ index }) => {
+          const inside = (other: string) => other.startsWith(path.slice(0, index + 1))
+          return starterDeletions.some(inside) && ![...tracked].some(inside)
+        })
+        const deleted = wasDeleted.has(path) || inDeletedPkg || inDeletedFolder
+        if (arrived ? !deleted : shipped.has(before)) continue
         if (!arrived && basename(path) === "package.json") continue
         if (/ 0+$/.test(after) || held.has(after)) {
           kept.push(path)
