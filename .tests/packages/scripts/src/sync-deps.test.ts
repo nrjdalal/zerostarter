@@ -106,7 +106,7 @@ describe("checkPins", () => {
     })
   })
 
-  test("a pinned file that is gone is drift, and the other pins still report", async () => {
+  test("a pinned file that is gone is skipped, and the other pins still report", async () => {
     await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
       const gone: Pin = { ...pin, id: "gone", file: "src/renamed.ts" }
       const doc = packument({ "1.85.0": 90 })
@@ -116,33 +116,10 @@ describe("checkPins", () => {
         root,
       })
       expect(results.map((result) => [result.id, result.kind])).toEqual([
-        ["gone", "drift"],
+        ["gone", "skipped"],
         ["scalar", "current"],
       ])
-    })
-  })
-
-  test("a starter-only pin whose file a fork does not take is skipped, not drift", async () => {
-    await withTree("import x from '@scalar/api-reference@1.85.0'", async (root) => {
-      const gone: Pin = { ...pin, id: "gone", file: "packages/cli/gone.ts", starterOnly: true }
-      const doc = packument({ "1.85.0": 90, "1.90.2": 10 })
-      const results = await checkPins([gone], { fetchPackument: registry(doc), now: NOW, root })
-      expect(results).toEqual([{ id: "gone", kind: "skipped", pin: gone }])
-      expect(report(results).join("\n")).toContain(
-        "skipped gone: packages/cli/gone.ts is not in this tree",
-      )
-    })
-  })
-
-  test("a pin that is not starter-only stays drift when its file is gone", async () => {
-    await withTree("x", async (root) => {
-      const gone: Pin = { ...pin, id: "gone", file: "src/none.ts" }
-      const [result] = await checkPins([gone], {
-        fetchPackument: registry(packument({})),
-        now: NOW,
-        root,
-      })
-      expect(result.kind).toBe("drift")
+      expect(report(results)[0]).toBe("skipped gone: src/renamed.ts is not in this tree")
     })
   })
 
@@ -249,21 +226,6 @@ describe("pins.json", () => {
     expect(await Bun.file(join(root, file)).text()).toContain(
       "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION",
     )
-  })
-
-  test("an entry whose file a fork does not take is starterOnly", async () => {
-    const ignored = (await Bun.file(join(root, ".gitpickignore")).text())
-      .split("\n")
-      .filter((line) => line !== "" && !line.startsWith("#"))
-    const missing = (pins as Pin[])
-      .filter((entry) =>
-        ignored.some((path) =>
-          path.endsWith("/") ? entry.file.startsWith(path) : entry.file === path,
-        ),
-      )
-      .filter((entry) => !entry.starterOnly)
-      .map((entry) => entry.id)
-    expect(missing).toEqual([])
   })
 })
 
