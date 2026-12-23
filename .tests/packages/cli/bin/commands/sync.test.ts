@@ -264,7 +264,6 @@ cp -a "$tree/." "$4"
     const ROUTERS = "api/hono/src/routers/index.ts"
     const WORKFLOW = ".github/workflows/auto-labeler.yml"
 
-    // The starter's older version, and a project made from it.
     await Bun.$`git -C ${repo} archive HEAD | tar -x -C ${starter}`
     const moved = [INDEX, NAVBAR, PAGING].map((path) => ({ latest: read(starter, path), path }))
     for (const { latest, path } of moved) writeFileSync(join(starter, path), `${latest}// old\n`)
@@ -276,7 +275,6 @@ cp -a "$tree/." "$4"
     convertRepo(project, { name: "acme" })
     commit(project, "ci(init): re-baseline as acme")
 
-    // The owner mounts a route, deletes a workflow, and has a test of their own.
     const index = read(project, INDEX)
       .replace("agentsRouter, ", "agentsRouter, ticketsRouter, ")
       .replace('  .route("/v1"', '  .route("/tickets", ticketsRouter)\n  .route("/v1"')
@@ -296,7 +294,6 @@ cp -a "$tree/." "$4"
     rmSync(join(project, WORKFLOW))
     commit(project, "feat: tickets")
 
-    // The starter's latest version, which also starts to ship .tests/.
     for (const { latest, path } of moved) writeFileSync(join(starter, path), latest)
     writeFileSync(join(starter, WORKFLOW), `${read(starter, WORKFLOW)}# new\n`)
     writeFileSync(join(starter, ".tests/git.ts"), `${read(starter, ".tests/git.ts")}// new\n`)

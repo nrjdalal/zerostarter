@@ -56,6 +56,8 @@ Re-scaffold an existing repo in place. Every file is deleted (except `.git` and 
 
 Re-baseline a fork on the latest ZeroStarter. A gitpick overlay updates the starter files while your content, `public/marketing`, branding, `package.json` identity, dev-URL names, and favicon are preserved. Requires a clean tree; lands as a reviewable diff you commit yourself.
 
+A starter file you changed stays as it is, and one you deleted stays deleted. Sync names each, and puts the starter's new version of it in `.zerostarter/`, which git ignores. [The docs](https://zerostarter.dev/docs/getting-started/cli) say how to finish a sync.
+
 Skills you own are preserved too: sync only rewrites a skill whose `source` is this repo. One you authored, one you vendored from a tool, one you took from another upstream, one you edited, or one whose sync note you removed keeps your version, and sync names it in the summary rather than replacing it.
 
 `AGENTS.md` ships to a fork whole, rebranded, and follows the same contract: sync hands you the starter's latest while your copy is unedited, and keeps yours once you have changed it.

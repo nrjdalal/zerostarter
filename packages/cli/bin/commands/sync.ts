@@ -29,10 +29,9 @@ import { intro, link, logStep, logWarn, note, orange, outro, withSpinner, yellow
 
 const STARTER = "https://github.com/nrjdalal/zerostarter.git"
 const NAVBAR = "web/next/src/components/common/navbar.tsx"
-// Where a sync puts the starter's new version of a file it kept for the owner.
 const COPIES = ".zerostarter"
-// The skills and the agent guide have a reconcile of their own.
-const FILES = [".", ":!.agents/skills", ":!AGENTS.md"]
+// WHY: the skills and the agent guide have a reconcile of their own
+const FILES = [":!.agents/skills", ":!AGENTS.md", "."]
 
 const helpMessage = `Usage:
   $ bunx zerostarter sync [dir] [options]
@@ -127,10 +126,10 @@ export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): 
   }
 }
 
-// One entry per file that `git log` or `git diff` lists, each side as "<path> <blob>".
+// WHY: a version is "<path> <blob>", since the same content at another path is another file
 const rawEntries = async (cwd: string, ...args: string[]) => {
   const [command = "", ...rest] = args
-  const raw = ["--raw", "--no-abbrev", "--no-renames", "-z"]
+  const raw = ["--no-abbrev", "--no-renames", "--raw", "-z"]
   const out = await run("git", [command, ...raw, ...rest], cwd)
   return [...out.matchAll(/:\d+ \d+ (\w+) (\w+) [A-Z]\0([^\0]+)/g)].map(
     ([, before, after, path = ""]) => ({
@@ -169,7 +168,7 @@ export const sync = async (argv: string[]) => {
   // Snapshot every workspace manifest before the overlay overwrites them (web/next + api/hono carry the deps).
   const forkPkgs = new Map(findPackageJsons(target).map((p) => [p, readJson<Pkg>(p)]))
 
-  // Read all of the starter's history before the overlay, so a fetch error aborts before mutating the fork. A file whose committed content the starter once shipped at that path is untouched; any other content is the owner's.
+  // Read the starter's history and its preserve directive before the overlay, so a fetch error aborts before mutating the fork.
   const history = mkdtempSync(join(tmpdir(), "zerostarter-"))
   const shipped = new Set<string>()
   let ignore = ""
@@ -181,7 +180,7 @@ export const sync = async (argv: string[]) => {
     for (const { after } of await rawEntries(history, "log", "-m", "--format=", "main")) {
       shipped.add(after)
     }
-    // init strips the /hire entry from the navbar, so each navbar it could have written counts as shipped too.
+    // WHY: init strips the /hire entry, so a fork's untouched navbar matches no version the starter shipped
     for (const { after } of await rawEntries(history, "log", "--format=", "main", "--", NAVBAR)) {
       const blob = after.slice(NAVBAR.length + 1)
       if (/^0+$/.test(blob)) continue
@@ -236,14 +235,9 @@ export const sync = async (argv: string[]) => {
       const edited = (await rawEntries(target, "diff", "HEAD", "--", ...FILES))
         .filter(({ before, path }) => basename(path) !== "package.json" && !shipped.has(before))
         .map(({ path }) => path)
-      // A path the CLI's own commit removed (init in a clone drops .tests/) was not deleted by the owner.
-      const byCli = [
-        "--basic-regexp",
-        "--invert-grep",
-        "--grep=^ci(init): ",
-        "--grep=^ci(reinit): ",
-      ]
-      const deletions = await rawEntries(target, "log", "--format=", "--diff-filter=D", ...byCli)
+      // WHY: init in a clone removes the starter's own files in a commit, which is no deletion by the owner
+      const byOwner = ["--extended-regexp", "--grep=^ci\\((re)?init\\): ", "--invert-grep"]
+      const deletions = await rawEntries(target, "log", "--format=", "--diff-filter=D", ...byOwner)
       const wasDeleted = new Set(deletions.map(({ path }) => path))
       const arrived = await run(
         "git",
