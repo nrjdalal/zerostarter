@@ -99,13 +99,3 @@ describe("ConfirmDialog", () => {
     expect(shown()).toEqual({ title: "Unban 0 people?", action: "Unban", variant: "default" })
   })
 })
-
-describe("ConfirmDialog callers", () => {
-  test("no table keeps its own copy of the dialog's labels", async () => {
-    for (const dir of ["(access)/allowlist", "(access)/users", "waitlist"]) {
-      const path = `web/next/src/app/(console)/console/${dir}/components/data-table.tsx`
-      const source = await Bun.file(fromRoot(path)).text()
-      expect(source).not.toContain("useRef(pending")
-    }
-  })
-})

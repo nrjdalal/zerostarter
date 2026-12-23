@@ -19,7 +19,6 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
-import { toastError } from "@/lib/toast-error"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -74,7 +73,7 @@ export const AccessDialog = ({
         email: value.email,
       })
       if (res.error) {
-        toastError(res.error.message, "Provider Not Found")
+        toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
         setLoader(null)
       } else {
         toast.add({ title: "Check your email for the magic link!", type: "success" })
@@ -181,7 +180,10 @@ export const AccessDialog = ({
                       provider: "github",
                     })
                     if (res.error) {
-                      toastError(res.error.message, "Could not sign in with GitHub")
+                      toast.add({
+                        title: res.error.message || "Could not sign in with GitHub",
+                        type: "error",
+                      })
                       setLoader(null)
                     }
                   }}
@@ -205,7 +207,10 @@ export const AccessDialog = ({
                       provider: "google",
                     })
                     if (res.error) {
-                      toastError(res.error.message, "Could not sign in with Google")
+                      toast.add({
+                        title: res.error.message || "Could not sign in with Google",
+                        type: "error",
+                      })
                       setLoader(null)
                     }
                   }}
