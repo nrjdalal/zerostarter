@@ -27,7 +27,9 @@ afterAll(() => {
 test("the loading screen draws the logo that site.ts names, and the project's name while it names none", () => {
   expect(render("/logo.svg")).toContain("background:url('/logo.svg')")
   expect(words(render("/logo.svg"))).toEqual(["Loading"])
-  expect(words(render())).toEqual(["Loading", renderToStaticMarkup(site.name)])
+  for (const html of [render(), render("")]) {
+    expect(words(html)).toEqual(["Loading", renderToStaticMarkup(site.name)])
+  }
 })
 
 test("a screen reader hears Loading alone, and the screen stays hidden for its first 400 ms", () => {

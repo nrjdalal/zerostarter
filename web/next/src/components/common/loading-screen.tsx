@@ -3,9 +3,7 @@ import { site } from "@packages/config/site"
 // WHY: an auth gate's fallback streams before the gate answers, so it reads nothing in the browser and names no area that a refused visitor could learn of.
 export const LoadingScreen = () => {
   const logo =
-    "logo" in site &&
-    typeof site.logo === "string" &&
-    `background:url('${site.logo}') center/80px no-repeat;`
+    "logo" in site && site.logo && `background:url('${site.logo}') center/80px no-repeat;`
 
   return (
     <div id="loading" role="status" className="fixed inset-0">
