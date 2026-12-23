@@ -85,8 +85,10 @@ const LEDGER = ".agents/skills/.sync.json"
 
 const takesSync = async (root: string, base: string): Promise<boolean> => {
   const ledger = Bun.file(join(root, LEDGER))
-  const now = (await ledger.exists()) ? (await ledger.text()).trim() : null
-  return now !== git(root, ["show", `${base}:${LEDGER}`])
+  if (!(await ledger.exists())) return false
+  const old = git(root, ["show", `${base}:${LEDGER}`]) ?? ""
+  const hashes = (await ledger.text()).match(/"[0-9a-f]{12}"/g) ?? []
+  return hashes.some((hash) => !old.includes(hash))
 }
 
 export const renamedFiles = (root: string, ref: string): Record<string, string> => {
@@ -133,7 +135,7 @@ if (import.meta.main) {
   }
   // WHY: a sync can bring files with comments the starter still holds, and no owner wrote those
   if (await takesSync(root, base)) {
-    console.log("check-comments: this change takes a sync, skipped")
+    console.log(`check-comments: skipped, since this change takes a sync (new hashes in ${LEDGER})`)
     process.exit(0)
   }
   const tracked = (git(root, ["ls-files"]) ?? "").split("\n").filter(Boolean)

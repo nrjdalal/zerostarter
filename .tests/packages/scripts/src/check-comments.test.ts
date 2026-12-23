@@ -216,6 +216,8 @@ describe("the check, in a clone", () => {
     git(origin, "clone", "-q", origin, root)
     return root
   }
+  const ledger = (hash: string) =>
+    `{\n  "dev": { "ref": "main", "upstream": "${hash}", "written": "${hash}" }\n}\n`
   const check = (root: string) => {
     git(root, "add", ".")
     const run = Bun.spawnSync([process.execPath, script], { cwd: root })
@@ -233,15 +235,28 @@ describe("the check, in a clone", () => {
   })
 
   test("a change that takes a sync passes with the comments the sync brings, and the next change is held again", async () => {
-    const root = await clone("canary", { "a.ts": "// old\n", [LEDGER]: "{}\n" })
-    await Bun.write(join(root, LEDGER), '{ "dev": {} }\n')
+    const root = await clone("canary", { "a.ts": "// old\n", [LEDGER]: ledger("0123456789ab") })
+    await Bun.write(join(root, LEDGER), ledger("ba9876543210"))
     await Bun.write(join(root, "b.ts"), "// from the starter\n")
-    expect(check(root).code).toBe(0)
+    expect(check(root)).toEqual({
+      code: 0,
+      out: `check-comments: skipped, since this change takes a sync (new hashes in ${LEDGER})\n`,
+    })
     git(root, "commit", "-q", "-m", "chore: sync")
     git(root, "update-ref", "refs/remotes/origin/canary", "HEAD")
     expect(check(root)).toEqual({ code: 0, out: "" })
     await Bun.write(join(root, "b.ts"), "// from the starter\n// mine\n")
     expect(check(root).out).toStartWith("b.ts:2 is a new comment")
+  })
+
+  test("a sync record that is deleted, emptied or formatted by hand does not skip the check", async () => {
+    const root = await clone("canary", { "a.ts": "// old\n", [LEDGER]: ledger("0123456789ab") })
+    await Bun.write(join(root, "a.ts"), "// old\n// new\n")
+    for (const text of [JSON.stringify(JSON.parse(ledger("0123456789ab"))), "{}\n", null]) {
+      if (text === null) rmSync(join(root, LEDGER))
+      else await Bun.write(join(root, LEDGER), text)
+      expect(check(root).out).toStartWith("a.ts:2 is a new comment")
+    }
   })
 
   test("a project with no canary branch compares with the default branch of its origin", async () => {
