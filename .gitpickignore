@@ -39,6 +39,7 @@ web/next/public/
 .tests/web/next/content/
 .tests/web/next/next.config.e2e.test.ts
 .tests/web/next/src/app/(marketing)/
+.tests/web/next/src/app/globals.test.ts
 .tests/web/next/src/app/layout.e2e.test.ts
 .tests/web/next/src/components/file-names.test.ts
 .tests/web/next/src/components/marketing/

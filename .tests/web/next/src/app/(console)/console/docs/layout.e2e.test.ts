@@ -10,23 +10,23 @@ import {
   withAgentAs,
 } from "../../../../../../../stack"
 
-const TEXT = "Internal documentation."
+const LAYOUT = "console-docs"
 
 if (features.internalDocs) {
   describe.skipIf(!enabled)("web/next/src/app/(console)/console/docs/layout.tsx", () => {
-    test("an anonymous visitor's response holds none of the docs index", async () => {
-      expect(await (await new Client(WEB).fetch("/console/docs")).text()).not.toContain(TEXT)
+    test("an anonymous visitor's response holds none of the docs layout", async () => {
+      expect(await (await new Client(WEB).fetch("/console/docs")).text()).not.toContain(LAYOUT)
     })
 
-    test.skipIf(!POSTGRES_URL)("a user's response holds none of the docs index", async () => {
+    test.skipIf(!POSTGRES_URL)("a user's response holds none of the docs layout", async () => {
       await withAgentAs("user", async (agent) => {
-        expect(await (await agent.fetch(`${WEB}/console/docs`)).text()).not.toContain(TEXT)
+        expect(await (await agent.fetch(`${WEB}/console/docs`)).text()).not.toContain(LAYOUT)
       })
     })
 
-    test("the owner's response holds the docs index", async () => {
+    test("the owner's response holds the docs layout", async () => {
       await withAgent(async (agent) => {
-        expect(await (await agent.fetch(`${WEB}/console/docs`)).text()).toContain(TEXT)
+        expect(await (await agent.fetch(`${WEB}/console/docs`)).text()).toContain(LAYOUT)
       })
     })
   })

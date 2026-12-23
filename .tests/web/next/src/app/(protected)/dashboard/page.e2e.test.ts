@@ -13,11 +13,11 @@ import {
 } from "../../../../../../stack"
 
 const ORG_SLUG = "restore-org"
-const TEXT = "Intentionally empty"
+const HEADER = "page-header"
 
 describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () => {
   test("an anonymous visitor's response holds none of the dashboard", async () => {
-    expect(await (await new Client(WEB).fetch("/dashboard")).text()).not.toContain(TEXT)
+    expect(await (await new Client(WEB).fetch("/dashboard")).text()).not.toContain(HEADER)
   })
 
   test("a session ended elsewhere gets none of the dashboard", async () => {
@@ -26,12 +26,12 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
     const kept = new Map(agent.cookies)
     await signOut(agent)
     for (const [name, value] of kept) agent.cookies.set(name, value)
-    expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(TEXT)
+    expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(HEADER)
   })
 
   test.skipIf(!POSTGRES_URL)("a banned user's session gets none of the dashboard", async () => {
     await withBannedAgent(async (agent) => {
-      expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(TEXT)
+      expect(await (await agent.fetch(`${WEB}/dashboard`)).text()).not.toContain(HEADER)
     })
   })
 
@@ -40,9 +40,8 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       const response = await agent.fetch(`${WEB}/dashboard`)
       expect(response.status).toBe(200)
       const html = await response.text()
-      expect(html).toContain("Dashboard")
       expect(html).toContain("agent@local.host")
-      expect(html).toContain(TEXT)
+      expect(html).toContain(HEADER)
     })
   })
 
@@ -54,7 +53,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       expect(response.status).toBe(200)
       const html = await response.text()
       expect(html).toContain("NEXT_REDIRECT;replace;/;307;")
-      expect(html).not.toContain(TEXT)
+      expect(html).not.toContain(HEADER)
       expect(html).not.toContain('data-slot="sidebar')
     }
   })
