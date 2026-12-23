@@ -80,3 +80,26 @@ jobs:
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
+
+      # WHY: a new project runs this workflow on its first pull request, so what the CLI writes has to pass it; a fork has no packages/cli to make a project with
+      - name: A fresh project passes its own checks
+        if: hashFiles('packages/cli/package.json') != ''
+        run: |
+          set -o pipefail
+          # WHY: a name this long wraps a line of the site.ts the CLI writes
+          fresh="$RUNNER_TEMP/a-project-name-long-enough-to-wrap-a-line"
+          mkdir "$fresh"
+          # WHY: HEAD leaves out the samples written above
+          git archive HEAD | tar -x -C "$fresh"
+          # WHY: init starts a database unless .env names one
+          echo 'POSTGRES_URL=postgres://localhost/unused' > "$fresh/.env"
+          git config --global user.name ci
+          git config --global user.email ci@localhost
+          bun packages/cli/dist/bin/index.mjs init "$fresh"
+          cd "$fresh"
+          bun run format:check
+          bun run lint
+          bun run check-types
+        env:
+          NODE_ENV: production
+          SKIP_ENV_VALIDATION: true
