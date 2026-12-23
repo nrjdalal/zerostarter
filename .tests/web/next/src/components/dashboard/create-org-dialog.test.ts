@@ -32,7 +32,7 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
   ),
 )
 
-const { createElement, useState } = await import(web.resolve("react"))
+const { createElement } = await import(web.resolve("react"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { flushSync } = await import(web.resolve("react-dom"))
 const { toast } = await import("../../../../../../web/next/src/components/ui/toast")
@@ -83,18 +83,12 @@ test.each([
     const onCreated = mock(async () => {})
     const setOpen = mock<(open: boolean) => void>(() => {})
     const settled = Promise.withResolvers<void>()
-    // WHY: the switcher re-renders the dialog only as its own loading state turns, so this parent holds that state as the switcher does.
-    const Switcher = () => {
-      const [orgTransitioning, setTransitioning] = useState(false)
-      const setOrgTransitioning = (transitioning: boolean) => {
-        flushSync(() => setTransitioning(transitioning))
-        if (!transitioning) settled.resolve()
-      }
-      const props = { onCreated, open: true, orgTransitioning, setOpen, setOrgTransitioning }
-      return createElement(CreateOrgDialog, props)
+    const setOrgTransitioning = (transitioning: boolean) => {
+      if (!transitioning) settled.resolve()
     }
+    const props = { onCreated, open: true, setOpen, setOrgTransitioning }
     const root = createRoot(document.createElement("div"))
-    flushSync(() => root.render(createElement(Switcher)))
+    flushSync(() => root.render(createElement(CreateOrgDialog, props)))
     const input = document.querySelector<HTMLInputElement>("#create-org input")!
     const button = document.querySelector("#create-org [type=submit]")!
     // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
@@ -106,7 +100,7 @@ test.each([
     await settled.promise
     await new Promise((resolve) => setTimeout(resolve))
     const toasts = add.mock.calls.map(([options]) => options)
-    const stuck = input.disabled || button.getAttribute("aria-disabled") === "true"
+    const stuck = input.readOnly || button.getAttribute("aria-disabled") === "true"
     const { value } = input
     flushSync(() => root.unmount())
     add.mockRestore()
