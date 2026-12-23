@@ -70,9 +70,9 @@ A failing test or type error blocks the merge. The details worth knowing:
 A new project has no `.tests/` folder, and the test scripts pass without one. Your first test starts it:
 
 1. Put the test under `.tests/`, at the path of the file it covers: `api/hono/src/lib/sql.ts` is tested by `.tests/api/hono/src/lib/sql.test.ts`. `bun run test` runs it.
-2. To type-check it, write `{}` to a `tsconfig.json` that mirrors the workspace's own, `.tests/api/hono/tsconfig.json` here, and run `bun run sync:config`, which fills it in. `bun run check-types` then covers every `.ts` test below it.
+2. To give it a type check and its `@/` imports, write `{}` to a `tsconfig.json` that mirrors the workspace's own, `.tests/api/hono/tsconfig.json` here, and run `bun run sync:config`, which fills it in. `bun run check-types` then covers every `.ts` test below it.
 
-A test with no `tsconfig.json` above it runs but is not type-checked, and `bun run test:e2e` passes until a `*.e2e.test.ts` exists. Once `.tests/` exists, `bun run new route` and `bun run new package` each write a test there too.
+A test with no `tsconfig.json` above it runs but is not type-checked, and `bun run test:e2e` passes while there is no `*.e2e.test.ts`. Once `.tests/` exists, `bun run new route` and `bun run new package` each write a test there too.
 
 ### The end-to-end suite
 
