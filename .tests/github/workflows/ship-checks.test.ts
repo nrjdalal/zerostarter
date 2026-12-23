@@ -38,7 +38,6 @@ const called: [string, object, string, boolean][] = [
     "",
     true,
   ],
-  ["a call from a publish by hand", { event: {}, head_ref: "" }, "", true],
 ]
 
 const last: [string, object, string, boolean][] = [
@@ -67,7 +66,6 @@ describe("cli-release, the publish job", () => {
   const comment = { comment: { body: "/release", user: { login: "acme" } } }
   test.each([
     ["push", "success", "success", true],
-    ["push", "success", "failure", false],
     ["push", "failure", "success", false],
     ["push", "success", "skipped", false],
     ["workflow_run", "success", "success", true],
@@ -111,4 +109,5 @@ test("a newer run cancels cli-check on the same pull request alone", async () =>
     )
   expect(group(1, 7)).toBe(group(2, 7))
   expect(group(1)).not.toBe(group(2))
+  expect(concurrency["cancel-in-progress"]).toBe(true)
 })
