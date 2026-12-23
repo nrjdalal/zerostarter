@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test } from "bun:test"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
-import { join } from "pathe"
+import { delimiter, join, resolve } from "pathe"
 
 import {
   addMissingFeatures,
@@ -10,6 +10,7 @@ import {
   reportReconcile,
   sync,
 } from "../../../../../packages/cli/bin/commands/sync"
+import { convertRepo } from "../../../../../packages/cli/src/convert"
 import { emptyReconcile } from "../../../../../packages/cli/src/skills"
 import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli/src/skills"
 import { siteTemplate } from "../../../../../packages/cli/src/templates"
@@ -216,5 +217,133 @@ describe("the reconcile report", () => {
     expect(out).toContain("Updated 1 skill with no sync record")
     expect(out).toContain(".agents/skills/release/SKILL.md")
     expect(out).toContain("git restore --source=HEAD -- .agents/skills/<name>/SKILL.md")
+  })
+})
+
+describe("a sync against a local copy of the starter", () => {
+  const env = { ...process.env }
+  const read = (root: string, path: string) => readFileSync(join(root, path), "utf8")
+  const commit = (root: string, message: string) => {
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", message)
+  }
+
+  // WHY: gitpick fetches from GitHub alone, so a bunx on PATH stands in for it, and git reads the starter's address as `from`.
+  const serveStarter = (from: string) => {
+    const bin = tmpDir("sync-bin")
+    writeFileSync(
+      join(bin, "bunx"),
+      `#!/bin/sh
+case "$2" in gitpick@*) ;; *) exit 0 ;; esac
+tree="${bin}/tree"
+mkdir "$tree" && git -C "${from}" archive main | tar -x -C "$tree"
+grep -v '^#' "$tree/.gitpickignore" | while read -r path; do [ -z "$path" ] || rm -rf "$tree/$path"; done
+cp -a "$tree/." "$4"
+`,
+      { mode: 0o755 },
+    )
+    Object.assign(process.env, {
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: `url.${from}.insteadOf`,
+      GIT_CONFIG_VALUE_0: "https://github.com/nrjdalal/zerostarter.git",
+      PATH: `${bin}${delimiter}${env.PATH}`,
+    })
+  }
+
+  afterEach(() => {
+    process.env = { ...env }
+  })
+
+  test("the owner's changes and deletions stay, each is named, and the project type checks", async () => {
+    const repo = resolve(import.meta.dir, "../../../../..")
+    const starter = tmpDir("sync-starter")
+    const project = tmpDir("sync-project")
+    const INDEX = "api/hono/src/index.ts"
+    const NAVBAR = "web/next/src/components/common/navbar.tsx"
+    const PAGING = "api/hono/src/lib/paging.ts"
+    const ROUTERS = "api/hono/src/routers/index.ts"
+    const WORKFLOW = ".github/workflows/auto-labeler.yml"
+
+    // The starter's older version, and a project made from it.
+    await Bun.$`git -C ${repo} archive HEAD | tar -x -C ${starter}`
+    const moved = [INDEX, NAVBAR, PAGING].map((path) => ({ latest: read(starter, path), path }))
+    for (const { latest, path } of moved) writeFileSync(join(starter, path), `${latest}// old\n`)
+    git(starter, "init", "-q", "-b", "main")
+    commit(starter, "old")
+    await Bun.$`git -C ${starter} archive main | tar -x -C ${project}`
+    git(project, "init", "-q", "-b", "canary")
+    commit(project, "ci(init): scaffold from zerostarter")
+    convertRepo(project, { name: "acme" })
+    commit(project, "ci(init): re-baseline as acme")
+
+    // The owner mounts a route, deletes a workflow, and has a test of their own.
+    const index = read(project, INDEX)
+      .replace("agentsRouter, ", "agentsRouter, ticketsRouter, ")
+      .replace('  .route("/v1"', '  .route("/tickets", ticketsRouter)\n  .route("/v1"')
+    const routers = `${read(project, ROUTERS)}export * from "@/routers/tickets"\n`
+    writeFileSync(join(project, INDEX), index)
+    writeFileSync(join(project, ROUTERS), routers)
+    writeFileSync(
+      join(project, "api/hono/src/routers/tickets.ts"),
+      'import { Hono } from "hono"\n\nexport const ticketsRouter = new Hono().get("/", (c) => c.json({ data: [] }))\n',
+    )
+    writeFileSync(
+      join(project, "api/hono/src/tickets-client.ts"),
+      'import { hc } from "hono/client"\n\nimport type { AppType } from "@/index"\n\nexport const listTickets = () => hc<AppType>("").api.tickets.$get()\n',
+    )
+    mkdirSync(join(project, ".tests"))
+    writeFileSync(join(project, ".tests/git.ts"), "export const mine = true\n")
+    rmSync(join(project, WORKFLOW))
+    commit(project, "feat: tickets")
+
+    // The starter's latest version, which also starts to ship .tests/.
+    for (const { latest, path } of moved) writeFileSync(join(starter, path), latest)
+    writeFileSync(join(starter, WORKFLOW), `${read(starter, WORKFLOW)}# new\n`)
+    writeFileSync(join(starter, ".tests/git.ts"), `${read(starter, ".tests/git.ts")}// new\n`)
+    const ignore = read(starter, ".gitpickignore")
+    writeFileSync(join(starter, ".gitpickignore"), ignore.replace("\n.tests/\n", "\n"))
+    commit(starter, "new")
+
+    serveStarter(starter)
+    const { error, out } = await capture(() => sync([project]))
+    expect(error).toBe("")
+
+    expect(read(project, INDEX)).toBe(index)
+    expect(read(project, ROUTERS)).toBe(routers)
+    expect(read(project, ".tests/git.ts")).toBe("export const mine = true\n")
+    expect(existsSync(join(project, WORKFLOW))).toBe(false)
+    expect(read(project, PAGING)).toBe(read(starter, PAGING))
+    expect(read(project, NAVBAR)).not.toContain("// old")
+    expect(read(project, ".tests/tmp.ts")).toBe(read(starter, ".tests/tmp.ts"))
+
+    expect(out.slice(out.indexOf("Kept the files")).replaceAll(project, "<project>"))
+      .toBe(`Kept the files you changed or deleted. The starter has nothing new for these:
+  │  api/hono/src/routers/index.ts
+  ▲  Kept these too, but the starter changed them as well, so your build may need a change from the new version:
+  │  .github/workflows/auto-labeler.yml -> .zerostarter/.github/workflows/auto-labeler.yml
+  │  .tests/git.ts -> .zerostarter/.tests/git.ts
+  │  api/hono/src/index.ts -> .zerostarter/api/hono/src/index.ts
+  │
+  └  Synced to the latest ZeroStarter. Check it with: bun run --cwd <project> check-types
+`)
+    for (const path of [WORKFLOW, ".tests/git.ts", INDEX]) {
+      expect(read(project, `.zerostarter/${path}`)).toBe(read(starter, path))
+    }
+    expect(git(project, "status", "--porcelain")).not.toContain(".zerostarter")
+
+    const types = await Bun.$`bun run --cwd ${project} turbo run check-types`.quiet().nothrow()
+    expect({ exitCode: types.exitCode, out: types.stdout.toString() }).toMatchObject({
+      exitCode: 0,
+    })
+  }, 120_000)
+
+  test("a history it cannot read stops the sync before it writes anything", async () => {
+    committedRepo()
+    serveStarter(join(dir, "no-such-starter"))
+    const { error } = await capture(() => sync([dir]))
+    expect(error).toBe(
+      "Could not read the starter's history from https://github.com/nrjdalal/zerostarter.git, so nothing was changed. Check your connection and sync again.",
+    )
+    expect(git(dir, "status", "--porcelain", "--ignored")).toBe("")
   })
 })

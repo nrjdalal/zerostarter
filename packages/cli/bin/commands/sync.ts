@@ -1,16 +1,13 @@
-import { features } from "@packages/config/site"
-import { join, resolve } from "pathe"
+import { createHash } from "node:crypto"
+import { mkdirSync, mkdtempSync, renameSync } from "node:fs"
+import { tmpdir } from "node:os"
 
-import { fixDangling, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/convert"
+import { features } from "@packages/config/site"
+import { basename, dirname, join, resolve } from "pathe"
+
+import { fixDangling, HIRE_NAV, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/convert"
 import { parseForkLayout } from "@/fork-layout"
-import {
-  bunInstall,
-  fetchGitpickignore,
-  gitRestore,
-  overlayZerostarter,
-  requireCleanRepo,
-  withRollback,
-} from "@/git"
+import { bunInstall, gitRestore, overlayZerostarter, requireCleanRepo, withRollback } from "@/git"
 import { exists, findPackageJsons, read, readJson, remove, write, writeJson } from "@/io"
 import { mergePkg } from "@/pkg"
 import type { Pkg } from "@/pkg"
@@ -24,18 +21,27 @@ import {
   snapshotSkills,
 } from "@/skills"
 import type { GuideReconcile, SkillReconcile } from "@/skills"
+import { run } from "@/spawn"
 
 import { parseArgsOrExit } from "./_args"
 import { ensureBun } from "./_bun"
-import { intro, link, logStep, logWarn, note, orange, outro, yellow } from "./_prompt"
+import { intro, link, logStep, logWarn, note, orange, outro, withSpinner, yellow } from "./_prompt"
+
+const STARTER = "https://github.com/nrjdalal/zerostarter.git"
+const NAVBAR = "web/next/src/components/common/navbar.tsx"
+// Where a sync puts the starter's new version of a file it kept for the owner.
+const COPIES = ".zerostarter"
+// The skills and the agent guide have a reconcile of their own.
+const FILES = [".", ":!.agents/skills", ":!AGENTS.md"]
 
 const helpMessage = `Usage:
   $ bunx zerostarter sync [dir] [options]
 
 Re-baseline an existing fork (default .) on the latest ZeroStarter: a gitpick overlay
-updates the starter files while your content, public/marketing, branding, package.json
-identity, favicon, and any skill or AGENTS.md you have edited are preserved. Requires a clean tree; lands as a reviewable diff
-you commit yourself.
+updates the starter files you have not touched. A file you changed stays as it is, a file
+you deleted stays deleted, and sync names each one. Your content, public/marketing,
+branding, package.json identity, favicon, and any skill or AGENTS.md you have edited are
+preserved. Requires a clean tree; lands as a reviewable diff you commit yourself.
 
 Options:
   -h, --help     Display help`
@@ -121,6 +127,20 @@ export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): 
   }
 }
 
+// One entry per file that `git log` or `git diff` lists, each side as "<path> <blob>".
+const rawEntries = async (cwd: string, ...args: string[]) => {
+  const [command = "", ...rest] = args
+  const raw = ["--raw", "--no-abbrev", "--no-renames", "-z"]
+  const out = await run("git", [command, ...raw, ...rest], cwd)
+  return [...out.matchAll(/:\d+ \d+ (\w+) (\w+) [A-Z]\0([^\0]+)/g)].map(
+    ([, before, after, path = ""]) => ({
+      after: `${path} ${after}`,
+      before: `${path} ${before}`,
+      path,
+    }),
+  )
+}
+
 export const sync = async (argv: string[]) => {
   const { positionals, values } = parseArgsOrExit(helpMessage, {
     allowPositionals: true,
@@ -149,17 +169,50 @@ export const sync = async (argv: string[]) => {
   // Snapshot every workspace manifest before the overlay overwrites them (web/next + api/hono carry the deps).
   const forkPkgs = new Map(findPackageJsons(target).map((p) => [p, readJson<Pkg>(p)]))
 
-  // Read the preserve directive before the overlay, so a fetch error aborts before mutating the fork.
-  const preserve = parseForkLayout(await fetchGitpickignore()).preserve
+  // Read all of the starter's history before the overlay, so a fetch error aborts before mutating the fork. A file whose committed content the starter once shipped at that path is untouched; any other content is the owner's.
+  const history = mkdtempSync(join(tmpdir(), "zerostarter-"))
+  const shipped = new Set<string>()
+  let ignore = ""
+  try {
+    await withSpinner("Reading the starter's history", "Read the starter's history", () =>
+      run("git", ["clone", "-q", "--bare", "--single-branch", "-b", "main", STARTER, history]),
+    )
+    ignore = await run("git", ["show", "main:.gitpickignore"], history)
+    for (const { after } of await rawEntries(history, "log", "-m", "--format=", "main")) {
+      shipped.add(after)
+    }
+    // init strips the /hire entry from the navbar, so each navbar it could have written counts as shipped too.
+    for (const { after } of await rawEntries(history, "log", "--format=", "main", "--", NAVBAR)) {
+      const blob = after.slice(NAVBAR.length + 1)
+      if (/^0+$/.test(blob)) continue
+      const text = (await run("git", ["cat-file", "blob", blob], history)).replace(HIRE_NAV, "")
+      const hash = createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0${text}`)
+      shipped.add(`${NAVBAR} ${hash.digest("hex")}`)
+    }
+  } catch {
+    throw new Error(
+      `Could not read the starter's history from ${STARTER}, so nothing was changed. Check your connection and sync again.`,
+    )
+  } finally {
+    remove(history)
+  }
+  const preserve = parseForkLayout(ignore).preserve
   if (preserve.length === 0) {
     logWarn("No PRESERVE_ON_SYNC directive found; fork-owned files may be overwritten.")
+  }
+
+  if ((await run("git", ["rev-parse", "--is-shallow-repository"], target)).trim() === "true") {
+    logWarn(
+      "This clone is shallow, so a starter file you deleted before its first commit comes back.",
+      ["To keep such a file deleted, drop this sync, run git fetch --unshallow, and sync again."],
+    )
   }
 
   // Both read the fork as it stands, because the overlay overwrites the evidence: a marketing fonts module here now is the fork's own (that path is fork-excluded, so the overlay never supplies one), and the skills snapshot is how reconcile tells a customized skill from a pristine one.
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  const { guide, skills } = await withRollback(
+  const { changedToo, guide, kept, skills } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -179,11 +232,56 @@ export const sync = async (argv: string[]) => {
       // The guide the overlay just supplied, read now because the restore below puts the fork's own back: AGENTS.md is a PRESERVE_ON_SYNC path so that a CLI older than this one never overwrites a fork's guide.
       const guideUpstream = readGuide(target)
       await gitRestore(target, preserve)
+
+      const edited = (await rawEntries(target, "diff", "HEAD", "--", ...FILES))
+        .filter(({ before, path }) => basename(path) !== "package.json" && !shipped.has(before))
+        .map(({ path }) => path)
+      // A path the CLI's own commit removed (init in a clone drops .tests/) was not deleted by the owner.
+      const byCli = [
+        "--basic-regexp",
+        "--invert-grep",
+        "--grep=^ci(init): ",
+        "--grep=^ci(reinit): ",
+      ]
+      const deletions = await rawEntries(target, "log", "--format=", "--diff-filter=D", ...byCli)
+      const wasDeleted = new Set(deletions.map(({ path }) => path))
+      const arrived = await run(
+        "git",
+        ["ls-files", "--others", "--exclude-standard", "-z", "--", ...FILES],
+        target,
+      )
+      const deleted = arrived.split("\0").filter((path) => wasDeleted.has(path))
+      const versions = await rawEntries(target, "log", "--format=")
+      const held = new Set(versions.map(({ after }) => after))
+
+      const copies = join(target, COPIES)
+      remove(copies)
+      const kept: string[] = []
+      const changedToo: string[] = []
+      for (const path of [...edited, ...deleted].toSorted()) {
+        const blob = await run("git", ["hash-object", "--", path], target)
+        if (held.has(`${path} ${blob.trim()}`)) {
+          kept.push(path)
+          remove(join(target, path))
+        } else {
+          changedToo.push(path)
+          mkdirSync(dirname(join(copies, path)), { recursive: true })
+          renameSync(join(target, path), join(copies, path))
+          write(join(copies, ".gitignore"), "*\n")
+        }
+      }
+      await gitRestore(
+        target,
+        edited.map((path) => `:(literal)${path}`),
+      )
+
       const added = addMissingFeatures(target)
       if (added.length > 0)
         logStep(`Added new feature flags to packages/config/src/site.ts: ${added.join(", ")}`)
       return {
+        changedToo,
         guide: reconcileForkGuideFromRoot(target, { before: guideBefore, upstream: guideUpstream }),
+        kept,
         skills,
       }
     },
@@ -199,10 +297,22 @@ export const sync = async (argv: string[]) => {
 
   note(
     [
-      "Starter files were updated (edits overwritten); your content, public/marketing, branding, and the skills and agent guide you own were preserved.",
+      "The starter files you had not touched were updated; your own files, content, public/marketing, branding, skills and agent guide were preserved.",
       yellow(`Review the diff and commit: git -C ${target} status`),
     ].join("\n"),
     "Review the changes",
   )
-  outro(orange("Synced to the latest ZeroStarter"))
+
+  if (kept.length > 0) {
+    logStep("Kept the files you changed or deleted. The starter has nothing new for these:", kept)
+  }
+  if (changedToo.length > 0) {
+    logWarn(
+      "Kept these too, but the starter changed them as well, so your build may need a change from the new version:",
+      changedToo.map((path) => `${path} -> ${COPIES}/${path}`),
+    )
+  }
+  outro(
+    `${orange("Synced to the latest ZeroStarter.")} Check it with: bun run --cwd ${target} check-types`,
+  )
 }
