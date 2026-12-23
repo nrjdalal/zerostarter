@@ -31,7 +31,7 @@ Tables are built the way the [shadcn data-table guide](https://ui.shadcn.com/doc
 - `api/hono/src/routers/admin-<name>.ts`, a searchable, sortable list and a set remove at `/api/v1/admin/<name>`, for admins and above.
 - `web/next/src/app/(console)/console/<name>/`, the page, its columns and its table, listed in the route table.
 - `<name>.remove` as an Activity action, with its label and its summary.
-- An end-to-end test for the two routes, in the starter's own suite.
+- An end-to-end test for the two routes, in the starter's own suite. It needs `.tests/stack.ts`, so a project without that file gets no test, and the command says so.
 
 A text, varchar, timestamp, boolean or integer column gets a table column; any other type is left out. So is a column named `accessToken`, `hash`, `idToken`, `key`, `password`, `refreshToken`, `secret` or `token`. The command prints the columns it shows, the ones it skips, and any required column whose type the end-to-end test has no value for: add that value to the test's insert.
 

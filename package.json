@@ -38,6 +38,7 @@
     "lint:oxlint": "oxlint --deny-warnings",
     "lint:sort": "bun packages/scripts/src/sort-check.ts",
     "new": "bun packages/scripts/src/new.ts",
+    "postdb:generate": "bun fmt packages/db/drizzle",
     "postinstall": "bun packages/scripts/src/deps-manager.ts",
     "prepare": "bunx lefthook install",
     "release:version": "bun packages/scripts/src/release-version.ts",

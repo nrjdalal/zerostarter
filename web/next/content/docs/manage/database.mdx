@@ -57,7 +57,7 @@ bun run db:generate
 bun run db:migrate
 ```
 
-`db:generate` diffs your schema against the snapshot in `packages/db/drizzle/meta/` and writes a numbered `.sql` file plus a fresh snapshot; it never touches the database. `db:migrate` runs the pending files against `POSTGRES_URL`. You review the SQL in between because it is the exact DDL that will run against your data.
+`db:generate` diffs your schema against the snapshot in `packages/db/drizzle/meta/` and writes a numbered `.sql` file plus a fresh snapshot, formatted as `bun run format:check` wants it; it never touches the database. `db:migrate` runs the pending files against `POSTGRES_URL`. You review the SQL in between because it is the exact DDL that will run against your data.
 
 Adding a table is the same loop. Create the file, sync the index, generate, migrate:
 
