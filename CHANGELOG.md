@@ -1,3 +1,30 @@
+## v0.1.68
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.67...v0.1.68)
+
+### 🚀 Enhancements
+
+- **web:** Build every form from shared fields ([#1281](https://github.com/nrjdalal/zerostarter/pull/1281))
+- **cli:** Give projects more tests, the notes and the license notice ([#1285](https://github.com/nrjdalal/zerostarter/pull/1285))
+- **web:** A loading screen while the dashboard and console gates check the session ([#1284](https://github.com/nrjdalal/zerostarter/pull/1284))
+
+### 🔥 Performance
+
+- **web:** Keep the docs text out of the CSS that every page loads ([#1288](https://github.com/nrjdalal/zerostarter/pull/1288))
+
+### 🩹 Fixes
+
+- **web:** The not-found page keeps the site's own title ([#1282](https://github.com/nrjdalal/zerostarter/pull/1282))
+- **ci:** Delete the skipped copies on the canary to main pull request ([#1287](https://github.com/nrjdalal/zerostarter/pull/1287))
+
+### 📖 Documentation
+
+- **web:** A forms page with a sample for each need ([#1283](https://github.com/nrjdalal/zerostarter/pull/1283))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.67
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.66...v0.1.67)
