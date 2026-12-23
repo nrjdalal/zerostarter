@@ -385,6 +385,17 @@ export const patchButton = (tree: Tree, path: string) => {
   ]
 }
 
+// WHY: calendar.tsx: the registry's day button focuses the day an arrow key moves to through a ref it never passes on, so the focus stays where it was and the next arrow key starts from the old day.
+export const patchCalendar = (tree: Tree, path: string): Edit[] => {
+  const button = elements(tree, "Button").find((el) =>
+    el.openingElement.attributes.some((a: Node) => a.name?.name === "data-day"),
+  )?.openingElement
+  if (!button) throw shapeChanged("<Button data-day>", path)
+  if (button.attributes.some((a: Node) => a.name?.name === "ref")) return []
+  if (!tree.text.includes("ref.current?.focus()")) throw shapeChanged("the day's focus ref", path)
+  return [[button.attributes[0].start, button.attributes[0].start, "ref={ref} "]]
+}
+
 // WHY: checkbox.tsx: indeterminate. Base UI renders the indicator for checked OR indeterminate but sets data-indeterminate (never data-checked), so the registry's check-only indicator paints a partial selection as a check on an unfilled box; fill the box and swap the glyph to a minus. Both keyed off the data attribute rather than the prop, since Base UI also derives the state itself for a parent checkbox in a CheckboxGroup, where the prop is undefined.
 const INDETERMINATE_CLASSES =
   "data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:data-indeterminate:bg-primary"
