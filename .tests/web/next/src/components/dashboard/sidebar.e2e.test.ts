@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { enabled, WEB, withAgent } from "../../../../../stack"
+import { enabled, signInAsAgent, signOut, WEB, withAgent } from "../../../../../stack"
 
 const until = (condition: string) => `new Promise((resolve) => {
   const read = () => ((${condition}) ? resolve(true) : requestAnimationFrame(read))
@@ -15,12 +15,15 @@ const CLOSE = `document.querySelector("[data-slot=toast-close]")`
 test.skipIf(!enabled)(
   "on a phone, a refused switch and a refused create each show a toast above what is open, and the form works again",
   async () => {
+    // WHY: a create makes the organization active in its own session, and the switcher lists only the others, so the page opens in a later session.
+    const maker = await signInAsAgent()
+    const { body: org } = await maker.send<{ id: string }>(
+      "POST",
+      "/api/auth/organization/create",
+      { name: "Toast Acme", slug: `toast-acme-${crypto.randomUUID().slice(0, 8)}` },
+    )
+    await signOut(maker)
     await withAgent(async (agent) => {
-      const { body: org } = await agent.send<{ id: string }>(
-        "POST",
-        "/api/auth/organization/create",
-        { name: "Toast Acme", slug: `toast-acme-${crypto.randomUUID().slice(0, 8)}` },
-      )
       try {
         // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
         await using view = new Bun.WebView({
