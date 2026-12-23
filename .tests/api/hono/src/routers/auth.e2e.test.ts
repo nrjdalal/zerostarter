@@ -203,4 +203,20 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
       await sql.end()
     }
   })
+
+  test.skipIf(!POSTGRES_URL)("a sign-in older than a day still lists its devices", async () => {
+    const sql = await openDisposable()
+    try {
+      const signedIn = await signInAsAgent()
+      try {
+        await sql`update session set created_at = now() - interval '2 days' from "user" where "user".id = session.user_id and "user".email = ${AGENT_EMAIL}`
+        const { status } = await signedIn.json("/api/auth/list-sessions")
+        expect(status).toBe(200)
+      } finally {
+        await signOut(signedIn)
+      }
+    } finally {
+      await sql.end()
+    }
+  })
 })
