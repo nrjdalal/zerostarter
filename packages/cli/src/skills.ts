@@ -190,7 +190,11 @@ export const reconcileForkSkills = (
   }
   // This pass rebuilds the ledger from the skill directories, so carry the guide's entry across it.
   if (ledger[GUIDE]) next[GUIDE] = ledger[GUIDE]
-  writeJson(join(root, SKILL_LEDGER), next)
+  // WHY: a fork's own bun run lint holds the ledger's keys to the order sort-check.ts compares in
+  const entries = Object.entries(next).sort(([a], [b]) =>
+    a.localeCompare(b, "en", { numeric: true, sensitivity: "base" }),
+  )
+  writeJson(join(root, SKILL_LEDGER), Object.fromEntries(entries))
   return result
 }
 

@@ -51,7 +51,7 @@ const removeForkExcludes = (root: string): void => {
 }
 
 // The /hire nav entry to strip from the shared navbar, matched by regex (not exact literal) so an upstream reformat (quotes, indent, commas) does not break a synced fork. Newline is \r?\n: a Windows/WSL checkout (gitpick under core.autocrlf) yields CRLF, and a \n-only anchor would miss the trailing comma/newline. The author-only marketing fonts need no such surgery: they live in their own wholesale fork-excluded module (web/next/src/lib/marketing/), not the shared fonts.ts.
-export const HIRE_NAV = /[ \t]*\{[^}\r\n]*href:[ \t]*["']\/hire["'][^}\r\n]*\},?[ \t]*\r?\n/
+const HIRE_NAV = /[ \t]*\{[^}\r\n]*href:[ \t]*["']\/hire["'][^}\r\n]*\},?[ \t]*\r?\n/
 
 const scaffoldContent = (root: string, brand: Brand): void => {
   // Stamp the earlier of the local and UTC date: its UTC midnight is always <= now (never hidden), and it matches the author's own calendar day when their timezone is behind UTC.
@@ -149,7 +149,7 @@ export const convertRepo = (
   scaffoldContent(root, brand)
   fixDangling(root)
   rebrand(root, brand, features)
-  reconcileForkSkills(root, brand)
-  // The guide ships whole like the skills, so it takes the same rebrand; after the skills, whose pass rebuilds the ledger this one adds to.
+  // The guide ships whole like the skills, so it takes the same rebrand; before the skills, whose pass writes the ledger last and in order.
   reconcileForkGuide(root, brand)
+  reconcileForkSkills(root, brand)
 }

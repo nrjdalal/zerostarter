@@ -54,9 +54,9 @@ Re-scaffold an existing repo in place. Every file is deleted (except `.git` and 
 
 ### `sync`
 
-Re-baseline a fork on the latest ZeroStarter. A gitpick overlay updates the starter files while your content, `public/marketing`, branding, `package.json` identity, dev-URL names, and favicon are preserved. Requires a clean tree; lands as a reviewable diff you commit yourself.
+Re-baseline a fork on the latest ZeroStarter. It updates the starter files you have not touched while your content, `public/marketing`, branding, `package.json` identity, dev-URL names, and favicon are preserved. Requires a clean tree; lands as a reviewable diff you commit yourself.
 
-A starter file you changed stays as it is, and one you deleted stays deleted. Sync names each, and puts the starter's new version of it in `.zerostarter/`, which git ignores. [The docs](https://zerostarter.dev/docs/getting-started/cli) say how to finish a sync.
+A starter file you changed stays as it is, and one you deleted stays deleted. Sync names each, and puts the starter's new version of it in `.zerostarter/latest/`, which git ignores. [The docs](https://zerostarter.dev/docs/getting-started/cli) say how to finish a sync.
 
 Skills you own are preserved too: sync only rewrites a skill whose `source` is this repo. One you authored, one you vendored from a tool, one you took from another upstream, one you edited, or one whose sync note you removed keeps your version, and sync names it in the summary rather than replacing it.
 
@@ -65,6 +65,7 @@ Skills you own are preserved too: sync only rewrites a skill whose `source` is t
 ## Requirements
 
 - **[Bun](https://bun.sh)** runs the scaffolded project. If it is missing, the CLI offers to install it for you.
+- **A git name and email** (`git config --global user.name` and `user.email`), since `init` and `reinit` commit for you.
 - **Docker** (optional) lets `init` provision a local Postgres and migrate automatically. Without it, point `POSTGRES_URL` at any Postgres and run `bun run db:migrate`.
 
 ## Links

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
-import { delimiter, join, resolve } from "pathe"
+import { dirname, join } from "pathe"
 
 import {
   addMissingFeatures,
@@ -16,6 +16,7 @@ import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli
 import { siteTemplate } from "../../../../../packages/cli/src/templates"
 import { features } from "../../../../../packages/config/src/site"
 import { git } from "../../../../git"
+import { fromRoot } from "../../../../root"
 import { tmpDir } from "../../../../tmp"
 
 let dir: string
@@ -221,117 +222,138 @@ describe("the reconcile report", () => {
 })
 
 describe("a sync against a local copy of the starter", () => {
-  const env = { ...process.env }
   const read = (root: string, path: string) => readFileSync(join(root, path), "utf8")
+  const put = (root: string, path: string, content: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), content)
+  }
   const commit = (root: string, message: string) => {
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", message)
   }
-
-  // WHY: gitpick fetches from GitHub alone, so a bunx on PATH stands in for it, and git reads the starter's address as `from`.
   const serveStarter = (from: string) => {
-    const bin = tmpDir("sync-bin")
-    writeFileSync(
-      join(bin, "bunx"),
-      `#!/bin/sh
-case "$2" in gitpick@*) ;; *) exit 0 ;; esac
-tree="${bin}/tree"
-mkdir "$tree" && git -C "${from}" archive main | tar -x -C "$tree"
-grep -v '^#' "$tree/.gitpickignore" | while read -r path; do [ -z "$path" ] || rm -rf "$tree/$path"; done
-cp -a "$tree/." "$4"
-`,
-      { mode: 0o755 },
-    )
-    Object.assign(process.env, {
-      GIT_CONFIG_COUNT: "1",
-      GIT_CONFIG_KEY_0: `url.${from}.insteadOf`,
-      GIT_CONFIG_VALUE_0: "https://github.com/nrjdalal/zerostarter.git",
-      PATH: `${bin}${delimiter}${env.PATH}`,
-    })
+    process.env.GIT_CONFIG_COUNT = "1"
+    process.env.GIT_CONFIG_KEY_0 = `url.${from}.insteadOf`
+    process.env.GIT_CONFIG_VALUE_0 = "https://github.com/nrjdalal/zerostarter.git"
   }
 
   afterEach(() => {
-    process.env = { ...env }
+    delete process.env.GIT_CONFIG_COUNT
+    delete process.env.GIT_CONFIG_KEY_0
+    delete process.env.GIT_CONFIG_VALUE_0
   })
 
   test("the owner's changes and deletions stay, each is named, and the project type checks", async () => {
-    const repo = resolve(import.meta.dir, "../../../../..")
-    const starter = tmpDir("sync-starter")
-    const project = tmpDir("sync-project")
     const INDEX = "api/hono/src/index.ts"
+    const LINK = ".github/skills"
     const NAVBAR = "web/next/src/components/common/navbar.tsx"
     const PAGING = "api/hono/src/lib/paging.ts"
+    const REVIVED = ".github/workflows/auto-canary-into-main.yml"
     const ROUTERS = "api/hono/src/routers/index.ts"
+    const SITE = "packages/config/src/site.ts"
     const WORKFLOW = ".github/workflows/auto-labeler.yml"
-
-    await Bun.$`git -C ${repo} archive HEAD | tar -x -C ${starter}`
-    const moved = [INDEX, NAVBAR, PAGING].map((path) => ({ latest: read(starter, path), path }))
-    for (const { latest, path } of moved) writeFileSync(join(starter, path), `${latest}// old\n`)
+    const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
+    // WHY: sharing the repo's objects gives the starter this commit's files without its history, which CI's checkout lacks
+    const objects = git(fromRoot(), "rev-parse", "--path-format=absolute", "--git-path", "objects")
+    put(starter, ".git/objects/info/alternates", `${objects}\n`)
+    git(starter, "read-tree", git(fromRoot(), "rev-parse", "HEAD^{tree}"))
+    git(starter, "checkout-index", "-a")
+    const editPkg = (root: string, path: string, edit: (pkg: Record<string, any>) => void) => {
+      const pkg = JSON.parse(read(root, path))
+      edit(pkg)
+      put(root, path, `${JSON.stringify(pkg, null, 2)}\n`)
+    }
+    put(starter, "packages/extra/package.json", '{ "name": "@packages/extra", "private": true }\n')
+    editPkg(starter, "api/hono/package.json", (pkg) => {
+      pkg.dependencies["@packages/extra"] = "workspace:*"
+    })
+    commit(starter, "first")
+    const latest = [INDEX, NAVBAR, PAGING, REVIVED].map(
+      (path) => [path, read(starter, path)] as const,
+    )
+    for (const [path, content] of latest) put(starter, path, `${content}// old\n`)
+    rmSync(join(starter, REVIVED))
     commit(starter, "old")
-    await Bun.$`git -C ${starter} archive main | tar -x -C ${project}`
-    git(project, "init", "-q", "-b", "canary")
-    commit(project, "ci(init): scaffold from zerostarter")
+
+    const project = join(tmpDir("sync-project"), "acme")
+    git(starter, "clone", "-q", starter, project)
     convertRepo(project, { name: "acme" })
     commit(project, "ci(init): re-baseline as acme")
 
     const index = read(project, INDEX)
       .replace("agentsRouter, ", "agentsRouter, ticketsRouter, ")
       .replace('  .route("/v1"', '  .route("/tickets", ticketsRouter)\n  .route("/v1"')
-    const routers = `${read(project, ROUTERS)}export * from "@/routers/tickets"\n`
-    writeFileSync(join(project, INDEX), index)
-    writeFileSync(join(project, ROUTERS), routers)
-    writeFileSync(
-      join(project, "api/hono/src/routers/tickets.ts"),
-      'import { Hono } from "hono"\n\nexport const ticketsRouter = new Hono().get("/", (c) => c.json({ data: [] }))\n',
-    )
-    writeFileSync(
-      join(project, "api/hono/src/tickets-client.ts"),
-      'import { hc } from "hono/client"\n\nimport type { AppType } from "@/index"\n\nexport const listTickets = () => hc<AppType>("").api.tickets.$get()\n',
-    )
-    mkdirSync(join(project, ".tests"))
-    writeFileSync(join(project, ".tests/git.ts"), "export const mine = true\n")
-    rmSync(join(project, WORKFLOW))
+    const own = {
+      ".gitignore": read(project, ".gitignore").replace(".zerostarter/\n", "mine/\n"),
+      ".tests/git.ts": "export const mine = true\n",
+      "api/hono/src/routers/tickets.ts":
+        'import { Hono } from "hono"\n\nexport const ticketsRouter = new Hono().get("/", (c) => c.json({ data: [] }))\n',
+      "api/hono/src/tickets-client.ts":
+        'import { hc } from "hono/client"\n\nimport type { AppType } from "@/index"\n\nexport const listTickets = () => hc<AppType>("").api.tickets.$get()\n',
+      [INDEX]: index,
+      "packages/mine/package.json": '{"version":"0.0.0","private":true,"name":"@packages/mine"}',
+      [ROUTERS]: `${read(project, ROUTERS)}export * from "@/routers/tickets"\n`,
+      [SITE]: `${read(project, SITE)}export   const mine = 1\n`,
+    }
+    for (const [path, content] of Object.entries(own)) put(project, path, content)
+    for (const path of [LINK, WORKFLOW, "packages/extra/package.json"]) {
+      rmSync(join(project, path), { recursive: true })
+    }
+    editPkg(project, "api/hono/package.json", (pkg) => delete pkg.dependencies["@packages/extra"])
     commit(project, "feat: tickets")
 
-    for (const { latest, path } of moved) writeFileSync(join(starter, path), latest)
-    writeFileSync(join(starter, WORKFLOW), `${read(starter, WORKFLOW)}# new\n`)
-    writeFileSync(join(starter, ".tests/git.ts"), `${read(starter, ".tests/git.ts")}// new\n`)
-    const ignore = read(starter, ".gitpickignore")
-    writeFileSync(join(starter, ".gitpickignore"), ignore.replace("\n.tests/\n", "\n"))
+    for (const [path, content] of latest) put(starter, path, content)
+    put(starter, INDEX, `${read(starter, INDEX)}// new\n`)
+    for (const path of [WORKFLOW, ".gitignore", ".tests/git.ts"]) {
+      put(starter, path, `${read(starter, path)}# new\n`)
+    }
+    put(starter, ".gitpickignore", read(starter, ".gitpickignore").replace("\n.tests/\n", "\n"))
+    editPkg(starter, "package.json", (pkg) => {
+      pkg.scripts = { "a-new-script": "true", ...pkg.scripts }
+    })
     commit(starter, "new")
 
     serveStarter(starter)
     const { error, out } = await capture(() => sync([project]))
     expect(error).toBe("")
 
-    expect(read(project, INDEX)).toBe(index)
-    expect(read(project, ROUTERS)).toBe(routers)
-    expect(read(project, ".tests/git.ts")).toBe("export const mine = true\n")
-    expect(existsSync(join(project, WORKFLOW))).toBe(false)
-    expect(read(project, PAGING)).toBe(read(starter, PAGING))
+    for (const [path, content] of Object.entries(own)) expect(read(project, path)).toBe(content)
+    for (const path of [LINK, WORKFLOW, "packages/extra/package.json"]) {
+      expect(existsSync(join(project, path))).toBe(false)
+    }
+    for (const path of [PAGING, REVIVED, ".tests/tmp.ts"]) {
+      expect(read(project, path)).toBe(read(starter, path))
+    }
     expect(read(project, NAVBAR)).not.toContain("// old")
-    expect(read(project, ".tests/tmp.ts")).toBe(read(starter, ".tests/tmp.ts"))
 
     expect(out.slice(out.indexOf("Kept the files")).replaceAll(project, "<project>"))
       .toBe(`Kept the files you changed or deleted. The starter has nothing new for these:
+  │  .github/skills
   │  api/hono/src/routers/index.ts
-  ▲  Kept these too, but the starter changed them as well, so your build may need a change from the new version:
-  │  .github/workflows/auto-labeler.yml -> .zerostarter/.github/workflows/auto-labeler.yml
-  │  .tests/git.ts -> .zerostarter/.tests/git.ts
-  │  api/hono/src/index.ts -> .zerostarter/api/hono/src/index.ts
+  │  packages/extra/package.json
+  ▲  Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version:
+  │  .github/workflows/auto-labeler.yml -> .zerostarter/latest/.github/workflows/auto-labeler.yml
+  │  .gitignore -> .zerostarter/latest/.gitignore
+  │  .tests/git.ts -> .zerostarter/latest/.tests/git.ts
+  │  api/hono/src/index.ts -> .zerostarter/latest/api/hono/src/index.ts
   │
   └  Synced to the latest ZeroStarter. Check it with: bun run --cwd <project> check-types
 `)
-    for (const path of [WORKFLOW, ".tests/git.ts", INDEX]) {
-      expect(read(project, `.zerostarter/${path}`)).toBe(read(starter, path))
+    for (const path of [WORKFLOW, ".gitignore", ".tests/git.ts", INDEX]) {
+      expect(read(project, `.zerostarter/latest/${path}`)).toBe(read(starter, path))
     }
     expect(git(project, "status", "--porcelain")).not.toContain(".zerostarter")
 
-    const types = await Bun.$`bun run --cwd ${project} turbo run check-types`.quiet().nothrow()
-    expect({ exitCode: types.exitCode, out: types.stdout.toString() }).toMatchObject({
-      exitCode: 0,
-    })
+    expect(Object.keys(JSON.parse(read(project, "package.json")).scripts)[0]).toBe("a-new-script")
+    const checks = [
+      ["bun", "fmt", "--check", "package.json", "api/hono/package.json"],
+      ["bun", "run", "turbo", "run", "check-types"],
+    ]
+    for (const cmd of checks) {
+      const run = Bun.spawnSync(cmd, { cwd: project })
+      expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({ exitCode: 0 })
+    }
   }, 120_000)
 
   test("a history it cannot read stops the sync before it writes anything", async () => {

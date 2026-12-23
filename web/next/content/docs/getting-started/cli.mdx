@@ -4,7 +4,7 @@ title: CLI
 description: "Scaffold, re-scaffold, and re-baseline a fork: the init, reinit, and sync commands."
 ---
 
-The `zerostarter` CLI is how you start a project and keep it current. `init` scaffolds a fresh product, `reinit` re-scaffolds a repo you already have, and `sync` re-baselines a fork on the latest starter without discarding your work. All three run under Bun (`bunx`), fetch the starter with [gitpick](https://github.com/nrjdalal/gitpick) as a subtree (no upstream git history rides along), and rebrand everything to your project.
+The `zerostarter` CLI is how you start a project and keep it current. `init` scaffolds a fresh product, `reinit` re-scaffolds a repo you already have, and `sync` re-baselines a fork on the latest starter without discarding your work. All three run under Bun (`bunx`), take the starter's files without its git history (`init` and `reinit` with [gitpick](https://github.com/nrjdalal/gitpick), `sync` with git), and rebrand everything to your project.
 
 ## `init`: scaffold a fresh product
 
@@ -45,7 +45,7 @@ bunx zerostarter reinit [dir]
 
 Deletes every file except `.git` and any `.env*`, re-fetches the latest starter, rebrands to the directory name, installs, and commits on the current branch. It always uses `main` and the default features, so there is no picker and no `--canary` or `--db`. The only flag is `--yes` to skip the confirmation.
 
-The operation is atomic: any failure resets the working tree to your last commit. It also requires a clean repo up front.
+The operation is atomic: any failure resets the working tree to your last commit. It also requires a clean repo and, like `init`, a git name and email up front.
 
 <Callout type="warn" title="reinit deletes files">
 
@@ -79,13 +79,13 @@ Before it writes anything, sync downloads the starter's public git history (abou
 
 The line `init` strips from the navbar does not count as a change of yours.
 
-The output ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/`, at the same path. Git, lint, format and the type check ignore that folder, and the next sync empties it.
+The output ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/latest/`, at the same path. Git, lint, format and the type check ignore `.zerostarter/`, and the next sync empties it.
 
 To finish a sync:
 
 1. Run `bun run check-types`. An error in a file on the second list means that file needs a change from the starter's new version.
-2. Compare each file on that list: `git diff --no-index <path> .zerostarter/<path>`. For a file you deleted, open the new version on its own.
-3. Copy over the lines you want. To take the new version whole, move it into place: `mv .zerostarter/<path> <path>`.
+2. Compare each file on that list: `git diff --no-index <path> .zerostarter/latest/<path>`. For a file you deleted, open the new version on its own.
+3. Copy over the lines you want. To take the new version whole, move it into place: `mv .zerostarter/latest/<path> <path>`.
 4. Run `bun run check-types` and `bun run build` again, then review `git status` and commit.
 5. Delete `.zerostarter/` when you are done with it.
 
@@ -127,11 +127,11 @@ The starter's suite moved from `tests/` to `.tests/`. A fork never takes the sta
 
 ### New feature flags in `site.ts`
 
-Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, at the top of the block, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
+Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, in its A to Z place, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
 
 ## The fork boundary
 
-All three commands fetch with gitpick, which reads the repo's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, and author-only workflows), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to gitpick fetches; a plain `git clone` still gets the whole repository.
+All three commands read the starter's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, and author-only workflows), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to these commands and gitpick; a plain `git clone` still gets the whole repository.
 
 ## Rebrand: one edit, whole system
 
