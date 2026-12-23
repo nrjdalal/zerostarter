@@ -1,6 +1,5 @@
 import { consoleRole } from "@packages/auth/access"
 import { site } from "@packages/config/site"
-import type { Metadata } from "next"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
@@ -8,16 +7,16 @@ import { LoadingScreen } from "@/components/common/loading-screen"
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleFooter, ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
-import { assertConsoleAccess } from "@/lib/auth/console"
+import { assertConsoleAccess, consoleMetadata } from "@/lib/auth/console"
 import { resolveDocsNav } from "@/lib/docs"
 
 // Allowed to block: the access check reads the session on every request and gets no shell of its own yet.
 export const instant = false
 
-export const metadata: Metadata = {
+export const generateMetadata = consoleMetadata({
   title: { default: "Console", template: `%s | Console | ${site.name}` },
   robots: { follow: false, index: false },
-}
+})
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (

@@ -45,6 +45,28 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     }
   })
 
+  test("the not-found page keeps the site's own title", async () => {
+    const visitor = new Client(WEB)
+    visitor.cookies.set("better-auth.session_token", "made-up")
+    const titles = async (path: string) => {
+      const html = await (await visitor.fetch(path)).text()
+      return [...new Set(html.match(/<title>[^<]+<\/title>/g))]
+    }
+    const missing = await titles("/nothing-here")
+    expect(missing).toHaveLength(1)
+    for (const path of [
+      "/console",
+      "/console/activity",
+      "/console/allowlist",
+      "/console/docs",
+      "/console/nothing-here",
+      "/console/users",
+      "/console/waitlist",
+    ]) {
+      expect(await titles(path), path).toEqual(missing)
+    }
+  })
+
   test("the owner gets the console home", async () => {
     await withAgent(async (agent) => {
       const response = await agent.fetch(`${WEB}/console`)
