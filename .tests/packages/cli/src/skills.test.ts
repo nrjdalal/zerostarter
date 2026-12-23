@@ -303,18 +303,19 @@ describe("the agent guide", () => {
     expect(ledger()[GUIDE]).toBeDefined()
   })
 
-  test("the skills pass, which rebuilds the ledger, carries the guide's entry across", () => {
+  test("the skills pass, which rebuilds the ledger, carries the guide's entry across, in the order a fork's lint wants", () => {
     named()
     write(join(dir, GUIDE), upstreamGuide("Use worktrees."))
     reconcileForkGuide(dir, { name: "acme-app" })
     const entry = ledger()[GUIDE]
-    write(
-      join(dir, ".agents/skills/dev/SKILL.md"),
-      "---\nname: dev\ndescription: A skill.\nsource: local\n---\n\n# Dev\n",
-    )
+    for (const name of ["agent-browser", "dev"])
+      write(
+        join(dir, `.agents/skills/${name}/SKILL.md`),
+        `---\nname: ${name}\ndescription: A skill.\nsource: local\n---\n\n# A skill\n`,
+      )
     reconcileForkSkillsFromRoot(dir)
     expect(ledger()[GUIDE]).toEqual(entry)
-    expect(ledger().dev).toBeDefined()
+    expect(Object.keys(ledger())).toEqual(["agent-browser", GUIDE, "dev"])
   })
 
   describe("on sync", () => {

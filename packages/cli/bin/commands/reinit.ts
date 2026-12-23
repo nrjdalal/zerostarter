@@ -12,6 +12,7 @@ import {
 } from "@/git"
 import { emptyDir } from "@/io"
 import { regenerateSkillTables } from "@/skills"
+import { run } from "@/spawn"
 
 import { parseArgsOrExit } from "./_args"
 import { ensureBun } from "./_bun"
@@ -104,6 +105,8 @@ export const reinit = async (argv: string[]) => {
       await bunInstall(target)
       // Fill the generated skills tables in the AGENTS.md the rebrand just wrote, so the commit below does not trip the pre-commit hook on empty ones.
       await regenerateSkillTables(target)
+      // WHY: a long project name wraps a line of site.ts, which the templates cannot know; an older bun has no fmt, and the project still stands without it
+      await run("bun", ["fmt"], target).catch(() => "")
       seedEnv(target)
       await gitCommitAll(target, `ci(reinit): re-baseline as ${name}`)
     },
