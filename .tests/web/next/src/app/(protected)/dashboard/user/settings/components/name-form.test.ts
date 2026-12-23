@@ -12,7 +12,7 @@ process.env.SKIP_ENV_VALIDATION = "true"
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()
 
-let answer: () => Promise<Response>
+let status = 200
 const names: string[] = []
 
 // WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the form's import.
@@ -21,7 +21,8 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
     async (url: string | URL | Request, init?: RequestInit) => {
       if (!String(url).endsWith("/update-user")) return Response.json(null)
       names.push(JSON.parse(String(init?.body)).name)
-      return answer()
+      if (!status) throw new TypeError("Failed to fetch")
+      return Response.json({}, { status })
     },
     { preconnect: globalThis.fetch.preconnect },
   ),
@@ -48,7 +49,60 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const save = async (typed: string, connection = "online") => {
+test.each([
+  [
+    "a save sends the trimmed name, says so, and refreshes the sidebar",
+    "  Jane Roe ",
+    200,
+    {
+      fieldError: undefined,
+      refreshes: 1,
+      sent: ["Jane Roe"],
+      toasts: [{ title: "Name updated", type: "success" }],
+    },
+  ],
+  [
+    "a refused save says so and keeps the text",
+    "Jane Roe",
+    500,
+    {
+      fieldError: undefined,
+      refreshes: 0,
+      sent: ["Jane Roe"],
+      toasts: [{ title: "Failed to update your name. Please try again.", type: "error" }],
+    },
+  ],
+  [
+    "a save with no connection says so and keeps the text",
+    "Jane Roe",
+    0,
+    {
+      fieldError: undefined,
+      refreshes: 0,
+      sent: ["Jane Roe"],
+      toasts: [{ title: "Failed to update your name. Please try again.", type: "error" }],
+    },
+  ],
+  [
+    "an empty name is refused under the field and never sent",
+    "",
+    200,
+    { fieldError: "Enter your name.", refreshes: 0, sent: [], toasts: [] },
+  ],
+  [
+    "a name of spaces is refused under the field and never sent",
+    "   ",
+    200,
+    { fieldError: "Enter your name.", refreshes: 0, sent: [], toasts: [] },
+  ],
+  [
+    "a name of 65 characters is refused under the field and never sent",
+    "a".repeat(65),
+    200,
+    { fieldError: "Use 64 characters or fewer.", refreshes: 0, sent: [], toasts: [] },
+  ],
+])("%s", async (_, typed, answer, expected) => {
+  status = answer
   names.length = 0
   const add = spyOn(toast, "add")
   const refresh = mock(() => {})
@@ -67,7 +121,7 @@ const save = async (typed: string, connection = "online") => {
       ),
     ),
   )
-  window.dispatchEvent(new Event(connection))
+  window.dispatchEvent(new Event(status ? "online" : "offline"))
   const input = host.querySelector("input")!
   // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, typed)
@@ -86,46 +140,5 @@ const save = async (typed: string, connection = "online") => {
   flushSync(() => root.unmount())
   host.remove()
   add.mockRestore()
-  return result
-}
-
-const failed = { title: "Failed to update your name. Please try again.", type: "error" }
-
-test("a save sends the trimmed name, says so, and refreshes the sidebar", async () => {
-  answer = async () => Response.json({ status: true })
-  expect(await save("  Jane Roe ")).toEqual({
-    fieldError: undefined,
-    refreshes: 1,
-    sent: ["Jane Roe"],
-    text: "  Jane Roe ",
-    toasts: [{ title: "Name updated", type: "success" }],
-  })
-})
-
-test.each([
-  ["is refused", "online", async () => Response.json({ message: "no" }, { status: 500 })],
-  ["has no connection", "offline", () => Promise.reject(new TypeError("Failed to fetch"))],
-])("a save that %s says so and keeps the text", async (_, connection, respond) => {
-  answer = respond
-  expect(await save("Jane Roe", connection)).toEqual({
-    fieldError: undefined,
-    refreshes: 0,
-    sent: ["Jane Roe"],
-    text: "Jane Roe",
-    toasts: [failed],
-  })
-})
-
-test.each([
-  ["an empty name", "", "Enter your name."],
-  ["a name of spaces", "   ", "Enter your name."],
-  ["a name of 65 characters", "a".repeat(65), "Use 64 characters or fewer."],
-])("%s is refused under the field and never sent", async (_, typed, fieldError) => {
-  expect(await save(typed)).toEqual({
-    fieldError,
-    refreshes: 0,
-    sent: [],
-    text: typed,
-    toasts: [],
-  })
+  expect(result).toEqual({ ...expected, text: typed })
 })

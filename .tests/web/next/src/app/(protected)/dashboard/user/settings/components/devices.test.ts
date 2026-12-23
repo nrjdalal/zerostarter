@@ -79,8 +79,6 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
-
 const withDevices = async (step: (host: HTMLElement) => Promise<void>) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
@@ -94,7 +92,7 @@ const withDevices = async (step: (host: HTMLElement) => Promise<void>) => {
       ),
     ),
   )
-  await settle()
+  await new Promise((resolve) => setTimeout(resolve, 50))
   try {
     await step(host)
   } finally {
@@ -108,14 +106,6 @@ const rows = (host: HTMLElement) =>
   [...host.querySelectorAll('[data-slot="item"]')].map((row) =>
     [...row.querySelectorAll("[data-slot]:not(:has([data-slot]))")].map((part) => part.textContent),
   )
-
-const press = async (host: HTMLElement, name: string) => {
-  const button = [...host.querySelectorAll("button")].find(
-    (b) => (b.getAttribute("aria-label") ?? b.textContent) === name,
-  )
-  button!.click()
-  await settle()
-}
 
 test("this device leads with no time, and the others follow, the last used first", async () => {
   devices = [
@@ -166,7 +156,11 @@ test.each([
 ])("%s ends that session and drops its row", async (name, request) => {
   devices = [current, phone]
   await withDevices(async (host) => {
-    await press(host, name)
+    const button = [...host.querySelectorAll("button")].find(
+      (b) => (b.getAttribute("aria-label") ?? b.textContent) === name,
+    )
+    button!.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(sent).toEqual([request])
     expect(rows(host)).toEqual([["Chrome on macOS", "This device"]])
   })
@@ -181,7 +175,8 @@ test.each([
   const add = spyOn(toast, "add")
   await withDevices(async (host) => {
     window.dispatchEvent(new Event(connection))
-    await press(host, "Log out Safari on iPhone")
+    host.querySelector<HTMLElement>('[aria-label="Log out Safari on iPhone"]')!.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(rows(host)).toHaveLength(2)
     expect(host.querySelectorAll("[aria-disabled=true]")).toHaveLength(0)
     window.dispatchEvent(new Event("online"))
@@ -196,7 +191,8 @@ test("a list that fails to load comes back on Try again", async () => {
   await withDevices(async (host) => {
     expect(host.textContent).toContain("Something went wrong")
     refuse = ""
-    await press(host, "Try again")
+    host.querySelector("button")!.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(rows(host)).toEqual([["Chrome on macOS", "This device"]])
   })
 })

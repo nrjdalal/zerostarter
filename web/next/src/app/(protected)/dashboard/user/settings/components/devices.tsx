@@ -31,12 +31,6 @@ const SYSTEMS: [string, RegExp][] = [
   ["Linux", /Linux/],
 ]
 
-const deviceName = (userAgent: string) =>
-  [BROWSERS, SYSTEMS]
-    .map((list) => list.find(([, pattern]) => pattern.test(userAgent))?.[0])
-    .filter(Boolean)
-    .join(" on ") || "Unknown device"
-
 export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
   const sessions = useQuery({
     queryFn: async () => {
@@ -85,32 +79,39 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
       </div>
       {sessions.isPending && <Spinner />}
       {sessions.isError && <ErrorState compact onRetry={() => sessions.refetch()} />}
-      {[...current, ...others].map((session) => (
-        <Item key={session.id} variant="outline">
-          <ItemContent>
-            <ItemTitle>{deviceName(session.userAgent ?? "")}</ItemTitle>
-            {session.id !== currentSessionId && (
-              <ItemDescription>{relativeTime(session.updatedAt, new Date())}</ItemDescription>
-            )}
-          </ItemContent>
-          <ItemActions>
-            {session.id === currentSessionId ? (
-              <Badge variant="secondary">This device</Badge>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={`Log out ${deviceName(session.userAgent ?? "")}`}
-                disabled={logOut.isPending}
-                focusableWhenDisabled
-                onClick={() => logOut.mutate(session.token)}
-              >
-                Log out
-              </Button>
-            )}
-          </ItemActions>
-        </Item>
-      ))}
+      {[...current, ...others].map((session) => {
+        const device =
+          [BROWSERS, SYSTEMS]
+            .map((list) => list.find(([, pattern]) => pattern.test(session.userAgent ?? ""))?.[0])
+            .filter(Boolean)
+            .join(" on ") || "Unknown device"
+        return (
+          <Item key={session.id} variant="outline">
+            <ItemContent>
+              <ItemTitle>{device}</ItemTitle>
+              {session.id !== currentSessionId && (
+                <ItemDescription>{relativeTime(session.updatedAt, new Date())}</ItemDescription>
+              )}
+            </ItemContent>
+            <ItemActions>
+              {session.id === currentSessionId ? (
+                <Badge variant="secondary">This device</Badge>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Log out ${device}`}
+                  disabled={logOut.isPending}
+                  focusableWhenDisabled
+                  onClick={() => logOut.mutate(session.token)}
+                >
+                  Log out
+                </Button>
+              )}
+            </ItemActions>
+          </Item>
+        )
+      })}
     </section>
   )
 }
