@@ -9,7 +9,28 @@ const until = (condition: string) => `new Promise((resolve) => {
 
 const SHOWN = `document.body.innerText.match(/Failed to load|Something went wrong/)?.[0]`
 
-const CHUNKS = `${WEB}/_next/static/chunks/*`
+// WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
+const LOSE_CHUNKS = `{
+  const append = Node.prototype.appendChild
+  window.failing = 0
+  window.misses = {}
+  Node.prototype.appendChild = function (node) {
+    const { src } = node
+    if (window.lost && src?.includes("/_next/static/chunks/")) {
+      node.src = "/missing.js"
+      window.failing++
+      window.misses[src] ??= 0
+      node.addEventListener("error", () => {
+        window.failing--
+        window.misses[src]++
+      })
+    }
+    return append.call(this, node)
+  }
+}`
+
+// WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
+const SETTLED = until("window.failing === 0")
 
 describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
   test.each([
@@ -47,13 +68,15 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
             await view.evaluate(`${find(label)}.click()`)
           }
         }
+        await view.cdp("Page.addScriptToEvaluateOnNewDocument", { source: LOSE_CHUNKS })
         await view.navigate(`${WEB}${path}`)
         await ready(clicks[0])
-        await view.cdp("Network.setBlockedURLs", { urls: [CHUNKS] })
+        await view.evaluate("window.lost = true")
         await open()
         await view.evaluate(until(SHOWN))
         expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
-        await view.cdp("Network.setBlockedURLs", { urls: [] })
+        await view.evaluate("window.lost = false")
+        await view.evaluate(SETTLED)
         await open()
         await view.evaluate(until(`document.querySelector("[data-slot=dialog-content]")`))
       })
@@ -71,27 +94,8 @@ test.skipIf(!enabled)(
       width: 1440,
     })
     await view.navigate("about:blank")
-    // WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
     await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
-      source: `{
-        const append = Node.prototype.appendChild
-        window.failing = 0
-        window.lost = true
-        window.misses = {}
-        Node.prototype.appendChild = function (node) {
-          const { src } = node
-          if (window.lost && src?.includes("/_next/static/chunks/")) {
-            node.src = "/missing.js"
-            window.failing++
-            window.misses[src] ??= 0
-            node.addEventListener("error", () => {
-              window.failing--
-              window.misses[src]++
-            })
-          }
-          return append.call(this, node)
-        }
-      }`,
+      source: `window.lost = true;${LOSE_CHUNKS}`,
     })
     for (const path of ["/", "/docs"]) {
       await view.navigate(`${WEB}${path}`)
@@ -109,8 +113,7 @@ test.skipIf(!enabled)(
     await view.evaluate(until(SHOWN))
     expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
     await view.evaluate("window.lost = false")
-    // WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
-    await view.evaluate(until("window.failing === 0"))
+    await view.evaluate(SETTLED)
     await view.evaluate(search)
     await view.evaluate(until(`document.querySelector("[role=dialog] input")`))
   },
