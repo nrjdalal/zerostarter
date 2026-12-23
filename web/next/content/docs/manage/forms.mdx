@@ -430,22 +430,31 @@ The order on screen is the order you write, and anything can stand between two f
 Draw the dialog's content as the form, so its header and footer stand inside it:
 
 ```tsx
-<form.AppForm>
-  <DialogContent render={<form.Form />}>
-    <DialogHeader>
-      <DialogTitle>Rename the workspace</DialogTitle>
-      <DialogDescription>Everyone in it sees the new name.</DialogDescription>
-    </DialogHeader>
-    <form.AppField name="name">{(field) => <field.TextField label="Name" />}</form.AppField>
-    <DialogFooter>
-      <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-      <form.SubmitButton>Rename</form.SubmitButton>
-    </DialogFooter>
-  </DialogContent>
-</form.AppForm>
+<Dialog
+  open={dialog === "rename"}
+  onOpenChange={(open) => {
+    if (open) return
+    setDialog(null)
+    if (!form.state.isSubmitting) form.reset()
+  }}
+>
+  <form.AppForm>
+    <DialogContent render={<form.Form />}>
+      <DialogHeader>
+        <DialogTitle>Rename the workspace</DialogTitle>
+        <DialogDescription>Everyone in it sees the new name.</DialogDescription>
+      </DialogHeader>
+      <form.AppField name="name">{(field) => <field.TextField label="Name" />}</form.AppField>
+      <DialogFooter>
+        <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+        <form.SubmitButton>Rename</form.SubmitButton>
+      </DialogFooter>
+    </DialogContent>
+  </form.AppForm>
+</Dialog>
 ```
 
-A form that calls `useAppForm` in a component of its own, inside `Dialog`, starts empty each time the dialog opens.
+The form outlives the closed dialog, so a close resets it. The check on `isSubmitting` matters: a reset during a send makes the form ready again, and a second send could go out.
 
 ## Sending
 
@@ -599,35 +608,42 @@ Neither covers the browser's Back button when it goes to another page of the app
 
 ## Steps
 
-Each step is a small form of its own, with its own schema, and the page above keeps what the finished steps gave:
+Each step is a small form of its own, with its own schema. The page above them keeps the values, and each step hands its own up as it is left, by Back too, so what was typed is still there on the way back and forward:
 
 ```tsx
-const AccountStep = ({ account, onNext }: { account: Account; onNext: (value: Account) => void }) => {
-  const form = useAppForm({
-    defaultValues: account,
-    onSubmit: ({ value }) => onNext(value),
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: accountSchema },
-  })
-```
-
-```tsx
-const [account, setAccount] = useState({ name: "" })
 const [step, setStep] = useState("account")
+const [values, setValues] = useState({ code: "", name: "" })
+const go = (to: string, value: Partial<Values>) => {
+  setValues({ ...values, ...value })
+  setStep(to)
+}
 return step === "account" ? (
-  <AccountStep
-    account={account}
-    onNext={(value) => {
-      setAccount(value)
-      setStep("plan")
-    }}
-  />
+  <AccountStep values={values} onNext={(value) => go("plan", value)} />
 ) : (
-  <PlanStep account={account} onBack={() => setStep("account")} />
+  <PlanStep values={values} onBack={(value) => go("account", value)} />
 )
 ```
 
-The last step sends the whole: `send({ ...account, ...value })`. Put `autoFocus` on a later step's first field, since the button that had the focus is gone. Back brings a finished step's values with it; text typed in the step you leave is gone, unless its Back button hands `form.state.values` up too.
+A step starts from those values, and its send is the next step:
+
+```tsx
+const form = useAppForm({
+  defaultValues: { name: values.name },
+  onSubmit: ({ value }) => onNext(value),
+  validationLogic: revalidateLogic(),
+  validators: { onDynamic: accountSchema },
+})
+```
+
+The last step sends the whole, `send({ ...values, ...value })`, and its Back button hands up what is typed so far:
+
+```tsx
+<Button onClick={() => onBack(form.state.values)} type="button" variant="outline">
+  Back
+</Button>
+```
+
+Put `autoFocus` on a later step's first field, since the button that had the focus is gone.
 
 ## State in the URL
 
@@ -659,9 +675,7 @@ const [dialog, setDialog] = useQueryState(
 )
 ```
 
-```tsx
-<Dialog open={dialog === "rename"} onOpenChange={(open) => !open && setDialog(null)}>
-```
+Its `Dialog` is the one under [In a dialog](#in-a-dialog).
 
 Both hooks need a `<Suspense>` above them in a page that is built ahead of time.
 
