@@ -51,32 +51,42 @@ export const scanFiles = async (root: string, files: string[]): Promise<Record<s
   return found
 }
 
-const lines = (count: number) => `${count} comment line${count === 1 ? "" : "s"}`
+export const filesOver = (found: Record<string, number>, base: Record<string, number>): string[] =>
+  Object.keys(found).filter((file) => found[file]! > (base[file] ?? 0))
 
-export const checkCounts = (
-  found: Record<string, number>,
-  base: Record<string, number>,
-): string[] =>
-  Object.entries(found)
-    .filter(([file, count]) => count > (base[file] ?? 0))
-    .map(([file, count]) => `${file}: ${lines(count)}, ${base[file] ?? 0} on canary`)
-    .toSorted()
+const newComments = (text: string, base: string, path: string): number[] => {
+  const old = commentSpans(base, counted, path).map(([from, to]) => base.slice(from, to))
+  return commentSpans(text, counted, path)
+    .filter(([from, to]) => {
+      const at = old.indexOf(text.slice(from, to))
+      if (at !== -1) old.splice(at, 1)
+      return at === -1
+    })
+    .map(([from]) => lineAt(text, from) + 1)
+}
 
 const git = (root: string, args: string[]) => {
   const run = Bun.spawnSync(["git", "-C", root, ...args], { stderr: "ignore" })
   return run.exitCode === 0 ? new TextDecoder().decode(run.stdout).trim() : null
 }
 
-export const isStarter = (root: string): Promise<boolean> =>
-  Bun.file(join(root, ".gitpickignore")).exists()
-
 export const resolveBase = (root: string): string | null => {
-  if (git(root, ["rev-parse", "--verify", "-q", "origin/canary"]) === null) {
-    git(root, ["fetch", "-q", "origin", "canary"])
+  const tip = (ref: string, get: string[]) => {
+    const at = () => git(root, ["rev-parse", "--verify", "-q", ref])
+    return at() ?? (git(root, get) === null ? null : at())
   }
-  const tip = git(root, ["rev-parse", "--verify", "-q", "origin/canary"])
-  if (tip === null) return null
-  return git(root, ["merge-base", "HEAD", "origin/canary"]) ?? tip
+  const base =
+    tip("origin/canary", ["fetch", "-q", "origin", "canary"]) ??
+    tip("origin/HEAD", ["remote", "set-head", "origin", "--auto"])
+  return base && (git(root, ["merge-base", "HEAD", base]) ?? base)
+}
+
+const LEDGER = ".agents/skills/.sync.json"
+
+const takesSync = async (root: string, base: string): Promise<boolean> => {
+  const ledger = Bun.file(join(root, LEDGER))
+  const now = (await ledger.exists()) ? (await ledger.text()).trim() : null
+  return now !== git(root, ["show", `${base}:${LEDGER}`])
 }
 
 export const renamedFiles = (root: string, ref: string): Record<string, string> => {
@@ -116,21 +126,26 @@ export const baseCounts = async (
 
 if (import.meta.main) {
   const root = process.cwd()
-  if (!(await isStarter(root))) {
-    console.log("check-comments: no .gitpickignore, so this is a fork, skipped")
-    process.exit(0)
-  }
   const base = resolveBase(root)
   if (base === null) {
-    console.log("check-comments: no origin/canary to compare with, skipped")
+    console.log("check-comments: no branch on origin to compare with, skipped")
+    process.exit(0)
+  }
+  // WHY: a sync can bring files with comments the starter still holds, and no owner wrote those
+  if (await takesSync(root, base)) {
+    console.log("check-comments: this change takes a sync, skipped")
     process.exit(0)
   }
   const tracked = (git(root, ["ls-files"]) ?? "").split("\n").filter(Boolean)
   const found = await scanFiles(root, tracked)
-  const problems = checkCounts(
-    found,
-    await baseCounts(root, Object.keys(found), base, renamedFiles(root, base)),
-  )
-  for (const problem of problems) console.error(problem)
-  process.exit(problems.length > 0 ? 1 : 0)
+  const renames = renamedFiles(root, base)
+  for (const file of filesOver(found, await baseCounts(root, Object.keys(found), base, renames))) {
+    const old = git(root, ["show", `${base}:${renames[file] ?? file}`]) ?? ""
+    for (const line of newComments(await Bun.file(join(root, file)).text(), old, file)) {
+      console.error(
+        `${file}:${line} is a new comment. Delete it, or mark it \`// WHY: <fact>\` when no name can say it.`,
+      )
+      process.exitCode = 1
+    }
+  }
 }
