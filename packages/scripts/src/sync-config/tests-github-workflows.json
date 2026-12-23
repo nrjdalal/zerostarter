@@ -1,5 +1,0 @@
-{
-  "tsconfig": {
-    "extends": "../../../packages/scripts/tsconfig.json"
-  }
-}

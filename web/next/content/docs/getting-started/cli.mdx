@@ -144,7 +144,7 @@ A fork holds the starter's MIT notice in `.github/licenses/zerostarter.md`, sinc
 
 `init` seeds git on a `canary` working branch with `main` behind it. On your first `git push`, a pre-push hook publishes `canary` (GitHub makes it your default branch); push again and it seeds the release branches, so the canary-to-main release automation configures itself with no repository admin. Enable read-write workflow permissions when the hook prompts you. See [Releases](/docs/manage/release) for the flow it sets up.
 
-To protect both branches, open Rulesets in the repository settings, and import `canary.json` and `main.json` from `.github/rulesets/`. A change to either branch then needs a pull request with one approval, which a repository admin can bypass.
+To protect both branches, open Rulesets in the repository settings, and import `canary.json` and `main.json` from `.github/rulesets/`. A change to either branch then needs a pull request with one approval. A repository admin can bypass that, and on `canary` GitHub Actions can too, which the changelog commit needs.
 
 ## Next
 
