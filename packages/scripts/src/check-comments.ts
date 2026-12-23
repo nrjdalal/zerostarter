@@ -4,7 +4,7 @@ import { join } from "pathe"
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
 const SKIP =
-  /^(?:\s*(oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
+  /^(?:\s*([@#]__PURE__|\*?\s*@(?:jsx|type\b)|webpack[A-Z]|oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
 
 const LICENCE = /Apache License/
 

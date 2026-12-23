@@ -66,6 +66,18 @@ describe("commentLines", () => {
     expect(commentLines(text)).toBe(1)
   })
 
+  test("leaves out a comment that a compiler or a bundler reads", () => {
+    const text = [
+      "const a = /* @__PURE__ */ make()",
+      "const b = /* #__PURE__ */ make()",
+      '/** @type {import("next").NextConfig} */',
+      "/** @jsxImportSource react */",
+      'import(/* webpackIgnore: true */ "./a.js")',
+    ].join("\n")
+    expect(commentLines(text)).toBe(0)
+    expect(commentLines("/** the @type of a row */")).toBe(1)
+  })
+
   test("leaves sort-check's KEEP ORDER: marker out, in TS and in JSX, and counts a lowercase one", () => {
     expect(commentLines("// KEEP ORDER: by rank\nconst a = 1\n{/* KEEP ORDER: as named */}")).toBe(
       0,
