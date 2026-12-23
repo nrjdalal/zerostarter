@@ -18,6 +18,12 @@ concurrency:
 jobs:
   auto-check-build:
     name: Audit, Lint, and Build
+    # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
+    if: >-
+      github.event.action != 'synchronize' ||
+      github.head_ref != 'canary' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
