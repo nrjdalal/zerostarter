@@ -1,0 +1,78 @@
+name: cli-check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: ["canary", "main"]
+  push:
+    branches: ["canary"]
+  workflow_call:
+
+# WHY: when the publish workflow calls this, github.workflow and github.ref are the caller's, so a group made of them lets one publish cancel another's check
+concurrency:
+  group: cli-check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cli-check:
+    name: cli-check
+    # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
+    if: >-
+      github.event.action != 'synchronize' ||
+      github.head_ref != 'canary' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      # WHY: the publish job builds the CLI before any package's dist exists, so nothing else is built here first
+      - name: Build the CLI
+        run: bun run --cwd packages/cli build
+
+      # WHY: a new project runs auto-check-build on its first pull request, so what the CLI writes has to pass it
+      - name: A fresh project passes its own checks
+        run: |
+          set -o pipefail
+          # WHY: a name this long wraps a line of the site.ts the CLI writes
+          fresh="$RUNNER_TEMP/a-project-name-long-enough-to-wrap-a-line"
+          mkdir "$fresh"
+          git archive HEAD | tar -x -C "$fresh"
+          # WHY: init starts a database unless .env names one
+          echo 'POSTGRES_URL=postgres://localhost/unused' > "$fresh/.env"
+          git config --global user.name ci
+          git config --global user.email ci@localhost
+          bun packages/cli/dist/bin/index.mjs init "$fresh"
+          cd "$fresh"
+          # WHY: a first table is a project's next step, and its columns are out of the order lint wants, so what the generators write from it has to be put in order
+          cat > packages/db/src/schema/client.ts <<'TS'
+          // oxlint-disable perfectionist/sort-objects
+          import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
+          export const client = pgTable("client", {
+            createdAt: timestamp("created_at").defaultNow().notNull(),
+            name: text("name").notNull(),
+            id: text("id").primaryKey(),
+          })
+          TS
+          bun run sync
+          bun run db:generate
+          bun run new data-table client
+          bun run format:check
+          bun run lint
+          bun run check-types
+          bun run test
+          bun run build
+        env:
+          NODE_ENV: production
+          SKIP_ENV_VALIDATION: true

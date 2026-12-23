@@ -150,8 +150,12 @@ export const reconcileForkSkills = (
   for (const name of skillDirs(dir)) {
     const file = join(dir, name, "SKILL.md")
     const upstream = read(file)
-    const written = renderForkSkill(upstream, slug, brand.name, name)
     const prev = before === undefined ? undefined : before.get(name)
+    // WHY: the overlay leaves a skill the starter has dropped as the fork's copy, which is rendered already
+    const dropped = prev === upstream
+    const written = dropped
+      ? prev.replace(/^(> \[!CAUTION\]\s+> Synced from .+\s+)+/m, () => `${syncNote()}\n\n`)
+      : renderForkSkill(upstream, slug, brand.name, name)
     const carry = ledger[name]
     if (prev !== undefined) {
       const prevSource = sourceOf(prev)
@@ -179,8 +183,9 @@ export const reconcileForkSkills = (
         }
       } else {
         const recognized =
-          digest(prev) === digest(written) ||
-          digest(prev) === digest(renderForkSkill(upstream, slug, brand.name, name, true))
+          !dropped &&
+          (digest(prev) === digest(written) ||
+            digest(prev) === digest(renderForkSkill(upstream, slug, brand.name, name, true)))
         if (!recognized) result.unverified.push(name)
       }
     }
