@@ -40,6 +40,7 @@ export const authRouter = new Hono()
     }
     // WHY: a change to an account reads the session from the database.
     const headers = new Headers(c.req.raw.headers)
-    headers.set("cookie", (headers.get("cookie") ?? "").replaceAll("session_data", "-"))
+    const cookie = headers.get("cookie")
+    if (cookie) headers.set("cookie", cookie.replaceAll("session_data", "-"))
     return auth.handler(new Request(c.req.raw, { headers }))
   })

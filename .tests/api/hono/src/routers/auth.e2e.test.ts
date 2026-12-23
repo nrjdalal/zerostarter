@@ -601,6 +601,15 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
       expect(body.map(({ token }) => token)).toContain("golden-token")
     })
 
+    test("/sign-in/social with no cookie", async () => {
+      const { status } = await new Client(API).json("/api/auth/sign-in/social", {
+        body: JSON.stringify({ provider: "github" }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      })
+      expect(status).toBe(200)
+    })
+
     test("/sign-in/social and /sign-out", async () => {
       const social = await device.send<{ url: string }>("POST", "/api/auth/sign-in/social", {
         callbackURL: WEB,
