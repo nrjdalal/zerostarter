@@ -21,8 +21,9 @@ export const Form = ({
       await form.handleSubmit()
       const invalid = currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")
       invalid?.focus()
+      if (invalid || process.env.NODE_ENV === "production") return
       const missing = Object.keys(form.state.errorMap.onDynamic ?? {}).filter(Boolean)
-      if (!invalid && missing.length) throw new Error(`No field on screen shows: ${missing}`)
+      if (missing.length) throw new Error(`No field on screen shows: ${missing}`)
     }}
   />
 )

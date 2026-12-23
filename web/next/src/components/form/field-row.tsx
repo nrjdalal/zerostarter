@@ -5,32 +5,31 @@ import type { AnyFieldApi, AnyFieldMeta } from "@tanstack/react-form"
 import { useId } from "react"
 import type { ComponentProps, ReactNode } from "react"
 
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field"
-
-export type FieldOf<T> = Pick<AnyFieldApi, "form" | "handleBlur" | "name"> & {
-  handleChange: (value: T) => void
-  state: { meta: AnyFieldMeta; value: T }
-}
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 
 export type Option = { disabled?: boolean; label: string; value: string }
 
 export type RowProps<T> = {
   description?: ReactNode
   disabled?: boolean
-  field: FieldOf<T>
+  field: Pick<AnyFieldApi, "form" | "handleBlur" | "name"> & {
+    handleChange: (value: T) => void
+    state: { meta: AnyFieldMeta; value: T }
+  }
   hideLabel?: boolean
   label: ReactNode
   readOnly?: boolean
   required?: boolean
 }
+
+export type OwnProps =
+  | keyof RowProps<unknown>
+  | "children"
+  | "id"
+  | "name"
+  | "onBlur"
+  | "onChange"
+  | "value"
 
 type Control = {
   "aria-describedby": string | undefined
@@ -43,7 +42,8 @@ type Control = {
   required: boolean | undefined
 }
 
-const useRow = <T,>({
+export const FieldRow = <T,>({
+  children,
   description,
   disabled,
   field,
@@ -51,87 +51,37 @@ const useRow = <T,>({
   label,
   readOnly,
   required,
-}: RowProps<T>) => {
-  const id = useId()
-  const isSubmitting = useSelector(field.form.store, (state) => state.isSubmitting)
-  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-  const control: Control = {
-    id,
-    name: field.name,
-    "aria-describedby": isInvalid || description ? `${id}-note` : undefined,
-    "aria-invalid": isInvalid,
-    disabled,
-    onBlur: field.handleBlur,
-    readOnly: readOnly || isSubmitting,
-    required,
-  }
-  return {
-    control,
-    label: {
-      id: `${id}-label`,
-      children: (
-        <>
-          {label}
-          {required && <span aria-hidden="true">*</span>}
-        </>
-      ),
-      className: hideLabel ? "sr-only" : undefined,
-    },
-    note: isInvalid ? (
-      <FieldError id={`${id}-note`} errors={field.state.meta.errors} />
-    ) : (
-      description && <FieldDescription id={`${id}-note`}>{description}</FieldDescription>
-    ),
-  }
-}
-
-export const FieldRow = <T,>({
-  children,
-  orientation = "vertical",
-  ...props
+  row,
 }: RowProps<T> & {
   children: (control: Control) => ReactNode
-  orientation?: ComponentProps<typeof Field>["orientation"]
+  row?: ComponentProps<typeof Field>
 }) => {
-  const { control, label, note } = useRow(props)
+  const id = useId()
+  const isSubmitting = useSelector(field.form.store, (state) => state.isSubmitting)
+  const { errors, isTouched, isValid } = field.state.meta
+  const isInvalid = isTouched && !isValid
+  const noteId = isInvalid || description ? `${id}-note` : undefined
   return (
-    <Field
-      data-disabled={control.disabled}
-      data-invalid={control["aria-invalid"]}
-      orientation={orientation}
-    >
-      {orientation === "vertical" ? (
-        <>
-          <FieldLabel {...label} htmlFor={control.id} />
-          {children(control)}
-          {note}
-        </>
+    <Field {...row} data-disabled={disabled} data-invalid={isInvalid}>
+      <FieldLabel id={`${id}-label`} className={hideLabel ? "sr-only" : undefined} htmlFor={id}>
+        {label}
+        {required && <span aria-hidden="true">*</span>}
+      </FieldLabel>
+      {children({
+        id,
+        name: field.name,
+        "aria-describedby": noteId,
+        "aria-invalid": isInvalid,
+        disabled,
+        onBlur: field.handleBlur,
+        readOnly: readOnly || isSubmitting,
+        required,
+      })}
+      {isInvalid ? (
+        <FieldError id={noteId} errors={errors} />
       ) : (
-        <>
-          <FieldContent>
-            <FieldLabel {...label} htmlFor={control.id} />
-            {note}
-          </FieldContent>
-          {children(control)}
-        </>
+        description && <FieldDescription id={noteId}>{description}</FieldDescription>
       )}
     </Field>
-  )
-}
-
-export const FieldSetRow = <T,>({
-  children,
-  ...props
-}: RowProps<T> & { children: (control: Control) => ReactNode }) => {
-  const { control, label, note } = useRow(props)
-  return (
-    <FieldSet
-      data-invalid={control["aria-invalid"]}
-      className="data-[invalid=true]:text-destructive"
-    >
-      <FieldLegend {...label} variant="label" />
-      {children(control)}
-      {note}
-    </FieldSet>
   )
 }

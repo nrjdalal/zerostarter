@@ -3,10 +3,8 @@
 import type { ComponentProps } from "react"
 
 import { FieldRow } from "@/components/form/field-row"
-import type { RowProps } from "@/components/form/field-row"
+import type { OwnProps, RowProps } from "@/components/form/field-row"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
-
-type Own = keyof RowProps<unknown> | "id" | "name" | "onBlur" | "onChange" | "value"
 
 export const InputGroupField = ({
   children,
@@ -15,7 +13,8 @@ export const InputGroupField = ({
   hideLabel,
   label,
   ...props
-}: Omit<ComponentProps<typeof InputGroupInput>, Own> & RowProps<string>) => {
+}: Omit<ComponentProps<typeof InputGroupInput>, Exclude<OwnProps, "children">> &
+  RowProps<string>) => {
   return (
     <FieldRow
       {...props}
