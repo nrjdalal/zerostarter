@@ -486,9 +486,14 @@ describe("a sync against a local copy of the starter", () => {
   })
 
   test.each([
-    ["stays out of a folder the owner deleted", [".tests/api/a.test.ts", ".tests/b.test.ts"]],
-    ["arrives in a folder the owner deleted one file of", [".tests/api/a.test.ts"]],
-  ])("a new starter file %s", async (_, deleted) => {
+    [
+      "stays out of a folder the owner deleted",
+      [".tests/api/a.test.ts", ".tests/b.test.ts"],
+      false,
+    ],
+    ["arrives in a folder the owner deleted one file of", [".tests/api/a.test.ts"], true],
+    ["arrives in a folder that held only a deleted file of the owner's", ["mine/a.md"], true],
+  ])("a new starter file %s", async (_, deleted, arrives) => {
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
     await ship(starter, {
@@ -504,17 +509,19 @@ describe("a sync against a local copy of the starter", () => {
     convertRepo(project, { name: "acme" })
     git(project, "add", "-A")
     git(project, "commit", "-q", "-m", "ci(init): re-baseline as acme")
+    await ship(project, { "mine/a.md": "mine\n" })
     git(project, "rm", "-q", ...deleted)
     git(project, "commit", "-q", "-m", "feat: mine")
-    await ship(starter, { ".tests/new.test.ts": "new\n", "new/new.test.ts": "new\n" })
+    const file = `${deleted[0]?.split("/")[0]}/new.ts`
+    await ship(starter, { [file]: "new\n", "new/new.ts": "new\n" })
 
     process.env.GIT_CONFIG_COUNT = "1"
     process.env.GIT_CONFIG_KEY_0 = `url.${starter}.insteadOf`
     process.env.GIT_CONFIG_VALUE_0 = "https://github.com/nrjdalal/zerostarter.git"
     const { error } = await capture(() => sync([project]))
     expect(error).toBe("")
-    expect(existsSync(join(project, ".tests/new.test.ts"))).toBe(deleted.length === 1)
-    expect(existsSync(join(project, "new/new.test.ts"))).toBe(true)
+    expect(existsSync(join(project, file))).toBe(arrives)
+    expect(existsSync(join(project, "new/new.ts"))).toBe(true)
   })
 
   test.each([
