@@ -2,8 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "cd ../.. && bun packages/scripts/src/migrate-on-deploy.ts && turbo build:vercel --filter=@api/hono",
   "bunVersion": "1.4.x",
-  "crons": [{ "path": "/api/jobs/prune-sessions", "schedule": "0 3 * * *" }],
   "framework": "hono",
   "installCommand": "cd ../.. && bun install --frozen-lockfile --ignore-scripts",
-  "outputDirectory": "vercel-bundle"
+  "outputDirectory": "vercel-bundle",
+  "schedules": {
+    "prune-sessions": {
+      "path": "/api/jobs/prune-sessions",
+      "requestMethod": "GET",
+      "schedule": "0 3 * * *"
+    }
+  }
 }

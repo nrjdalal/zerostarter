@@ -113,7 +113,7 @@ On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, 
 
 ## A route on a schedule
 
-A background job is a `GET` in `api/hono/src/routers/jobs.ts` plus its `crons` entry in `api/hono/vercel.json`, the one schedule Vercel and the Bun server both run; see [Background jobs](https://zerostarter.dev/docs/getting-started/type-safe-api#background-jobs).
+A background job is a `GET` in `api/hono/src/routers/jobs.ts` plus its `schedules` entry in `api/hono/vercel.json`, with `"requestMethod": "GET"`, which Vercel Schedules and the Bun server both run in UTC; see [Background jobs](https://zerostarter.dev/docs/getting-started/type-safe-api#background-jobs).
 
 ## WebSocket routes
 

@@ -90,19 +90,27 @@ The same typed client reaches WebSockets. The health endpoint ships a live examp
 
 ## Background jobs
 
-A job is a route on a schedule. Its schedule lives in one place, the `crons` list in `api/hono/vercel.json`, which both Vercel and the Bun server read:
+A job is a route on a schedule. Its schedule lives in one place, the `schedules` object in `api/hono/vercel.json`, which both Vercel and the Bun server read:
 
 ```json
 // api/hono/vercel.json
-"crons": [{ "path": "/api/jobs/prune-sessions", "schedule": "0 3 * * *" }]
+"schedules": {
+  "prune-sessions": {
+    "path": "/api/jobs/prune-sessions",
+    "requestMethod": "GET",
+    "schedule": "0 3 * * *"
+  }
+}
 ```
 
 Its work is a `GET` in `api/hono/src/routers/jobs.ts`, behind `requireCronSecret`. The starter ships one job, `prune-sessions`, which deletes the sessions past their expiry: Better Auth removes an expired session only when its cookie comes back, so one whose user never returns would stay.
 
-- **Turn the jobs on** by setting `CRON_SECRET` (16 or more characters, such as `openssl rand -hex 16` makes) in your `.env` and in the api's Vercel project. While it is unset, every job answers `404`; with it set, a call without `Authorization: Bearer <CRON_SECRET>` answers `401`.
-- **On Vercel**, the platform calls each path on its schedule with that header, on production deployments only: a preview deploy runs no cron. The Hobby plan runs a cron at most once a day. Each run shows in the project's cron logs.
-- **Locally and in Docker**, the Bun server runs each `crons` entry itself with `Bun.cron`, through the same route and header, and the request logger prints each run. With two replicas each one runs the job, so write a job that is safe to run twice, as a delete of expired rows is.
-- **To add a job**, add a `crons` entry and its route in `jobs.ts`, then restart the API.
+- **Turn the jobs on** by setting `CRON_SECRET` (16 or more characters, such as `openssl rand -hex 16` makes) in your `.env` and in the api's Vercel project, then deploy. While it is unset, every job answers `404`; with it set, a call without `Authorization: Bearer <CRON_SECRET>` answers `401`.
+- **On Vercel**, [Schedules](https://vercel.com/docs/schedules) calls each path with that header. Schedules is in beta and on all plans; a new production schedule starts active, and a preview's starts inactive. The runs show in the project under **Observability**, then **Schedules**.
+- **Name the method**: without `"requestMethod": "GET"`, Vercel sends a `POST` and the job answers `404`. Add no `crons` list beside `schedules`, since Vercel then runs a job twice.
+- **Locally and in Docker**, the Bun server runs each `schedules` entry itself with `Bun.cron`, in UTC as Vercel does, through the same route and header, and the request logger prints each run.
+- **Write a job that is safe to run twice**, as a delete of expired rows is: Vercel can deliver a run more than once, and with two Docker replicas each one runs the job.
+- **To add a job**, add a `schedules` entry and its route in `jobs.ts`, then restart the API.
 
 ## Next
 

@@ -12,11 +12,16 @@ export const upgradeWebSocket = onVercel
   ? (nodeUpgradeWebSocket as typeof bunUpgradeWebSocket)
   : bunUpgradeWebSocket
 
-// WHY: Vercel runs vercel.json's crons itself, so elsewhere each entry runs in this process through the same route and secret; `bun --hot` stops every Bun.cron job before a reload, so a save never doubles one.
-export const scheduleJobs = (app: Hono, crons: { path: string; schedule: string }[]) => {
+// WHY: Vercel runs vercel.json's schedules itself, so elsewhere each one runs in this process through the same route and secret, in UTC as on Vercel; `bun --hot` stops every Bun.cron job before a reload, so a save never doubles one.
+export const scheduleJobs = (
+  app: Hono,
+  schedules: Record<string, { path: string; requestMethod: string; schedule: string }>,
+) => {
   if (onVercel || !env.CRON_SECRET) return
   const headers = { authorization: `Bearer ${env.CRON_SECRET}` }
-  for (const { path, schedule } of crons) Bun.cron(schedule, () => app.request(path, { headers }))
+  for (const { path, requestMethod: method, schedule } of Object.values(schedules)) {
+    Bun.cron(schedule, () => app.request(path, { headers, method }), { tz: "UTC" })
+  }
 }
 
 // On Vercel, return the Node http.Server, never listened (Vercel hangs a function whose server already listens), so the platform drives all traffic including the WebSocket upgrade; elsewhere return the Bun.serve() shape so Bun owns fetch + the socket. Off Vercel it honors process.env.PORT when set (portless assigning a dev port), else HONO_PORT.

@@ -6,7 +6,7 @@ import { z } from "zod"
 import { route } from "@/lib/route"
 import { requireCronSecret } from "@/middlewares"
 
-// WHY: a job is a GET here plus its `crons` entry in api/hono/vercel.json, the one schedule Vercel and scheduleJobs both read.
+// WHY: a job is a GET here plus its `schedules` entry in api/hono/vercel.json, which Vercel and scheduleJobs both read; the entry names GET, since Vercel sends POST without it.
 export const jobsRouter = new Hono().use("*", requireCronSecret).get(
   "/prune-sessions",
   ...route({

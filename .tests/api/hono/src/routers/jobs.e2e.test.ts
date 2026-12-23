@@ -10,7 +10,7 @@ import {
   seedUser,
 } from "../../../../stack"
 
-// WHY: the stack and this suite read one CRON_SECRET, the root .env's, so the job is called as Vercel's cron calls it.
+// WHY: the stack and this suite read one CRON_SECRET, the root .env's, so the job is called as a Vercel schedule calls it.
 
 const PRUNE = `${API}/api/jobs/prune-sessions`
 

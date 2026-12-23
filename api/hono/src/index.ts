@@ -183,7 +183,7 @@ const trustedHealthHeaders = new Map(
 )
 
 // WHY: a test that imports the app must start no timer, so only the served entry schedules the jobs.
-if (import.meta.main) scheduleJobs(app, vercel.crons)
+if (import.meta.main) scheduleJobs(app, vercel.schedules)
 
 // Bun.serve() shape locally and self-hosted, Node http.Server on Vercel; see @/lib/server.
 export default createServer(app, {
