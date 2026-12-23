@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from "pathe"
 
 import { fixDangling, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/convert"
 import { parseForkLayout } from "@/fork-layout"
-import { bunInstall, gitRestore, requireCleanRepo, withRollback } from "@/git"
+import { bunInstall, gitIsClean, gitRestore, requireCleanRepo, withRollback } from "@/git"
 import { exists, findPackageJsons, read, readJson, remove, write, writeJson } from "@/io"
 import { mergePkg } from "@/pkg"
 import type { Pkg } from "@/pkg"
@@ -222,7 +222,6 @@ export const sync = async (argv: string[]) => {
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
-      unfinished = true
       // WHY: a clone that init converted also holds the starter's own deletions, all before its last init commit
       const init = "--grep=^ci\\((re)?init\\): re-baseline as "
       const since = (await run("git", ["log", "-1", "-E", "--format=%H", init], target)).trim()
@@ -245,6 +244,7 @@ export const sync = async (argv: string[]) => {
         (path) => `:(exclude,literal)${path}`,
       )
       const checkout = ["checkout", "-q", "-f", "main", "--", ".", ...skipped]
+      unfinished = true
       await run("git", ["--git-dir", history, "--work-tree", target, ...checkout], target)
       // Reconcile files the overlay re-added that mix shared + author-only code (fonts.ts, navbar).
       fixDangling(target, forkOwnsMarketingFonts)
@@ -331,8 +331,8 @@ export const sync = async (argv: string[]) => {
       }
       return { added, changedToo, guide, kept, removed, skills }
     },
-  ).catch((err) => {
-    unfinished = false
+  ).catch(async (err) => {
+    unfinished = !(await gitIsClean(target))
     throw err
   })
 
