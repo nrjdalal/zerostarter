@@ -33,7 +33,8 @@ test("the loading screen draws the logo that site.ts names, and the project's na
 test("a screen reader hears Loading alone, and the screen stays hidden for its first 300 ms", () => {
   for (const html of [render("/logo.svg"), render()]) {
     expect(words(html.replace(/<span aria-hidden="true".*?<\/span>/, ""))).toEqual(["Loading"])
-    expect(html).toMatch(/^<div role="status"[^>]* style="animation:load-in 1\.8s \.3s [^,]*both,/)
-    expect(html).toContain("@keyframes load-in{0%{opacity:0}")
+    expect(html).toMatch(/^<div id="loading" role="status"/)
+    expect(html).toContain("animation:load-in 1.8s .3s ease-in-out both,")
+    expect(html).toContain("@keyframes load-in{0%{opacity:0;")
   }
 })
