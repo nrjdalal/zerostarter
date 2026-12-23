@@ -350,17 +350,11 @@ A listener sets another field when this one changes:
     onSubmit: formSchema.shape.name,
   }}
 >
-  {(field) => (
-    <InputGroupField field={field} label="Name">
-      <InputGroupAddon align="inline-end">
-        {field.state.meta.isValidating && <Spinner />}
-      </InputGroupAddon>
-    </InputGroupField>
-  )}
+  {(field) => <TextField field={field} label="Name" />}
 </form.Field>
 ```
 
-A send does nothing while that check waits or runs, so the spinner is what tells the visitor to send again after it. An error is an object with a `message`; a bare string shows no text. The field's own `onSubmit` rule matters here: TanStack drops the form's error from a field that has a check of its own.
+Give the form's `useForm` `canSubmitWhenInvalid: true` as well, so a send waits for that check. Without it, TanStack drops the form's first send while the check waits or runs. An error is an object with a `message`; a bare string shows no text. The field's own `onSubmit` rule matters here: TanStack drops the form's error from a field that has a check of its own.
 
 ### Nested values and lists
 
@@ -434,7 +428,7 @@ A nested value takes a dotted name, `name="address.city"`. A list takes `mode="a
 </form.Field>
 ```
 
-Its first value is `members: []`, and its rule is `z.array(z.object({ email: z.email() })).check(z.minLength(1, "Add at least one member."))`. `FieldRow` takes the list as its field. The group's name is the label's id, `${control.id}-label`. The add button takes the list's own error, so a refused send has a place for the focus when the list is empty. The remove button leaves with its row, so it hands the focus to the add button first.
+Its rule is `z.array(z.object({ email: z.email() })).check(z.minLength(1, "Add at least one member."))`. The type check cannot tell what an empty list holds, so name the type of the first values: `const defaultValues: z.input<typeof formSchema> = { members: [] }`. `FieldRow` takes the list as its field. The group's name is the label's id, `${control.id}-label`. The add button takes the list's own error, so a refused send has a place for the focus when the list is empty. The remove button leaves with its row, so it hands the focus to the add button first.
 
 ## Layout
 
@@ -537,7 +531,7 @@ Each button sets a value that `onSubmit` reads. Enter in a field presses the fir
 
 ### Files
 
-Send `FormData`, with the file as it is and the rest as text:
+Send `FormData`, with the file as it is and the rest as text. `String` turns an `undefined` into the word "undefined", so take a value that may be missing out of `rest`, as `cover` is here:
 
 ```tsx
 const { address, cover, ...rest } = formSchema.parse(value)
@@ -695,7 +689,7 @@ The last step sends the whole form, and drops a second send while the first runs
 onGroupSubmit={() => form.state.isSubmitting || form.handleSubmit()}
 ```
 
-A Back button only sets the step: the form holds every step's values, so what was typed is still there on the way back and forward. Give each step its own `key`, and put `autoFocus` on a later step's first field, since the button that had the focus is gone.
+A Back button only sets the step: the form holds every step's values, so what was typed is still there on the way back and forward. Draw only the group that `step` names, give each its own `key`, and put `autoFocus` on a later step's first field, since the button that had the focus is gone.
 
 ## State in the URL
 
