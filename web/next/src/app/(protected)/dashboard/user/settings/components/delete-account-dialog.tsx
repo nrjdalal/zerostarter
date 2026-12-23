@@ -1,7 +1,7 @@
 "use client"
 
 import { features } from "@packages/config/site"
-import { useForm } from "@tanstack/react-form"
+import { useForm, useSelector } from "@tanstack/react-form"
 import { useState } from "react"
 
 import { Form, SubmitButton } from "@/components/form/form"
@@ -43,7 +43,12 @@ export const DeleteAccountDialog = ({
       setError("")
       const result = await authClient.deleteUser().catch(() => null)
       if (!result || result.error) {
-        setError(result?.error.message || "Failed to delete your account. Please try again.")
+        const { code, message } = result?.error ?? {}
+        setError(
+          code === "SESSION_NOT_FRESH" || code === "UNAUTHORIZED"
+            ? SIGN_IN_AGAIN
+            : message || "Failed to delete your account. Please try again.",
+        )
         return
       }
       // WHY: named here, since an import from the sidebar's file copies code into every page.
@@ -65,15 +70,18 @@ export const DeleteAccountDialog = ({
       }),
     },
   })
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting)
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        // WHY: a delete on its way cannot be called back, so nothing closes the dialog until it ends.
+        if (isSubmitting) return
         setOpen(next)
-        if (next || form.state.isSubmitting) return
+        if (next) return
         form.reset()
-        setError(signInAgain ? SIGN_IN_AGAIN : "")
+        if (error !== SIGN_IN_AGAIN) setError("")
       }}
     >
       <DialogContent render={<Form form={form} />}>
@@ -104,7 +112,9 @@ export const DeleteAccountDialog = ({
           </Alert>
         )}
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
+          <DialogClose disabled={isSubmitting} render={<Button variant="outline" type="button" />}>
+            Cancel
+          </DialogClose>
           {error === SIGN_IN_AGAIN ? (
             <Button
               type="button"

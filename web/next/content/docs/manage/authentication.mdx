@@ -187,9 +187,9 @@ A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no ses
 
 ## Delete account
 
-A person deletes their own account at the end of [Settings](/docs/manage/dashboard#settings), through Better Auth's `deleteUser`. They type their email address first. That guards against a slip, not against an attacker, since only the browser checks the typed address. The API checks the sign-in instead: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE` in `packages/config/src/limits.ts`) is refused, and the dialog then asks the person to sign in again before they type. The starter sends no email to confirm a delete. Once your project sends email, add [`sendDeleteAccountVerification`](https://better-auth.com/docs/concepts/users-accounts#delete-user) to `user.deleteUser` in `packages/auth/src/index.ts`, and an account goes only after a click in that email.
+A person deletes their own account at the end of [Settings](/docs/manage/dashboard#settings), through Better Auth's `deleteUser`. They type their email address first. That guards against a slip, not against an attacker, since only the browser checks the typed address. The API checks the sign-in instead: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE` in `packages/config/src/limits.ts`) is refused, and the dialog then asks the person to sign in again before they type. The starter sends no email to confirm a delete. Once your project sends email, add [`sendDeleteAccountVerification`](https://better-auth.com/docs/concepts/users-accounts#delete-user) to `user.deleteUser` in `packages/auth/src/index.ts`, and an account goes only after a click in that email. The dialog must then say that an email is on its way: Better Auth answers before anything is deleted, and today the dialog takes that answer for a finished delete.
 
-`packages/auth/src/delete-user.ts` runs the delete in one transaction and locks the rows it checks. It refuses, with a sentence the dialog shows:
+`packages/auth/src/delete-user.ts` runs the delete in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. It refuses, with a sentence the dialog shows:
 
 - **The last console owner** who can still sign in.
 - **The only owner of an organization with other members.** The sentence names it. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
@@ -197,12 +197,12 @@ A person deletes their own account at the end of [Settings](/docs/manage/dashboa
 - **An admin acting as that person** (a session with `impersonatedBy` set).
 - **A person who signed in more than a day ago.** Signing in again is all it takes.
 
-| Goes with the account                        | Stays                                                                  |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| Name, email address and picture              | The [activity log](/docs/manage/activity), which names people by email |
-| Sign-in methods and sessions                 | An [allowlist](/docs/manage/allowlist) rule for their address          |
-| Memberships, team seats and invitations sent | A [waitlist](/docs/manage/waitlist) signup with their address          |
-| Every organization that has no other member  | Every organization that has one                                        |
+| Goes with the account                        | Stays                                                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Name, email address and picture              | The [activity log](/docs/manage/activity), which names people by email                  |
+| Sign-in methods and sessions                 | An [allowlist](/docs/manage/allowlist) rule for their address, and the rules they added |
+| Memberships, team seats and invitations sent | A [waitlist](/docs/manage/waitlist) signup with their address                           |
+| Every organization that has no other member  | Every organization that has one, and an invitation sent to their address                |
 
 **Your own data** goes along when its `user_id` column cascades (`references(() => user.id, { onDelete: "cascade" })`). For what no foreign key reaches, such as a stored file or a customer at a payment service, use Better Auth's `afterDelete`:
 
@@ -219,7 +219,7 @@ user: {
 },
 ```
 
-**Other devices** are sent home on their next page load. An API call that reads the cached session, such as `/api/v1/user`, can still answer one for up to 5 minutes. A write that stores the person's `user_id` fails, since the account is gone. Creating an organization reads the session past the cache, so it cannot leave one with no members.
+**Other devices** are sent home on their next page load. An API call that reads the cached session, such as `/api/v1/user`, can still answer one for up to 5 minutes. A write that stores the person's `user_id` fails, since the account is gone. Creating an organization reads the session past the cache, so a device whose account is gone cannot create one.
 
 ## Next
 

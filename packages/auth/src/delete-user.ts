@@ -6,8 +6,6 @@ import { and, asc, eq, gt, inArray, ne, or, sql } from "drizzle-orm"
 
 import { isBanned } from "@/access"
 
-const refuse = (message: string) => new APIError("FORBIDDEN", { message })
-
 // WHY: Better Auth runs its own delete after this hook and outside any lock, so the guards and the delete share one transaction here, and its delete then finds nothing left to do.
 export const deleteUser = async (
   { id }: { id: string },
@@ -15,14 +13,19 @@ export const deleteUser = async (
 ) => {
   const session = context?.context.session?.session
   if (session?.impersonatedBy) {
-    throw refuse("You are acting as this person, so you cannot delete their account.")
+    throw new APIError("FORBIDDEN", {
+      message: "You are acting as this person, so you cannot delete their account.",
+    })
   }
   // WHY: freshAge is 0 for the device list, which turns off Better Auth's own check of the sign-in's age here.
   if (
     session?.userId === id &&
     Date.now() - new Date(session.createdAt).getTime() > DELETE_ACCOUNT_SIGN_IN_AGE
   ) {
-    throw refuse("Sign in again to delete your account.")
+    throw new APIError("FORBIDDEN", {
+      code: "SESSION_NOT_FRESH",
+      message: "Sign in again to delete your account.",
+    })
   }
   await db.transaction(async (tx) => {
     // WHY: the owners and the account lock in id order, as the console's own writes do, so of the last two owners the second one waits and then reads the first one gone.
@@ -34,10 +37,16 @@ export const deleteUser = async (
       .for("update")
     const self = accounts.find((account) => account.id === id)
     if (!self) return
-    if (isBanned(self)) throw refuse("This account is banned, so it cannot be deleted.")
+    if (isBanned(self)) {
+      throw new APIError("FORBIDDEN", {
+        message: "This account is banned, so it cannot be deleted.",
+      })
+    }
     const owners = accounts.filter((account) => account.role === "owner" && !isBanned(account))
     if (owners.length === 1 && owners[0].id === id) {
-      throw refuse("You are the last console owner. Make someone else an owner first.")
+      throw new APIError("FORBIDDEN", {
+        message: "You are the last console owner. Make someone else an owner first.",
+      })
     }
 
     const organizations = await tx
@@ -68,7 +77,9 @@ export const deleteUser = async (
     )
     if (led.length > 0) {
       const names = led.map((row) => row.name).join(", ")
-      throw refuse(`You are the only owner of ${names}, so make another member an owner first.`)
+      throw new APIError("FORBIDDEN", {
+        message: `You are the only owner of ${names}, so make another member an owner first.`,
+      })
     }
     const alone = organizations.filter((row) => !owned.has(row.id)).map((row) => row.id)
     await tx.delete(organization).where(inArray(organization.id, alone))

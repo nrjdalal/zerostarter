@@ -10,6 +10,7 @@ import {
   SEEDED_ID,
   seedUser,
   signInAs,
+  waitForBlocked,
   WEB,
   withAgent,
 } from "../../../../../../../../stack"
@@ -37,6 +38,16 @@ const openDialog = async (view: Bun.WebView) => {
     ),
   )
 }
+
+const typeEmail = (email: string) => `(() => {
+  const input = document.querySelector("[role=dialog] input[name=email]")
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "${email}")
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+  input.form.requestSubmit()
+})()`
+
+const pressInDialog = (label: string) =>
+  `[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent === "${label}").click()`
 
 const openAs = async (client: Client, cookies: Record<string, string> = {}) => {
   // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
@@ -88,23 +99,17 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
     async () => {
       await seedUser()
       const sql = await openDisposable()
-      const type = (email: string) => `(() => {
-        const input = document.querySelector("[role=dialog] input[name=email]")
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "${email}")
-        input.dispatchEvent(new Event("input", { bubbles: true }))
-        input.form.requestSubmit()
-      })()`
       const accounts = async () => (await sql`select id from "user" where id = ${SEEDED_ID}`).length
       try {
         const person = await signInAs(sql, SEEDED_ID)
         await using view = await openAs(person, { [`last-active-org_${SEEDED_ID}`]: "gone" })
         await openDialog(view)
-        await view.evaluate(type("someone@example.com"))
+        await view.evaluate(typeEmail("someone@example.com"))
         await view.evaluate(
           until(`document.querySelector("[role=dialog] input[aria-invalid=true]")`),
         )
         await sql`update "user" set banned = true where id = ${SEEDED_ID}`
-        await view.evaluate(type(SEEDED_EMAIL.toUpperCase()))
+        await view.evaluate(typeEmail(SEEDED_EMAIL.toUpperCase()))
         await view.evaluate(
           until(
             `document.querySelector("[role=dialog] [data-slot=alert]")?.textContent.includes("banned")`,
@@ -112,11 +117,49 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         )
         expect(await accounts()).toBe(1)
         await sql`update "user" set banned = false where id = ${SEEDED_ID}`
-        await view.evaluate(type(SEEDED_EMAIL))
+        // WHY: the held row keeps the delete running while the person tries to leave the dialog.
+        await sql.begin(async (writer) => {
+          await writer`select id from "user" where id = ${SEEDED_ID} for update`
+          await view.evaluate(typeEmail(SEEDED_EMAIL))
+          await waitForBlocked(sql, 1)
+          await view.evaluate(pressInDialog("Cancel"))
+          await view.press("Escape")
+          expect(
+            await view.evaluate(`document.querySelector("[role=dialog]").matches("[data-open]")`),
+          ).toBe(true)
+        })
         // WHY: the page load ends a wait that runs inside the page, so this one reads the address from outside.
         while (view.url !== `${WEB}/`) await Bun.sleep(50)
         expect(await accounts()).toBe(0)
         expect(await view.evaluate<string>("document.cookie")).not.toContain("last-active-org")
+      } finally {
+        await sql.end()
+        await removeSeededUser()
+      }
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
+    "a sign-in that ended elsewhere is asked to sign in again, also after the dialog is opened anew",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      try {
+        await using view = await openAs(await signInAs(sql, SEEDED_ID))
+        await openDialog(view)
+        await sql`delete from session where user_id = ${SEEDED_ID}`
+        await view.evaluate(typeEmail(SEEDED_EMAIL))
+        const asked = until(
+          `document.querySelector("[role=dialog] [data-slot=alert]")?.textContent.includes("Sign in again")`,
+        )
+        await view.evaluate(asked)
+        await view.evaluate(pressInDialog("Cancel"))
+        await view.evaluate(until(`!document.querySelector("[role=dialog]")`))
+        await view.evaluate(
+          `document.querySelector("section[aria-labelledby=delete-account] button").click()`,
+        )
+        await view.evaluate(asked)
+        expect(await view.evaluate(`document.querySelector("[role=dialog] input")`)).toBeNull()
       } finally {
         await sql.end()
         await removeSeededUser()
@@ -139,9 +182,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         )
         expect(dialog).toContain("Sign in again to delete your account.")
         expect(await view.evaluate(`document.querySelector("[role=dialog] input")`)).toBeNull()
-        await view.evaluate(
-          `[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent === "Sign in again").click()`,
-        )
+        await view.evaluate(pressInDialog("Sign in again"))
         while (view.url !== `${WEB}/`) await Bun.sleep(50)
         expect(await sql`select id from session where user_id = ${SEEDED_ID}`).toHaveLength(0)
         expect(await sql`select id from "user" where id = ${SEEDED_ID}`).toHaveLength(1)

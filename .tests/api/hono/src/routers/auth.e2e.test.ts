@@ -352,12 +352,25 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
 
     test("the only owner of an organization with other members is refused, with its name", async () => {
       await join("golden-alone", { [SEEDED_ID]: "owner" })
-      await join("golden-led", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "admin" })
+      await join("golden-led", { [SEEDED_ID]: "admin,owner", [SEEDED_OWNER_ID]: "admin" })
       const { message, status } = await deleteAccount(await signInAs(sql, SEEDED_ID))
       expect(status).toBe(403)
       expect(message).toContain("Org golden-led")
       expect(await organizations()).toEqual(["golden-alone", "golden-led"])
       expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+    })
+
+    test("an organization of one stays when a member joins at the same moment", async () => {
+      await join("golden-alone", { [SEEDED_ID]: "owner" })
+      const person = await signInAs(sql, SEEDED_ID)
+      const [answer] = await racing(
+        sql,
+        (writer) =>
+          writer`insert into member (id, organization_id, user_id, role, created_at) values ('golden-joins', 'golden-alone', ${SEEDED_OWNER_ID}, 'member', now())`,
+        () => deleteAccount(person),
+      )
+      expect(answer.status).toBe(403)
+      expect(await organizations()).toEqual(["golden-alone"])
     })
 
     test("of an organization's last two owners at once, one stays", async () => {
