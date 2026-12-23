@@ -160,7 +160,6 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
       expect(result.forkOwned).toContain("sync-deps")
     })
 
-    // A fork last synced before the ledger existed has no entry to compare, so an untouched skill must still be recognised, including one the older CLI stamped as synced from upstream even though it is vendored.
     test("a skill the starter has dropped keeps one sync note, sync after sync", () => {
       forkPkg()
       overlaid("audit", "local", "# Audit\n\n> [!CAUTION]\n> Ask first.\n")
@@ -192,6 +191,7 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
       expect(read(file)).toBe(once)
     })
 
+    // A fork last synced before the ledger existed has no entry to compare, so an untouched skill must still be recognised, including one the older CLI stamped as synced from upstream even though it is vendored.
     test("adopts an untouched skill from a fork that predates the ledger, silently", () => {
       forkPkg()
       const file = join(dir, ".agents/skills/portless/SKILL.md")
