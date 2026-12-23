@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
-import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
 import { delimiter, join } from "pathe"
@@ -103,29 +103,24 @@ describe("a synced package.json", () => {
   test("takes the starter's new script and dependency in the order the fork's formatter wants", async () => {
     const starter = tmpDir("starter")
     const bin = tmpDir("bin")
-    const manifest = (rel: string, pkg: object) => {
-      mkdirSync(join(starter, rel), { recursive: true })
-      writeFileSync(join(starter, rel, "package.json"), JSON.stringify(pkg))
+    const root = join(starter, "package.json")
+    for (const app of ["api/hono", "web/next"]) {
+      mkdirSync(join(starter, app), { recursive: true })
+      writeFileSync(join(starter, app, "package.json"), '{"portless":{}}')
     }
-    manifest("web/next", { name: "@web/next", portless: { name: "zerostarter" } })
-    manifest("api/hono", { name: "@api/hono", portless: { name: "api.zerostarter" } })
-    manifest("", { name: "acme", dependencies: { zod: "1" }, scripts: { dev: "d" } })
+    writeFileSync(root, '{"name":"acme","dependencies":{"zod":"1"},"scripts":{"dev":"d"}}')
     cpSync(fromRoot(".oxfmtrc.jsonc"), join(starter, ".oxfmtrc.jsonc"))
     cpSync(starter, dir, { recursive: true })
     committedRepo()
-    manifest("", {
-      name: "zerostarter",
-      dependencies: { hono: "1", zod: "1" },
-      scripts: { build: "b", dev: "d" },
-    })
+    writeFileSync(root, '{"dependencies":{"hono":"1","zod":"1"},"scripts":{"build":"b","dev":"d"}}')
 
     // WHY: bunx stands in for gitpick's overlay and bun for its install, so the sync needs no network
-    const stub = (name: string, body: string) => {
-      writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`)
-      chmodSync(join(bin, name), 0o755)
-    }
-    stub("bunx", `cp -R "${starter}/." "$4"`)
-    stub("bun", `[ "$1" = install ] || exec "${process.execPath}" "$@"`)
+    writeFileSync(join(bin, "bunx"), `#!/bin/sh\ncp -R "${starter}/." "$4"\n`, { mode: 0o755 })
+    writeFileSync(
+      join(bin, "bun"),
+      `#!/bin/sh\n[ "$1" = install ] || exec "${process.execPath}" "$@"\n`,
+      { mode: 0o755 },
+    )
     process.env.PATH = `${bin}${delimiter}${path}`
     spyOn(globalThis, "fetch").mockResolvedValue(new Response("# PRESERVE_ON_SYNC - bun.lock"))
 
