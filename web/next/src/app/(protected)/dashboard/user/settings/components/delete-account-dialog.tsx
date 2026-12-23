@@ -84,7 +84,7 @@ export const DeleteAccountDialog = ({
         if (error !== SIGN_IN_AGAIN) setError("")
       }}
     >
-      <DialogContent render={<Form form={form} />}>
+      <DialogContent render={<Form form={form} />} showCloseButton={!isSubmitting}>
         <DialogHeader>
           <DialogTitle>Delete account</DialogTitle>
           <DialogDescription>
@@ -108,7 +108,7 @@ export const DeleteAccountDialog = ({
         )}
         {error && (
           <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription className="wrap-anywhere">{error}</AlertDescription>
           </Alert>
         )}
         <DialogFooter>
