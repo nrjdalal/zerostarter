@@ -45,7 +45,6 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
           width: 1440,
         })
         await view.navigate("about:blank")
-        await view.cdp("Network.enable", {})
         if (name !== "Login")
           await view.cdp("Network.setCookies", {
             cookies: [...agent.cookies].map(([key, value]) => ({ name: key, url: WEB, value })),
