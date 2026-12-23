@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from "pathe"
 
 import { fixDangling, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/convert"
 import { parseForkLayout } from "@/fork-layout"
-import { bunInstall, gitRestore, requireCleanRepo, withRollback } from "@/git"
+import { bunInstall, gitIsClean, gitRestore, requireCleanRepo, withRollback } from "@/git"
 import { exists, findPackageJsons, read, readJson, remove, write, writeJson } from "@/io"
 import { mergePkg } from "@/pkg"
 import type { Pkg } from "@/pkg"
@@ -103,7 +103,7 @@ export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): 
 
   if (guide === "customized") {
     logStep(
-      "Kept your AGENTS.md, which you have edited, so it did not take the update. To take the starter's version instead, delete it, commit that on its own, and sync again.",
+      "Kept your text in AGENTS.md, which you have edited. Sync writes only its generated skills tables. To take the starter's version instead, delete it, commit that on its own, and sync again.",
     )
   }
   // A guide with no sync record that is not the stub an older CLI wrote is the fork's own work, so it is never replaced on a guess.
@@ -168,7 +168,16 @@ export const sync = async (argv: string[]) => {
 
   // Read the starter's history and its fork boundary before the overlay, so a fetch error aborts before mutating the fork.
   const history = mkdtempSync(join(tmpdir(), "zerostarter-"))
-  process.once("exit", () => remove(history))
+  let unfinished = false
+  process.once("SIGINT", () => process.exit(130))
+  process.once("exit", () => {
+    remove(history)
+    if (!unfinished) return
+    logWarn(
+      `Sync stopped before it finished, and ${target} holds the changes it made so far. To go back to your last commit, then sync again:`,
+      [`git -C "${target}" reset --hard`, `git -C "${target}" clean -fd`],
+    )
+  })
   const shipped = new Set<string>()
   let ignore = ""
   try {
@@ -209,7 +218,7 @@ export const sync = async (argv: string[]) => {
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  const { added, changedToo, guide, kept, skills } = await withRollback(
+  const { added, changedToo, guide, kept, removed, skills } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -222,13 +231,20 @@ export const sync = async (argv: string[]) => {
 
       const tracked = new Set((await run("git", ["ls-files", "-z"], target)).split("\0"))
       const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
-      const untracked = tree.split("\0").filter((path) => path && !tracked.has(path))
+      const starterFiles = new Set(tree.split("\0"))
+      const untracked = [...starterFiles].filter((path) => path && !tracked.has(path))
+      const own = preserve.map((path) => `:(exclude,literal)${path}`)
+      const index = await run("git", ["ls-files", "-s", "-z", "--", ...FILES, ...own], target)
+      const removed = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
+        .filter(([, blob, path = ""]) => !starterFiles.has(path) && shipped.has(`${path} ${blob}`))
+        .map(([, , path = ""]) => path)
       // WHY: the tree is clean, so these are files the fork's git ignores, and no commit holds a copy
       const local = new Set(untracked.filter((path) => exists(join(target, path))))
       const skipped = [".gitpickignore", ...excludes, ...local].map(
         (path) => `:(exclude,literal)${path}`,
       )
       const checkout = ["checkout", "-q", "-f", "main", "--", ".", ...skipped]
+      unfinished = true
       await run("git", ["--git-dir", history, "--work-tree", target, ...checkout], target)
       // Reconcile files the overlay re-added that mix shared + author-only code (fonts.ts, navbar).
       fixDangling(target, forkOwnsMarketingFonts)
@@ -283,7 +299,15 @@ export const sync = async (argv: string[]) => {
           kept.push(path)
           remove(join(target, path))
         } else {
-          changedToo.push(path)
+          changedToo.push(`${path} -> ${COPIES}/${path}`)
+          // WHY: a deletion counts as a version too, and has no blob to compare
+          const base = versions.find(
+            (v) => v.path === path && shipped.has(v.after) && !/ 0+$/.test(v.after),
+          )
+          if (base) {
+            const blobs = [base.after, after].map((version) => version.slice(path.length + 1))
+            changedToo.push(`  git -C "${target}" diff ${blobs.join(" ")}`)
+          }
           mkdirSync(dirname(join(target, COPIES, path)), { recursive: true })
           renameSync(join(target, path), join(target, COPIES, path))
           write(join(target, dirname(COPIES), ".gitignore"), "*\n")
@@ -300,9 +324,17 @@ export const sync = async (argv: string[]) => {
       })
       // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
       const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
-      return { added, changedToo, guide, kept, skills }
+      for (const name of skills.adopted) {
+        const path = `.agents/skills/${name}/SKILL.md`
+        const once = [...shipped].some((version) => version.startsWith(`${path} `))
+        if (once && !starterFiles.has(path) && !skills.unverified.includes(name)) removed.push(path)
+      }
+      return { added, changedToo, guide, kept, removed, skills }
     },
-  )
+  ).catch(async (err) => {
+    unfinished = !(await gitIsClean(target))
+    throw err
+  })
 
   logStep("Overlaid the latest ZeroStarter (content, public/marketing, and branding preserved)")
 
@@ -327,22 +359,29 @@ export const sync = async (argv: string[]) => {
     note(
       [
         "The starter files you had not touched were updated; your own files, content, public/marketing, branding, skills and agent guide were preserved.",
-        yellow(`Review the diff and commit: git -C ${target} status`),
+        yellow(`Review the diff and commit: git -C "${target}" status`),
       ].join("\n"),
       "Review the changes",
     )
   } finally {
+    if (removed.length > 0) {
+      logStep(
+        "The starter has removed these, and you have not changed them. Delete the ones you do not use:",
+        removed,
+      )
+    }
     if (kept.length > 0) {
       logStep("Kept the files you changed or deleted. The starter has nothing new for these:", kept)
     }
     if (changedToo.length > 0) {
       logWarn(
-        "Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version:",
-        changedToo.map((path) => `${path} -> ${COPIES}/${path}`),
+        "Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version. Each git diff shows what the starter changed:",
+        changedToo,
       )
     }
   }
+  unfinished = false
   outro(
-    `${orange("Synced to the latest ZeroStarter.")} Check it with: bun run --cwd ${target} check-types`,
+    `${orange("Synced to the latest ZeroStarter.")} Check it with: bun run --cwd "${target}" check-types`,
   )
 }
