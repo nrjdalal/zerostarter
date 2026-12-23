@@ -4,7 +4,6 @@ import { Hono } from "hono"
 import { z } from "zod"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
-import { ApiError } from "@/lib/error"
 import { route } from "@/lib/route"
 import { requireFeature } from "@/middlewares"
 
@@ -35,13 +34,12 @@ export const authRouter = new Hono()
       }),
   )
   .use("/organization/*", requireFeature("organizations"))
-  // WHY: Better Auth creates an organization on the cached session, and for the 5 minutes after an account is deleted that would leave one with no members.
-  .use("/organization/create", async (c, next) => {
-    const session = await auth.api.getSession({
-      headers: c.req.raw.headers,
-      query: { disableCookieCache: true },
-    })
-    if (!session) throw new ApiError(401, "UNAUTHORIZED", "Unauthorized")
-    return next()
+  .on(["GET", "POST"], "/*", (c) => {
+    if (c.req.method === "GET" && !c.req.path.endsWith("/list-sessions")) {
+      return auth.handler(c.req.raw)
+    }
+    // WHY: a change to an account reads the session from the database.
+    const headers = new Headers(c.req.raw.headers)
+    headers.set("cookie", (headers.get("cookie") ?? "").replaceAll("session_data", "-"))
+    return auth.handler(new Request(c.req.raw, { headers }))
   })
-  .on(["GET", "POST"], "/*", (c) => auth.handler(c.req.raw))
