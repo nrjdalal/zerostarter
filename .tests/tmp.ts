@@ -9,6 +9,6 @@ export const tmpDir = (name: string) => {
   afterAll(() => {
     if (process.cwd() === dir) process.chdir(tmpdir())
     rmSync(dir, { force: true, recursive: true })
-  })
+  }, 120_000)
   return dir
 }
