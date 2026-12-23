@@ -37,8 +37,11 @@ test("a project whose one test has no tsconfig.json and is not end-to-end passes
   const dir = tmpDir("first-test")
   await Bun.write(join(dir, "package.json"), JSON.stringify({ scripts }))
   await Bun.write(join(dir, ".tests/first.test.ts"), "")
-  for (const script of ["check-types:tests", "test:e2e"]) {
-    const run = Bun.spawnSync([process.execPath, "run", script], { cwd: dir, stderr: "pipe" })
-    expect({ code: run.exitCode, script }).toEqual({ code: 0, script })
-  }
+  // WHY: bun run uses Bun's own shell on Windows and the system's elsewhere, and the two read an empty $(find) apart
+  for (const shell of ["bun", "system"])
+    for (const script of ["check-types:tests", "test:e2e"]) {
+      const command = [process.execPath, "run", `--shell=${shell}`, script]
+      const run = Bun.spawnSync(command, { cwd: dir, stderr: "pipe" })
+      expect({ code: run.exitCode, script, shell }).toEqual({ code: 0, script, shell })
+    }
 })
