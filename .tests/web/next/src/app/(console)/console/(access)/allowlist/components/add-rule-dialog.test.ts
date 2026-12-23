@@ -15,10 +15,6 @@ GlobalRegistrator.register()
 const { createElement, useState } = await import(web.resolve("react"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { flushSync } = await import(web.resolve("react-dom"))
-// WHY: require.resolve picks the CommonJS build, whose context the page does not read.
-const { QueryClient, QueryClientProvider } = await import(
-  Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
-)
 const { AddRuleDialog } =
   await import("../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
 
@@ -37,13 +33,8 @@ test.each([
   },
 ])("an allowlist rule of $name", async ({ value, shown }) => {
   const root = createRoot(document.createElement("div"))
-  const client = new QueryClient()
   const props = { onAdded: () => {}, open: true, setOpen: () => {} }
-  flushSync(() =>
-    root.render(
-      createElement(QueryClientProvider, { client }, createElement(AddRuleDialog, props)),
-    ),
-  )
+  flushSync(() => root.render(createElement(AddRuleDialog, props)))
   const input = document.querySelector<HTMLInputElement>("[name=value]")!
   // WHY: errors wait for the first send, so an empty form is sent before the value is typed.
   document

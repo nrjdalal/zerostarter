@@ -61,7 +61,7 @@ export const TextareaField = ({
   hideLabel,
   label,
   ...props
-}: Omit<ComponentProps<typeof Textarea>, Own> & RowProps) => {
+}: Omit<ComponentProps<typeof Textarea>, Own | "children"> & RowProps) => {
   const field = useFieldContext<string>()
   return (
     <FieldRow {...props} description={description} hideLabel={hideLabel} label={label}>

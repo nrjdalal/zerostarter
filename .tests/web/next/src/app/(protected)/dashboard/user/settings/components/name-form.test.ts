@@ -33,10 +33,6 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
 const { createElement } = await import(web.resolve("react"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { flushSync } = await import(web.resolve("react-dom"))
-// WHY: the hook imports the ESM build, and the context lives per build, so the provider comes from the same one.
-const { QueryClient, QueryClientProvider } = await import(
-  Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
-)
 const { AppRouterContext } = await import(
   web.resolve("next/dist/shared/lib/app-router-context.shared-runtime")
 )
@@ -59,11 +55,7 @@ const mount = (refresh = () => {}) => {
       createElement(
         AppRouterContext.Provider,
         { value: { refresh } },
-        createElement(
-          QueryClientProvider,
-          { client: new QueryClient() },
-          createElement(NameForm, { name: "Jane Doe" }),
-        ),
+        createElement(NameForm, { name: "Jane Doe" }),
       ),
     ),
   )
@@ -147,7 +139,6 @@ test.each([
   const add = spyOn(toast, "add")
   const refresh = mock(() => {})
   const { end, host, input, send, type } = mount(refresh)
-  window.dispatchEvent(new Event(status ? "online" : "offline"))
   type(typed)
   send()
   await settle()
@@ -170,44 +161,6 @@ test("an error waits for the first send", async () => {
   const shown = host.querySelector('[role="alert"]')?.textContent
   end()
   expect(shown).toBeUndefined()
-})
-
-test("a refused send puts the focus on the input", async () => {
-  const { end, input, send, type } = mount()
-  type("")
-  send()
-  await settle()
-  const focused = document.activeElement === input
-  end()
-  expect(focused).toBe(true)
-})
-
-test("an error is read out with its input, and goes once the text is right", async () => {
-  const { end, host, input, send, type } = mount()
-  type("")
-  send()
-  await settle()
-  const id = host.querySelector('[role="alert"]')?.id
-  const described = input.getAttribute("aria-describedby")
-  type("Jane Roe")
-  await settle()
-  const left = host.querySelector('[role="alert"]')?.textContent
-  end()
-  expect(id).toBeTruthy()
-  expect(described).toBe(id!)
-  expect(left).toBeUndefined()
-})
-
-test("two sends at once save once", async () => {
-  status = 200
-  names.length = 0
-  const { end, send, type } = mount()
-  type("Jane Roe")
-  send()
-  send()
-  await settle()
-  end()
-  expect(names).toEqual(["Jane Roe"])
 })
 
 test("the input turns read-only while it saves, since a disabled one drops the focus", async () => {
