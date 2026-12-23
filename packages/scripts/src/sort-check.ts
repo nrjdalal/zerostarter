@@ -1,8 +1,6 @@
 import { parseSync } from "oxc-parser"
 import { join } from "pathe"
 
-import { isStarter } from "./check-comments"
-
 // WHY: holds AGENTS.md's A to Z rule for every JSON object's keys, every JSON string array and every string-literal array in TS/TSX; oxfmt already sorts imports and package.json, a `// KEEP ORDER: <reason>` line keeps one list or object as written, and sort-exceptions.json does that for a file that takes no comments.
 
 export type Exception = { anchor: string; path: string; reason: string }
@@ -361,16 +359,15 @@ export const fixCode = (path: string, text: string, keep: (anchor: string) => bo
   return out
 }
 
-// WHY: a fork lacks the paths .gitpickignore lists, such as packages/cli, so in a fork an entry for a file it does not have is not stale.
+// WHY: a project does not have every file the list names, so an entry for a file that is not there is not stale.
 export const unknownExceptions = (
   exceptions: Exception[],
   findings: Finding[],
-  present?: string[],
+  present: string[],
 ) =>
   exceptions.filter(
     (e) =>
-      (!present || present.includes(e.path)) &&
-      !findings.some((f) => f.path === e.path && f.anchor === e.anchor),
+      present.includes(e.path) && !findings.some((f) => f.path === e.path && f.anchor === e.anchor),
   )
 
 if (import.meta.main) {
@@ -402,8 +399,9 @@ if (import.meta.main) {
     }
   }
   if (written.length) await Bun.$`bun fmt ${written}`.cwd(root).quiet()
-  const fork = !(await isStarter(root))
-  const stale = unknownExceptions(exceptions, all, fork ? files : undefined)
+  const there = await Promise.all(exceptions.map((e) => Bun.file(join(root, e.path)).exists()))
+  const present = exceptions.filter((_, i) => there[i]).map((e) => e.path)
+  const stale = unknownExceptions(exceptions, all, present)
   const unordered = !isSorted(exceptions.map((e) => `${e.path} ${e.anchor}`))
   const blank = exceptions.filter((e) => !e.reason?.trim())
   const left = all.filter((f) => !kept(f.path)(f.anchor) && !(fix && f.fixable))
