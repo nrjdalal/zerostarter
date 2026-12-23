@@ -109,13 +109,22 @@ test("object keys sort at every depth while array order is kept", () => {
   expect(JSON.stringify(sorted)).toBe('{"a":{"b":{"c":null,"y":true},"d":[3,1,2]},"z":1}')
 })
 
-test("the manifests read are the root's and every workspace's, the package.json files git tracks outside a dot folder", async () => {
+test("the manifests read are the root's and every workspace's, the package.json files git does not ignore outside a dot folder", async () => {
   const rootPkg = await Bun.file(join(root, "package.json")).json()
-  const tracked = git(root, "ls-files", "--", ":(glob)**/package.json", ":(exclude,glob)**/.*/**")
+  const files = git(
+    root,
+    "ls-files",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+    "--",
+    ":(glob)**/package.json",
+    ":(exclude,glob)**/.*/**",
+  )
     .split("\n")
     .filter(Boolean)
     .sort()
-  expect(await manifestPaths(rootPkg, root)).toEqual(tracked)
+  expect(await manifestPaths(rootPkg, root)).toEqual(files)
 })
 
 test("a manifest under node_modules, a dot folder or a folder outside the workspaces is not read", async () => {
