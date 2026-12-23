@@ -17,6 +17,12 @@ permissions:
 jobs:
   plan:
     name: plan
+    # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
+    if: >-
+      github.event.action != 'synchronize' ||
+      github.head_ref != 'canary' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -137,7 +143,7 @@ jobs:
   e2e:
     name: e2e
     needs: [plan, e2e-shard]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
