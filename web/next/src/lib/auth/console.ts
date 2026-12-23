@@ -1,5 +1,6 @@
 import { reachesConsole } from "@packages/auth/access"
 import type { ConsoleRole } from "@packages/auth/access"
+import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 
@@ -23,3 +24,11 @@ export const assertConsoleAccess = async (minimum: ConsoleRole = "member") => {
   }
   return session
 }
+
+// WHY: metadata renders beside the page, so it reads the rung itself; a refused or failed read answers empty rather than throwing, so the not-found or error page keeps the site's own title.
+export const consoleMetadata =
+  (metadata: Metadata, minimum: ConsoleRole = "member") =>
+  async (): Promise<Metadata> => {
+    const session = await getConsoleSession().catch(() => null)
+    return session && reachesConsole(session.user, minimum) ? metadata : {}
+  }

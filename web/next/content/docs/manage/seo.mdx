@@ -24,7 +24,7 @@ Every page carries a title of its own and a `<link rel="canonical">` at its own 
 
 - **`metadataBase`** is set once, in `web/next/src/app/layout.tsx`, to `NEXT_PUBLIC_APP_URL`. A relative URL in any page's metadata resolves against it.
 - **The canonical** is set per page, as `alternates: { canonical: "/<its path>" }` in the page's `metadata`, or `page.url` for docs and blog pages through `generatePageMetadata()` in `web/next/src/lib/fumadocs.tsx`. Next merges metadata shallowly, so a canonical in the root layout would reach every page that sets none and point it at the home page.
-- **The title** follows the nearest layout's `title.template`: `%s | <site name>` from the root layout, `%s | Docs | <site name>` under `/docs`, and `%s | Console | <site name>` under `/console`, so a docs page and an app page of the same name (`Dashboard`) stay apart. A page whose component is a Client Component sets its title in a `layout.tsx` beside it, as `web/next/src/app/waitlist/layout.tsx` does.
+- **The title** follows the nearest layout's `title.template`: `%s | <site name>` from the root layout, `%s | Docs | <site name>` under `/docs`, and `%s | Console | <site name>` under `/console`, so a docs page and an app page of the same name (`Dashboard`) stay apart. A console page passes its metadata and its rung to `consoleMetadata()` (`web/next/src/lib/auth/console.ts`), as `bun run new page <name>` writes it, so the not-found page keeps the site's own title. A page whose component is a Client Component sets its title in a `layout.tsx` beside it, as `web/next/src/app/waitlist/layout.tsx` does.
 
 A new page takes both: a `title` and its own `alternates.canonical`.
 
