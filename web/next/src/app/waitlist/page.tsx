@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { notFound } from "next/navigation"
 import { useState } from "react"
 
+import { TextField } from "@/components/form/text-field"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
 import { toast } from "@/components/ui/toast"
 import { useAppForm } from "@/hooks/use-app-form"
@@ -115,8 +116,8 @@ const WaitlistPage = () => {
                 )}
               </form.Field>
               <form.AppField name="email">
-                {(field) => (
-                  <field.TextField
+                {() => (
+                  <TextField
                     type="email"
                     className="h-12 px-4 text-center text-base sm:text-left"
                     hideLabel

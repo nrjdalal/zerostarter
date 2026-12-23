@@ -2,6 +2,7 @@
 
 import { revalidateLogic } from "@tanstack/react-form"
 
+import { TextField } from "@/components/form/text-field"
 import {
   Dialog,
   DialogContent,
@@ -94,8 +95,8 @@ export const CreateOrgDialog = ({
           <form.Form id="create-org" className="space-y-4">
             <FieldGroup>
               <form.AppField name="name">
-                {(field) => (
-                  <field.TextField
+                {() => (
+                  <TextField
                     className="focus:placeholder:opacity-0"
                     label="Name"
                     placeholder="Acme Inc."

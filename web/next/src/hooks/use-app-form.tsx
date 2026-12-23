@@ -4,7 +4,6 @@ import { createFormHook, useSelector } from "@tanstack/react-form"
 import type { ComponentProps } from "react"
 
 import { fieldContext, formContext, useFormContext } from "@/components/form/field-row"
-import { NumberField, TextareaField, TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -40,7 +39,7 @@ const SubmitButton = ({ children, disabled, ...props }: ComponentProps<typeof Bu
 }
 
 export const { useAppForm } = createFormHook({
-  fieldComponents: { NumberField, TextareaField, TextField },
+  fieldComponents: {},
   fieldContext,
   formComponents: { Form, SubmitButton },
   formContext,

@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import type { RefObject } from "react"
 
+import { TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
@@ -106,8 +107,8 @@ export const AccessDialog = ({
               <form.Form className="flex flex-col gap-4">
                 <FieldGroup>
                   <form.AppField name="email">
-                    {(field) => (
-                      <field.TextField
+                    {() => (
+                      <TextField
                         type="email"
                         className="focus:placeholder:opacity-0"
                         label="Email"

@@ -3,6 +3,7 @@
 import { revalidateLogic } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
 
+import { TextField } from "@/components/form/text-field"
 import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
 import { useAppForm } from "@/hooks/use-app-form"
@@ -42,7 +43,7 @@ export const NameForm = ({ name }: { name: string }) => {
       <form.Form className="flex flex-col items-start gap-4">
         <FieldGroup>
           <form.AppField name="name">
-            {(field) => <field.TextField autoComplete="name" label="Name" />}
+            {() => <TextField autoComplete="name" label="Name" />}
           </form.AppField>
         </FieldGroup>
         <form.SubmitButton>Save</form.SubmitButton>

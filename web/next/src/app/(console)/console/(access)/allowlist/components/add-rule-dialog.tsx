@@ -5,6 +5,7 @@ import type { AllowlistRule } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { revalidateLogic } from "@tanstack/react-form"
 
+import { TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -85,7 +86,7 @@ export const AddRuleDialog = ({
           <FieldGroup>
             <form.AppField name="value">
               {(field) => (
-                <field.TextField
+                <TextField
                   autoComplete="off"
                   description={describeRule(parseAllowlistRule(field.state.value))}
                   label="Domain or email address"
