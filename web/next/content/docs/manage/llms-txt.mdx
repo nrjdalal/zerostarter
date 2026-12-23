@@ -9,7 +9,7 @@ An LLM doesn't browse; it ingests. HTML docs and the interactive [Scalar referen
 Two shapes:
 
 - **`/llms.txt`**: an index. Lists every docs page (each linked as its `.md` alias) plus a link to the blog. `/llms.txt/blog` serves the blog's own index as a route; `/llms.txt` itself is the docs listing.
-- **`/llms-full.txt`**: everything in one file. A `# {site.name}` title (with an `LLM Context File` label) and `> {site.description}` blockquote, then `llmsFullPreamble` from `packages/config/src/site.ts` (the monorepo layout, import map, stack, and conventions), then every docs and blog page concatenated with `---` separators.
+- **`/llms-full.txt`**: everything in one file. A `# {site.name}` title (with an `LLM Context File` label) and `> {site.description}` blockquote, then `llmsFullPreamble` from `packages/config/src/site.ts`, then every docs and blog page concatenated with `---` separators. Keep `llmsFullPreamble` empty or short: every page of the site sends `site.ts` to the browser, so a long text belongs in a docs page.
 
 Every page is also available on its own as plain text: append `.md` or `.txt` to any docs or blog URL, e.g. `/docs/manage/llms-txt.md`.
 
@@ -20,7 +20,7 @@ In development, `curl "$(bunx portless get zerostarter)/llms-full.txt"` hands an
 Two route handlers build the files from Fumadocs sources, each caching its text with `"use cache"` under the `blog` cache profile (a 60 second revalidate):
 
 - `web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/route.ts`: the `/llms.txt` index, the `/docs` and `/blog` section indexes, and every per-page alias. It sorts docs by `meta.json` order and lists only published blog posts. Console docs are excluded on purpose (privacy boundary).
-- `web/next/src/app/(llms.txt)/llms-full.txt/route.ts`: the single-file dump, preamble first.
+- `web/next/src/app/(llms.txt)/llms-full.txt/route.ts`: the single-file dump.
 
 The docs and blog are [features](/docs/manage/features): turn one off and its pages, section index, and per-page aliases drop from both files, so the files never point at a docs or blog page that 404s.
 

@@ -10,7 +10,7 @@ The whole repo is one mental model: two deployable apps, their packages, and a s
 - **`api/hono`**: the Hono backend that owns every route and talks to the database.
 - **`packages/*`**, the shared code plus build tooling: the auth instance, the Drizzle schema, validated env, the brand config, and a build-only scripts package.
 
-Three import aliases wire it together: `@api/hono` gives the frontend its API types, `@packages/*` pulls in a shared package, and `@/` is the local-to-this-app alias. Imports only point _down_ that list: apps depend on packages, never the reverse.
+Three import aliases wire it together: `@api/hono` gives the frontend its API types, `@packages/*` pulls in a shared package, and `@/` is the local-to-this-app alias. Use one of them over a deep relative path. Imports only point _down_ that list: apps depend on packages, never the reverse.
 
 ```
 .

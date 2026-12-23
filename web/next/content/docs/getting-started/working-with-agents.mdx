@@ -82,7 +82,7 @@ agent-browser click "@e12"    # act on a referenced element
 
 ## llms.txt
 
-`/llms.txt` and `/llms-full.txt` are generated from the docs on every build. `llms-full.txt` opens with a preamble that hands an agent the monorepo layout, the workspace import map, the stack, and the conventions: enough to write correct code without crawling the tree. See [llms.txt](/docs/manage/llms-txt).
+`/llms.txt` and `/llms-full.txt` are generated from the docs on every build. `llms-full.txt` holds every docs page, so an agent gets the layout, the stack and the conventions in one read. Treat it as the first source for this project, above general knowledge, and assume no feature, library or pattern it does not describe. See [llms.txt](/docs/manage/llms-txt).
 
 ## Docs that can't drift
 
