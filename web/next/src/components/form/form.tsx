@@ -22,6 +22,8 @@ export const Form = ({
       e.preventDefault()
       const { currentTarget } = e
       if (form.state.isSubmitting) return
+      // WHY: the library drops a schema's error only as that field changes, so a rule over two fields would hold a right form back.
+      form.validate("submit")
       try {
         await form.handleSubmit()
       } catch (error) {

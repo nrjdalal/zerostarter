@@ -60,7 +60,7 @@ export const FieldRow = <T,>({
     <Field {...row} data-disabled={disabled} data-invalid={isInvalid}>
       <FieldLabel id={`${id}-label`} className={hideLabel ? "sr-only" : undefined} htmlFor={id}>
         {label}
-        {required && <span aria-hidden="true">*</span>}
+        {required && <span aria-hidden>*</span>}
       </FieldLabel>
       {children({
         id,
