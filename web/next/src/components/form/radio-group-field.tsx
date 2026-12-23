@@ -12,10 +12,10 @@ export const RadioGroupField = ({
   ...props
 }: RowProps<string> & { className?: string; options: readonly Option[] }) => (
   <FieldRow {...props} field={field}>
-    {({ "aria-invalid": isInvalid, id, ...control }) => (
+    {({ "aria-invalid": isInvalid, ...control }) => (
       <RadioGroup
         {...control}
-        aria-labelledby={`${id}-label`}
+        aria-labelledby={`${control.id}-label`}
         className={className}
         value={field.state.value}
         onValueChange={(value: string) => field.handleChange(value)}
@@ -25,10 +25,10 @@ export const RadioGroupField = ({
             <RadioGroupItem
               aria-invalid={isInvalid}
               disabled={disabled}
-              id={`${id}-${value}`}
+              id={`${control.id}-${value}`}
               value={value}
             />
-            <FieldLabel htmlFor={`${id}-${value}`}>{label}</FieldLabel>
+            <FieldLabel htmlFor={`${control.id}-${value}`}>{label}</FieldLabel>
           </Field>
         ))}
       </RadioGroup>
