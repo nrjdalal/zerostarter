@@ -97,11 +97,12 @@ jobs:
           [ -d .tests ] || exit 0
           # WHY: the sample package is in no lockfile, and turbo refuses a workspace the lockfile lacks, so this one install is not frozen, and tests read workspaces from git, so the sample is added as intent only
           bun run new route ci-sample && bun run new page ci-sample && bun run new package ci-sample && git add --intent-to-add packages/ci-sample && bun install --ignore-scripts
-          # WHY: a project may already have a console table for either one
+          # WHY: a project may have no such table, or a console table of its own over it
           for table in session team-member; do
-            if find api/hono/src/routers "web/next/src/app/(console)" -name "admin-$table.ts" -o -path "*/$table/page.tsx" | grep -q . ||
-              grep -q "\"$table.remove\"" packages/config/src/console.ts; then
-              echo "skipped the $table sample: its console route, page or $table.remove action exists"
+            if ! grep -rq "\"${table//-/_}\"" packages/db/src/schema ||
+              grep -q "\"$table.remove\"" packages/config/src/console.ts ||
+              find api/hono/src/routers "web/next/src/app/(console)" -name "admin-$table.ts" -o -path "*/$table/page.tsx" | grep -q .; then
+              echo "skipped the $table sample: the schema lacks its table, or the console already has it"
             else
               bun run new data-table "$table"
             fi
