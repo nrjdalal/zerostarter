@@ -94,7 +94,9 @@ The text fields come on `field`. The others are imports, so a page loads only th
 ```
 
 ```tsx
-<form.AppField name="plan">{() => <RadioGroupField label="Plan" options={plans} />}</form.AppField>
+<form.AppField name="kind">
+  {() => <RadioGroupField className="sm:grid-cols-2" label="Who is it for?" options={kinds} />}
+</form.AppField>
 ```
 
 A choice can be closed, and a select can group its choices:
