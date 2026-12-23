@@ -4,7 +4,7 @@ title: CLI
 description: "Scaffold, re-scaffold, and re-baseline a fork: the init, reinit, and sync commands."
 ---
 
-The `zerostarter` CLI is how you start a project and keep it current. `init` scaffolds a fresh product, `reinit` re-scaffolds a repo you already have, and `sync` re-baselines a fork on the latest starter without discarding your work. All three run under Bun (`bunx`), fetch the starter with [gitpick](https://github.com/nrjdalal/gitpick) as a subtree (no upstream git history rides along), and rebrand everything to your project.
+The `zerostarter` CLI is how you start a project and keep it current. `init` scaffolds a fresh product, `reinit` re-scaffolds a repo you already have, and `sync` re-baselines a fork on the latest starter without discarding your work. All three run under Bun (`bunx`), take the starter's files without its git history (`init` and `reinit` with [gitpick](https://github.com/nrjdalal/gitpick), `sync` with git), and rebrand everything to your project.
 
 ## `init`: scaffold a fresh product
 
@@ -59,14 +59,42 @@ The operation is atomic: any failure resets the working tree to your last commit
 bunx zerostarter sync [dir]
 ```
 
-Overlays the latest starter onto your fork, updating shared starter files while preserving everything your fork owns. Unlike `init` and `reinit`, it does not commit: it leaves the changes in your working tree so you review the diff and commit yourself. It requires a clean repo. If the overlay or the reconciliation fails it rolls the tree back to your last commit; a dependency-install failure after that leaves the synced files in place, so you can re-run `bun install` rather than the whole sync.
+Overlays the latest starter onto your fork: the starter files you have not touched are updated, and everything you changed or deleted stays as you left it. Unlike `init` and `reinit`, it does not commit: it leaves the changes in your working tree so you review the diff and commit yourself. It requires a clean repo. If the overlay or the reconciliation fails it rolls the tree back to your last commit; a dependency-install failure after that leaves the synced files in place, so you can re-run `bun install` rather than the whole sync.
 
-What it preserves: your content, `public/`, marketing, `packages/config/src/site.ts` branding, `README.md`, your root package identity (name, version, author fields), your [portless](/docs/getting-started/setup) dev-URL names, and the `PRESERVE_ON_SYNC` paths (`AGENTS.md` once you have edited it, `bun.lock`, `packages/db/drizzle/`, `packages/db/src/schema/`, `web/next/docs.config.ts`, and the favicon). What it overwrites: every shared starter file, so local edits to those are replaced by the upstream version.
+What it preserves: your content, `public/`, marketing, `packages/config/src/site.ts` branding, `README.md`, your root package identity (name, version, author fields), your [portless](/docs/getting-started/setup) dev-URL names, and the `PRESERVE_ON_SYNC` paths (`AGENTS.md` once you have edited it, `bun.lock`, `packages/db/drizzle/`, `packages/db/src/schema/`, `web/next/docs.config.ts`, and the favicon).
 
-```bash
-# review before committing
-git -C <dir> status
-```
+### Which starter files a sync changes
+
+Before it writes anything, sync downloads the starter's public git history (about 15 MB, no login) and compares each of your committed files with every version the starter ever shipped at that path. If the history cannot be read, sync stops and changes nothing.
+
+| Your file                             | What sync does                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| Same as a version the starter shipped | Updates it                                                                  |
+| Changed by you                        | Leaves it as it is and names it                                             |
+| Deleted by you                        | Leaves it deleted and names it                                              |
+| On disk, but ignored by your git      | Leaves it as it is, and does not name it                                    |
+| New in the starter                    | Adds it, unless it belongs to a package you deleted                         |
+| Dropped by the starter                | Leaves it for you to delete                                                 |
+| A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays |
+| A skill or `AGENTS.md`                | Follows the rules in the next two sections                                  |
+
+The line `init` strips from the navbar does not count as a change of yours.
+
+The output ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/latest/`, at the same path. Git, lint, format and the type check ignore `.zerostarter/`, and the next sync empties it.
+
+To finish a sync:
+
+1. Run `bun run check-types`. An error in a file on the second list means that file needs a change from the starter's new version.
+2. Compare each file on that list: `git diff --no-index <path> .zerostarter/latest/<path>`. For a file you deleted, open the new version on its own.
+3. Copy over the lines you want. To take the new version whole, move it into place: `mv .zerostarter/latest/<path> <path>`.
+4. Run `bun run check-types` and `bun run build` again, then review `git status` and commit.
+5. Delete `.zerostarter/` when you are done with it.
+
+<Callout type="info" title="Sync from a full clone">
+
+Sync finds the files you deleted in your own git history. A shallow clone (`git clone --depth`) lacks that history, so a starter file you deleted may come back. Sync says so when it applies: run `git fetch --unshallow` first.
+
+</Callout>
 
 ### Skills you have customized
 
@@ -104,7 +132,7 @@ Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A 
 
 ## The fork boundary
 
-All three commands fetch with gitpick, which reads the repo's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, author-only workflows, and the starter's own [tests](/docs/getting-started/scripts#the-tests-a-project-gets)), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to gitpick fetches; a plain `git clone` still gets the whole repository.
+All three commands read the starter's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, author-only workflows, and the starter's own [tests](/docs/getting-started/scripts#the-tests-a-project-gets)), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to these commands and gitpick; a plain `git clone` still gets the whole repository.
 
 ## Rebrand: one edit, whole system
 
