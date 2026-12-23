@@ -441,6 +441,7 @@ export const ${pascal}DataTable = () => {
         path: `.tests/api/hono/src/routers/admin-${kebab}.e2e.test.ts`,
         text: `import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../packages/config/src/site"
 import { enabled, openDisposable, POSTGRES_URL, withAgentAs } from "../../../../stack"
 
 type List = { data: { rows: { id: string }[] } }
@@ -485,20 +486,22 @@ describe.skipIf(!enabled || !POSTGRES_URL)("api/hono/src/routers/admin-${kebab}.
     })
   })
 
-  test("the OpenAPI spec documents the list's query params and the remove's body", async () => {
-    await withAgentAs("admin", async (agent) => {
-      const { paths } = (await agent.json<Spec>("/api/openapi.json")).body
-      const { delete: remove, get } = paths[PATH]
-      expect(get.parameters?.map(({ name }) => name)).toEqual([
-        "dir",
-        "page",
-        "perPage",
-        "q",
-        "sort",
-      ])
-      expect(Object.keys(remove.requestBody?.content ?? {})).toEqual(["application/json"])
+  if (features.apiDocs) {
+    test("the OpenAPI spec documents the list's query params and the remove's body", async () => {
+      await withAgentAs("admin", async (agent) => {
+        const { paths } = (await agent.json<Spec>("/api/openapi.json")).body
+        const { delete: remove, get } = paths[PATH]
+        expect(get.parameters?.map(({ name }) => name)).toEqual([
+          "dir",
+          "page",
+          "perPage",
+          "q",
+          "sort",
+        ])
+        expect(Object.keys(remove.requestBody?.content ?? {})).toEqual(["application/json"])
+      })
     })
-  })
+  }
 })
 `,
       },
