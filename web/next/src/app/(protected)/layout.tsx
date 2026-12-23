@@ -3,6 +3,7 @@ import { features } from "@packages/config/site"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
+import { LoadingScreen } from "@/components/common/loading-screen"
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
@@ -12,7 +13,7 @@ export const instant = false
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingScreen />}>
       <Gate>{children}</Gate>
     </Suspense>
   )
