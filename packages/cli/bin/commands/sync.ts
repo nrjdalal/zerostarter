@@ -103,7 +103,7 @@ export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): 
 
   if (guide === "customized") {
     logStep(
-      "Kept your text in AGENTS.md, which you have edited, and updated only its generated skills tables. To take the starter's version instead, delete it, commit that on its own, and sync again.",
+      "Kept your text in AGENTS.md, which you have edited. Sync writes only its generated skills tables. To take the starter's version instead, delete it, commit that on its own, and sync again.",
     )
   }
   // A guide with no sync record that is not the stub an older CLI wrote is the fork's own work, so it is never replaced on a guess.
@@ -224,7 +224,8 @@ export const sync = async (argv: string[]) => {
       const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
       const starterFiles = new Set(tree.split("\0"))
       const untracked = [...starterFiles].filter((path) => path && !tracked.has(path))
-      const index = await run("git", ["ls-files", "-s", "-z", "--", ...FILES], target)
+      const own = preserve.map((path) => `:(exclude,literal)${path}`)
+      const index = await run("git", ["ls-files", "-s", "-z", "--", ...FILES, ...own], target)
       const removed = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
         .filter(([, blob, path = ""]) => !starterFiles.has(path) && shipped.has(`${path} ${blob}`))
         .map(([, , path = ""]) => path)
@@ -295,7 +296,7 @@ export const sync = async (argv: string[]) => {
           )
           if (base) {
             const blobs = [base.after, after].map((version) => version.slice(path.length + 1))
-            changedToo.push(`  git -C ${target} diff ${blobs.join(" ")}`)
+            changedToo.push(`  git -C "${target}" diff ${blobs.join(" ")}`)
           }
           mkdirSync(dirname(join(target, COPIES, path)), { recursive: true })
           renameSync(join(target, path), join(target, COPIES, path))
@@ -313,6 +314,11 @@ export const sync = async (argv: string[]) => {
       })
       // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
       const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
+      for (const name of skills.adopted) {
+        const folder = `.agents/skills/${name}`
+        if (!starterFiles.has(`${folder}/SKILL.md`) && !skills.unverified.includes(name))
+          removed.push(folder)
+      }
       return { added, changedToo, guide, kept, removed, skills }
     },
   )
@@ -340,14 +346,14 @@ export const sync = async (argv: string[]) => {
     note(
       [
         "The starter files you had not touched were updated; your own files, content, public/marketing, branding, skills and agent guide were preserved.",
-        yellow(`Review the diff and commit: git -C ${target} status`),
+        yellow(`Review the diff and commit: git -C "${target}" status`),
       ].join("\n"),
       "Review the changes",
     )
   } finally {
     if (removed.length > 0) {
       logStep(
-        "The starter has removed these files, and you have not changed them. Delete the ones your own code does not use:",
+        "The starter has removed these, and you have not changed them. Delete the ones you do not use:",
         removed,
       )
     }

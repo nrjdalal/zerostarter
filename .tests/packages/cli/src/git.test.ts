@@ -160,18 +160,20 @@ test("requireGitIdentity takes a name and email from the environment", async () 
 })
 
 test("bunInstall leaves out bun's lines on a blocked script and a removed package", async () => {
-  const manifest = (path: string, value: object) =>
-    Bun.write(join(dir, path, "package.json"), JSON.stringify(value))
-  await manifest("dep", { name: "dep", scripts: { postinstall: "exit 1" }, version: "1.0.0" })
-  await manifest("gone", { name: "gone", version: "1.0.0" })
+  const app = join(dir, "package.json")
+  await Bun.write(
+    join(dir, "dep/package.json"),
+    '{ "name": "dep", "scripts": { "postinstall": "exit 1" }, "version": "1.0.0" }',
+  )
+  await Bun.write(join(dir, "gone/package.json"), '{ "name": "gone", "version": "1.0.0" }')
   const { isTTY } = process.stdout
   let printed = ""
   const write = spyOn(process.stdout, "write").mockImplementation(() => true)
   process.stdout.isTTY = true
   try {
-    await manifest(".", { name: "app", dependencies: { dep: "file:./dep", gone: "file:./gone" } })
+    await Bun.write(app, '{ "dependencies": { "dep": "file:./dep", "gone": "file:./gone" } }')
     await bunInstall(dir)
-    await manifest(".", { name: "app", dependencies: { dep: "file:./dep" } })
+    await Bun.write(app, '{ "dependencies": { "dep": "file:./dep" } }')
     await bunInstall(dir)
   } finally {
     printed = write.mock.calls.join("")
