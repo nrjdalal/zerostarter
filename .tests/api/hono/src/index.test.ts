@@ -26,8 +26,11 @@ server.stop(true)
 console.log(JSON.stringify(out))
 `
 
+// WHY: the spec is not found while the API docs are off, so each probe turns them on.
+const API_DOCS_ON = 'import { features } from "@packages/config/site"\nfeatures.apiDocs = true\n'
+
 const runProbe = async (probe: string) => {
-  const proc = Bun.spawn([process.execPath, "-e", probe], {
+  const proc = Bun.spawn([process.execPath, "-e", API_DOCS_ON + probe], {
     cwd: API,
     env: {
       ...process.env,

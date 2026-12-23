@@ -25,6 +25,9 @@ const { flushSync } = await import(web.resolve("react-dom"))
 const { QueryClient, QueryClientProvider } = await import(
   Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
 )
+const { features } = await import(web.resolve("@packages/config/site"))
+// WHY: the page is not found while the waitlist is off, which is how a new project starts.
+features.waitlist = true
 const { default: WaitlistPage } = await import("../../../../../../web/next/src/app/waitlist/page")
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
