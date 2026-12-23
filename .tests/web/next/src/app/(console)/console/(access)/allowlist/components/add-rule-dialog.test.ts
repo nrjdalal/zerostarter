@@ -28,17 +28,12 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const ruleOf = (length: number) => {
-  const end = `${`.${"b".repeat(60)}`.repeat(3)}.com`
-  return `@${"a".repeat(length - 1 - end.length)}${end}`
-}
-
 test.each([
-  { name: "254 characters passes", shown: undefined, value: ruleOf(254) },
+  { name: "254 characters passes", shown: undefined, value: `@${"a".repeat(249)}.com` },
   {
     name: "255 characters is refused, and the input never cuts it",
     shown: "Enter a rule of at most 254 characters.",
-    value: ruleOf(255),
+    value: `@${"a".repeat(250)}.com`,
   },
 ])("an allowlist rule of $name", ({ value, shown }) => {
   const root = createRoot(document.createElement("div"))

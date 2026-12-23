@@ -34,17 +34,12 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const emailOf = (length: number) => {
-  const domain = `@${`${"b".repeat(60)}.`.repeat(3)}com`
-  return "a".repeat(length - domain.length) + domain
-}
-
 test.each([
-  { name: "254 characters passes", shown: undefined, value: emailOf(254) },
+  { name: "254 characters passes", shown: undefined, value: `${"a".repeat(242)}@example.com` },
   {
     name: "255 characters names the limit",
     shown: "Please enter an email address of at most 254 characters.",
-    value: emailOf(255),
+    value: `${"a".repeat(243)}@example.com`,
   },
   { name: "the wrong shape says so", shown: "Please enter a valid email address.", value: "ada" },
 ])("a waitlist email of $name", ({ value, shown }) => {
