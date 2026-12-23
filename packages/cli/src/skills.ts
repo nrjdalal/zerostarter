@@ -24,7 +24,7 @@ export const GUIDE = "AGENTS.md"
 // What a reconcile did with the guide: `absent` when the starter ref supplied none, `adopted` when the fork took it, `customized` when the fork has edited the one the CLI wrote, `forkOwned` when the fork's predates the ledger and is not the untouched stub.
 export type GuideReconcile = "absent" | "adopted" | "customized" | "forkOwned"
 
-// What a reconcile did, so sync can name the skills it left alone (or took without proof) instead of folding them into "edits overwritten".
+// What a reconcile did, so sync can name the skills it left alone (or took without proof).
 export type SkillReconcile = {
   adopted: string[]
   customized: string[]

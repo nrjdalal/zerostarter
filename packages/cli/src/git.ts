@@ -50,14 +50,6 @@ export const overlayZerostarter = async (dir: string, ref = "main"): Promise<voi
   ])
 }
 
-// Read the starter's .gitpickignore from GitHub (gitpick never copies it into a fork).
-export const fetchGitpickignore = async (ref = "main"): Promise<string> => {
-  const url = `https://raw.githubusercontent.com/nrjdalal/zerostarter/${ref}/.gitpickignore`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`Could not fetch .gitpickignore from ${ref} (HTTP ${res.status}).`)
-  return res.text()
-}
-
 export const gitIsClean = async (dir: string): Promise<boolean> =>
   (await run("git", ["status", "--porcelain"], dir)).trim() === ""
 
