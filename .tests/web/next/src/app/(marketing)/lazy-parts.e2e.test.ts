@@ -23,14 +23,19 @@ test.skipIf(!enabled)(
     await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
       source: `{
         const append = Node.prototype.appendChild
+        window.failing = 0
         window.lost = true
         window.misses = {}
         Node.prototype.appendChild = function (node) {
           const { src } = node
           if (window.lost && src?.includes("/_next/static/chunks/")) {
             node.src = "/missing.js"
+            window.failing++
             window.misses[src] ??= 0
-            node.addEventListener("error", () => window.misses[src]++)
+            node.addEventListener("error", () => {
+              window.failing--
+              window.misses[src]++
+            })
           }
           return append.call(this, node)
         }
@@ -52,6 +57,7 @@ test.skipIf(!enabled)(
     await view.evaluate(until(SHOWN))
     expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
     await view.evaluate("window.lost = false")
+    await view.evaluate(until("window.failing === 0"))
     await view.evaluate(search)
     await view.evaluate(until(`document.querySelector("[role=dialog] input")`))
   },

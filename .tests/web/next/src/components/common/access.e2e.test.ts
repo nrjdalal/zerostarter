@@ -10,7 +10,25 @@ const until = (condition: string) => `new Promise((resolve) => {
 
 const SHOWN = `document.body.innerText.match(/Failed to load|Something went wrong/)?.[0]`
 
-const CHUNKS = `${WEB}/_next/static/chunks/*`
+// WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
+const LOSE_CHUNKS = `{
+  const append = Node.prototype.appendChild
+  window.failing = 0
+  window.misses = {}
+  Node.prototype.appendChild = function (node) {
+    const { src } = node
+    if (window.lost && src?.includes("/_next/static/chunks/")) {
+      node.src = "/missing.js"
+      window.failing++
+      window.misses[src] ??= 0
+      node.addEventListener("error", () => {
+        window.failing--
+        window.misses[src]++
+      })
+    }
+    return append.call(this, node)
+  }
+}`
 
 describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
   const dialogs: [string, string, string[]][] = [["Login", "/", ["Login"]]]
@@ -33,7 +51,6 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
           width: 1440,
         })
         await view.navigate("about:blank")
-        await view.cdp("Network.enable", {})
         if (name !== "Login")
           await view.cdp("Network.setCookies", {
             cookies: [...agent.cookies].map(([key, value]) => ({ name: key, url: WEB, value })),
@@ -53,13 +70,16 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
             await view.evaluate(`${find(label)}.click()`)
           }
         }
+        await view.cdp("Page.addScriptToEvaluateOnNewDocument", { source: LOSE_CHUNKS })
         await view.navigate(`${WEB}${path}`)
         await ready(clicks[0])
-        await view.cdp("Network.setBlockedURLs", { urls: [CHUNKS] })
+        await view.evaluate("window.lost = true")
         await open()
         await view.evaluate(until(SHOWN))
         expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
-        await view.cdp("Network.setBlockedURLs", { urls: [] })
+        await view.evaluate("window.lost = false")
+        // WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
+        await view.evaluate(until("window.failing === 0"))
         await open()
         await view.evaluate(until(`document.querySelector("[data-slot=dialog-content]")`))
       })
