@@ -1,3 +1,26 @@
+## v0.1.67
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.66...v0.1.67)
+
+### 🚀 Enhancements
+
+- **scripts:** Hold new comments in every project, and name each one's line ([#1276](https://github.com/nrjdalal/zerostarter/pull/1276))
+- **cli:** Say how to go back when a sync stops halfway ([#1278](https://github.com/nrjdalal/zerostarter/pull/1278))
+
+### 🩹 Fixes
+
+- **web:** Start drops the pages an older build stored ([#1274](https://github.com/nrjdalal/zerostarter/pull/1274))
+- **cli:** Keep one sync note on a skill the starter has dropped ([#1280](https://github.com/nrjdalal/zerostarter/pull/1280))
+- **cli:** Sync and init say what is true, and sync prints a diff per kept file ([#1277](https://github.com/nrjdalal/zerostarter/pull/1277))
+
+### 💅 Refactors
+
+- **scripts:** Skip a file that is not there, whichever repo it is ([#1273](https://github.com/nrjdalal/zerostarter/pull/1273))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.66
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.65...v0.1.66)
