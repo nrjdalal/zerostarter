@@ -249,6 +249,7 @@ describe("a sync against a local copy of the starter", () => {
     const INDEX = "api/hono/src/index.ts"
     const LINK = ".github/skills"
     const NAVBAR = "web/next/src/components/common/navbar.tsx"
+    const NOTICE = ".github/licenses/zerostarter.md"
     const PAGING = "api/hono/src/lib/paging.ts"
     const REVIVED = ".github/workflows/auto-canary-into-main.yml"
     const ROUTERS = "api/hono/src/routers/index.ts"
@@ -274,11 +275,11 @@ describe("a sync against a local copy of the starter", () => {
     )
     git(starter, "add", "-A")
     git(starter, "commit", "-q", "-m", "first")
-    const latest = [INDEX, NAVBAR, PAGING, REVIVED].map(
+    const latest = [INDEX, NAVBAR, NOTICE, PAGING, REVIVED].map(
       (path) => [path, readFileSync(join(starter, path), "utf8")] as const,
     )
     for (const [path, content] of latest) await Bun.write(join(starter, path), `${content}// old\n`)
-    rmSync(join(starter, REVIVED))
+    for (const path of [NOTICE, REVIVED]) rmSync(join(starter, path))
     git(starter, "add", "-A")
     git(starter, "commit", "-q", "-m", "old")
 
@@ -353,7 +354,7 @@ describe("a sync against a local copy of the starter", () => {
     for (const path of [LINK, WORKFLOW, "packages/extra/new.ts", "packages/extra/package.json"]) {
       expect(existsSync(join(project, path))).toBe(false)
     }
-    for (const path of [PAGING, REVIVED, ".tests/tmp.ts"]) {
+    for (const path of [NOTICE, PAGING, REVIVED, ".tests/tmp.ts"]) {
       expect(readFileSync(join(project, path), "utf8")).toBe(
         readFileSync(join(starter, path), "utf8"),
       )
