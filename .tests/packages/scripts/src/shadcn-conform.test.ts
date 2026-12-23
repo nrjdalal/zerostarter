@@ -481,8 +481,11 @@ describe("patches", () => {
     ).toThrow("shape changed")
   })
 
-  test("patchToast keeps Base UI from hiding the close button from a screen reader once", () => {
+  test("patchToast keeps Base UI from hiding the close button from a screen reader, and draws toasts above every z-50 layer, once", () => {
     const raw = [
+      "const ToastViewport = ({ className, ...props }: Props) => (",
+      '  <ToastPrimitive.Viewport className={cn("fixed bottom-4 z-50 mx-auto", className)} {...props} />',
+      ")",
       "const ToastClose = ({ ...props }: Props) => (",
       '  <ToastPrimitive.Close data-slot="toast-close" aria-label="Close toast" {...props} />',
       ")",
@@ -490,15 +493,21 @@ describe("patches", () => {
     const once = patch(patchToast, raw)
     expect(once).toBe(
       [
+        "const ToastViewport = ({ className, ...props }: Props) => (",
+        '  <ToastPrimitive.Viewport className={cn("fixed bottom-4 z-60 mx-auto", className)} {...props} />',
+        ")",
         "const ToastClose = ({ ...props }: Props) => (",
         '  <ToastPrimitive.Close data-slot="toast-close" aria-label="Close toast" aria-hidden={undefined} {...props} />',
         ")",
       ].join("\n"),
     )
     expect(patch(patchToast, once)).toBe(once)
-    expect(() => patch(patchToast, raw.replace("ToastPrimitive.Close", "Close"))).toThrow(
-      "shape changed",
-    )
+    for (const [from, to] of [
+      ["ToastPrimitive.Close", "Close"],
+      ["ToastPrimitive.Viewport", "Viewport"],
+      ["z-50 ", ""],
+    ] as const)
+      expect(() => patch(patchToast, raw.replace(from, to))).toThrow("shape changed")
   })
 })
 

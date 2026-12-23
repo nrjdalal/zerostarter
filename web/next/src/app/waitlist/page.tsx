@@ -19,7 +19,12 @@ import { z } from "@/lib/zod"
 const formSchema = z.object({
   email: z
     .email({ error: "Please enter a valid email address." })
-    .check(z.maxLength(MAX_EMAIL_LENGTH)),
+    .check(
+      z.maxLength(
+        MAX_EMAIL_LENGTH,
+        `Please enter an email address of at most ${MAX_EMAIL_LENGTH} characters.`,
+      ),
+    ),
   // honeypot: unconstrained so it never blocks submission; the server silently drops bots
   subject: z.string(),
 })

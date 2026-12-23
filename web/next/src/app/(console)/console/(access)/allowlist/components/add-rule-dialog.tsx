@@ -26,7 +26,7 @@ const RULE_MAX = MAX_EMAIL_LENGTH
 
 const formSchema = z.object({
   value: z.string().check(
-    z.maxLength(RULE_MAX),
+    z.maxLength(RULE_MAX, `Enter a rule of at most ${RULE_MAX} characters.`),
     z.refine((input) => parseAllowlistRule(input) !== null, {
       message: "Enter a domain like @example.com or a full email address.",
     }),
@@ -111,7 +111,6 @@ export const AddRuleDialog = ({
                     id={field.name}
                     name={field.name}
                     autoComplete="off"
-                    maxLength={RULE_MAX}
                     placeholder="@example.com"
                     value={field.state.value}
                     onBlur={field.handleBlur}
