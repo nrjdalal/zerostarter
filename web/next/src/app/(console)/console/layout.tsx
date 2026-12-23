@@ -4,6 +4,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
+import { LoadingScreen } from "@/components/common/loading-screen"
 import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleFooter, ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 
 const Layout = ({ children }: { children: ReactNode }) => {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingScreen />}>
       <Gate>{children}</Gate>
     </Suspense>
   )
