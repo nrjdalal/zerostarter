@@ -47,9 +47,9 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/exports.test.ts` | Bun | `node:fs` (readFileSync) |
 | `.tests/packages/mirrors.test.ts` | Bun | `node:fs` (existsSync, readFileSync, readdirSync) |
 | `.tests/packages/scripts/src/check-citations.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
-| `.tests/packages/scripts/src/count-comments.test.ts` | Bun | `node:fs` (rmSync, writeFileSync) |
 | `.tests/packages/scripts/src/clean.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/commit-msg.test.ts` | Bun | `node:fs` (writeFileSync) |
+| `.tests/packages/scripts/src/count-comments.test.ts` | Bun | `node:fs` (rmSync, writeFileSync) |
 | `.tests/packages/scripts/src/deps-manager.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/e2e-env.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync) |
 | `.tests/packages/scripts/src/shadcn-conform.test.ts` | Bun | `node:module` (createRequire) |
