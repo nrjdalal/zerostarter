@@ -22,7 +22,7 @@ There is no code generation and no schema to keep in sync: the client reads the 
 
 ## Calling the API
 
-Wrap any call in `unwrap`. It returns a `{ data, error }` result where exactly one side is non-null, and it never throws:
+Call your own routes through `apiClient`, never a raw `fetch` or `axios`, which know none of the types. Wrap any call in `unwrap`. It returns a `{ data, error }` result where exactly one side is non-null, and it never throws:
 
 ```ts
 import { apiClient, unwrap } from "@/lib/api/client"

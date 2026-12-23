@@ -36,7 +36,7 @@ export const site = {
     name: "LocalAgent",
     email: "agent@local.host",
   },
-  // Injectable long-form text blocks. A product sets its own, or leaves them empty.
+  // WHY: the browser loads this file on every page, so keep these texts short or empty; a long one goes in a docs page.
   apiReferenceDescription: "",
   description: ${JSON.stringify(`${display} is just getting started. Tell its story here.`)},
   llmsFullPreamble: "",

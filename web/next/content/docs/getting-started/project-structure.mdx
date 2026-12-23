@@ -10,7 +10,7 @@ The whole repo is one mental model: two deployable apps, their packages, and a s
 - **`api/hono`**: the Hono backend that owns every route and talks to the database.
 - **`packages/*`**, the shared code plus build tooling: the auth instance, the Drizzle schema, validated env, the brand config, and a build-only scripts package.
 
-Three import aliases wire it together: `@api/hono` gives the frontend its API types, `@packages/*` pulls in a shared package, and `@/` is the local-to-this-app alias. Imports only point _down_ that list: apps depend on packages, never the reverse.
+Three import aliases wire it together: `@api/hono` gives the frontend its API types, `@packages/*` pulls in a shared package, and `@/` is the local-to-this-app alias. Use one of them over a deep relative path. Imports only point _down_ that list: apps depend on packages, never the reverse.
 
 ```
 .
@@ -67,8 +67,8 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 
 Some have a detail worth knowing before you edit:
 
-- **`auth`** declares its plugins and any extra column in `src/schema.ts`: optional GitHub/Google OAuth, organizations + teams, and the `admin` plugin, which supplies the `role` and ban columns while every one of its own endpoints is switched off. `packages/db/src/schema/auth.ts` is generated from that file (`bun run sync:auth-schema`). The [role ladder](/docs/manage/authentication#the-console-role-ladder) that gates `/console` lives in `src/access.ts`, a second subpath export (`@packages/auth/access`), so the web can read the rules without pulling the auth runtime.
-- **`db`** groups its schema by concern rather than one file per table: `auth.ts`, `console.ts`, `waitlist.ts`. See [Database](/docs/manage/database).
+- **`auth`** declares its plugins and any extra column in `src/schema.ts`: optional GitHub/Google OAuth, organizations + teams, and the `admin` plugin, which supplies the `role` and ban columns while every one of its own endpoints is switched off. `packages/db/src/schema/auth.ts` is generated from that file (`bun run sync:auth-schema`). The [role ladder](/docs/manage/authentication#the-console-role-ladder) that gates `/console` lives in `src/access.ts`, a second subpath export (`@packages/auth/access`), so the web can read the rules without pulling the auth runtime. The api imports the instance with `import { auth } from "@packages/auth"`; the web reads the session through `@/lib/auth`.
+- **`db`** groups its schema by concern rather than one file per table: `auth.ts`, `console.ts`, `waitlist.ts`. The client and the tables share one import: `import { db, user } from "@packages/db"`. See [Database](/docs/manage/database).
 - **`env`** has one slice per consumer: `api-hono.ts`, `auth.ts`, `db.ts`, `web-next.ts`, plus `web-next-client.ts`, the Zod-free public values for code the browser loads. See [Environment Variables](/docs/manage/environment).
 - **`tooling`** holds `definePackageConfig`, the one tsdown factory every built package's `tsdown.config.ts` calls, and each built package exports its entries one way: a conditional map of `types` and `default` under `./dist/`.
 

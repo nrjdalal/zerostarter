@@ -1,7 +1,5 @@
 import type { Template } from "../new"
 
-const TICK = "\\`"
-
 // WHY: each edit adds the package to one place the starter's .tests/packages/mirrors.test.ts requires, with a plain description to replace.
 export const pkg: Template = ({ camel, kebab }) => ({
   edits: [
@@ -37,13 +35,6 @@ export const pkg: Template = ({ camel, kebab }) => ({
       item: `| \`${kebab}\` | A package to fill in |`,
       path: "web/next/content/docs/getting-started/project-structure.mdx",
       pattern: /^\| `[\w-]+` .*$/gm,
-      separator: "\n",
-      skippable: true,
-    },
-    {
-      item: `- ${TICK}packages/${kebab}/${TICK} - a package to fill in.`,
-      path: "packages/config/src/site.ts",
-      pattern: /^- \\`packages\/[\w-]+\/\\` - .*$/gm,
       separator: "\n",
       skippable: true,
     },
