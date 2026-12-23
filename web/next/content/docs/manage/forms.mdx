@@ -610,42 +610,51 @@ Neither covers the browser's Back button when it goes to another page of the app
 
 ## Steps
 
-Each step is a small form of its own, with its own schema. The page above them keeps the values, and each step hands its own up as it is left, by Back too, so what was typed is still there on the way back and forward:
+A long form is one `useAppForm`, and each step is a TanStack [`FormGroup`](https://tanstack.com/form/latest/docs/framework/react/guides/form-groups) on one key of its values, with its own schema:
 
 ```tsx
 const [step, setStep] = useState("account")
-const [values, setValues] = useState({ code: "", name: "" })
-const go = (to: string, value: Partial<Values>) => {
-  setValues({ ...values, ...value })
-  setStep(to)
-}
-return step === "account" ? (
-  <AccountStep values={values} onNext={(value) => go("plan", value)} />
-) : (
-  <PlanStep values={values} onBack={(value) => go("account", value)} />
-)
-```
-
-A step starts from those values, and its send is the next step:
-
-```tsx
 const form = useAppForm({
-  defaultValues: { name: values.name },
-  onSubmit: ({ value }) => onNext(value),
-  validationLogic: revalidateLogic(),
-  validators: { onDynamic: accountSchema },
-})
+  defaultValues: { account: { name: "" }, plan: { code: "" } },
 ```
-
-The last step sends the whole, `send({ ...values, ...value })`, and its Back button hands up what is typed so far:
 
 ```tsx
-<Button onClick={() => onBack(form.state.values)} type="button" variant="outline">
-  Back
-</Button>
+<form.FormGroup
+  key="account"
+  name="account"
+  onGroupSubmit={() => setStep("plan")}
+  validators={{ onDynamic: accountSchema }}
+>
+  {(group) => (
+    <form
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const { currentTarget } = e
+        await group.handleSubmit()
+        currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")?.focus()
+      }}
+    >
+      <FieldGroup>
+        <form.AppField name="account.name">
+          {(field) => <field.TextField label="Name" />}
+        </form.AppField>
+        <form.SubmitButton>Next</form.SubmitButton>
+      </FieldGroup>
+    </form>
+  )}
+</form.FormGroup>
 ```
 
-Put `autoFocus` on a later step's first field, since the button that had the focus is gone.
+A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `form.Form` checks and sends the whole. So it moves the focus to the first error itself.
+
+The last step sends the whole form, and drops a second send while the first runs:
+
+```tsx
+onGroupSubmit={() => form.state.isSubmitting || form.handleSubmit()}
+```
+
+A Back button only sets the step: the form holds every step's values, so what was typed is still there on the way back and forward. Give each step its own `key`, and put `autoFocus` on a later step's first field, since the button that had the focus is gone.
 
 ## State in the URL
 
