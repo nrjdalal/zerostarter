@@ -360,7 +360,7 @@ A listener sets another field when this one changes:
 </form.Field>
 ```
 
-An error is an object with a `message`; a bare string shows no text. The field's own `onSubmit` rule matters here: TanStack drops the form's error from a field that has a check of its own.
+A send does nothing while that check waits or runs, so the spinner is what tells the visitor to send again after it. An error is an object with a `message`; a bare string shows no text. The field's own `onSubmit` rule matters here: TanStack drops the form's error from a field that has a check of its own.
 
 ### Nested values and lists
 
@@ -402,7 +402,13 @@ A nested value takes a dotted name, `name="address.city"`. A list takes `mode="a
               </Button>
               <Button
                 aria-label={`Remove member ${index + 1}`}
-                onClick={() => members.removeValue(index)}
+                onClick={({ currentTarget }) => {
+                  currentTarget
+                    .closest("[role=group]")
+                    ?.querySelector<HTMLElement>(":scope > button")
+                    ?.focus()
+                  members.removeValue(index)
+                }}
                 size="icon"
                 type="button"
                 variant="ghost"
@@ -428,7 +434,7 @@ A nested value takes a dotted name, `name="address.city"`. A list takes `mode="a
 </form.Field>
 ```
 
-`FieldRow` takes the list as its field. The group's name is the label's id, `${control.id}-label`. The add button takes the list's own error, such as "Add at least one member.", so the focus has somewhere to go when the list is empty.
+Its first value is `members: []`, and its rule is `z.array(z.object({ email: z.email() })).check(z.minLength(1, "Add at least one member."))`. `FieldRow` takes the list as its field. The group's name is the label's id, `${control.id}-label`. The add button takes the list's own error, so a refused send has a place for the focus when the list is empty. The remove button leaves with its row, so it hands the focus to the add button first.
 
 ## Layout
 
@@ -576,9 +582,11 @@ setSaved(value)
 formApi.reset(value)
 ```
 
+This form then follows what it saved, so newer values from a query no longer show in it.
+
 ### Save without a button
 
-One mutation saves the form half a second after the last change. `scope` runs the saves in order. The form resets only when nothing was typed while the save ran; a reset without that check loses the text typed in between.
+One mutation autosaves the form half a second after the last change. `settings` is what `useQuery(settingsQuery)` loaded, so draw the form once it is there. `scope` runs the saves in order. The form resets only when nothing was typed while the save ran; a reset without that check loses the text typed in between.
 
 ```tsx
 const save = useMutation({ mutationFn: saveSettings, scope: { id: "settings" } })
@@ -606,7 +614,7 @@ const isSaved = useSelector(form.store, (state) => state.isDefaultValue)
 <p role="status">{save.isPending ? "Saving" : isSaved ? "Saved" : "Not saved"}</p>
 ```
 
-A change made in the last half second before someone leaves the page is not saved.
+A failed save leaves "Not saved" on the page and waits for the next change; an `onError` beside `onSuccess` can say why. A change made in the last half second before someone leaves the page is not saved.
 
 ### Warn before leaving
 
@@ -663,6 +671,7 @@ const form = useForm({
       onSubmit={async (e) => {
         e.preventDefault()
         const { currentTarget } = e
+        group.validate("submit")
         await group.handleSubmit()
         currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")?.focus()
       }}
@@ -678,7 +687,7 @@ const form = useForm({
 </form.FormGroup>
 ```
 
-A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `Form` checks and sends the whole. So it moves the focus to the first error itself, and the last step's `onSubmit` catches its own failed request.
+A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `Form` checks and sends the whole. So it does the rest of `Form`'s work itself: `group.validate("submit")` drops the old error of a rule across two fields, and the focus moves to the first error. The last step's `onSubmit` catches its own failed request.
 
 The last step sends the whole form, and drops a second send while the first runs:
 

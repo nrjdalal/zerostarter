@@ -255,8 +255,8 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
 
   test("keeps a link to the starter's own docs, which a project does not carry", () => {
     const links = [
-      "https://zerostarter.dev/docs/manage/forms",
       "https://zerostarter.dev/docs/manage/api-conventions",
+      "https://zerostarter.dev/docs/manage/forms",
     ]
     write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
     const path = join(dir, ".agents/skills/design/SKILL.md")
