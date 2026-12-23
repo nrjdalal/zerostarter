@@ -205,7 +205,9 @@ describe("the reconcile report", () => {
 
   test("tells an edited guide from a guide the fork wrote itself", async () => {
     const customized = await report({}, "customized")
-    expect(customized).toContain("Kept your AGENTS.md, which you have edited")
+    expect(customized).toContain(
+      "Kept your text in AGENTS.md, which you have edited, and updated only its generated skills tables.",
+    )
     expect(customized).not.toContain("full agent guide")
 
     const forkOwned = await report({}, "forkOwned")
@@ -343,16 +345,21 @@ describe("a sync against a local copy of the starter", () => {
     }
     expect(readFileSync(join(project, NAVBAR), "utf8")).not.toContain("// old")
 
-    expect(out.slice(out.indexOf("Kept the files")).replaceAll(project, "<project>"))
+    const report = out.slice(out.indexOf("Kept the files")).replaceAll(project, "<project>")
+    expect(report.replace(/\b[0-9a-f]{40}\b/g, "<blob>"))
       .toBe(`Kept the files you changed or deleted. The starter has nothing new for these:
   │  .github/skills
   │  api/hono/src/routers/index.ts
   │  packages/extra/package.json
-  ▲  Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version:
+  ▲  Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version. Each git diff shows what the starter changed:
   │  .github/workflows/auto-labeler.yml -> .zerostarter/latest/.github/workflows/auto-labeler.yml
+  │    git -C <project> diff <blob> <blob>
   │  .gitignore -> .zerostarter/latest/.gitignore
+  │    git -C <project> diff <blob> <blob>
   │  .tests/git.ts -> .zerostarter/latest/.tests/git.ts
+  │    git -C <project> diff <blob> <blob>
   │  api/hono/src/index.ts -> .zerostarter/latest/api/hono/src/index.ts
+  │    git -C <project> diff <blob> <blob>
   │  packages/extra/new.ts -> .zerostarter/latest/packages/extra/new.ts
   │
   └  Synced to the latest ZeroStarter. Check it with: bun run --cwd <project> check-types
@@ -378,6 +385,80 @@ describe("a sync against a local copy of the starter", () => {
       expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({ exitCode: 0 })
     }
   }, 300_000)
+
+  test("a file the owner kept gets a diff of the starter's change alone, and a file the starter removed is named", async () => {
+    const NAVBAR = "web/next/src/components/common/navbar.tsx"
+    const PAGE = "web/next/src/app/(console)/page [id].tsx"
+    const starter = tmpDir("sync-starter")
+    git(starter, "init", "-q", "-b", "main")
+    const ship = async (files: Record<string, string>) => {
+      for (const [path, content] of Object.entries(files))
+        await Bun.write(join(starter, path), content)
+      git(starter, "add", "-A")
+      git(starter, "commit", "-q", "-m", "ship")
+    }
+    const nav = (label: string) =>
+      `const links = [\n  { href: "/docs", label: "${label}" },\n  { href: "/hire", label: "Hire" },\n]\n`
+    await ship({
+      ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md\n",
+      "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
+      "edited.patch": "starter\n",
+      [NAVBAR]: nav("Docs"),
+      "package.json": '{ "name": "zerostarter", "private": true }\n',
+      [PAGE]: "starter old\n\n\n\n\nend\n",
+      "untouched.patch": "starter\n",
+      "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
+    })
+    const project = join(tmpDir("sync-project"), "acme")
+    git(starter, "clone", "-q", starter, project)
+    convertRepo(project, { name: "acme" })
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "ci(init): re-baseline as acme")
+    const navbar = readFileSync(join(project, NAVBAR), "utf8")
+    expect(navbar).not.toContain("/hire")
+    await Bun.write(join(project, NAVBAR), `${navbar}// mine\n`)
+    await Bun.write(join(project, PAGE), "starter old\n\n\n\n\nend\n// mine\n")
+    await Bun.write(join(project, "edited.patch"), "mine\n")
+    await Bun.write(join(project, "arrives.ts"), "// mine\n")
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "feat: mine")
+
+    for (const path of ["edited.patch", "untouched.patch"]) rmSync(join(starter, path))
+    await ship({
+      "arrives.ts": "starter new\n",
+      [NAVBAR]: nav("Guides"),
+      [PAGE]: "starter new\n\n\n\n\nend\n",
+    })
+    process.env.GIT_CONFIG_COUNT = "1"
+    process.env.GIT_CONFIG_KEY_0 = `url.${starter}.insteadOf`
+    process.env.GIT_CONFIG_VALUE_0 = "https://github.com/nrjdalal/zerostarter.git"
+    const { error, out } = await capture(() => sync([project]))
+    expect(error).toBe("")
+
+    const report = out.slice(out.indexOf("The starter has removed"))
+    expect(report.replaceAll(project, "<project>").replace(/\b[0-9a-f]{40}\b/g, "<blob>"))
+      .toStartWith(`The starter has removed these files, and you have not changed them. Delete the ones your own code does not use:
+  │  untouched.patch
+  ▲  Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version. Each git diff shows what the starter changed:
+  │  arrives.ts -> .zerostarter/latest/arrives.ts
+  │  ${PAGE} -> .zerostarter/latest/${PAGE}
+  │    git -C <project> diff <blob> <blob>
+  │  ${NAVBAR} -> .zerostarter/latest/${NAVBAR}
+  │    git -C <project> diff <blob> <blob>
+`)
+    const changed = [...report.matchAll(/ diff (\w{40}) (\w{40})/g)].map(
+      ([, base = "", latest = ""]) =>
+        git(project, "diff", base, latest)
+          .split("\n")
+          .filter((line) => /^[+-](?![+-]{2})/.test(line)),
+    )
+    expect(changed).toEqual([
+      ["-starter old", "+starter new"],
+      ['-  { href: "/docs", label: "Docs" },', '+  { href: "/docs", label: "Guides" },'],
+    ])
+    for (const path of ["edited.patch", "untouched.patch"])
+      expect(existsSync(join(project, path))).toBe(true)
+  })
 
   test("a history it cannot read stops the sync before it writes anything", async () => {
     committedRepo()

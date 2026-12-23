@@ -103,7 +103,7 @@ export const reportReconcile = (skills: SkillReconcile, guide: GuideReconcile): 
 
   if (guide === "customized") {
     logStep(
-      "Kept your AGENTS.md, which you have edited, so it did not take the update. To take the starter's version instead, delete it, commit that on its own, and sync again.",
+      "Kept your text in AGENTS.md, which you have edited, and updated only its generated skills tables. To take the starter's version instead, delete it, commit that on its own, and sync again.",
     )
   }
   // A guide with no sync record that is not the stub an older CLI wrote is the fork's own work, so it is never replaced on a guess.
@@ -209,7 +209,7 @@ export const sync = async (argv: string[]) => {
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  const { added, changedToo, guide, kept, skills } = await withRollback(
+  const { added, changedToo, guide, kept, removed, skills } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -222,7 +222,12 @@ export const sync = async (argv: string[]) => {
 
       const tracked = new Set((await run("git", ["ls-files", "-z"], target)).split("\0"))
       const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
-      const untracked = tree.split("\0").filter((path) => path && !tracked.has(path))
+      const starterFiles = new Set(tree.split("\0"))
+      const untracked = [...starterFiles].filter((path) => path && !tracked.has(path))
+      const index = await run("git", ["ls-files", "-s", "-z", "--", ...FILES], target)
+      const removed = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
+        .filter(([, blob, path = ""]) => !starterFiles.has(path) && shipped.has(`${path} ${blob}`))
+        .map(([, , path = ""]) => path)
       // WHY: the tree is clean, so these are files the fork's git ignores, and no commit holds a copy
       const local = new Set(untracked.filter((path) => exists(join(target, path))))
       const skipped = [".gitpickignore", ...excludes, ...local].map(
@@ -283,7 +288,15 @@ export const sync = async (argv: string[]) => {
           kept.push(path)
           remove(join(target, path))
         } else {
-          changedToo.push(path)
+          changedToo.push(`${path} -> ${COPIES}/${path}`)
+          // WHY: a deletion counts as a version too, and has no blob to compare
+          const base = versions.find(
+            (v) => v.path === path && shipped.has(v.after) && !/ 0+$/.test(v.after),
+          )
+          if (base) {
+            const blobs = [base.after, after].map((version) => version.slice(path.length + 1))
+            changedToo.push(`  git -C ${target} diff ${blobs.join(" ")}`)
+          }
           mkdirSync(dirname(join(target, COPIES, path)), { recursive: true })
           renameSync(join(target, path), join(target, COPIES, path))
           write(join(target, dirname(COPIES), ".gitignore"), "*\n")
@@ -300,7 +313,7 @@ export const sync = async (argv: string[]) => {
       })
       // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
       const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
-      return { added, changedToo, guide, kept, skills }
+      return { added, changedToo, guide, kept, removed, skills }
     },
   )
 
@@ -332,13 +345,19 @@ export const sync = async (argv: string[]) => {
       "Review the changes",
     )
   } finally {
+    if (removed.length > 0) {
+      logStep(
+        "The starter has removed these files, and you have not changed them. Delete the ones your own code does not use:",
+        removed,
+      )
+    }
     if (kept.length > 0) {
       logStep("Kept the files you changed or deleted. The starter has nothing new for these:", kept)
     }
     if (changedToo.length > 0) {
       logWarn(
-        "Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version:",
-        changedToo.map((path) => `${path} -> ${COPIES}/${path}`),
+        "Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version. Each git diff shows what the starter changed:",
+        changedToo,
       )
     }
   }

@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import {
   bunAvailable,
+  bunInstall,
   gitBranch,
   gitCommitAll,
   gitInit,
@@ -156,4 +157,28 @@ test("requireGitIdentity takes a name and email from the environment", async () 
     process.env[`GIT_${role}_EMAIL`] = "t@t"
   }
   await requireGitIdentity(tmpDir("git-env"))
+})
+
+test("bunInstall leaves out bun's lines on a blocked script and a removed package", async () => {
+  const manifest = (path: string, value: object) =>
+    Bun.write(join(dir, path, "package.json"), JSON.stringify(value))
+  await manifest("dep", { name: "dep", scripts: { postinstall: "exit 1" }, version: "1.0.0" })
+  await manifest("gone", { name: "gone", version: "1.0.0" })
+  const { isTTY } = process.stdout
+  let printed = ""
+  const write = spyOn(process.stdout, "write").mockImplementation(() => true)
+  process.stdout.isTTY = true
+  try {
+    await manifest(".", { name: "app", dependencies: { dep: "file:./dep", gone: "file:./gone" } })
+    await bunInstall(dir)
+    await manifest(".", { name: "app", dependencies: { dep: "file:./dep" } })
+    await bunInstall(dir)
+  } finally {
+    printed = write.mock.calls.join("")
+    process.stdout.isTTY = isTTY
+    write.mockRestore()
+  }
+  expect(existsSync(join(dir, "node_modules/dep"))).toBe(true)
+  expect(printed).toContain("Installed dependencies")
+  expect(printed).not.toMatch(/blocked|removed/i)
 })
