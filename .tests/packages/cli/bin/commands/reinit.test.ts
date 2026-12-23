@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
@@ -9,6 +9,7 @@ import { git } from "../../../../git"
 import { tmpDir } from "../../../../tmp"
 
 let dir: string
+const env = { ...process.env }
 
 const committedRepo = (): void => {
   git(dir, "init", "-q", "-b", "canary")
@@ -49,6 +50,10 @@ beforeEach(() => {
   dir = tmpDir("reinit")
 })
 
+afterEach(() => {
+  process.env = { ...env }
+})
+
 describe("reinit refuses before it deletes anything", () => {
   test("--help prints the usage and returns before the repo guard", async () => {
     writeFileSync(join(dir, "mine.txt"), "not a repo")
@@ -82,6 +87,19 @@ describe("reinit refuses before it deletes anything", () => {
     expect(error).toContain("uncommitted changes")
     expect(out).toBe("")
     expect(readFileSync(join(dir, "new.txt"), "utf8")).toBe("untracked")
+  })
+
+  test("a repo with no git identity is refused, since the re-scaffold could not be committed", async () => {
+    committedRepo()
+    git(dir, "config", "--remove-section", "user")
+    git(dir, "config", "user.useConfigOnly", "true")
+    process.env.GIT_CONFIG_GLOBAL = "/dev/null"
+    process.env.GIT_COMMITTER_NAME = "committer alone"
+    process.env.GIT_COMMITTER_EMAIL = "committer@example.com"
+    const { error, out } = await run([dir, "--yes"])
+    expect(error).toContain("git config --global user.name")
+    expect(out).toBe("")
+    expect(readFileSync(join(dir, "mine.txt"), "utf8")).toBe("committed")
   })
 })
 

@@ -63,6 +63,7 @@ Skills you own are preserved too: sync only rewrites a skill whose `source` is t
 ## Requirements
 
 - **[Bun](https://bun.sh)** runs the scaffolded project. If it is missing, the CLI offers to install it for you.
+- **A git name and email** (`git config --global user.name` and `user.email`), since `init` and `reinit` commit for you.
 - **Docker** (optional) lets `init` provision a local Postgres and migrate automatically. Without it, point `POSTGRES_URL` at any Postgres and run `bun run db:migrate`.
 
 ## Links
