@@ -249,6 +249,7 @@ describe("a sync against a local copy of the starter", () => {
     const INDEX = "api/hono/src/index.ts"
     const LINK = ".github/skills"
     const NAVBAR = "web/next/src/components/common/navbar.tsx"
+    const NOTICE = ".github/licenses/zerostarter.md"
     const PAGING = "api/hono/src/lib/paging.ts"
     const REVIVED = ".github/workflows/auto-canary-into-main.yml"
     const ROUTERS = "api/hono/src/routers/index.ts"
@@ -274,11 +275,11 @@ describe("a sync against a local copy of the starter", () => {
     )
     git(starter, "add", "-A")
     git(starter, "commit", "-q", "-m", "first")
-    const latest = [INDEX, NAVBAR, PAGING, REVIVED].map(
+    const latest = [INDEX, NAVBAR, NOTICE, PAGING, REVIVED].map(
       (path) => [path, readFileSync(join(starter, path), "utf8")] as const,
     )
     for (const [path, content] of latest) await Bun.write(join(starter, path), `${content}// old\n`)
-    rmSync(join(starter, REVIVED))
+    for (const path of [NOTICE, REVIVED]) rmSync(join(starter, path))
     git(starter, "add", "-A")
     git(starter, "commit", "-q", "-m", "old")
 
@@ -353,7 +354,7 @@ describe("a sync against a local copy of the starter", () => {
     for (const path of [LINK, WORKFLOW, "packages/extra/new.ts", "packages/extra/package.json"]) {
       expect(existsSync(join(project, path))).toBe(false)
     }
-    for (const path of [PAGING, REVIVED, ".tests/tmp.ts"]) {
+    for (const path of [NOTICE, PAGING, REVIVED, ".tests/tmp.ts"]) {
       expect(readFileSync(join(project, path), "utf8")).toBe(
         readFileSync(join(starter, path), "utf8"),
       )
@@ -482,6 +483,45 @@ describe("a sync against a local copy of the starter", () => {
     ])
     for (const path of ["edited.patch", "untouched.patch"])
       expect(existsSync(join(project, path))).toBe(true)
+  })
+
+  test.each([
+    [
+      "stays out of a folder the owner deleted",
+      [".tests/api/a.test.ts", ".tests/b.test.ts"],
+      false,
+    ],
+    ["arrives in a folder the owner deleted one file of", [".tests/api/a.test.ts"], true],
+    ["arrives in a folder that held only a deleted file of the owner's", ["mine/a.md"], true],
+  ])("a new starter file %s", async (_, deleted, arrives) => {
+    const starter = tmpDir("sync-starter")
+    git(starter, "init", "-q", "-b", "main")
+    await ship(starter, {
+      ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md\n",
+      ".tests/api/a.test.ts": "a\n",
+      ".tests/b.test.ts": "b\n",
+      "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
+      "package.json": '{ "name": "zerostarter", "private": true }\n',
+      "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
+    })
+    const project = join(tmpDir("sync-project"), "acme")
+    git(starter, "clone", "-q", starter, project)
+    convertRepo(project, { name: "acme" })
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "ci(init): re-baseline as acme")
+    await ship(project, { "mine/a.md": "mine\n" })
+    git(project, "rm", "-q", ...deleted)
+    git(project, "commit", "-q", "-m", "feat: mine")
+    const file = `${deleted[0]?.split("/")[0]}/new.ts`
+    await ship(starter, { [file]: "new\n", "new/new.ts": "new\n" })
+
+    process.env.GIT_CONFIG_COUNT = "1"
+    process.env.GIT_CONFIG_KEY_0 = `url.${starter}.insteadOf`
+    process.env.GIT_CONFIG_VALUE_0 = "https://github.com/nrjdalal/zerostarter.git"
+    const { error } = await capture(() => sync([project]))
+    expect(error).toBe("")
+    expect(existsSync(join(project, file))).toBe(arrives)
+    expect(existsSync(join(project, "new/new.ts"))).toBe(true)
   })
 
   test.each([

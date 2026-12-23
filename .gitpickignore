@@ -10,8 +10,9 @@
 
 # custom directories
 .github/assets/
-.github/notes/
-.github/rulesets/
+.github/notes/adr/0003-a-fork-sync-records-what-the-cli-wrote.md
+.github/notes/audits/
+.github/notes/plans/
 packages/cli/
 web/next/content/
 web/next/src/app/(marketing)/
@@ -25,12 +26,12 @@ web/next/public/
 .tests/api/hono/src/openapi.e2e.test.ts
 .tests/api/hono/src/openapi.test.ts
 .tests/conventions.test.ts
-.tests/github/workflows/
+.tests/github/workflows/auto-labeler.test.ts
+.tests/github/workflows/ship-checks.test.ts
 .tests/mocks.test.ts
 .tests/oxlintrc.test.ts
 .tests/package.test.ts
 .tests/packages/cli/
-.tests/packages/exports.test.ts
 .tests/packages/mirrors.test.ts
 .tests/packages/scripts/src/build-sizes.test.ts
 .tests/packages/scripts/src/sync-config.test.ts
@@ -40,16 +41,12 @@ web/next/public/
 .tests/toolchain.test.ts
 .tests/web/next/content/
 .tests/web/next/next.config.e2e.test.ts
-.tests/web/next/src/app/(console)/not-found.test.ts
 .tests/web/next/src/app/(marketing)/
-.tests/web/next/src/app/error.test.ts
 .tests/web/next/src/app/globals.test.ts
 .tests/web/next/src/app/layout.e2e.test.ts
 .tests/web/next/src/components/blog/blog-post-list.test.ts
 .tests/web/next/src/components/file-names.test.ts
 .tests/web/next/src/components/marketing/
-.tests/web/next/src/components/shell/page-shell.e2e.test.ts
-.tests/web/next/src/components/shell/sidebar-nav.test.ts
 .tests/web/next/src/components/ui/button-rules.test.ts
 .tests/web/next/src/lib/api/client.test.ts
 .tests/web/next/src/lib/clipboard.test.ts
@@ -66,8 +63,7 @@ web/next/public/
 CHANGELOG.md
 LICENSE.md
 packages/config/src/site.ts
-# sync:config patches for the excluded packages/cli and .tests/github/workflows above
+# sync:config patch for the excluded packages/cli above
 packages/scripts/src/sync-config/packages-cli.json
-packages/scripts/src/sync-config/tests-github-workflows.json
 README.md
 web/next/src/app/icon.svg

@@ -298,6 +298,18 @@ describe("convertRepo (in-place)", () => {
     expect(read(join(dir, "AGENTS.md"))).toContain("A rule from the starter.")
   })
 
+  test("a project holds the starter's license as a notice, and no LICENSE.md of its own", () => {
+    const NOTICE = ".github/licenses/zerostarter.md"
+    const license = readFileSync(fromRoot("LICENSE.md"), "utf8")
+    scaffold()
+    write(join(dir, ".gitpickignore"), readFileSync(fromRoot(".gitpickignore"), "utf8"))
+    write(join(dir, "LICENSE.md"), license)
+    write(join(dir, NOTICE), readFileSync(fromRoot(NOTICE), "utf8"))
+    convertRepo(dir, { name: "acme" })
+    expect(read(join(dir, NOTICE))).toBe(license)
+    expect(exists(join(dir, "LICENSE.md"))).toBe(false)
+  })
+
   test("writes the chosen feature flags into site.ts", () => {
     scaffold()
     convertRepo(dir, { name: "acme" }, { ...DEFAULT_FEATURES, blog: false, waitlist: true })

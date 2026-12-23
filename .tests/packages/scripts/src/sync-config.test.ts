@@ -59,6 +59,14 @@ describe("sync:config --check", () => {
       expect(run(dir, "--check")).toEqual({ code: 0, stderr: "" })
     }, inFork))
 
+  test("passes on a project that deleted .tests/", () =>
+    withCopy(
+      (dir) => {
+        expect(run(dir, "--check")).toEqual({ code: 0, stderr: "" })
+      },
+      (file) => !file.startsWith(".tests/"),
+    ))
+
   // The backslash folder name holds as one segment on posix alone; win32 joins it onto the twin, so the synthetic shape cannot be built there and the synced-tree test covers real win32 scan output.
   test.skipIf(process.platform === "win32")(
     "compares and names win32-shaped paths with forward slashes",

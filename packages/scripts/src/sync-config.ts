@@ -79,11 +79,12 @@ for (const pattern of rootPackage.workspaces) {
   }
 }
 
-// Each test folder extends its subject's own config, so the source it imports resolves its @/ paths; .tests/github/<x> mirrors .github/<x>.
+// WHY: a test folder extends its subject's own config, so the source it imports resolves its @/ paths; .github/workflows has none, so its tests take the scripts'
 for await (const raw of new Glob(".tests/**/tsconfig.json").scan({ cwd: root })) {
   const file = normalize(raw)
   const dir = dirname(file)
-  const subject = dir.replace(/^\.tests\//, "").replace(/^github\//, ".github/")
+  const own = dir.replace(/^\.tests\//, "")
+  const subject = expected.has(`${own}/tsconfig.json`) ? own : "packages/scripts"
   const patch = await patchFor(dir)
   const extendsPath = `${relative(dir, subject)}/tsconfig.json`
   expected.set(file, tsconfig({ extends: extendsPath, ...template.tests }, patch.tsconfig))
