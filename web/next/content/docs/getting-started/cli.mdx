@@ -74,18 +74,18 @@ Before it writes anything, sync downloads the starter's public git history (abou
 | Deleted by you                        | Leaves it deleted and names it                                              |
 | On disk, but ignored by your git      | Leaves it as it is, and does not name it                                    |
 | New in the starter                    | Adds it, unless it belongs to a package you deleted                         |
-| Dropped by the starter                | Leaves it for you to delete                                                 |
+| Dropped by the starter                | Leaves it, and names it for you to delete if you never changed it           |
 | A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays |
 | A skill or `AGENTS.md`                | Follows the rules in the next two sections                                  |
 
 The line `init` strips from the navbar does not count as a change of yours.
 
-The output ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/latest/`, at the same path. Git, lint, format and the type check ignore `.zerostarter/`, and the next sync empties it.
+The output names the files and skills the starter removed and you never changed, but none under a `PRESERVE_ON_SYNC` path, since those are yours. It then ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/latest/`, at the same path. Git, lint, format and the type check ignore `.zerostarter/`, and the next sync empties it.
 
 To finish a sync:
 
 1. Run `bun run check-types`. An error in a file on the second list means that file needs a change from the starter's new version.
-2. Compare each file on that list: `git diff --no-index <path> .zerostarter/latest/<path>`. For a file you deleted, open the new version on its own.
+2. Run the `git -C "<dir>" diff <old> <new>` command that sync prints under each file on that list. It shows what the starter changed since the version you started from, and none of your own changes. A file with no command has no version in your history that the starter shipped, so open the new version on its own.
 3. Copy over the lines you want. To take the new version whole, move it into place: `mv .zerostarter/latest/<path> <path>`.
 4. Run `bun run check-types` and `bun run build` again, then review `git status` and commit.
 5. Delete `.zerostarter/` when you are done with it.

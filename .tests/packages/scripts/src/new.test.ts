@@ -1,10 +1,18 @@
-import { expect, spyOn, test } from "bun:test"
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test"
+import type { Mock } from "bun:test"
 
 import { join } from "pathe"
 
 import { plan } from "../../../../packages/scripts/src/new"
 import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
+
+// WHY: plan prints a line for each test it leaves out, which reads as a fault in a passing run
+let log: Mock<typeof console.log>
+beforeEach(() => {
+  log = spyOn(console, "log").mockImplementation(() => {})
+})
+afterEach(() => log.mockRestore())
 
 const BARREL = 'export * from "@/routers/agents"\nexport * from "@/routers/waitlist"\n'
 const INDEX = `import { agentsRouter, waitlistRouter } from "@/routers"
@@ -238,15 +246,10 @@ export const undated = pgTable("undated", { id: text("id").primaryKey() })
 }
 
 const planTable = async (name: string, files: Record<string, string> = TABLE_FILES) => {
-  const log = spyOn(console, "log").mockImplementation(() => {})
-  try {
-    const writes = await plan("data-table", name, await fixture(files))
-    return {
-      printed: log.mock.calls.map(([line]) => line),
-      writes: Object.fromEntries(writes.map(({ path, text }) => [path, text])),
-    }
-  } finally {
-    log.mockRestore()
+  const writes = await plan("data-table", name, await fixture(files))
+  return {
+    printed: log.mock.calls.map(([line]) => line),
+    writes: Object.fromEntries(writes.map(({ path, text }) => [path, text])),
   }
 }
 
