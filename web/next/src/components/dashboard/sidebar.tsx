@@ -16,8 +16,8 @@ import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { toastError } from "@/lib/toast-error"
 
 type Organization = {
   id: string
@@ -95,7 +95,7 @@ export const OrgSwitcher = () => {
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch {
-      toastError(undefined, "Failed to switch organization")
+      toast.add({ title: "Failed to switch organization", type: "error" })
     } finally {
       setOrgTransitioning(false)
     }
@@ -154,7 +154,10 @@ export const OrgSwitcher = () => {
             setCreateDialogOpen(true)
             loadCreateOrgDialog().then(setCreateDialog, () => {
               setCreateDialogOpen(false)
-              toastError(undefined, "Failed to load. Please try again, or reload the page.")
+              toast.add({
+                title: "Failed to load. Please try again, or reload the page.",
+                type: "error",
+              })
             })
           }}
         >
