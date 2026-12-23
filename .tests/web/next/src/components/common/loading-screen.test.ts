@@ -1,31 +1,43 @@
-import { expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
-import { site } from "../../../../../../packages/config/src/site"
 import { LoadingScreen } from "../../../../../../web/next/src/components/common/loading-screen"
 import { fromRoot } from "../../../../../root"
 
 const web = createRequire(fromRoot("web/next/package.json"))
+const { site } = await import(web.resolve("@packages/config/site"))
 const { createElement } = await import(web.resolve("react"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 
-const html = renderToStaticMarkup(createElement(LoadingScreen))
-const name = renderToStaticMarkup(site.name)
-const text = html.replace(/<[^>]+>/g, " ")
+const render = (logo?: string): string => {
+  Object.assign(site, { logo })
+  return renderToStaticMarkup(createElement(LoadingScreen))
+}
+const words = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .trim()
+    .split(/ {2,}/)
+const { logo } = site
 
-test("the loading screen shows the project's own name, and gives a refused visitor no word for the area behind the gate", () => {
-  expect(text).toContain(name)
-  expect(text.replaceAll(name, "")).not.toMatch(/admin|console|dashboard/i)
+afterAll(() => {
+  Object.assign(site, { logo })
 })
 
-test("a screen reader hears Loading once and nothing of what the screen draws", () => {
-  expect(html).toContain('role="status"')
-  const heard = html.replace(/<(\w+)[^>]*aria-hidden="true"[^>]*>.*?<\/\1>/g, "")
-  expect(heard.replace(/<[^>]+>/g, " ").trim()).toBe("Loading")
+test("the loading screen draws the logo that site.ts names, and the project's name while it names none", () => {
+  expect(render("/logo.svg")).toContain("background-image:url(/logo.svg)")
+  expect(words(render("/logo.svg"))).toEqual(["Loading"])
+  const name = renderToStaticMarkup(site.name)
+  expect(words(render())).toEqual(["Loading", name, name])
 })
 
-test("the screen stays hidden for its first 300 ms, so a fast load shows no flash", () => {
-  for (const name of ["animate-in", "fade-in", "delay-300", "fill-mode-backwards"]) {
-    expect(html).toMatch(new RegExp(`role="status" class="[^"]*\\b${name}\\b`))
+test("a screen reader hears Loading alone, and the drawing stays hidden for its first 300 ms", () => {
+  for (const html of [render("/logo.svg"), render()]) {
+    const [heard, drawing] = html.split('<div aria-hidden="true"')
+    expect(heard).toBe('<div role="status"><span class="sr-only">Loading</span>')
+    const classes = drawing.match(/^ class="([^"]*)"/)?.[1].split(" ")
+    expect(classes).toEqual(
+      expect.arrayContaining(["animate-in", "delay-300", "fade-in", "fill-mode-backwards"]),
+    )
   }
 })

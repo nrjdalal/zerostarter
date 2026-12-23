@@ -63,6 +63,7 @@ Major versions are listed where they matter; see the root \`package.json\` catal
 **Code style:**
 - Use workspace imports (\`@api/hono\`, \`@packages/*\`) and the \`@/\` path alias; avoid deep relative paths.
 - No semicolons (enforced by bun fmt). Keep documentation in sync with code changes.`,
+  logo: "/icon.svg",
   social: {
     discord: "https://discord.gg/38FeAUmHSZ",
     github: "https://github.com/nrjdalal/zerostarter",
