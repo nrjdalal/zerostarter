@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
+import { parseForkLayout } from "../packages/cli/src/fork-layout"
 import { git } from "./git"
 import { root } from "./root"
 
@@ -101,6 +102,17 @@ for (const file of git(root, "ls-files", "-z").split("\0").filter(Boolean))
 
 test("no retired tool is back, and each step starts on the runtime it was measured on", () => {
   expect(drift(files)).toEqual([])
+})
+
+test("a script or workflow a project takes names nothing that stays in the starter", async () => {
+  const { excludes } = parseForkLayout(await Bun.file(join(root, ".gitpickignore")).text())
+  const naming = Object.keys(files).filter(
+    (file) =>
+      /\.gitpickignore|packages\/cli/.test(files[file]!) &&
+      !excludes.some((path) => file.startsWith(path)),
+  )
+  // WHY: turbo exits 1 on a filter for a folder that is not there, so build-sizes.ts has to ask
+  expect(naming).toEqual(["packages/scripts/src/build-sizes.ts"])
 })
 
 const AUTH = "packages/scripts/src/sync-auth-schema.ts"
