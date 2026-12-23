@@ -403,8 +403,6 @@ if (import.meta.main) {
   const unordered = !isSorted(exceptions.map((e) => `${e.path} ${e.anchor}`))
   const blank = exceptions.filter((e) => !e.reason?.trim())
   const left = all.filter((f) => !kept(f.path)(f.anchor) && !(fix && f.fixable))
-  for (const e of exceptions)
-    if (!files.includes(e.path)) console.log(`sort-check: skipped ${e.path}, not found`)
   for (const f of left)
     console.error(
       `${f.path}${f.line ? `:${f.line}` : ""} ${f.anchor}: want ${f.want.join(", ")}${f.fixable ? "" : " (sort by hand)"}`,
