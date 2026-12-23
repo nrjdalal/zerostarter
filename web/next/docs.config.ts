@@ -173,6 +173,13 @@ const docsConfig = {
         },
       },
       {
+        "/docs/manage/forms": {
+          title: "Forms",
+          description:
+            "Build a form from shared fields on TanStack Form, shadcn and Zod: a short sample for each need, from one text field to lists, steps and autosave.",
+        },
+      },
+      {
         "/docs/manage/theming": {
           title: "Theming",
           description:
