@@ -206,6 +206,9 @@ test("a hint, then the error in its place, is read out with its input", async ()
   expect(note()?.textContent).toBe("Enter a name.")
   expect(note()?.getAttribute("role")).toBe("alert")
   expect(find("[name=name]").getAttribute("aria-invalid")).toBe("true")
+  type("[name=name]", "Jane Roe")
+  await settle()
+  expect(note()?.textContent).toBe("Shown to your team.")
 })
 
 test("every field's label names its control", () => {
