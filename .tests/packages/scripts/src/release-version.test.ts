@@ -120,6 +120,8 @@ describe("decideIn, against real repositories", () => {
     const dir = await repo("0.0.0")
     await commit(dir, "fix: first")
     expect(await decideIn(dir)).toMatchObject({ earned: "0.0.1", next: "0.0.1", tag: null })
+    const { stderr } = await $`${process.execPath} ${script}`.cwd(dir).quiet()
+    expect(stderr.toString()).toBe("")
   })
 
   test("a feature window at 0.x earns a patch, and a breaking commit turns it minor", async () => {
