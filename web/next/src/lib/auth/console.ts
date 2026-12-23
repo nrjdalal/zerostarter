@@ -25,7 +25,7 @@ export const assertConsoleAccess = async (minimum: ConsoleRole = "member") => {
   return session
 }
 
-// WHY: metadata renders beside the page, so it reads the rung itself; a refused or failed read answers empty rather than throwing, so the not-found or error page keeps the site's own title.
+// WHY: metadata renders beside the page, so it reads the rung itself; a refused or failed read answers empty rather than throwing, which would leave the not-found or error page with no title.
 export const consoleMetadata =
   (metadata: Metadata, minimum: ConsoleRole = "member") =>
   async (): Promise<Metadata> => {

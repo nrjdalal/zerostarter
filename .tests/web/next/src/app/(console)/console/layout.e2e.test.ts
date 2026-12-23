@@ -57,7 +57,9 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     expect(missing).toHaveLength(1)
     const paths = routes.map(({ path }) => path).filter((path) => path.startsWith("/console"))
     expect(paths).toContain("/console")
-    for (const path of paths) expect(await titles(path), path).toEqual(missing)
+    for (const path of [...paths, "/console/nothing-here"]) {
+      expect(await titles(path), path).toEqual(missing)
+    }
   })
 
   test("the owner gets the console home", async () => {
