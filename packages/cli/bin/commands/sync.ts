@@ -220,15 +220,22 @@ export const sync = async (argv: string[]) => {
       const deletions = await rawEntries(target, "log", "--format=", "--diff-filter=D", range)
       const wasDeleted = new Set(deletions.map(({ path }) => path))
 
-      const skipped = [".gitpickignore", ...excludes].map((path) => `:(exclude,literal)${path}`)
+      const tracked = new Set((await run("git", ["ls-files", "-z"], target)).split("\0"))
+      const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
+      const untracked = tree.split("\0").filter((path) => path && !tracked.has(path))
+      // WHY: the tree is clean, so these are files the fork's git ignores, and no commit holds a copy
+      const local = new Set(untracked.filter((path) => exists(join(target, path))))
+      const skipped = [".gitpickignore", ...excludes, ...local].map(
+        (path) => `:(exclude,literal)${path}`,
+      )
       const checkout = ["checkout", "-q", "-f", "main", "--", ".", ...skipped]
       await run("git", ["--git-dir", history, "--work-tree", target, ...checkout], target)
       // Reconcile files the overlay re-added that mix shared + author-only code (fonts.ts, navbar).
       fixDangling(target, forkOwnsMarketingFonts)
-      const deletedNames = [...wasDeleted]
+      const deletedPkgs = [...wasDeleted]
         .map((path) => join(target, path))
         .filter((path) => basename(path) === "package.json" && exists(path) && !forkPkgs.has(path))
-        .map((path) => readJson<Pkg>(path).name ?? "")
+      const deletedNames = deletedPkgs.map((path) => readJson<Pkg>(path).name ?? "")
       for (const [path, forkPkg] of forkPkgs) {
         if (!exists(path)) continue
         const starterPkg = readJson<Pkg>(path)
@@ -249,7 +256,16 @@ export const sync = async (argv: string[]) => {
       const versions = await rawEntries(target, "log", "--format=")
       const held = new Set(versions.map(({ after }) => after))
       // WHY: git's index hashes a link as a link, where hash-object follows it
-      await run("git", ["add", "-A", "--", ...FILES], target)
+      await run("git", ["add", "-u"], target)
+      // WHY: these go in by name, since a wider add reads and stores the files the fork's git ignores
+      const arrivals = untracked.filter((path) => !local.has(path) && exists(join(target, path)))
+      const list = join(history, "arrivals")
+      write(list, arrivals.join("\0"))
+      await run(
+        "git",
+        ["--literal-pathspecs", "add", "-f", `--pathspec-from-file=${list}`, "--pathspec-file-nul"],
+        target,
+      )
       const changes = await rawEntries(target, "diff", "--cached", "HEAD", "--", ...FILES)
       await run("git", ["reset", "-q"], target)
 
@@ -258,7 +274,10 @@ export const sync = async (argv: string[]) => {
       const changedToo: string[] = []
       for (const { after, before, path } of changes) {
         const arrived = / 0+$/.test(before)
-        if (arrived ? !wasDeleted.has(path) : shipped.has(before)) continue
+        const inDeletedPkg = deletedPkgs.some((pkg) =>
+          join(target, path).startsWith(dirname(pkg) + "/"),
+        )
+        if (arrived ? !wasDeleted.has(path) && !inDeletedPkg : shipped.has(before)) continue
         if (!arrived && basename(path) === "package.json") continue
         if (/ 0+$/.test(after) || held.has(after)) {
           kept.push(path)

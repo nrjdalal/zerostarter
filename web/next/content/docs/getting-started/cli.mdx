@@ -72,7 +72,8 @@ Before it writes anything, sync downloads the starter's public git history (abou
 | Same as a version the starter shipped | Updates it                                                                  |
 | Changed by you                        | Leaves it as it is and names it                                             |
 | Deleted by you                        | Leaves it deleted and names it                                              |
-| New in the starter                    | Adds it                                                                     |
+| On disk, but ignored by your git      | Leaves it as it is, and does not name it                                    |
+| New in the starter                    | Adds it, unless it belongs to a package you deleted                         |
 | Dropped by the starter                | Leaves it for you to delete                                                 |
 | A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays |
 | A skill or `AGENTS.md`                | Follows the rules in the next two sections                                  |
