@@ -67,7 +67,7 @@ gh pr review <n> --approve
 gh pr merge <n> --merge
 ```
 
-When the release PR's head is a commit the workflow pushed, the `ci(version)` bump or the changelog commit, its `pull_request` build lands as `action_required` and never runs on its own, and without it the PR merges with no build check at all. Approving the run starts it. When the last push was a human merge that moved no version, the head is that merge, the build runs by itself, and the lookup above finds nothing to approve. The build, `test` (`auto-test.yml`) and `e2e` (`auto-e2e.yml`) each hold their own run, so the loop approves every held run at the head. Wait for all three to pass before merging: the merge state reads `CLEAN` once it does. If `canary` moves while the release PR is open, the new head brings a new held run and a stale approval, so run the step again.
+When the release PR's head is a commit the workflow pushed, the `ci(version)` bump or the changelog commit, its `pull_request` build lands as `action_required` and never runs on its own, and without it the PR merges with no build check at all. Approving the run starts it. When the last push was a human merge that moved no version, the head is that merge, its push to `canary` runs all three by itself, the PR's own runs of them show as skipped, and the lookup above finds nothing to approve: `gh run list --commit <head> --event push` lists the runs to wait for. The build, `test` (`auto-test.yml`) and `e2e` (`auto-e2e.yml`) each hold their own run, so the loop approves every held run at the head. Wait for all three to pass before merging: the merge state reads `CLEAN` once it does. If `canary` moves while the release PR is open, the new head brings a new held run and a stale approval, so run the step again.
 
 ### 5. Verify
 
