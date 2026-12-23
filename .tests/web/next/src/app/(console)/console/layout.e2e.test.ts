@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
 
-import { routes } from "../../../../../../../web/next/src/lib/routes"
 import {
   Client,
   directives,
@@ -55,9 +54,15 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     }
     const missing = await titles("/nothing-here")
     expect(missing).toHaveLength(1)
-    const paths = routes.map(({ path }) => path).filter((path) => path.startsWith("/console"))
-    expect(paths).toContain("/console")
-    for (const path of [...paths, "/console/nothing-here"]) {
+    for (const path of [
+      "/console",
+      "/console/activity",
+      "/console/allowlist",
+      "/console/docs",
+      "/console/nothing-here",
+      "/console/users",
+      "/console/waitlist",
+    ]) {
       expect(await titles(path), path).toEqual(missing)
     }
   })
