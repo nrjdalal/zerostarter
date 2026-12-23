@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -11,6 +10,7 @@ import {
   nanoSpawn,
   SubprocessError,
 } from "../../../../../packages/cli/src/vendor/nano-spawn"
+import { tmpDir } from "../../../../tmp"
 
 test("nanoSpawn captures stdout on success", async () => {
   const { stdout } = await nanoSpawn("node", ["-e", "process.stdout.write('hi')"], {
@@ -88,25 +88,21 @@ test("applyForceShell shells and escapes a non-exe file on Windows", async () =>
 })
 
 test("applyForceShell resolves a relative PATH entry from the subprocess's cwd", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "nano-spawn-"))
-  try {
-    mkdirSync(join(dir, "bin"))
-    writeFileSync(join(dir, "bin", "tool.exe"), "")
-    const [file, , options] = await applyForceShell(
-      "tool",
-      [],
-      { cwd: dir, env: { PATH: "bin" } },
-      true,
-    )
-    expect(file).toBe("tool")
-    expect(options.shell).toBeUndefined()
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
-  }
+  const dir = tmpDir("nano-spawn")
+  mkdirSync(join(dir, "bin"))
+  writeFileSync(join(dir, "bin", "tool.exe"), "")
+  const [file, , options] = await applyForceShell(
+    "tool",
+    [],
+    { cwd: dir, env: { PATH: "bin" } },
+    true,
+  )
+  expect(file).toBe("tool")
+  expect(options.shell).toBeUndefined()
 })
 
 test("applyForceShell reads a relative cwd once, not twice", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "nano-spawn-"))
+  const dir = tmpDir("nano-spawn")
   const previous = process.cwd()
   try {
     mkdirSync(join(dir, "sub"))
@@ -122,7 +118,6 @@ test("applyForceShell reads a relative cwd once, not twice", async () => {
     expect(options.shell).toBeUndefined()
   } finally {
     process.chdir(previous)
-    rmSync(dir, { force: true, recursive: true })
   }
 })
 

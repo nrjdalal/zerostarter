@@ -10,7 +10,7 @@ Every response is an envelope: `{ data }` on success, `{ error: { code, message 
 
 ## 1. Create the router
 
-`api/hono/src/routers/<name>.ts`:
+Start a top-level router with `bun run new route <name>`, `<name>` in kebab-case. It writes `api/hono/src/routers/<name>.ts` with one public `GET /`, its export from `routers/index.ts`, its mount in the `src/index.ts` chain and its test at `.tests/api/hono/src/routers/<name>.test.ts`, each list kept A to Z, so step 2 is already done. Then edit the router and its test into the routes you need, in this shape (`api/hono/src/routers/<name>.ts`):
 
 ```ts
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
@@ -45,14 +45,17 @@ export const exampleRouter = new Hono().post(
 - `route()` (`@/lib/route`) declares the docs and the request validation in one call: `ok` is the 200 body's `data`, `json` and `query` each add a `validated(...)` and the 400 response, `sample` is a hand-written sample for a route that keeps its own text (other example values, or a wrapped call), and `errors` names the rest (`"auth"` 401, `"forbidden"` 403, `"conflict"` 409) for an auth, admin or racing route. 429 and 500 are added globally in `index.ts`, so never per route. Spread it before the handler, as `...route({...})`.
 - A `hono/client` code sample is written for every operation from its path, method and the examples on its query parameters and required body fields (`addCodeSamples` in `@/lib/api-reference`), so a route writes none unless it passes `sample`.
 - Auth-protected routes go in `v1.ts`, behind `authMiddleware` from `@/middlewares` with `Variables: Session` so `c.get("session")`/`c.get("user")` are typed. A public route gets its own router.
+- `bun run new data-table <name>` writes the list and the set remove of a console table over an existing db table, as its own `routers/admin-<name>.ts` mounted at `/admin/<name>` in `v1.ts`. Its collection is named `rows`; rename it for what it holds.
 - Console routes go in `routers/admin.ts`, mounted at `/admin` inside `v1.ts` behind the console gate (stacked after `authMiddleware`). Every route there is a console surface for admins, whether that is who reaches the console, the rules that let them, the trail of those changes, or the waitlist, so the router mounts `consoleAdminMiddleware` and requires admin throughout. That middleware is one instance of `requireConsoleRole(minimum)`, the factory to call if a surface ever wants a lower rung. It re-reads the session with `disableCookieCache: true` and also refuses a banned user, so a demotion or ban lands on the next request; never gate on the cached session's role.
 - A route the browser calls with a method other than GET or POST needs that method in the `cors()` `allowMethods` list in `index.ts`, and in the OpenAPI `defaultOptions` beside it, or the preflight fails and the request never leaves the page while its 429 and 500 go undocumented. curl will not catch the preflight.
 - Reference for a list endpoint: the users list route in `routers/admin.ts` (whitelisted `sort` union with nullable columns coalesced, `LIKE` wildcards escaped, an `asc(user.id)` tiebreaker, `page`/`perPage` batching answered with `pagingFields`, and an explicit NULLS LAST where a sortable column is nullable).
 
 ## 2. Wire it
 
+`bun run new route` wires a top-level router itself; wire a child router, or one written by hand, this way:
+
 - Export the router from `api/hono/src/routers/index.ts`.
-- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it.
+- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it. A child router is mounted by its parent instead (`adminRouter` in `v1.ts`). `.tests/api/hono/src/routers/index.test.ts` fails on a top-level `routers/<name>.ts` whose router (`teamNotesRouter` for `team-notes.ts`) is mounted in neither place.
 
 ## 3. Restart the stack and test
 
@@ -77,7 +80,7 @@ A client component reading REST data uses TanStack Query (see `components/common
 
 ## A route that returns a list
 
-Spread `pagingFields` into the response schema and `paging({ page, perPage, total })` into the payload, both from `api/hono/src/lib/paging.ts`, so every list answers the same four fields beside its collection and the end signal is computed once. The collection is named for what it holds (`users`, `events`, `rules`), not `data` or `items`, and comes first, with the paging fields sorted after it: relevance, then A→Z, as AGENTS.md states it.
+Spread `listQueryShape` into an admin list's query schema, `pagingFields` into the response schema and `paging({ page, perPage, total })` into the payload, all from `api/hono/src/lib/paging.ts`, so every list answers the same four fields beside its collection and the end signal is computed once. The collection is named for what it holds (`users`, `events`, `rules`), not `data` or `items`, and comes first, with the paging fields sorted after it: relevance, then A→Z, as AGENTS.md states it.
 
 ## A route that acts on a set
 
@@ -106,7 +109,7 @@ Two rules the routes depend on and a reader will not guess:
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
 
-On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
+On the web, `runBatched` in `web/next/src/lib/api/bulk.ts` sends the selection, splitting it at `MAX_BATCH` (from `@packages/config/console`, shared so both sides read one number) and folding each answer with `foldBatch`; `describeBulk` and `toastBulk` work off the resulting counts, and `useBulkAction` wraps the confirm, the mutation, the selection reset and the toast for a table. See [API Conventions](https://zerostarter.dev/docs/manage/api-conventions) for the contract itself.
 
 ## A route on a schedule
 

@@ -1,3 +1,81 @@
+## v0.1.65
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.64...v0.1.65)
+
+### 🩹 Fixes
+
+- **web:** Say when the switch to a new organization fails ([#1253](https://github.com/nrjdalal/zerostarter/pull/1253))
+- **web:** A lazy dialog opens on a later click when its chunk failed ([#1254](https://github.com/nrjdalal/zerostarter/pull/1254))
+
+### ✅ Tests
+
+- **tools:** Fail when a retired tool returns or a step changes its runtime ([#1251](https://github.com/nrjdalal/zerostarter/pull/1251))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
+## v0.1.64
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.63...v0.1.64)
+
+### 🚀 Enhancements
+
+- **scripts:** Bun run new data-table writes a console table over a db table ([#1242](https://github.com/nrjdalal/zerostarter/pull/1242))
+
+### 🔥 Performance
+
+- **ci:** The ship workflows read and edit json with jq and bun pm pkg ([#1248](https://github.com/nrjdalal/zerostarter/pull/1248))
+- **scripts:** Bun run lint runs its parts side by side, and two small tools start on Bun ([#1247](https://github.com/nrjdalal/zerostarter/pull/1247))
+
+### 🩹 Fixes
+
+- **deps:** Override domutils to clear six new advisories ([#1245](https://github.com/nrjdalal/zerostarter/pull/1245))
+- **web:** Every console page and the dashboard share one width and header placement ([#1244](https://github.com/nrjdalal/zerostarter/pull/1244))
+- **api:** Answer a banned agent's sign-in with 403 ([#1249](https://github.com/nrjdalal/zerostarter/pull/1249))
+
+### 💅 Refactors
+
+- **scripts:** The sync scripts lose small helpers, spare options and repeated tests ([#1250](https://github.com/nrjdalal/zerostarter/pull/1250))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
+## v0.1.63
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.62...v0.1.63)
+
+### 🚀 Enhancements
+
+- **web:** One route table for the console nav, the e2e list and a page contract test ([#1229](https://github.com/nrjdalal/zerostarter/pull/1229))
+- **scripts:** Bun run new route writes a wired api route ([#1232](https://github.com/nrjdalal/zerostarter/pull/1232))
+- **scripts:** Bun run new page writes a wired console page ([#1237](https://github.com/nrjdalal/zerostarter/pull/1237))
+- **scripts:** Bun run new package writes a built, tested shared package ([#1241](https://github.com/nrjdalal/zerostarter/pull/1241))
+
+### 🩹 Fixes
+
+- **tests:** Leave a temp folder before tmpDir removes it ([#1239](https://github.com/nrjdalal/zerostarter/pull/1239))
+- **web:** Sidebar and docs toc landmarks, and no empty actions column header ([#1180](https://github.com/nrjdalal/zerostarter/pull/1180))
+- **ci:** Gray packages/scripts label, and a gray label for web/next/content ([#1240](https://github.com/nrjdalal/zerostarter/pull/1240))
+- **env:** Read every env slice, and make web-next's runtimeEnv strict ([#1243](https://github.com/nrjdalal/zerostarter/pull/1243))
+
+### 💅 Refactors
+
+- **web:** The console tables run their confirmed set actions through useBulkAction ([#1231](https://github.com/nrjdalal/zerostarter/pull/1231))
+
+### ✅ Tests
+
+- **api:** Mount the real router chain and fail on an unmounted router file ([#1228](https://github.com/nrjdalal/zerostarter/pull/1228))
+- Build repo-root test paths with the root helper ([#1233](https://github.com/nrjdalal/zerostarter/pull/1233))
+- Build the tests' temp folders with one helper ([#1234](https://github.com/nrjdalal/zerostarter/pull/1234))
+- Add the git test helper and move every git call site ([#1235](https://github.com/nrjdalal/zerostarter/pull/1235))
+- Ignore the host's global git config in the git test helper ([#1238](https://github.com/nrjdalal/zerostarter/pull/1238))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.62
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.61...v0.1.62)

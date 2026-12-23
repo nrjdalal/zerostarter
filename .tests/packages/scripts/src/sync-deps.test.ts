@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -13,6 +12,9 @@ import {
   syncDeps,
 } from "../../../../packages/scripts/src/sync-deps"
 import type { Packument, Pin } from "../../../../packages/scripts/src/sync-deps"
+import { git } from "../../../git"
+import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const NOW = Date.parse("2026-11-28T00:00:00Z")
 const DAY = 86_400_000
@@ -32,14 +34,10 @@ const packument = (times: Record<string, number>): Packument => ({
 })
 
 const withTree = async (text: string, run: (root: string) => Promise<void>) => {
-  const root = mkdtempSync(join(tmpdir(), "sync-deps-"))
-  try {
-    mkdirSync(join(root, "src"))
-    writeFileSync(join(root, "src/page.ts"), text)
-    await run(root)
-  } finally {
-    rmSync(root, { force: true, recursive: true })
-  }
+  const root = tmpDir("sync-deps")
+  mkdirSync(join(root, "src"))
+  writeFileSync(join(root, "src/page.ts"), text)
+  await run(root)
 }
 
 const registry = (doc: Packument | Error) => async () => {
@@ -237,8 +235,6 @@ describe("syncDeps", () => {
 })
 
 describe("pins.json", () => {
-  const root = join(import.meta.dir, "../../../..")
-
   for (const entry of pins as Pin[]) {
     test(`${entry.id}: its file holds its marker, and the marker carries its version`, async () => {
       expect(await Bun.file(join(root, entry.file)).text()).toContain(entry.marker)
@@ -294,12 +290,7 @@ const unlisted = async (root: string, files: string[], list: Pin[]) => {
 }
 
 describe("copy markers", () => {
-  const root = join(import.meta.dir, "../../../..")
-  const tracked = () =>
-    new TextDecoder()
-      .decode(Bun.spawnSync(["git", "ls-files"], { cwd: root }).stdout)
-      .split("\n")
-      .filter(Boolean)
+  const tracked = () => git(root, "ls-files").split("\n").filter(Boolean)
 
   test("every file that says it copies, ports, condenses or inlines outside code has a pins.json entry", async () => {
     expect(await unlisted(root, tracked(), pins as Pin[])).toEqual([])

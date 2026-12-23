@@ -101,7 +101,9 @@ jobs:
                 docker: '0ea5e9',
                 misc: '6b7280',
                 packages: '3b82f6',
+                'packages/scripts': '6b7280',
                 web: 'f97316',
+                'web/next/content': '6b7280',
                 workflows: 'ec4899',
               },
             };
@@ -133,6 +135,10 @@ jobs:
               const pathParts = filePath.split('/').filter(Boolean);
               const fileName = pathParts[pathParts.length - 1];
               const [topLevel, secondLevel] = pathParts;
+
+              if (filePath.startsWith('web/next/content/')) {
+                return '@web/next/content';
+              }
 
               const dependencyFiles = [
                 'bun.lock',
@@ -191,11 +197,8 @@ jobs:
                 await github.rest.issues.getLabel({ owner, repo, name: labelName });
               } catch (error) {
                 if (error.status === 404) {
-                  let category = labelName.substring(1);
-                  if (category.includes('/')) {
-                    category = category.split('/')[0];
-                  }
-                  const color = config.colors[category] || '6b7280';
+                  const scope = labelName.substring(1);
+                  const color = config.colors[scope] || config.colors[scope.split('/')[0]] || '6b7280';
                   const description = `Auto-created label for ${labelName}`;
                   await github.rest.issues.createLabel({
                     owner,
@@ -224,6 +227,7 @@ jobs:
               const label = getLabelForFile(file.filename, packageMap);
               if (label) labelsToAdd.add(label);
             }
+            if (labelsToAdd.has('@web/next')) labelsToAdd.delete('@web/next/content');
 
             if (labelsToAdd.size === 0) {
               console.log('No files to label.');

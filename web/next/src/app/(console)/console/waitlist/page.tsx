@@ -16,12 +16,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/console/waitlist" },
 }
 
-// h-svh makes the shell definite so the table fills the viewport and scrolls internally. The rung and why it is its own nav group are argued where the group is declared, in the console sidebar.
+// h-svh makes the shell definite so the table fills the viewport and scrolls internally. The rung and why it is its own nav group are argued at its entry in the route table, `lib/routes.ts`.
 const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   if (!features.waitlist) notFound()
   return (
-    <PageShell size="lg" className="flex h-svh flex-col">
+    <PageShell className="flex h-svh flex-col">
       <PageHeader
         title="Signups"
         description="Who has asked to be told when this launches, newest first. Copy a selection to reach them, or remove a signup that should not be there."

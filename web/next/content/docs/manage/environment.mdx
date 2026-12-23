@@ -78,13 +78,13 @@ To branch on the stage, `@packages/env` also exports checkers (`isLocal`, `isPro
 ## Adding a variable
 
 1. Add it to the root `.env`.
-2. Declare it in the right slice under `packages/env/src/*.ts`, in the `server` or `client` schema with a Zod type. `defineEnv` maps a `server` key to `process.env` for you, so only `web-next.ts` needs a mapping: a `NEXT_PUBLIC_*` variable is declared in its `client` schema and mapped in `web-next-client.ts`'s `env` as a literal `process.env.NEXT_PUBLIC_*` read, which `web-next.ts` spreads into its `runtimeEnv`.
+2. Declare it in the right slice under `packages/env/src/*.ts`, in the `server` or `client` schema with a Zod type. `defineEnv` maps a `server` key to `process.env` for you, so only `web-next.ts` needs a mapping: a `NEXT_PUBLIC_*` variable is declared in its `client` schema and mapped in `web-next-client.ts`'s `env` as a literal `process.env.NEXT_PUBLIC_*` read, which `web-next.ts` spreads into its `runtimeEnvStrict`.
 3. Run `bun run sync`. It writes the key into `turbo.json`'s `globalEnv`, so Turbo's cache invalidates when it changes.
 4. Add its row to the table above and a line to `.env.example`, unless it is one of the four left out; a new key left out on purpose also goes in `EXAMPLE_OMITTED` in `packages/scripts/src/sync-env.ts`. `bun run sync --check`, which CI runs, names any you missed.
 
-<Callout type="warn" title="runtimeEnv is mandatory in web-next">
+<Callout type="warn" title="runtimeEnvStrict is mandatory in web-next">
 
-In `web-next.ts`, a variable declared in the schema but missing from the `runtimeEnv` map is silently `undefined` at runtime. Always add both. The `api-hono`, `auth` and `db` slices use `defineEnv`, which builds the map from the schema.
+In `web-next.ts`, a variable declared in the schema but missing from the `runtimeEnvStrict` map fails `check-types`. Always add both. The `api-hono`, `auth` and `db` slices use `defineEnv`, which builds the map from the schema.
 
 </Callout>
 

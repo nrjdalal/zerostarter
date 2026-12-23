@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { join } from "pathe"
+import { fromRoot } from "../../../../root"
 
-const API = join(import.meta.dir, "../../../../../api/hono")
+const API = fromRoot("api/hono")
 
 const PROBE = `
 import { features } from "@packages/config/site"

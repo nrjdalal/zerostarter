@@ -2,9 +2,10 @@ import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "b
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
-import { join } from "pathe"
 
-const web = createRequire(join(import.meta.dir, "../../../../../../web/next/package.json"))
+import { fromRoot } from "../../../../../root"
+
+const web = createRequire(fromRoot("web/next/package.json"))
 
 type Props = Record<string, unknown>
 
@@ -102,8 +103,8 @@ describe("ConfirmDialog", () => {
 describe("ConfirmDialog callers", () => {
   test("no table keeps its own copy of the dialog's labels", async () => {
     for (const dir of ["(access)/allowlist", "(access)/users", "waitlist"]) {
-      const path = `../../../../../../web/next/src/app/(console)/console/${dir}/components/data-table.tsx`
-      const source = await Bun.file(new URL(path, import.meta.url)).text()
+      const path = `web/next/src/app/(console)/console/${dir}/components/data-table.tsx`
+      const source = await Bun.file(fromRoot(path)).text()
       expect(source).not.toContain("useRef(pending")
     }
   })

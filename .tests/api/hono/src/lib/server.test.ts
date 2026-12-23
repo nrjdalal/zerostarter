@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { join } from "pathe"
+import { fromRoot } from "../../../../root"
 
-const API = join(import.meta.dir, "../../../../../api/hono")
+const API = fromRoot("api/hono")
 
 // server.ts reads VERCEL once, when it loads, so the Vercel branch runs in a child process of its own.
 const PROBE = `

@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, describe, expect, test } from "bun:test"
+import { rmSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -16,14 +15,12 @@ import {
   snapshotSkills,
 } from "../../../../packages/cli/src/skills"
 import { agentsTemplate } from "../../../../packages/cli/src/templates"
-import { lf } from "../../../../packages/scripts/src/lib/generated"
+import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "zs-skills-"))
-})
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
+  dir = tmpDir("skills")
 })
 
 describe("reconcileForkSkillsFromRoot (sync path)", () => {
@@ -249,15 +246,15 @@ describe("the sync ledger", () => {
     const pipeline = strip(
       `createHash("sha256").update(text.replace(/\\r\\n/g, "\\n")).digest("hex").slice(0, 12)`,
     )
-    const source = async (rel: string) => strip(await Bun.file(join(import.meta.dir, rel)).text())
-    expect(await source("../../../../packages/cli/src/skills.ts")).toContain(pipeline)
-    const viaLf = strip(`createHash("sha256").update(lf(text)).digest("hex").slice(0, 12)`)
-    expect(await source("../../../../packages/scripts/src/skills-manager.ts")).toContain(viaLf)
-    expect(await source("../../../../packages/scripts/src/lib/generated.ts")).toContain(
-      strip(`export const lf = (text: string) => text.replaceAll("\\r\\n", "\\n")`),
-    )
-    for (const text of ["a\r\nb\n", "a\rb", "a\r\r\nb", "a\n\rb"])
-      expect(lf(text)).toBe(text.replace(/\r\n/g, "\n"))
+    const source = async (rel: string) => strip(await Bun.file(fromRoot(rel)).text())
+    expect(await source("packages/cli/src/skills.ts")).toContain(pipeline)
+    expect(await source("packages/scripts/src/skills-manager.ts")).toContain(pipeline)
+  })
+
+  test("--outdated runs on this repo, which has no ledger", () => {
+    const script = fromRoot("packages/scripts/src/skills-manager.ts")
+    const run = Bun.spawnSync([process.execPath, script, "--outdated"])
+    expect(run.stdout.toString()).toContain("dev: local, no upstream")
   })
 })
 

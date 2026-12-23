@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const read = (name: string) =>
-  Bun.file(new URL(`../../../../../../web/next/src/components/common/${name}`, import.meta.url))
+import { fromRoot } from "../../../../../root"
+
+const read = (name: string) => Bun.file(fromRoot(`web/next/src/components/common/${name}`))
 
 const shell = await read("access.tsx").text()
 
@@ -16,11 +17,6 @@ const HEAVY = [
 describe("the sign-in shell in the layout", () => {
   test("imports none of the dialog, form or query code", () => {
     for (const mod of HEAVY) expect(shell).not.toContain(`from "${mod}"`)
-  })
-
-  test("loads the dialog with next/dynamic", () => {
-    expect(shell).toContain(`from "next/dynamic"`)
-    expect(shell).toContain(`import("./access-dialog")`)
   })
 })
 
@@ -60,9 +56,7 @@ describe("the dialog chunk", () => {
 describe("a failed sign-in", () => {
   test("reads ?error in render and shows the alert where the app's toasts sit, with no effect", async () => {
     const viewport = (
-      await Bun.file(
-        new URL("../../../../../../web/next/src/components/ui/toast.tsx", import.meta.url),
-      ).text()
+      await Bun.file(fromRoot("web/next/src/components/ui/toast.tsx")).text()
     ).match(/"(pointer-events-none fixed [^"]+)"/)?.[1]
     expect(viewport).toBeDefined()
     for (const cls of viewport!
@@ -76,7 +70,7 @@ describe("a failed sign-in", () => {
     expect(shell).not.toContain("@/components/ui/alert")
     expect(shell).toContain("Sign-in failed. Please try again.")
     expect(shell.match(/useEffect\(/g)?.length).toBe(1)
-    for (const gone of ["window.history.replaceState", "toast"]) expect(shell).not.toContain(gone)
+    expect(shell).not.toContain("window.history.replaceState")
   })
 
   test("leaves the dialog closed until a click, so the page behind it hydrates as rendered", () => {

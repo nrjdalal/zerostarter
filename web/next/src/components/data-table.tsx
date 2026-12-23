@@ -518,7 +518,7 @@ export const DataTable = <TData extends RowData>({
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
-                      role="columnheader"
+                      role={header.column.id === "actions" ? "cell" : "columnheader"}
                       aria-sort={
                         header.column.getIsSorted() === "asc"
                           ? "ascending"

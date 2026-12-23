@@ -3,7 +3,9 @@ import { expect, test } from "bun:test"
 import { Glob } from "bun"
 import { basename, join } from "pathe"
 
-const ROOT = join(import.meta.dir, "../../../../../web/next/src/components")
+import { fromRoot } from "../../../../root"
+
+const ROOT = fromRoot("web/next/src/components")
 
 const kebab = (name: string) =>
   name

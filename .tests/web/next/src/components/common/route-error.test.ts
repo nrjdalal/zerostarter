@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 
-const read = (path: string) =>
-  Bun.file(new URL(`../../../../../../web/next/src/${path}`, import.meta.url)).text()
+import { fromRoot } from "../../../../../root"
+
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 test("ErrorState holds the one error body, with Try again and its icon as the one retry label", async () => {
   const source = await read("components/common/error-state.tsx")

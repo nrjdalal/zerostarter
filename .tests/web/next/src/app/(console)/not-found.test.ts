@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const file = Bun.file(
-  new URL("../../../../../../web/next/src/app/(console)/not-found.tsx", import.meta.url),
-)
+import { fromRoot } from "../../../../../root"
+
+const file = Bun.file(fromRoot("web/next/src/app/(console)/not-found.tsx"))
 
 describe("web/next/src/app/(console)/not-found.tsx", () => {
   test("a viewer the console refuses gets the root not-found page, which carries the site navbar", async () => {

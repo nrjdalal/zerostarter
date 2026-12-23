@@ -2,11 +2,10 @@ import { readFileSync } from "node:fs"
 
 import { join } from "pathe"
 
-import { lf, syncFiles } from "./lib/generated"
+import { syncFiles } from "./lib/generated"
 
-// WHY: writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. The docs table is starter-only, so a fork (no .gitpickignore) without it skips that one check. Runs from the repo root (cwd).
+// WHY: writes turbo.json's env lists from the slices under packages/env/src, and checks that .env.example and the env docs table name every key. Those two hold hand copy, so a missing line or row fails in write mode too. --check writes nothing and exits 1 on any drift. The docs table is starter-only, so a repo without it skips that one check. Runs from the repo root (cwd).
 
-const SLICES = ["api-hono", "auth", "db", "lib/origins", "web-next"]
 const DOCS = "web/next/content/docs/manage/environment.mdx"
 const EXAMPLE = ".env.example"
 // WHY: turbo.json lists HOST under globalPassThroughEnv, so it never joins globalEnv.
@@ -28,8 +27,9 @@ const blockKeys = (source: string, name: "client" | "server"): string[] => {
 export const envKeys = (root: string): Keys => {
   const server = new Set<string>(["NODE_ENV"])
   const client = new Set<string>()
-  for (const slice of SLICES) {
-    const source = lf(readFileSync(join(root, "packages/env/src", `${slice}.ts`), "utf8"))
+  const dir = join(root, "packages/env/src")
+  for (const file of new Bun.Glob("**/*.ts").scanSync(dir)) {
+    const source = readFileSync(join(dir, file), "utf8").replaceAll("\r\n", "\n")
     for (const key of blockKeys(source, "server")) server.add(key)
     for (const key of blockKeys(source, "client")) if (!DERIVED.has(key)) client.add(key)
   }
@@ -41,7 +41,7 @@ const list = (keys: string[]) => keys.map((key) => `    "${key}"`).join(",\n")
 export const turboWant = (turbo: string, keys: Keys): string => {
   const re =
     /(\/\/ Server variables\n)[\s\S]*?(\n {4}\/\/ Client variables\n)[\s\S]*?(\n {2}\],\n {2}"globalPassThroughEnv")/
-  const text = lf(turbo)
+  const text = turbo.replaceAll("\r\n", "\n")
   if (!re.test(text)) throw new Error("turbo.json lost its Server and Client variables lists")
   const server = keys.server.filter((key) => !PASS_THROUGH.has(key))
   return text.replace(
@@ -63,7 +63,7 @@ const docKeys = (docs: string): string[] => {
 }
 
 const exampleKeys = (example: string): string[] =>
-  [...lf(example).matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]!)
+  [...example.replaceAll("\r\n", "\n").matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]!)
 
 export const envDrift = ({
   docs,
@@ -90,22 +90,17 @@ export const envDrift = ({
 
 if (import.meta.main) {
   const root = process.cwd()
-  const fork = !(await Bun.file(join(root, ".gitpickignore")).exists())
+  const docs = Bun.file(join(root, DOCS))
   const keys = envKeys(root)
   const turbo = await Bun.file(join(root, "turbo.json")).text()
   const drift = envDrift({
-    docs:
-      fork && !(await Bun.file(join(root, DOCS)).exists())
-        ? undefined
-        : await Bun.file(join(root, DOCS)).text(),
+    docs: (await docs.exists()) ? await docs.text() : undefined,
     example: await Bun.file(join(root, EXAMPLE)).text(),
     keys: [...keys.server, ...keys.client],
   })
   if (drift.length) console.error(drift.join("\n"))
   await syncFiles([{ path: join(root, "turbo.json"), want: turboWant(turbo, keys) }], {
     fix: "bun packages/scripts/src/sync-env.ts",
-    message:
-      "turbo.json's env lists differ from packages/env/src; run: bun packages/scripts/src/sync-env.ts",
   })
   if (drift.length) process.exit(1)
 }

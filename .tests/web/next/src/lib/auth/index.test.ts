@@ -4,9 +4,10 @@ import { createRequire } from "node:module"
 import { join } from "pathe"
 
 import { scan } from "../../../../../glob"
+import { fromRoot } from "../../../../../root"
 
 // WHY: Bun applies a mock.module to every test file in the run, so each mock keeps the real module's exports and replaces only what this file needs.
-const web = createRequire(join(import.meta.dir, "../../../../../../web/next/package.json"))
+const web = createRequire(fromRoot("web/next/package.json"))
 const nextHeaders = { ...(await import(web.resolve("next/headers"))) }
 const client = { ...(await import("../../../../../../web/next/src/lib/api/client")) }
 const session = { "get-session": { $url: () => new URL("http://api.test/api/auth/get-session") } }
@@ -75,7 +76,7 @@ describe("auth.api.getSession", () => {
 
 describe("the pages behind the session gate", () => {
   test("each is allowed to block on the session read, with its reason on the line above", async () => {
-    const root = join(import.meta.dir, "../../../../../../web/next/src/app")
+    const root = fromRoot("web/next/src/app")
     const pages: string[] = []
     const offenders: string[] = []
     for await (const file of scan("{(console),(protected)}/**/page.tsx", root)) {

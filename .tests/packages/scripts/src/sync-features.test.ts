@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -16,8 +15,8 @@ import {
   renderTable,
   siteWant,
 } from "../../../../packages/scripts/src/sync-features"
-
-const root = join(import.meta.dir, "../../../..")
+import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
 const entries = [
   { name: "beta thing", forkDefault: false, key: "betaThing", off: "it 404s", surface: "`/beta`" },
@@ -54,47 +53,30 @@ test("siteWant keeps each value, adds a new key as true and drops a removed one"
   )
 })
 
-test("sync-features --check passes on the repo", () => {
-  const run = Bun.spawnSync(
-    [process.execPath, "packages/scripts/src/sync-features.ts", "--check"],
+const inFork = async (site: string, readme?: string, starter = false) => {
+  const dir = tmpDir("sync-features-fork")
+  mkdirSync(join(dir, "packages/config/src"), { recursive: true })
+  writeFileSync(join(dir, "packages/config/src/site.ts"), site)
+  if (starter) {
+    writeFileSync(join(dir, ".gitpickignore"), "")
+    for (const doc of [
+      "web/next/content/docs/getting-started/cli.mdx",
+      "web/next/content/docs/manage/features.mdx",
+    ]) {
+      mkdirSync(join(dir, doc, ".."), { recursive: true })
+      writeFileSync(join(dir, doc), await Bun.file(join(root, doc)).text())
+    }
+  }
+  if (readme !== undefined) writeFileSync(join(dir, "README.md"), readme)
+  const run = Bun.spawn(
+    [process.execPath, join(root, "packages/scripts/src/sync-features.ts"), "--check"],
     {
-      cwd: root,
+      cwd: dir,
       stderr: "pipe",
       stdout: "pipe",
     },
   )
-  expect(run.stderr.toString()).toBe("")
-  expect(run.exitCode).toBe(0)
-})
-
-const inFork = async (site: string, readme?: string, starter = false) => {
-  const dir = mkdtempSync(join(tmpdir(), "sync-features-fork-"))
-  try {
-    mkdirSync(join(dir, "packages/config/src"), { recursive: true })
-    writeFileSync(join(dir, "packages/config/src/site.ts"), site)
-    if (starter) {
-      writeFileSync(join(dir, ".gitpickignore"), "")
-      for (const doc of [
-        "web/next/content/docs/getting-started/cli.mdx",
-        "web/next/content/docs/manage/features.mdx",
-      ]) {
-        mkdirSync(join(dir, doc, ".."), { recursive: true })
-        writeFileSync(join(dir, doc), await Bun.file(join(root, doc)).text())
-      }
-    }
-    if (readme !== undefined) writeFileSync(join(dir, "README.md"), readme)
-    const run = Bun.spawn(
-      [process.execPath, join(root, "packages/scripts/src/sync-features.ts"), "--check"],
-      {
-        cwd: dir,
-        stderr: "pipe",
-        stdout: "pipe",
-      },
-    )
-    return { code: await run.exited, out: await new Response(run.stdout).text() }
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
-  }
+  return { code: await run.exited, out: await new Response(run.stdout).text() }
 }
 
 test("sync-features --check passes in a fork layout with no docs or README", async () => {

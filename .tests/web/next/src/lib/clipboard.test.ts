@@ -3,8 +3,9 @@ import { expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { scan } from "../../../../glob"
+import { fromRoot } from "../../../../root"
 
-const src = join(import.meta.dir, "../../../../../web/next/src")
+const src = fromRoot("web/next/src")
 
 test("app code copies through copyToClipboard, the one place that calls writeText", async () => {
   const offenders: string[] = []

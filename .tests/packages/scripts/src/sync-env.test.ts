@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test"
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { cpSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { envDrift, envKeys, turboWant } from "../../../../packages/scripts/src/sync-env"
+import { root } from "../../../root"
+import { tmpDir } from "../../../tmp"
 
-const root = join(import.meta.dir, "../../../..")
 const read = (path: string) => Bun.file(join(root, path)).text()
 
 const keys = envKeys(root)
@@ -50,6 +50,16 @@ test("envKeys reads every slice's server and client keys", () => {
   ])
 })
 
+test("envKeys reads a new slice file", () => {
+  const dir = tmpDir("sync-env-new-slice")
+  cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
+  writeFileSync(
+    join(dir, "packages/env/src", "mail.ts"),
+    "export const env = createEnv({\n  server: {\n    MAIL_API_KEY: z.string(),\n  },\n})\n",
+  )
+  expect(envKeys(dir).server).toContain("MAIL_API_KEY")
+})
+
 test("the repo's mirrors have no drift", () => {
   expect(envDrift({ docs, example, keys: all })).toEqual([])
   expect(turboWant(turbo, keys)).toBe(turbo)
@@ -86,40 +96,14 @@ test("turboWant writes a missing key back and drops a stray one", () => {
   expect(turboWant(stray, keys)).toBe(turbo)
 })
 
-test("sync-env --check passes on the repo", async () => {
-  const proc = Bun.spawn(["bun", join(root, "packages/scripts/src/sync-env.ts"), "--check"], {
-    cwd: root,
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  expect(await proc.exited).toBe(0)
-})
-
-const checkIn = async (starter: boolean) => {
-  const dir = mkdtempSync(join(tmpdir(), "sync-env-fork-"))
-  try {
-    cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
-    cpSync(join(root, "turbo.json"), join(dir, "turbo.json"))
-    cpSync(join(root, ".env.example"), join(dir, ".env.example"))
-    if (starter) writeFileSync(join(dir, ".gitpickignore"), "")
-    const proc = Bun.spawn(
-      [process.execPath, join(root, "packages/scripts/src/sync-env.ts"), "--check"],
-      {
-        cwd: dir,
-        stderr: "pipe",
-        stdout: "pipe",
-      },
-    )
-    return await proc.exited
-  } finally {
-    rmSync(dir, { force: true, recursive: true })
-  }
-}
-
-test("sync-env --check passes in a fork layout with no docs table", async () => {
-  expect(await checkIn(false)).toBe(0)
-})
-
-test("sync-env --check fails in the starter when the docs table is gone", async () => {
-  expect(await checkIn(true)).not.toBe(0)
+test("sync-env --check reads the docs table only where there is one", async () => {
+  const dir = tmpDir("sync-env-fork")
+  cpSync(join(root, "packages/env/src"), join(dir, "packages/env/src"), { recursive: true })
+  cpSync(join(root, "turbo.json"), join(dir, "turbo.json"))
+  cpSync(join(root, ".env.example"), join(dir, ".env.example"))
+  const check = [process.execPath, join(root, "packages/scripts/src/sync-env.ts"), "--check"]
+  expect(Bun.spawnSync(check, { cwd: dir }).exitCode).toBe(0)
+  const page = join(dir, "web/next/content/docs/manage/environment.mdx")
+  await Bun.write(page, without(docs, "HONO_RATE_LIMIT"))
+  expect(Bun.spawnSync(check, { cwd: dir }).exitCode).toBe(1)
 })

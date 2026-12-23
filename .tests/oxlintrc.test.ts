@@ -1,14 +1,14 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
+import { symlinkSync } from "node:fs"
 
 import { join } from "pathe"
 
-const root = join(import.meta.dir, "..")
-const config = join(root, ".oxlintrc.jsonc")
-const dir = mkdtempSync(join(tmpdir(), "oxlintrc-"))
+import { git } from "./git"
+import { root } from "./root"
+import { tmpDir } from "./tmp"
 
-afterAll(() => rmSync(dir, { force: true, recursive: true }))
+const config = join(root, ".oxlintrc.jsonc")
+const dir = tmpDir("oxlintrc")
 
 const matching = (stdout: Buffer, rule: string) => {
   const { diagnostics } = JSON.parse(stdout.toString()) as {
@@ -127,12 +127,18 @@ describe(".oxlintrc.jsonc", () => {
 
 // WHY: func-style "expression" never flags a default-exported declaration, so this holds the `const Page = () => ...` plus `export default Page` shape.
 test("no file default-exports a function declaration", async () => {
-  const root = join(import.meta.dir, "..")
-  const tracked = Bun.spawnSync(
-    ["git", "ls-files", "-z", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.mts", "*.cjs"],
-    { cwd: root },
+  const tracked = git(
+    root,
+    "ls-files",
+    "-z",
+    "*.ts",
+    "*.tsx",
+    "*.js",
+    "*.jsx",
+    "*.mjs",
+    "*.mts",
+    "*.cjs",
   )
-    .stdout.toString()
     .split("\0")
     .filter(Boolean)
   expect(tracked.length).toBeGreaterThan(0)

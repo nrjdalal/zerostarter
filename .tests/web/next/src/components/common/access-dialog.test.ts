@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const dialog = await Bun.file(
-  new URL("../../../../../../web/next/src/components/common/access-dialog.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../root"
+
+const dialog = await Bun.file(fromRoot("web/next/src/components/common/access-dialog.tsx")).text()
 
 describe("social sign-in", () => {
   test("sends a failed callback back to the page it started on, not to the API root", () => {

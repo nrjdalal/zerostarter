@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { join } from "pathe"
+import { fromRoot } from "../../../root"
 
-const API = join(import.meta.dir, "../../../../api/hono")
+const API = fromRoot("api/hono")
 
 // The api's default export served by Bun.serve() in a child process of its own, since env and server.ts read process.env once, when they load.
 const PROBE = `
@@ -110,7 +110,8 @@ console.log(JSON.stringify(documented))
 test("the OpenAPI spec documents the query params and the body of every validated request", async () => {
   const query = (...names: string[]) => names.map((name) => "query:" + name)
   const json = ["body:application/json"]
-  expect(await runProbe(SPEC_PROBE)).toEqual({
+  // WHY: a generated admin router adds its own requests, which its own test holds.
+  expect(await runProbe(SPEC_PROBE)).toMatchObject({
     "DELETE /api/v1/admin/allowlist": json,
     "DELETE /api/v1/admin/waitlist": json,
     "GET /api/v1/admin/activity": query("dir", "page", "perPage", "q", "action"),

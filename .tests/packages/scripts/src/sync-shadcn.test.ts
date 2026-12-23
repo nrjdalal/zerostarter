@@ -1,18 +1,13 @@
-import { afterEach, beforeEach, expect, test } from "bun:test"
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs"
-import { tmpdir } from "node:os"
+import { beforeEach, expect, test } from "bun:test"
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 
 import { dirname, join } from "pathe"
 
-const scripts = join(import.meta.dir, "../../../../packages/scripts/src")
+import { git } from "../../../git"
+import { fromRoot } from "../../../root"
+import { tmpDir } from "../../../tmp"
+
+const scripts = fromRoot("packages/scripts/src")
 const script = join(scripts, "sync-shadcn.ts")
 
 let dir: string
@@ -28,8 +23,6 @@ const stub = (name: string) => {
   )
   chmodSync(path, 0o755)
 }
-
-const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: dir })
 
 const file = (path: string, text = "") => {
   mkdirSync(join(dir, dirname(path)), { recursive: true })
@@ -51,12 +44,12 @@ const run = async (extra: Record<string, string> = {}) => {
 }
 
 beforeEach(() => {
-  dir = realpathSync(mkdtempSync(join(tmpdir(), "sync-shadcn-")))
-  bin = mkdtempSync(join(tmpdir(), "sync-shadcn-bin-"))
+  dir = tmpDir("sync-shadcn")
+  bin = tmpDir("sync-shadcn-bin")
   log = join(bin, "calls.jsonl")
   stub("bun")
   stub("bunx")
-  git("init", "-q")
+  git(dir, "init", "-q")
   file("package.json", "{}\n")
   file(
     "web/next/components.json",
@@ -70,13 +63,8 @@ beforeEach(() => {
     JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }),
   )
   file("web/next/src/components/ui/button.tsx", "export {}\n")
-  git("add", ".")
-  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init")
-})
-
-afterEach(() => {
-  rmSync(dir, { force: true, recursive: true })
-  rmSync(bin, { force: true, recursive: true })
+  git(dir, "add", ".")
+  git(dir, "commit", "-qm", "init")
 })
 
 test("stops before touching anything when a file has uncommitted changes", async () => {

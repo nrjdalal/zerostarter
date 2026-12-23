@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 
-const sidebar = await Bun.file(
-  new URL("../../../../../../web/next/src/components/docs/sidebar.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../root"
+
+const sidebar = await Bun.file(fromRoot("web/next/src/components/docs/sidebar.tsx")).text()
 const search = sidebar.slice(sidebar.indexOf("export const DocsSearch"))
 
 test("the search trigger is a button that announces its dialog, so Enter and Space open it", () => {

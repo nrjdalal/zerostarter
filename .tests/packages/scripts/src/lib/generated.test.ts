@@ -1,23 +1,16 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import { lf, replaceRegion } from "../../../../../packages/scripts/src/lib/generated"
+import { replaceRegion } from "../../../../../packages/scripts/src/lib/generated"
+import { root } from "../../../../root"
+import { tmpDir } from "../../../../tmp"
 
-const root = join(import.meta.dir, "../../../../..")
 const generated = join(root, "packages/scripts/src/lib/generated.ts")
-const dirs: string[] = []
-
-afterAll(() => {
-  for (const dir of dirs) rmSync(dir, { force: true, recursive: true })
-})
 
 // WHY: runs syncFiles on one target in a scratch folder as a subprocess, the way the sync scripts run it.
 const run = async (have: string | undefined, want: string, ...args: string[]) => {
-  const dir = mkdtempSync(join(tmpdir(), "generated-"))
-  dirs.push(dir)
+  const dir = tmpDir("generated")
   const target = join(dir, "out.txt")
   if (have !== undefined) await Bun.write(target, have)
   const driver = join(dir, "driver.ts")
@@ -25,7 +18,10 @@ const run = async (have: string | undefined, want: string, ...args: string[]) =>
     driver,
     `import { syncFiles } from ${JSON.stringify(generated)}\nawait syncFiles([{ path: ${JSON.stringify(target)}, want: ${JSON.stringify(want)} }], { fix: "bun run sync:demo" })\n`,
   )
-  const out = Bun.spawnSync(["bun", driver, ...args], { stderr: "pipe", stdout: "pipe" })
+  const out = Bun.spawnSync([process.execPath, driver, ...args], {
+    stderr: "pipe",
+    stdout: "pipe",
+  })
   const file = Bun.file(target)
   return {
     code: out.exitCode,
@@ -34,13 +30,6 @@ const run = async (have: string | undefined, want: string, ...args: string[]) =>
     written: (await file.exists()) ? await file.text() : undefined,
   }
 }
-
-describe("lf", () => {
-  test("turns CRLF into LF and leaves LF text alone", () => {
-    expect(lf("a\r\nb\r\n")).toBe("a\nb\n")
-    expect(lf("a\nb\n")).toBe("a\nb\n")
-  })
-})
 
 describe("syncFiles", () => {
   test("a clean target exits 0 and writes nothing", async () => {

@@ -14,6 +14,7 @@
     "@types/node": "catalog:",
     "@viz-js/viz": "catalog:",
     "changelogen": "catalog:",
+    "drizzle-orm": "catalog:",
     "fontkit": "catalog:",
     "oxc-parser": "catalog:",
     "pathe": "catalog:",

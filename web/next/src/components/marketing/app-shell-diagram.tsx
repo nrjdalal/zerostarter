@@ -34,7 +34,7 @@ export const AppShellDiagram = () => {
             <div className="h-1.5 w-1/2 rounded-full bg-foreground/10" />
             <div className="h-1.5 w-3/5 rounded-full bg-foreground/10" />
           </div>
-          <div className="text-foreground/50">your product logic</div>
+          <div>your product logic</div>
         </div>
       </div>
     </div>

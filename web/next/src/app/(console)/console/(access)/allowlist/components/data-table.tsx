@@ -4,9 +4,8 @@
 import { useForesight } from "@foresightjs/react"
 import { ALLOWLIST_KINDS } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { useMutation } from "@tanstack/react-query"
 import type { InferRequestType } from "hono/client"
-import { lazy, Suspense, useDeferredValue, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 
 import {
   allowlistColumnConfig,
@@ -22,9 +21,10 @@ import {
   useDataTable,
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { runBatched, toastBulk } from "@/lib/api/bulk"
+import { useBulkAction } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
+import { toastError } from "@/lib/toast-error"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
@@ -43,10 +43,7 @@ const SORT_FIELDS = {
 const KIND_OPTIONS = facetOptions(ALLOWLIST_KINDS)
 
 const loadAddRuleDialog = () =>
-  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog").then((m) => ({
-    default: m.AddRuleDialog,
-  }))
-const AddRuleDialog = lazy(loadAddRuleDialog)
+  import("@/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
 
 const fetchRules = createListFetcher({
   defaultSort: DEFAULT_SORT,
@@ -65,19 +62,15 @@ const fetchRules = createListFetcher({
 // The rules granting console access. The whole Access group is admin and above, on the page, in the nav and on every route behind it, so canWrite is true for anyone who can see this table; the affordances still ask, because a control that exists only to refuse invites the attempt.
 export const AllowlistDataTable = () => {
   const { canWrite } = useConsoleRole()
-  const [addOpen, setAddOpen] = useState<boolean>()
-  const addLoaded = useDeferredValue(addOpen !== undefined)
+  const [addDialog, setAddDialog] = useState<Awaited<ReturnType<typeof loadAddRuleDialog>>>()
+  const [addOpen, setAddOpen] = useState(false)
   const { elementRef: warmAddRule } = useForesight<HTMLButtonElement>({
     name: "add-rule",
     callback: loadAddRuleDialog,
   })
-  const [pendingDelete, setPendingDelete] = useState<{
-    fromSelection: boolean
-    rules: AllowlistRuleRow[]
-  } | null>(null)
 
   const columns = useMemo(
-    () => allowlistColumns((rule) => setPendingDelete({ fromSelection: false, rules: [rule] })),
+    () => allowlistColumns((rule) => remove.ask([rule], { arg: undefined, fromSelection: false })),
     [],
   )
   const { refresh, selected, table, tableProps } = useDataTable({
@@ -91,20 +84,11 @@ export const AllowlistDataTable = () => {
     queryKey: "console-allowlist",
   })
 
-  // One request for the selection, and the reply carries a line per rule, so a rule that was already gone is reported as itself rather than failing the whole removal.
-  const remove = useMutation({
-    mutationFn: async ({ rules }: { fromSelection: boolean; rules: AllowlistRuleRow[] }) =>
-      runBatched(
-        rules.map((rule) => rule.id),
-        (ids) => unwrap(apiClient.v1.admin.allowlist.$delete({ json: { ids } })),
-      ),
-    onSuccess: (outcome, { fromSelection }) => {
-      setPendingDelete(null)
-      // Only what the selection bar started clears the selection: a row-menu removal has nothing to do with the rows someone has staged for a batch.
-      if (fromSelection) table.resetRowSelection()
-      toastBulk(outcome, "removed", "Rule removed")
-      refresh()
-    },
+  const remove = useBulkAction<AllowlistRuleRow>({
+    message: () => ({ singular: "Rule removed", verb: "removed" }),
+    onDone: refresh,
+    run: (ids) => unwrap(apiClient.v1.admin.allowlist.$delete({ json: { ids } })),
+    table,
   })
 
   return (
@@ -114,9 +98,15 @@ export const AllowlistDataTable = () => {
           canWrite ? (
             <Button
               ref={warmAddRule}
-              aria-expanded={addLoaded && addOpen}
+              aria-expanded={addOpen}
               aria-haspopup="dialog"
-              onClick={() => setAddOpen(true)}
+              onClick={() => {
+                setAddOpen(true)
+                loadAddRuleDialog().then(setAddDialog, () => {
+                  setAddOpen(false)
+                  toastError(undefined, "Failed to load. Please try again, or reload the page.")
+                })
+              }}
             >
               Add rule
             </Button>
@@ -139,7 +129,7 @@ export const AllowlistDataTable = () => {
           canWrite ? (
             <Button
               variant="destructive"
-              onClick={() => setPendingDelete({ fromSelection: true, rules: selected })}
+              onClick={() => remove.ask(selected, { arg: undefined, fromSelection: true })}
             >
               Remove
             </Button>
@@ -154,22 +144,17 @@ export const AllowlistDataTable = () => {
       <ConfirmDialog
         action="Remove"
         variant="destructive"
-        open={pendingDelete !== null}
-        pending={remove.isPending}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        onConfirm={() => pendingDelete && remove.mutate(pendingDelete)}
+        {...remove.dialog}
         title={
-          pendingDelete && pendingDelete.rules.length === 1
-            ? `Remove ${pendingDelete.rules[0].value}?`
-            : `Remove ${pendingDelete ? pendingDelete.rules.length : 0} rules?`
+          remove.pending && remove.pending.rows.length === 1
+            ? `Remove ${remove.pending.rows[0].value}?`
+            : `Remove ${remove.pending ? remove.pending.rows.length : 0} rules?`
         }
         description="Anyone already promoted keeps their role; removing a rule only stops future grants. Demote them from the Users table if that is what you want."
       />
-      <Suspense>
-        {addLoaded && (
-          <AddRuleDialog onAdded={refresh} open={addOpen ?? false} setOpen={setAddOpen} />
-        )}
-      </Suspense>
+      {addDialog && (
+        <addDialog.AddRuleDialog onAdded={refresh} open={addOpen} setOpen={setAddOpen} />
+      )}
     </div>
   )
 }

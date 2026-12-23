@@ -1,4 +1,3 @@
-import type { features } from "@packages/config/site"
 import type { RemixiconComponentType } from "@remixicon/react"
 import type { Route } from "next"
 
@@ -7,7 +6,6 @@ export type NavItem = {
   url: Route
   // WHY: isActive matches the exact path by default; false also matches the item's child paths
   exact?: boolean
-  feature?: keyof typeof features
   icon?: RemixiconComponentType
   outline?: boolean
 }

@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
 import type { Route } from "next"
 import Link from "next/link"
-import { lazy, Suspense, useDeferredValue, useState } from "react"
+import { useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { useSidebarClose } from "@/components/shell/sidebar-nav"
@@ -46,13 +46,12 @@ const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
   return true
 }
 
-const loadCreateOrgDialog = () =>
-  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))
-const CreateOrgDialog = lazy(loadCreateOrgDialog)
+const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
 
 export const OrgSwitcher = () => {
-  const [createDialogOpen, setCreateDialogOpen] = useState<boolean>()
-  const createDialogLoaded = useDeferredValue(createDialogOpen !== undefined)
+  const [createDialog, setCreateDialog] =
+    useState<Awaited<ReturnType<typeof loadCreateOrgDialog>>>()
+  const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [orgTransitioning, setOrgTransitioning] = useState(false)
   const { elementRef: warmCreateOrg } = useForesight<HTMLButtonElement>({
     name: "create-org",
@@ -148,25 +147,32 @@ export const OrgSwitcher = () => {
               {org.name}
             </DropdownMenuItem>
           ))}
-        <DropdownMenuItem disabled={orgTransitioning} onClick={() => setCreateDialogOpen(true)}>
+        <DropdownMenuItem
+          disabled={orgTransitioning}
+          onClick={() => {
+            setCreateDialogOpen(true)
+            loadCreateOrgDialog().then(setCreateDialog, () => {
+              setCreateDialogOpen(false)
+              toastError(undefined, "Failed to load. Please try again, or reload the page.")
+            })
+          }}
+        >
           <RiAddLine />
           Create organization
         </DropdownMenuItem>
       </SidebarDropdownMenu>
 
-      <Suspense>
-        {createDialogLoaded && (
-          <CreateOrgDialog
-            onCreated={async (organizationId) => {
-              if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-              await Promise.all([refetchOrgs(), refetchActiveOrg()])
-            }}
-            open={createDialogOpen ?? false}
-            setOpen={setCreateDialogOpen}
-            setOrgTransitioning={setOrgTransitioning}
-          />
-        )}
-      </Suspense>
+      {createDialog && (
+        <createDialog.CreateOrgDialog
+          onCreated={async (organizationId) => {
+            if (session?.user.id) setLastOrgId(session.user.id, organizationId)
+            await Promise.all([refetchOrgs(), refetchActiveOrg()])
+          }}
+          open={createDialogOpen}
+          setOpen={setCreateDialogOpen}
+          setOrgTransitioning={setOrgTransitioning}
+        />
+      )}
     </>
   )
 }

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-const source = await Bun.file(
-  new URL("../../../../../../web/next/src/components/dashboard/sidebar.tsx", import.meta.url),
-).text()
+import { fromRoot } from "../../../../../root"
+
+const source = await Bun.file(fromRoot("web/next/src/components/dashboard/sidebar.tsx")).text()
 
 test("the sidebar imports none of the create-organization dialog's form code", () => {
   for (const mod of ["@/components/ui/dialog", "@/lib/zod", "@tanstack/react-form"])
@@ -31,15 +31,12 @@ describe("org switcher's saved org", () => {
   })
 })
 
-test("the org switcher warms the dialog's chunk on intent, never on render", async () => {
+test("the org switcher warms the dialog's chunk on intent", async () => {
   const menu = await Bun.file(
-    new URL(
-      "../../../../../../web/next/src/components/shell/sidebar-dropdown-menu.tsx",
-      import.meta.url,
-    ),
+    fromRoot("web/next/src/components/shell/sidebar-dropdown-menu.tsx"),
   ).text()
   expect(source).toContain(
-    `const loadCreateOrgDialog = () =>\n  import("@/components/dashboard/create-org-dialog").then((m) => ({ default: m.CreateOrgDialog }))`,
+    `const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")`,
   )
   expect(source).toContain(`from "@foresightjs/react"`)
   expect(source).toContain(
@@ -47,13 +44,6 @@ test("the org switcher warms the dialog's chunk on intent, never on render", asy
   )
   expect(source).toContain("triggerRef={warmCreateOrg}")
   expect(menu).toContain("ref={triggerRef}")
-  expect(source).not.toContain("loadCreateOrgDialog()")
-})
-
-test("the dialog opens through its own lazy import when the warm never ran", () => {
-  expect(source).toContain("lazy(loadCreateOrgDialog)")
-  expect(source).toContain("<Suspense>")
-  expect(source).toContain("{createDialogLoaded && (")
 })
 
 test("the org switcher's loading state is a bare Spinner named Loading organization, read once", () => {
