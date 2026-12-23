@@ -61,6 +61,7 @@ const failed = {
   type: "error",
 }
 const switched = { title: "Organization created!", type: "success" }
+const notCreated = { title: "Failed to create organization", type: "error" }
 
 test.each([
   { name: "a switch that passes", created: 1, shown: switched },
@@ -72,6 +73,7 @@ test.each([
     open: true,
     shown: { title: "no", type: "error" },
   },
+  { name: "a create that is dropped", createAnswer: dropped, open: true, shown: notCreated },
 ])(
   "$name says so, frees the form, and closes the dialog only once the organization exists, so a second press cannot create a twin",
   async ({ activeAnswer = ok, createAnswer = ok, created = 0, open = false, shown }) => {
