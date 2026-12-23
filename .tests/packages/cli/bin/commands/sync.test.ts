@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test } from "bun:test"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
+import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
-import { join } from "pathe"
+import { delimiter, join } from "pathe"
 
 import {
   addMissingFeatures,
@@ -15,6 +15,7 @@ import type { GuideReconcile, SkillReconcile } from "../../../../../packages/cli
 import { siteTemplate } from "../../../../../packages/cli/src/templates"
 import { features } from "../../../../../packages/config/src/site"
 import { git } from "../../../../git"
+import { fromRoot } from "../../../../root"
 import { tmpDir } from "../../../../tmp"
 
 let dir: string
@@ -89,6 +90,49 @@ describe("the skills tables", () => {
       "Your fork has no packages/scripts/src/skills-manager.ts, so the AGENTS.md skills tables were not updated.",
     )
     expect(out).toContain("bun packages/scripts/src/skills-manager.ts")
+  })
+})
+
+describe("a synced package.json", () => {
+  const path = process.env.PATH
+  afterEach(() => {
+    process.env.PATH = path
+    mock.restore()
+  })
+
+  test("takes the starter's new script and dependency in the order the fork's formatter wants", async () => {
+    const starter = tmpDir("starter")
+    const bin = tmpDir("bin")
+    const manifest = (rel: string, pkg: object) => {
+      mkdirSync(join(starter, rel), { recursive: true })
+      writeFileSync(join(starter, rel, "package.json"), JSON.stringify(pkg))
+    }
+    manifest("web/next", { name: "@web/next", portless: { name: "zerostarter" } })
+    manifest("api/hono", { name: "@api/hono", portless: { name: "api.zerostarter" } })
+    manifest("", { name: "acme", dependencies: { zod: "1" }, scripts: { dev: "d" } })
+    cpSync(fromRoot(".oxfmtrc.jsonc"), join(starter, ".oxfmtrc.jsonc"))
+    cpSync(starter, dir, { recursive: true })
+    committedRepo()
+    manifest("", {
+      name: "zerostarter",
+      dependencies: { hono: "1", zod: "1" },
+      scripts: { build: "b", dev: "d" },
+    })
+
+    // WHY: bunx stands in for gitpick's overlay and bun for its install, so the sync needs no network
+    const stub = (name: string, body: string) => {
+      writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`)
+      chmodSync(join(bin, name), 0o755)
+    }
+    stub("bunx", `cp -R "${starter}/." "$4"`)
+    stub("bun", `[ "$1" = install ] || exec "${process.execPath}" "$@"`)
+    process.env.PATH = `${bin}${delimiter}${path}`
+    spyOn(globalThis, "fetch").mockResolvedValue(new Response("# PRESERVE_ON_SYNC - bun.lock"))
+
+    expect((await capture(() => sync([dir]))).error).toBe("")
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"))
+    expect(Object.keys(pkg.dependencies)).toEqual(["hono", "zod"])
+    expect(Object.keys(pkg.scripts)).toEqual(["build", "dev"])
   })
 })
 
