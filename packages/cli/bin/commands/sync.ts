@@ -195,6 +195,9 @@ export const sync = async (argv: string[]) => {
 
   await bunInstall(target)
 
+  // WHY: a merge puts the starter's new scripts and dependencies after the fork's own, and the fork's formatter sorts them
+  await run("bun", ["fmt", ...[...forkPkgs.keys()].filter(exists)], target).catch(() => "")
+
   // WHY: new flags land above the fork's own, and its lint sorts them; an error it cannot fix is the fork's own
   if (added.length > 0)
     await run("bunx", ["--bun", "oxlint", "--fix", "packages/config/src/site.ts"], target).catch(
