@@ -102,7 +102,7 @@ The API is `GET /api/v1/admin/activity`, `admin` and above, paged and enveloped 
 
 Two decisions the starter does not make for you:
 
-- **Retention.** The table grows without bound. Nothing prunes it, because how long a trail is worth keeping is a policy call, and a starter that silently deleted your history after 90 days would be worse than one that grows.
+- **Retention.** The table grows without bound. Nothing prunes it, because how long a trail is worth keeping is a policy call, and a starter that silently deleted your history after 90 days would be worse than one that grows. If you prune it, keep the newest `role.change` line for each person: when someone deletes their account and signs up again, the [allowlist](/docs/manage/allowlist) reads that line to keep the role an admin gave them.
 - **Indexes.** There are none beyond the primary key. At the sizes a console generates, the sequential scan is faster than an index read; add one on `created_at` or `action` when your own numbers say so.
 
 ## Next

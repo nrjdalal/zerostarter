@@ -268,10 +268,14 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     }
   }
 
-  beforeAll(async () => {
+  const signUpAgent = async () => {
     agent = await signInAsAgent()
     const user = await agent.json<{ data: { id: string } }>("/api/v1/user")
     agentId = user.body.data.id
+  }
+
+  beforeAll(async () => {
+    await signUpAgent()
     sql = await openDisposable()
   })
 
@@ -412,4 +416,52 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     expect(message).toContain("acting as")
     expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
   })
+
+  if (features.allowlist) {
+    // WHY: only the agent can sign in, so the agent is the person here, and its new sign-up is the row a provider's sign-in would write.
+    test.each([
+      {
+        name: "a person whom an admin set to user stays user",
+        expected: "user",
+        roles: ["user"],
+        stored: AGENT_EMAIL,
+      },
+      {
+        name: "the case of the stored address makes no difference",
+        expected: "user",
+        roles: ["user"],
+        stored: "Agent@Local.Host",
+      },
+      {
+        name: "a person promoted again afterwards is lifted by the rule",
+        expected: "member",
+        roles: ["user", "member"],
+        stored: AGENT_EMAIL,
+      },
+    ])("after a delete and a new sign-up, $name", async ({ expected, roles, stored }) => {
+      await sql`update "user" set role = 'owner' where id = ${SEEDED_OWNER_ID}`
+      await sql`insert into allowlist (id, value) values ('golden-rule', ${AGENT_EMAIL})`
+      try {
+        const owner = await signInAs(sql, SEEDED_OWNER_ID)
+        await sql`update "user" set email = ${stored} where id = ${agentId}`
+        for (const role of roles) {
+          const { status } = await owner.send("PATCH", "/api/v1/admin/users/role", {
+            ids: [agentId],
+            role,
+          })
+          expect(status).toBe(200)
+        }
+        expect(await deleteAccount(agent)).toEqual(deleted)
+        await sql`insert into "user" (id, name, email, email_verified) values ('golden-again', 'Agent', ${AGENT_EMAIL}, true)`
+        await signInAsAgent()
+        const [again] =
+          await sql`select coalesce(role, 'user') as role from "user" where id = 'golden-again'`
+        expect(again.role).toBe(expected)
+      } finally {
+        await sql`delete from allowlist where id = 'golden-rule'`
+        await sql`delete from "user" where id in ('golden-again', ${agentId})`
+        await signUpAgent()
+      }
+    })
+  }
 })
