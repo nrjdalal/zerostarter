@@ -10,10 +10,10 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import type { RefObject } from "react"
 
+import { Form, SubmitButton } from "@/components/form/form"
+import { TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
@@ -47,7 +47,7 @@ export const AccessDialog = ({
   triggerRef: RefObject<HTMLElement | null>
 }) => {
   const pathname = usePathname()
-  const [loader, setLoader] = useState<"email" | "github" | "google" | null>(null)
+  const [loader, setLoader] = useState<"github" | "google" | null>(null)
   const isDev = isDevelopment(env.NEXT_PUBLIC_NODE_ENV)
 
   const { data, isError, isPending } = useQuery(providersQuery)
@@ -67,25 +67,15 @@ export const AccessDialog = ({
       email: "",
     },
     onSubmit: async ({ value }) => {
-      setLoader("email")
-      const res = await authClient.signIn.magicLink({
-        callbackURL: `${config.app.url}/dashboard`,
-        email: value.email,
-      })
-      if (res.error) {
-        toast.add({ title: res.error.message || "Provider Not Found", type: "error" })
-        setLoader(null)
-      } else {
-        toast.add({ title: "Check your email for the magic link!", type: "success" })
-        setLoader(null)
-      }
+      const result = await authClient.signIn
+        .magicLink({ callbackURL: `${config.app.url}/dashboard`, email: value.email })
+        .catch(() => null)
+      if (!result) throw new Error("Network request failed")
+      if (result.error) throw new Error(result.error.message || "Provider Not Found")
+      toast.add({ title: "Check your email for the magic link!", type: "success" })
       form.reset()
     },
-    validators: {
-      onBlur: formSchema,
-      onChange: formSchema,
-      onSubmit: formSchema,
-    },
+    validators: { onSubmit: formSchema },
   })
 
   return (
@@ -105,51 +95,22 @@ export const AccessDialog = ({
             <h1 className="text-xl font-semibold">Welcome to {site.name}</h1>
           </div>
           {magicLinkEnabled && (
-            <form
-              id="email"
-              className="flex flex-col gap-4"
-              onSubmit={(e) => {
-                e.preventDefault()
-                form.handleSubmit()
-              }}
-            >
-              <FieldGroup>
-                <form.Field name="email">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        <FieldLabel htmlFor={field.name}>Email</FieldLabel>
-                        <Input
-                          id={field.name}
-                          type="email"
-                          name={field.name}
-                          className="focus:placeholder:opacity-0"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={isInvalid}
-                          placeholder="you@example.com"
-                          disabled={loader === "email"}
-                        />
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
-                    )
-                  }}
-                </form.Field>
-              </FieldGroup>
-              <Button
-                form="email"
-                type="submit"
-                variant="secondary"
-                className="w-full"
-                disabled={loader === "email"}
-                focusableWhenDisabled
-              >
-                {loader === "email" ? <Spinner /> : null}
+            <Form form={form} className="flex flex-col gap-4">
+              <form.Field name="email">
+                {(field) => (
+                  <TextField
+                    field={field}
+                    type="email"
+                    className="focus:placeholder:opacity-0"
+                    label="Email"
+                    placeholder="you@example.com"
+                  />
+                )}
+              </form.Field>
+              <SubmitButton form={form} variant="secondary" className="w-full">
                 Sign in/up
-              </Button>
-            </form>
+              </SubmitButton>
+            </Form>
           )}
           {magicLinkEnabled && hasAlternatives && (
             <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">

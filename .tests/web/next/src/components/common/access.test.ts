@@ -8,8 +8,7 @@ const shell = await read("access.tsx").text()
 
 const HEAVY = [
   "@/components/ui/dialog",
-  "@/components/ui/field",
-  "@/components/ui/input",
+  "@/components/form/form",
   "@/lib/zod",
   "@tanstack/react-form",
 ]
