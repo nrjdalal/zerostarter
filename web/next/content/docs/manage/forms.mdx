@@ -1,0 +1,758 @@
+---
+slug: /docs/manage/forms
+title: Forms
+description: "Build a form from shared fields on TanStack Form, shadcn and Zod: a short sample for each need, from one text field to lists, steps and autosave."
+---
+
+Every form is [TanStack Form](https://tanstack.com/form/latest) drawn with the app's own [shadcn fields](https://ui.shadcn.com/docs/components/base/field) and checked by a [Zod Mini](https://zod.dev/packages/mini) schema. A form holds its schema, its first values, its request and its fields. The rest is in `components/form`, one file for each kind of field, so a page loads only the fields it draws.
+
+## A whole form
+
+```tsx
+"use client"
+
+import { useForm } from "@tanstack/react-form"
+
+import { Form, SubmitButton } from "@/components/form/form"
+import { SelectField } from "@/components/form/select-field"
+import { TextField } from "@/components/form/text-field"
+import { FieldGroup } from "@/components/ui/field"
+import { toast } from "@/components/ui/toast"
+import { z } from "@/lib/zod"
+
+const formSchema = z.object({
+  email: z.email("Enter a valid email address."),
+  role: z.string().check(z.minLength(1, "Choose a role.")),
+})
+
+const roles = [
+  { label: "Admin", value: "admin" },
+  { label: "Member", value: "member" },
+]
+
+export const InviteForm = () => {
+  const form = useForm({
+    defaultValues: { email: "", role: "" },
+    onSubmit: async ({ formApi, value }) => {
+      const { error } = await send(value)
+      if (error) throw new Error(error.message)
+      toast.add({ title: "Invite sent", type: "success" })
+      formApi.reset()
+    },
+    validators: { onSubmit: formSchema },
+  })
+
+  return (
+    <Form form={form}>
+      <FieldGroup>
+        <form.Field name="email">
+          {(field) => <TextField field={field} type="email" label="Email" autoComplete="email" />}
+        </form.Field>
+        <form.Field name="role">
+          {(field) => (
+            <SelectField field={field} label="Role" options={roles} placeholder="Choose one" />
+          )}
+        </form.Field>
+        <SubmitButton form={form}>Send invite</SubmitButton>
+      </FieldGroup>
+    </Form>
+  )
+}
+```
+
+On this page `send` stands for your own request, such as `unwrap(apiClient.waitlist.$post({ json: value }))` from the [type-safe client](/docs/getting-started/type-safe-api).
+
+You write nothing for these:
+
+- An error waits for a send. It leaves as its field changes, and each send checks every rule again.
+- A refused send moves the focus to the first field with an error.
+- A second click or Enter while a send runs is dropped. The fields are read-only and the button shows a spinner until it ends.
+- The focus stays where it was, during the send and after it.
+- A send that throws shows its message in a toast, and the text stays. So `onSubmit` throws what the server refused, and catches only what it words itself.
+- A screen reader gets the label, the hint and the error with each field.
+
+To check on each change after the first send, give the form TanStack's [`validationLogic: revalidateLogic()`](https://tanstack.com/form/latest/docs/framework/react/guides/dynamic-validation) and put the schema under `onDynamic`.
+
+## Fields
+
+Each is an import from its own file, such as `@/components/form/text-field`, and takes the `field` that `form.Field` hands it.
+
+| Need                                        | Field                                                          | Value                   |
+| ------------------------------------------- | -------------------------------------------------------------- | ----------------------- |
+| Text, email, password, phone, search, web   | `TextField` with `type`                                        | string                  |
+| Text with a button, an icon or words inside | `InputGroupField`                                              | string                  |
+| Long text                                   | `TextareaField`; its height is a class, `className="min-h-36"` | string                  |
+| Number                                      | `NumberField`                                                  | number, or `undefined`  |
+| Date, with the browser's own picker         | `TextField` with `type="date"`                                 | `"2026-12-23"`, or `""` |
+| One from a list                             | `SelectField`                                                  | string                  |
+| One, with every choice in view              | `RadioGroupField`                                              | string                  |
+| Yes or no                                   | `CheckboxField` or `SwitchField`                               | boolean                 |
+
+```tsx
+<form.Field name="seats">
+  {(field) => <NumberField field={field} className="max-w-32" label="Seats" min={1} />}
+</form.Field>
+```
+
+```tsx
+<form.Field name="kind">
+  {(field) => (
+    <RadioGroupField
+      field={field}
+      className="sm:grid-cols-2"
+      label="Who is it for?"
+      options={kinds}
+    />
+  )}
+</form.Field>
+```
+
+A choice can be closed, and a select can group its choices:
+
+```tsx
+const countries = [
+  { items: [{ label: "Germany", value: "de" }], label: "Europe" },
+  {
+    items: [
+      { label: "Kenya", value: "ke" },
+      { disabled: true, label: "Nigeria (soon)", value: "ng" },
+    ],
+    label: "Africa",
+  },
+]
+```
+
+When the schema lists the choices, as in `z.enum(["person", "company"])`, keep the first value a plain string: `defaultValues: { kind: "person" }`. `formSchema.parse(value)` in `onSubmit` gives the exact type back.
+
+<Callout type="warn" title="One mistake the type check lets through">
+
+A value the schema refuses with no field on screen: the send stops. In development the browser's console names it (`No field on screen shows: role`).
+
+</Callout>
+
+### Words on a field
+
+- **`label`** is always there. `hideLabel` keeps it for screen readers alone.
+- **`description`** is the hint, and the error takes its place.
+- **`required`** adds the mark and tells a screen reader. The schema does the check.
+- **`readOnly`** keeps the value in reach of the keyboard, and **`disabled`** does not.
+- **`placeholder`, `autoComplete`, `inputMode`, `autoFocus`, `className`** and the other names of an input go straight to a text field.
+
+A hint can follow what is typed:
+
+```tsx
+<form.Field name="bio">
+  {(field) => (
+    <TextareaField
+      field={field}
+      label="Bio"
+      description={`${80 - field.state.value.length} characters left`}
+    />
+  )}
+</form.Field>
+```
+
+A label can hold more than text:
+
+```tsx
+<form.Field name="phone">
+  {(field) => (
+    <TextField
+      field={field}
+      type="tel"
+      autoComplete="tel"
+      label={
+        <>
+          Phone <span className="font-normal text-muted-foreground">(optional)</span>
+        </>
+      }
+    />
+  )}
+</form.Field>
+```
+
+### Text and buttons inside the input
+
+`InputGroupField` takes an `InputGroupAddon` from `@/components/ui/input-group` as its child, with text or an icon:
+
+```tsx
+<InputGroupField field={field} label="Address" placeholder="acme">
+  <InputGroupAddon>example.com/</InputGroupAddon>
+</InputGroupField>
+```
+
+A button that shows the password:
+
+```tsx
+<InputGroupField
+  field={field}
+  type={isShown ? "text" : "password"}
+  label="Password"
+  autoComplete="new-password"
+>
+  <InputGroupAddon align="inline-end">
+    <InputGroupButton
+      aria-label="Show password"
+      aria-pressed={isShown}
+      onClick={() => setIsShown(!isShown)}
+      size="icon-xs"
+    >
+      {isShown ? <RiEyeOffLine /> : <RiEyeLine />}
+    </InputGroupButton>
+  </InputGroupAddon>
+</InputGroupField>
+```
+
+A button that copies, with `copyToClipboard` from `@/lib/clipboard`, which says in a toast how it went:
+
+```tsx
+<InputGroupAddon align="inline-end">
+  <InputGroupButton
+    aria-label="Copy"
+    onClick={() => copyToClipboard(field.state.value, "Copied")}
+    size="icon-xs"
+  >
+    <RiFileCopyLine />
+  </InputGroupButton>
+</InputGroupAddon>
+```
+
+A button that clears. The click takes the button away, so it gives the focus back to the input:
+
+```tsx
+<InputGroupField field={field} ref={searchInput} label="Search" hideLabel placeholder="Search">
+  <InputGroupAddon align="inline-end">
+    {field.state.value && (
+      <InputGroupButton
+        aria-label="Clear"
+        onClick={() => {
+          field.handleChange("")
+          searchInput.current?.focus()
+        }}
+        size="icon-xs"
+      >
+        <RiCloseLine />
+      </InputGroupButton>
+    )}
+  </InputGroupAddon>
+</InputGroupField>
+```
+
+A send button on the input's own line. It is not a `SubmitButton`, so it shows no spinner:
+
+```tsx
+<InputGroupField field={field} type="email" label="Email" hideLabel placeholder="you@example.com">
+  <InputGroupAddon align="inline-end">
+    <InputGroupButton type="submit" variant="secondary">
+      Join
+    </InputGroupButton>
+  </InputGroupAddon>
+</InputGroupField>
+```
+
+### A field of your own
+
+Build it on `FieldRow` from `@/components/form/field-row`, which joins the label, hint and error to the control. A file field, with its read-only state as `disabled`, since a file input has no other. Its `ref` clears the file's name from the input when a reset clears the value:
+
+```tsx
+const FileField = ({
+  accept,
+  field,
+  ...props
+}: RowProps<File | undefined> & { accept?: string }) => (
+  <FieldRow {...props} field={field}>
+    {({ readOnly, ...control }) => (
+      <Input
+        {...control}
+        ref={(input) => {
+          if (input && !field.state.value) input.value = ""
+        }}
+        type="file"
+        accept={accept}
+        disabled={readOnly || control.disabled}
+        onChange={(e) => field.handleChange(e.target.files?.[0])}
+      />
+    )}
+  </FieldRow>
+)
+```
+
+## Values and rules
+
+### An empty number
+
+A number starts as `undefined`, which is not 0. The schema asks for a number, so the first values say that it can be missing:
+
+```tsx
+const defaultValues: Omit<z.input<typeof formSchema>, "seats"> & { seats?: number } = {
+```
+
+### The value after the schema
+
+`onSubmit` gets what was typed. When the schema trims or converts, send what it returns: `formSchema.parse(value)`.
+
+### A value nobody sees
+
+A hidden value needs no field: put it in `defaultValues`. A trap for bots is a field people never see. Leave it without a rule, so it never stops a send, and let the server drop a filled one:
+
+```tsx
+<div hidden>
+  <form.Field name="subject">
+    {(field) => <TextField field={field} label="Subject" autoComplete="off" tabIndex={-1} />}
+  </form.Field>
+</div>
+```
+
+### A rule across two fields
+
+```tsx
+z.refine(({ confirm, password }) => password === confirm, {
+  error: "The two passwords differ.",
+  path: ["confirm"],
+})
+```
+
+It goes in `.check()` on the whole object, and `path` names the field that shows the error. Without a `path` the send stops and nothing says why. Zod runs it once every value has the right type, so an empty number elsewhere holds it back.
+
+### One field changes another
+
+Read a value with `useSelector` from `@tanstack/react-form`, then use a plain condition:
+
+```tsx
+const isCompany = useSelector(form.store, (state) => state.values.kind === "company")
+```
+
+```tsx
+{
+  isCompany && (
+    <form.Field name="company">{(field) => <TextField field={field} label="Company" />}</form.Field>
+  )
+}
+```
+
+A listener sets another field when this one changes:
+
+```tsx
+<form.Field name="country" listeners={{ onChange: () => form.setFieldValue("region", "") }}>
+  {(field) => <SelectField field={field} label="Country" options={countries} />}
+</form.Field>
+```
+
+### Ask the server while someone types
+
+```tsx
+<form.Field
+  name="name"
+  validators={{
+    onChangeAsync: async ({ signal, value }) =>
+      value.length < 2 || (await isNameFree(value, signal))
+        ? undefined
+        : { message: "That name is in use." },
+    onChangeAsyncDebounceMs: 400,
+    onSubmit: formSchema.shape.name,
+  }}
+>
+  {(field) => <TextField field={field} label="Name" />}
+</form.Field>
+```
+
+Give the form's `useForm` `canSubmitWhenInvalid: true` as well, so a send waits for that check. Without it, TanStack drops the form's first send while the check waits or runs. An error is an object with a `message`; a bare string shows no text. The field's own `onSubmit` rule matters here: TanStack drops the form's error from a field that has a check of its own.
+
+### Nested values and lists
+
+A nested value takes a dotted name, `name="address.city"`. A list takes `mode="array"` on the field that holds it, and one field per value inside:
+
+```tsx
+<form.Field name="members" mode="array">
+  {(members) => (
+    <FieldRow field={members} label="Members">
+      {(control) => (
+        <div
+          id={control.id}
+          role="group"
+          aria-labelledby={`${control.id}-label`}
+          className="flex flex-col gap-3"
+        >
+          {members.state.value.map((_, index) => (
+            <div key={index} className="grid grid-cols-[1fr_auto_auto] items-start gap-2">
+              <form.Field name={`members[${index}].email`}>
+                {(field) => (
+                  <TextField
+                    field={field}
+                    type="email"
+                    label={`Email of member ${index + 1}`}
+                    hideLabel
+                  />
+                )}
+              </form.Field>
+              <Button
+                aria-label={`Move member ${index + 1} up`}
+                disabled={index === 0}
+                focusableWhenDisabled
+                onClick={() => members.moveValue(index, index - 1)}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <RiArrowUpLine />
+              </Button>
+              <Button
+                aria-label={`Remove member ${index + 1}`}
+                onClick={({ currentTarget }) => {
+                  currentTarget
+                    .closest("[role=group]")
+                    ?.querySelector<HTMLElement>(":scope > button")
+                    ?.focus()
+                  members.removeValue(index)
+                }}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <RiDeleteBinLine />
+              </Button>
+            </div>
+          ))}
+          <Button
+            aria-describedby={control["aria-describedby"]}
+            aria-invalid={control["aria-invalid"]}
+            className="self-start"
+            onClick={() => members.pushValue({ email: "" })}
+            type="button"
+            variant="outline"
+          >
+            Add a member
+          </Button>
+        </div>
+      )}
+    </FieldRow>
+  )}
+</form.Field>
+```
+
+Its rule is `z.array(z.object({ email: z.email() })).check(z.minLength(1, "Add at least one member."))`. The type check cannot tell what an empty list holds, so name the type of the first values: `const defaultValues: z.input<typeof formSchema> = { members: [] }`. `FieldRow` takes the list as its field. The group's name is the label's id, `${control.id}-label`. The add button takes the list's own error, so a refused send has a place for the focus when the list is empty. The remove button leaves with its row, so it hands the focus to the add button first.
+
+## Layout
+
+The order on screen is the order you write, and anything can stand between two fields. `FieldGroup` owns the space between them.
+
+- **Side by side:** a grid, `<div className="grid items-start gap-5 sm:grid-cols-2">`.
+- **A heading over some fields:** `FieldSet`, `FieldLegend` and `FieldDescription`, with a `FieldSeparator` between two sets, all from `@/components/ui/field`:
+
+```tsx
+<FieldSet>
+  <FieldLegend>Address</FieldLegend>
+  <FieldDescription>Where the invoice goes.</FieldDescription>
+  <FieldGroup>
+    <form.Field name="address.street">
+      {(field) => <TextField field={field} label="Street" autoComplete="street-address" />}
+    </form.Field>
+    <form.Field name="address.city">
+      {(field) => <TextField field={field} label="City" />}
+    </form.Field>
+  </FieldGroup>
+</FieldSet>
+```
+
+- **Labels beside the fields:** a class on the group:
+
+```tsx
+<FieldGroup className="sm:*:data-[slot=field]:grid sm:*:data-[slot=field]:grid-cols-[8rem_1fr] sm:*:data-[slot=field]:items-center sm:**:data-[slot=field-description]:col-start-2 sm:**:data-[slot=field-error]:col-start-2">
+```
+
+### In a dialog
+
+Draw the dialog's content as the form, so its header and footer stand inside it:
+
+```tsx
+<Dialog
+  open={dialog === "rename"}
+  onOpenChange={(open) => {
+    if (open) return
+    setDialog(null)
+    if (!form.state.isSubmitting) form.reset()
+  }}
+>
+  <DialogContent render={<Form form={form} />}>
+    <DialogHeader>
+      <DialogTitle>Rename the workspace</DialogTitle>
+      <DialogDescription>Everyone in it sees the new name.</DialogDescription>
+    </DialogHeader>
+    <form.Field name="name">{(field) => <TextField field={field} label="Name" />}</form.Field>
+    <DialogFooter>
+      <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
+      <SubmitButton form={form}>Rename</SubmitButton>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+```
+
+The form outlives the closed dialog, so a close resets it. A new dialog is a file of its own that the click loads, as `components/dashboard/create-org-dialog.tsx` is, so a page ships it only to a visitor who opens it. The check on `isSubmitting` matters: a reset during a send makes the form ready again, and a second send could go out.
+
+## Sending
+
+### The server's answer
+
+A thrown error becomes a toast, as in [the whole form](#a-whole-form). One that belongs to a field goes on that field, with a `return` in place of the throw, and leaves with the next change:
+
+```tsx
+formApi.setFieldMeta("name", (previous) => ({
+  ...previous,
+  errorMap: { ...previous.errorMap, onSubmit: { message: error.message } },
+}))
+```
+
+One that should stay on the page is kept in a `useState`, with the same `return`. `onSubmit` clears it first, with `setError("")`:
+
+```tsx
+{
+  error && (
+    <Alert variant="destructive">
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  )
+}
+```
+
+### Two ways to send
+
+Each button sets a value that `onSubmit` reads. Enter in a field presses the first button:
+
+```tsx
+<SubmitButton form={form} onClick={() => form.setFieldValue("next", "stay")}>
+  Save
+</SubmitButton>
+<SubmitButton
+  form={form}
+  onClick={() => form.setFieldValue("next", "close")}
+  variant="outline"
+>
+  Save and close
+</SubmitButton>
+```
+
+### Files
+
+Send `FormData`, with the file as it is and the rest as text. `String` turns an `undefined` into the word "undefined", so take a value that may be missing out of `rest`, as `cover` is here:
+
+```tsx
+const { address, cover, ...rest } = formSchema.parse(value)
+const body = new FormData()
+for (const [key, item] of Object.entries(rest)) body.set(key, String(item))
+body.set("address", JSON.stringify(address))
+if (cover) body.set("cover", cover)
+```
+
+### Fresh data
+
+After a send, `queryClient.invalidateQueries({ queryKey })` fetches a TanStack Query list again, and `router.refresh()` runs the page's server reads again.
+
+## First values, reset and saving
+
+`defaultValues` can come straight from a query or a server component's props. Until someone changes a field or sends the form, new values from there show in it; after that the form keeps its own until a reset.
+
+`form.reset()` goes back to them, which is all a Cancel button needs:
+
+```tsx
+<Button onClick={() => form.reset()} type="button" variant="ghost">
+  Cancel
+</Button>
+```
+
+### Save and stay on the page
+
+<Callout type="warn">
+
+`form.reset(value)` alone empties the form after a save, since the next render hands it the old `defaultValues` again. Keep the saved values too.
+
+</Callout>
+
+```tsx
+const [saved, setSaved] = useState(defaultValues)
+const form = useForm({
+  defaultValues: saved,
+```
+
+```tsx
+setSaved(value)
+formApi.reset(value)
+```
+
+This form then follows what it saved, so newer values from a query no longer show in it.
+
+### Save without a button
+
+One mutation autosaves the form half a second after the last change. `settings` is what `useQuery(settingsQuery)` loaded, so draw the form once it is there. `saveSettings` throws what the server refused, as `onSubmit` does: `if (error) throw new Error(error.message)`. Without that, a refused save reads as saved. `scope` runs the saves in order. The form resets only when nothing was typed while the save ran; a reset without that check loses the text typed in between.
+
+```tsx
+const save = useMutation({ mutationFn: saveSettings, scope: { id: "settings" } })
+const form = useForm({
+  defaultValues: settings,
+  listeners: {
+    onChange: ({ formApi }) => {
+      const { isValid, values } = formApi.state
+      if (!isValid) return
+      save.mutate(values, {
+        onSuccess: () => {
+          queryClient.setQueryData(settingsQuery.queryKey, values)
+          if (formApi.state.values === values) formApi.reset(values)
+        },
+      })
+    },
+    onChangeDebounceMs: 500,
+  },
+  validators: { onChange: formSchema },
+})
+const isSaved = useSelector(form.store, (state) => state.isDefaultValue)
+```
+
+```tsx
+<p role="status">{save.isPending ? "Saving" : isSaved ? "Saved" : "Not saved"}</p>
+```
+
+A failed save leaves "Not saved" on the page and waits for the next change; an `onError` beside `onSuccess` can say why. A change made in the last half second before someone leaves the page is not saved.
+
+### Warn before leaving
+
+The browser asks before a reload, a closed tab or another site:
+
+```tsx
+const isDirty = useSelector(form.store, (state) => !state.isDefaultValue)
+
+useEffect(() => {
+  if (!isDirty) return
+  const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+  window.addEventListener("beforeunload", warn)
+  return () => window.removeEventListener("beforeunload", warn)
+}, [isDirty])
+```
+
+A link inside the app asks for itself:
+
+```tsx
+<Link
+  href="/"
+  onNavigate={(event) => {
+    if (isDirty && !window.confirm("Leave without saving?")) event.preventDefault()
+  }}
+>
+```
+
+<Callout type="warn">
+
+Neither covers the browser's Back button when it goes to another page of the app: the text is lost with no question.
+
+</Callout>
+
+## Steps
+
+A long form is one `useForm`, and each step is a TanStack [`FormGroup`](https://tanstack.com/form/latest/docs/framework/react/guides/form-groups) on one key of its values, with its own schema:
+
+```tsx
+const [step, setStep] = useState("account")
+const form = useForm({
+  defaultValues: { account: { name: "" }, plan: { code: "" } },
+```
+
+```tsx
+<form.FormGroup
+  key="account"
+  name="account"
+  onGroupSubmit={() => setStep("plan")}
+  validators={{ onSubmit: accountSchema }}
+>
+  {(group) => (
+    <form
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const { currentTarget } = e
+        group.validate("submit")
+        await group.handleSubmit()
+        currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")?.focus()
+      }}
+    >
+      <FieldGroup>
+        <form.Field name="account.name">
+          {(field) => <TextField field={field} label="Name" />}
+        </form.Field>
+        <SubmitButton form={form}>Next</SubmitButton>
+      </FieldGroup>
+    </form>
+  )}
+</form.FormGroup>
+```
+
+A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `Form` checks and sends the whole. So it does the rest of `Form`'s work itself: `group.validate("submit")` drops the old error of a rule across two fields, and the focus moves to the first error. The last step's `onSubmit` catches its own failed request.
+
+The last step sends the whole form, and drops a second send while the first runs:
+
+```tsx
+onGroupSubmit={() => form.state.isSubmitting || form.handleSubmit()}
+```
+
+A Back button only sets the step: the form holds every step's values, so what was typed is still there on the way back and forward. Draw only the group that `step` names, give each its own `key`, and put `autoFocus` on a later step's first field, since the button that had the focus is gone.
+
+## State in the URL
+
+What someone would share or come back to goes in the URL through [nuqs](https://nuqs.dev): filters, an open dialog, a step. What they typed stays in the form.
+
+```tsx
+const statusParser = parseAsStringLiteral(["all", "open"]).withDefault("all")
+```
+
+```tsx
+const [filters, setFilters] = useQueryStates(
+  {
+    q: parseAsString.withDefault(""),
+    status: statusParser,
+  },
+  { history: "push" },
+)
+const defaultValues: { q: string; status: string } = filters
+const form = useForm({
+  defaultValues,
+  onSubmit: async ({ formApi, value }) => {
+    await setFilters({ ...value, status: statusParser.parse(value.status) })
+    formApi.reset()
+  },
+})
+```
+
+The reset makes the form follow the URL again, so Back and Forward change the fields too. A dialog is the same with one value:
+
+```tsx
+const [dialog, setDialog] = useQueryState(
+  "dialog",
+  parseAsStringLiteral(["rename"]).withOptions({ history: "push" }),
+)
+```
+
+Its `Dialog` is the one under [In a dialog](#in-a-dialog). The browser's Back button closes it without `onOpenChange`, so the button that opens it resets the form first:
+
+```tsx
+onClick={() => {
+  if (!form.state.isSubmitting) form.reset()
+  setDialog("rename")
+}}
+```
+
+Both hooks need a `<Suspense>` above them in a page that is built ahead of time.
+
+## Change the look
+
+The fields use the app's own shadcn parts, so they follow its style. To take another shadcn style, run these on a clean tree, in this order:
+
+```bash
+bunx shadcn@latest apply <code> -y -c web/next
+bun packages/scripts/src/shadcn-customize.ts
+bun run format && bun i
+```
+
+The second command puts the app's own changes back on the new parts. Without it the type check and the build break.
+
+## Next
+
+- [Type-safe API](/docs/getting-started/type-safe-api): the client a form sends with.
+- [API Conventions](/docs/manage/api-conventions): the errors a form gets back.
+- [Theming](/docs/manage/theming): the tokens the fields are drawn with.

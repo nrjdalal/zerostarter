@@ -266,20 +266,22 @@ export const admin${pascal}Router = new Hono<{
       {
         path: `web/next/src/app/(console)/console/${kebab}/page.tsx`,
         text: `import { ACCESS_ROLE } from "@packages/auth/access"
-import type { Metadata } from "next"
 
 import { ${pascal}DataTable } from "@/app/(console)/console/${kebab}/components/data-table"
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
-import { assertConsoleAccess } from "@/lib/auth/console"
+import { assertConsoleAccess, consoleMetadata } from "@/lib/auth/console"
 
 // WHY: allowed to block, since the page awaits the session gate, and an authed area holds the current page until the next is ready rather than paint a fallback (design skill, Loading).
 export const instant = false
 
-export const metadata: Metadata = {
-  title: "${title}",
-  alternates: { canonical: "/console/${kebab}" },
-}
+export const generateMetadata = consoleMetadata(
+  {
+    title: "${title}",
+    alternates: { canonical: "/console/${kebab}" },
+  },
+  ACCESS_ROLE,
+)
 
 const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)

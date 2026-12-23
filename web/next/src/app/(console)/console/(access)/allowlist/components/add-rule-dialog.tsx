@@ -4,8 +4,9 @@ import { parseAllowlistRule } from "@packages/auth/access"
 import type { AllowlistRule } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { useForm } from "@tanstack/react-form"
-import { useMutation } from "@tanstack/react-query"
 
+import { Form, SubmitButton } from "@/components/form/form"
+import { TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,8 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
@@ -33,7 +32,8 @@ const formSchema = z.object({
   ),
 })
 
-const describeRule = (rule: AllowlistRule) => {
+const describeRule = (rule: AllowlistRule | null) => {
+  if (!rule) return "For example @example.com, or ada@example.com."
   return rule.kind === "domain"
     ? `Anyone at ${rule.value.slice(1)} gets console access`
     : `${rule.value} gets console access`
@@ -48,30 +48,17 @@ export const AddRuleDialog = ({
   open: boolean
   setOpen: (open: boolean) => void
 }) => {
-  const create = useMutation({
-    mutationFn: async (input: string) => {
-      const { data, error } = await unwrap(
-        apiClient.v1.admin.allowlist.$post({ json: { value: input } }),
-      )
+  const form = useForm({
+    defaultValues: { value: "" },
+    onSubmit: async ({ value }) => {
+      const { data, error } = await unwrap(apiClient.v1.admin.allowlist.$post({ json: value }))
       if (error) throw new Error(error.message)
-      return data
-    },
-    onError: (error) => toast.add({ title: error.message || "Request failed", type: "error" }),
-    onSuccess: (data) => {
       setOpen(false)
       form.reset()
       toast.add({ title: `${data.rule.value} added`, type: "success" })
       onAdded()
     },
-  })
-
-  const form = useForm({
-    defaultValues: { value: "" },
-    onSubmit: async ({ value }) => {
-      const rule = parseAllowlistRule(value.value)
-      if (rule) await create.mutateAsync(rule.value)
-    },
-    validators: { onChange: formSchema, onSubmit: formSchema },
+    validators: { onSubmit: formSchema },
   })
 
   return (
@@ -79,19 +66,10 @@ export const AddRuleDialog = ({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) form.reset()
+        if (!next && !form.state.isSubmitting) form.reset()
       }}
     >
-      <DialogContent
-        render={
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              form.handleSubmit()
-            }}
-          />
-        }
-      >
+      <DialogContent render={<Form form={form} />}>
         <DialogHeader>
           <DialogTitle>Add a rule</DialogTitle>
           <DialogDescription>
@@ -99,44 +77,20 @@ export const AddRuleDialog = ({
             read-only rung; promote further from the Users table.
           </DialogDescription>
         </DialogHeader>
-        <FieldGroup>
-          <form.Field name="value">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-              const parsed = parseAllowlistRule(field.state.value)
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor={field.name}>Domain or email address</FieldLabel>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    autoComplete="off"
-                    placeholder="@example.com"
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    aria-invalid={isInvalid}
-                    disabled={create.isPending}
-                  />
-                  {isInvalid ? (
-                    <FieldError errors={field.state.meta.errors} />
-                  ) : (
-                    <FieldDescription>
-                      {parsed
-                        ? describeRule(parsed)
-                        : "For example @example.com, or ada@example.com."}
-                    </FieldDescription>
-                  )}
-                </Field>
-              )
-            }}
-          </form.Field>
-        </FieldGroup>
+        <form.Field name="value">
+          {(field) => (
+            <TextField
+              field={field}
+              autoComplete="off"
+              description={describeRule(parseAllowlistRule(field.state.value))}
+              label="Domain or email address"
+              placeholder="@example.com"
+            />
+          )}
+        </form.Field>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-          <Button type="submit" disabled={create.isPending} focusableWhenDisabled>
-            Add rule
-          </Button>
+          <SubmitButton form={form}>Add rule</SubmitButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

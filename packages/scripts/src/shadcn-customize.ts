@@ -3,6 +3,7 @@ import { join } from "pathe"
 import {
   parse,
   patchButton,
+  patchCalendar,
   patchCheckbox,
   patchSidebar,
   patchSpinner,
@@ -37,6 +38,7 @@ const {
   utils: UTILS,
 } = await shadcnPaths(WEB)
 const BUTTON = `${UI}/button.tsx`
+const CALENDAR = `${UI}/calendar.tsx`
 const CHECKBOX = `${UI}/checkbox.tsx`
 const SPINNER = `${UI}/spinner.tsx`
 const SIDEBAR = `${UI}/sidebar.tsx`
@@ -152,6 +154,7 @@ const settle = async () => {
 }
 
 await edit(BUTTON, patchButton)
+await edit(CALENDAR, patchCalendar)
 await edit(CHECKBOX, patchCheckbox)
 await edit(SPINNER, patchSpinner)
 await edit(SIDEBAR, patchSidebar)
