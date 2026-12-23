@@ -67,6 +67,7 @@ You write nothing for these:
 - An error waits for a send. It leaves as its field changes, and each send checks every rule again.
 - A refused send moves the focus to the first field with an error.
 - A second click or Enter while a send runs is dropped. The fields are read-only and the button shows a spinner until it ends.
+- The focus stays where it was, during the send and after it.
 - A send that throws shows its message in a toast, and the text stays. So `onSubmit` throws what the server refused, and catches only what it words itself.
 - A screen reader gets the label, the hint and the error with each field.
 
@@ -202,19 +203,19 @@ A button that shows the password:
 </InputGroupField>
 ```
 
-A button that copies:
+A button that copies, with `copyToClipboard` from `@/lib/clipboard`, which says in a toast how it went:
 
 ```tsx
 <InputGroupButton
   aria-label="Copy"
-  onClick={() => navigator.clipboard.writeText(field.state.value)}
+  onClick={() => copyToClipboard(field.state.value, "Copied")}
   size="icon-xs"
 >
   <RiFileCopyLine />
 </InputGroupButton>
 ```
 
-A button that clears. Its addon is always there and the condition sits inside it, since an input that gains its first addon is drawn again and loses the focus. The click takes the button away, so it gives the focus back to the input:
+A button that clears. The click takes the button away, so it gives the focus back to the input:
 
 ```tsx
 <InputGroupField field={field} ref={searchInput} label="Search" hideLabel placeholder="Search">
@@ -235,7 +236,7 @@ A button that clears. Its addon is always there and the condition sits inside it
 </InputGroupField>
 ```
 
-A send button on the input's own line:
+A send button on the input's own line. It is not a `SubmitButton`, so it shows no spinner:
 
 ```tsx
 <InputGroupField field={field} type="email" label="Email" hideLabel placeholder="you@example.com">
@@ -249,7 +250,7 @@ A send button on the input's own line:
 
 ### A field of your own
 
-Build it on `FieldRow` from `@/components/form/field-row`, which joins the label, hint and error to the control. A file field, with its read-only state as `disabled`, since a file input has no other:
+Build it on `FieldRow` from `@/components/form/field-row`, which joins the label, hint and error to the control. A file field, with its read-only state as `disabled`, since a file input has no other. Its `ref` clears the file's name from the input when a reset clears the value:
 
 ```tsx
 const FileField = ({
@@ -261,6 +262,9 @@ const FileField = ({
     {({ readOnly, ...control }) => (
       <Input
         {...control}
+        ref={(input) => {
+          if (input && !field.state.value) input.value = ""
+        }}
         type="file"
         accept={accept}
         disabled={readOnly || control.disabled}
@@ -388,6 +392,7 @@ A nested value takes a dotted name, `name="address.city"`. A list takes `mode="a
               <Button
                 aria-label={`Move member ${index + 1} up`}
                 disabled={index === 0}
+                focusableWhenDisabled
                 onClick={() => members.moveValue(index, index - 1)}
                 size="icon"
                 type="button"
@@ -480,7 +485,7 @@ Draw the dialog's content as the form, so its header and footer stand inside it:
 </Dialog>
 ```
 
-The form outlives the closed dialog, so a close resets it. The check on `isSubmitting` matters: a reset during a send makes the form ready again, and a second send could go out.
+The form outlives the closed dialog, so a close resets it. A new dialog is a file of its own that the click loads, as `components/dashboard/create-org-dialog.tsx` is, so a page ships it only to a visitor who opens it. The check on `isSubmitting` matters: a reset during a send makes the form ready again, and a second send could go out.
 
 ## Sending
 
@@ -495,7 +500,7 @@ formApi.setFieldMeta("name", (previous) => ({
 }))
 ```
 
-One that should stay on the page is kept in a `useState`, with the same `return`:
+One that should stay on the page is kept in a `useState`, with the same `return`. `onSubmit` clears it first, with `setError("")`:
 
 ```tsx
 {
@@ -542,7 +547,7 @@ After a send, `queryClient.invalidateQueries({ queryKey })` fetches a TanStack Q
 
 ## First values, reset and saving
 
-`defaultValues` can come straight from a query or a server component's props. Until someone enters a field, new values from there show in the form; after that the form keeps its own until a reset.
+`defaultValues` can come straight from a query or a server component's props. Until someone changes a field or sends the form, new values from there show in it; after that the form keeps its own until a reset.
 
 `form.reset()` goes back to them, which is all a Cancel button needs:
 
@@ -594,11 +599,14 @@ const form = useForm({
   },
   validators: { onChange: formSchema },
 })
+const isSaved = useSelector(form.store, (state) => state.isDefaultValue)
 ```
 
 ```tsx
-<p role="status">{save.isPending ? "Saving" : save.isError ? "Not saved" : "Saved"}</p>
+<p role="status">{save.isPending ? "Saving" : isSaved ? "Saved" : "Not saved"}</p>
 ```
+
+A change made in the last half second before someone leaves the page is not saved.
 
 ### Warn before leaving
 
@@ -715,7 +723,14 @@ const [dialog, setDialog] = useQueryState(
 )
 ```
 
-Its `Dialog` is the one under [In a dialog](#in-a-dialog).
+Its `Dialog` is the one under [In a dialog](#in-a-dialog). The browser's Back button closes it without `onOpenChange`, so the button that opens it resets the form first:
+
+```tsx
+onClick={() => {
+  if (!form.state.isSubmitting) form.reset()
+  setDialog("rename")
+}}
+```
 
 Both hooks need a `<Suspense>` above them in a page that is built ahead of time.
 
