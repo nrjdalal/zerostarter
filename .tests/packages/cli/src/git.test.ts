@@ -136,7 +136,11 @@ test("requireGitIdentity takes a gitdir rule's identity for a folder that does n
   process.env.GIT_CONFIG_GLOBAL = config
   const unset = "[user]\n  useConfigOnly = true\n"
   writeFileSync(join(dir, "work"), "[user]\n  name = t\n  email = t@t\n")
-  writeFileSync(config, `${unset}[includeIf "gitdir:${dir}/"]\n  path = ${join(dir, "work")}\n`)
+  // WHY: join writes forward slashes on Windows too, where git reads a backslash in a config as an escape
+  writeFileSync(
+    config,
+    `${unset}[includeIf "gitdir:${join(dir, "/")}"]\n  path = ${join(dir, "work")}\n`,
+  )
   await requireGitIdentity(join(dir, "clients/my-app"))
   writeFileSync(config, unset)
   await expect(requireGitIdentity(join(dir, "clients/my-app"))).rejects.toThrow(
