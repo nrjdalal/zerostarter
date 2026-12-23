@@ -15,7 +15,7 @@ export type Option = { disabled?: boolean; label: string; value: string }
 export type RowProps<T> = {
   description?: ReactNode
   disabled?: boolean
-  field: Pick<AnyFieldApi, "form" | "handleBlur" | "name"> & {
+  field: Pick<AnyFieldApi, "form" | "name"> & {
     handleChange: (value: T) => void
     state: { meta: AnyFieldMeta; value: T }
   }
@@ -25,14 +25,7 @@ export type RowProps<T> = {
   required?: boolean
 }
 
-export type OwnProps =
-  | keyof RowProps<unknown>
-  | "children"
-  | "id"
-  | "name"
-  | "onBlur"
-  | "onChange"
-  | "value"
+export type OwnProps = keyof RowProps<unknown> | "children" | "id" | "name" | "onChange" | "value"
 
 type Control = {
   "aria-describedby": string | undefined
@@ -40,7 +33,6 @@ type Control = {
   disabled: boolean | undefined
   id: string
   name: string
-  onBlur: () => void
   readOnly: boolean | undefined
   required: boolean | undefined
 }
@@ -76,7 +68,6 @@ export const FieldRow = <T,>({
         "aria-describedby": noteId,
         "aria-invalid": isInvalid,
         disabled,
-        onBlur: field.handleBlur,
         readOnly: readOnly || isSubmitting,
         required,
       })}

@@ -167,6 +167,19 @@ test("an empty send names every fault, and the focus goes to the first, then to 
   expect(document.activeElement).toBe(find("[name=bio]"))
 })
 
+test("an error stays when the focus leaves a field that is still wrong", async () => {
+  const { alerts, find, send } = mount({ values: EMPTY })
+  send()
+  await settle()
+  const shown = alerts()
+  expect(shown.length).toBe(7)
+  for (const wrong of find("form").querySelectorAll<HTMLElement>("[aria-invalid=true]"))
+    wrong.focus()
+  find("[type=submit]").focus()
+  await settle()
+  expect(alerts()).toEqual(shown)
+})
+
 test.each([
   ["agree", "checkbox"],
   ["plan", "radio"],
