@@ -171,7 +171,7 @@ test("bunInstall leaves out bun's lines on a blocked script and a removed packag
   const { isTTY } = process.stdout
   let printed = ""
   const write = spyOn(process.stdout, "write").mockImplementation(() => true)
-  process.stdout.isTTY = true
+  Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true })
   try {
     await Bun.write(app, '{ "dependencies": { "dep": "file:./dep", "gone": "file:./gone" } }')
     await bunInstall(dir)
@@ -179,7 +179,7 @@ test("bunInstall leaves out bun's lines on a blocked script and a removed packag
     await bunInstall(dir)
   } finally {
     printed = write.mock.calls.join("")
-    process.stdout.isTTY = isTTY
+    Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: isTTY })
     write.mockRestore()
   }
   expect(existsSync(join(dir, "node_modules/dep"))).toBe(true)
