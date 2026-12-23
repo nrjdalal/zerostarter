@@ -73,6 +73,7 @@ describe("commentLines", () => {
       '/** @type {import("next").NextConfig} */',
       "/** @jsxImportSource react */",
       'import(/* webpackIgnore: true */ "./a.js")',
+      'import(/* turbopackIgnore: true */ "./a.js")',
     ].join("\n")
     expect(commentLines(text)).toBe(0)
     expect(commentLines("/** the @type of a row */")).toBe(1)
@@ -145,16 +146,6 @@ describe("commentLines", () => {
   })
 })
 
-describe("filesOver", () => {
-  test("a file above its base count fails, a file new to the base has none allowed", () => {
-    expect(filesOver({ "a.ts": 3, "b.ts": 1 }, { "a.ts": 2 })).toEqual(["a.ts", "b.ts"])
-  })
-
-  test("equal and lower counts pass", () => {
-    expect(filesOver({ "a.ts": 2, "b.ts": 0 }, { "a.ts": 2, "b.ts": 5 })).toEqual([])
-  })
-})
-
 describe("against a base commit", () => {
   const scratch = () => {
     const root = tmpDir("check-comments")
@@ -164,13 +155,6 @@ describe("against a base commit", () => {
     git(root, "commit", "-q", "-m", "base")
     return root
   }
-
-  test("the base itself passes, since it compares with itself", async () => {
-    const root = scratch()
-    const base = await baseCounts(root, ["a.ts"], "canary")
-    expect(base).toEqual({ "a.ts": 1 })
-    expect(filesOver(await scanFiles(root, ["a.ts"]), base)).toEqual([])
-  })
 
   test("a rise in a file and a new file with a comment fail, a fall passes", async () => {
     const root = scratch()
@@ -239,9 +223,9 @@ describe("the check, in a clone", () => {
   test("names the line of each new comment and what to do with it, and leaves the old ones alone", async () => {
     const root = await clone("canary", { "a.ts": "// old\nconst a = 1\n" })
     expect(check(root)).toEqual({ code: 0, out: "" })
-    await Bun.write(join(root, "a.ts"), "// new\n// old\nconst a = 1 // new\n")
+    await Bun.write(join(root, "a.ts"), "// new\n// old\nconst a = 1 // new\n// old\n")
     const fix = "is a new comment. Delete it, or mark it `// WHY: <fact>` when no name can say it."
-    expect(check(root)).toEqual({ code: 1, out: `a.ts:1 ${fix}\na.ts:3 ${fix}\n` })
+    expect(check(root)).toEqual({ code: 1, out: `a.ts:1 ${fix}\na.ts:3 ${fix}\na.ts:4 ${fix}\n` })
     await Bun.write(join(root, "a.ts"), "// WHY: a rate limit\n// old\nconst a = 1\n")
     expect(check(root)).toEqual({ code: 0, out: "" })
   })

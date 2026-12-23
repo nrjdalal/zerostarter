@@ -4,7 +4,7 @@ import { join } from "pathe"
 const SCANNED = /\.(?:js|jsonc|mjs|ts|tsx)$/
 
 const SKIP =
-  /^(?:\s*([@#]__PURE__|\*?\s*@(?:jsx|type\b)|webpack[A-Z]|oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
+  /^(?:\s*([@#]__PURE__|\*?\s*@(?:jsx|type\b)|(?:turbo|web)pack[A-Z]|oxlint-|eslint-|@ts-|prettier-ignore|biome-ignore|#(?:end)?region|\/\s*<reference)| (?:KEEP ORDER|WHY): \S)/
 
 const LICENCE = /Apache License/
 
@@ -54,41 +54,23 @@ export const scanFiles = async (root: string, files: string[]): Promise<Record<s
 export const filesOver = (found: Record<string, number>, base: Record<string, number>): string[] =>
   Object.keys(found).filter((file) => found[file]! > (base[file] ?? 0))
 
-const newComments = (text: string, base: string, path: string): number[] => {
-  const old = commentSpans(base, counted, path).map(([from, to]) => base.slice(from, to))
-  return commentSpans(text, counted, path)
-    .filter(([from, to]) => {
-      const at = old.indexOf(text.slice(from, to))
-      if (at !== -1) old.splice(at, 1)
-      return at === -1
-    })
-    .map(([from]) => lineAt(text, from) + 1)
-}
-
 const git = (root: string, args: string[]) => {
   const run = Bun.spawnSync(["git", "-C", root, ...args], { stderr: "ignore" })
   return run.exitCode === 0 ? new TextDecoder().decode(run.stdout).trim() : null
 }
 
 export const resolveBase = (root: string): string | null => {
-  const tip = (ref: string, get: string[]) => {
-    const at = () => git(root, ["rev-parse", "--verify", "-q", ref])
-    return at() ?? (git(root, get) === null ? null : at())
+  const refs = {
+    "origin/canary": ["fetch", "-q", "origin", "canary"],
+    "origin/HEAD": ["remote", "set-head", "origin", "--auto"],
   }
-  const base =
-    tip("origin/canary", ["fetch", "-q", "origin", "canary"]) ??
-    tip("origin/HEAD", ["remote", "set-head", "origin", "--auto"])
-  return base && (git(root, ["merge-base", "HEAD", base]) ?? base)
-}
-
-const LEDGER = ".agents/skills/.sync.json"
-
-const takesSync = async (root: string, base: string): Promise<boolean> => {
-  const ledger = Bun.file(join(root, LEDGER))
-  if (!(await ledger.exists())) return false
-  const old = git(root, ["show", `${base}:${LEDGER}`]) ?? ""
-  const hashes = (await ledger.text()).match(/"[0-9a-f]{12}"/g) ?? []
-  return hashes.some((hash) => !old.includes(hash))
+  for (const [ref, get] of Object.entries(refs)) {
+    const find = ["rev-parse", "--verify", "-q", ref]
+    if (git(root, find) === null) git(root, get)
+    const tip = git(root, find)
+    if (tip !== null) return git(root, ["merge-base", "HEAD", tip]) ?? tip
+  }
+  return null
 }
 
 export const renamedFiles = (root: string, ref: string): Record<string, string> => {
@@ -134,20 +116,30 @@ if (import.meta.main) {
     process.exit(0)
   }
   // WHY: a sync can bring files with comments the starter still holds, and no owner wrote those
-  if (await takesSync(root, base)) {
-    console.log(`check-comments: skipped, since this change takes a sync (new hashes in ${LEDGER})`)
+  const path = ".agents/skills/.sync.json"
+  const ledger = Bun.file(join(root, path))
+  const hashes = (await ledger.exists()) ? (await ledger.text()).match(/"[0-9a-f]{12}"/g) : null
+  const known = git(root, ["show", `${base}:${path}`]) ?? ""
+  if (hashes?.some((hash) => !known.includes(hash))) {
+    console.log(`check-comments: skipped, since this change takes a sync (new hashes in ${path})`)
     process.exit(0)
   }
   const tracked = (git(root, ["ls-files"]) ?? "").split("\n").filter(Boolean)
   const found = await scanFiles(root, tracked)
   const renames = renamedFiles(root, base)
   for (const file of filesOver(found, await baseCounts(root, Object.keys(found), base, renames))) {
-    const old = git(root, ["show", `${base}:${renames[file] ?? file}`]) ?? ""
-    for (const line of newComments(await Bun.file(join(root, file)).text(), old, file)) {
-      console.error(
-        `${file}:${line} is a new comment. Delete it, or mark it \`// WHY: <fact>\` when no name can say it.`,
-      )
-      process.exitCode = 1
+    const text = await Bun.file(join(root, file)).text()
+    const before = git(root, ["show", `${base}:${renames[file] ?? file}`]) ?? ""
+    const old = commentSpans(before, counted, file).map(([from, to]) => before.slice(from, to))
+    for (const [from, to] of commentSpans(text, counted, file)) {
+      const at = old.indexOf(text.slice(from, to))
+      if (at !== -1) old.splice(at, 1)
+      else {
+        process.exitCode = 1
+        console.error(
+          `${file}:${lineAt(text, from) + 1} is a new comment. Delete it, or mark it \`// WHY: <fact>\` when no name can say it.`,
+        )
+      }
     }
   }
 }
