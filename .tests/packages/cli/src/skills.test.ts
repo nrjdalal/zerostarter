@@ -252,6 +252,21 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
     expect(skill).toContain("api.acme-app")
     expect(skill).toContain("acme-app-web")
   })
+
+  test("keeps a link to the starter's own docs, which a project does not carry", () => {
+    const links = [
+      "https://zerostarter.dev/docs/manage/api-conventions",
+      "https://zerostarter.dev/docs/manage/forms",
+    ]
+    write(join(dir, "package.json"), JSON.stringify({ name: "acme-app" }))
+    const path = join(dir, ".agents/skills/design/SKILL.md")
+    write(
+      path,
+      `---\nname: design\ndescription: The conventions.\nsource: local\n---\n\n${links.join("\n")}\n`,
+    )
+    reconcileForkSkillsFromRoot(dir)
+    for (const link of links) expect(read(path)).toContain(link)
+  })
 })
 
 // The CLI syncs a fork from main, but this repo's default branch is canary, so comparing --outdated against canary would report every skill canary is ahead on as drifted.
