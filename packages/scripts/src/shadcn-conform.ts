@@ -481,12 +481,26 @@ const passLabelPointer = (tree: Tree, path: string): Edit[] => {
 
 // WHY: toast.tsx: Base UI's Toast.Close sets aria-hidden while the stack is collapsed and the button is unfocused, yet keeps it in the tab order, so a screen reader skips the close button; an explicit undefined wins Base UI's prop merge and drops the attribute, and the icon keeps its own aria-hidden.
 export const patchToast = (tree: Tree, path: string) => {
-  const el = elements(tree, "ToastPrimitive.Close")[0]?.openingElement
-  if (!el) throw shapeChanged("<ToastPrimitive.Close>", path)
-  if (el.attributes.some((a: Node) => a.name?.name === "aria-hidden")) return []
-  const spread = el.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
-  if (!spread) throw shapeChanged("a `{...props}` spread on <ToastPrimitive.Close>", path)
-  return [[spread.start, spread.start, "aria-hidden={undefined} "] as Edit]
+  const edits: Edit[] = []
+  const close = elements(tree, "ToastPrimitive.Close")[0]?.openingElement
+  if (!close) throw shapeChanged("<ToastPrimitive.Close>", path)
+  if (!close.attributes.some((a: Node) => a.name?.name === "aria-hidden")) {
+    const spread = close.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
+    if (!spread) throw shapeChanged("a `{...props}` spread on <ToastPrimitive.Close>", path)
+    edits.push([spread.start, spread.start, "aria-hidden={undefined} "])
+  }
+  // WHY: the registry gives toasts the z-50 of every dialog, sheet and menu, and a layer that opens after the page loads then draws over them.
+  const viewport = elements(tree, "ToastPrimitive.Viewport")[0]?.openingElement
+  const classes = tree.nodes.find(
+    (n) =>
+      n.type === "Literal" &&
+      n.start > viewport?.start &&
+      n.end < viewport?.end &&
+      /\bz-[56]0\b/.test(n.value),
+  )
+  if (!classes) throw shapeChanged('"z-50" on <ToastPrimitive.Viewport>', path)
+  edits.push([classes.start, classes.end, JSON.stringify(classes.value.replace("z-50", "z-60"))])
+  return edits
 }
 
 const SUBSCRIBE_MOBILE = `const subscribeMobile = (onChange: () => void) => {

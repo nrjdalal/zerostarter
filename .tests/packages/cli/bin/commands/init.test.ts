@@ -1,11 +1,12 @@
-import { describe, expect, test } from "bun:test"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { afterEach, describe, expect, test } from "bun:test"
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 
 import { join } from "pathe"
 
 import { FEATURE_DEFS, init } from "../../../../../packages/cli/bin/commands/init"
 import { DEFAULT_FEATURES } from "../../../../../packages/cli/src/templates"
 import type { FeatureFlags } from "../../../../../packages/cli/src/templates"
+import { git } from "../../../../git"
 import { fromRoot } from "../../../../root"
 import { tmpDir } from "../../../../tmp"
 
@@ -17,6 +18,12 @@ const planLine = (over: Partial<FeatureFlags> = {}) =>
     .sort()
     .join(", ")}`
 const offByDefault = FEATURE_DEFS.filter((f) => !DEFAULT_FEATURES[f.value]).map((f) => f.flag)
+
+const env = { ...process.env }
+
+afterEach(() => {
+  process.env = { ...env }
+})
 
 const planFor = async (args: string[], setup?: (dir: string) => void): Promise<string> => {
   const dir = tmpDir("init")
@@ -117,6 +124,23 @@ describe("init --dry-run plan", () => {
     const out = await planFor(["--blog", "--no-blog"])
     expect(out).toContain(planLine({ blog: false }))
   })
+})
+
+test("init with no git identity names both commands and writes nothing", async () => {
+  const dir = tmpDir("init-identity")
+  writeFileSync(join(dir, "gitconfig"), "[user]\n  useConfigOnly = true\n")
+  process.env.GIT_CONFIG_GLOBAL = join(dir, "gitconfig")
+  process.env.GIT_AUTHOR_NAME = "author alone"
+  process.env.GIT_AUTHOR_EMAIL = "author@example.com"
+  // WHY: the folder around the new project has an identity of its own, which the new repo does not get.
+  git(dir, "init", "-q")
+  git(dir, "config", "user.name", "outer")
+  git(dir, "config", "user.email", "outer@example.com")
+
+  const refusal = init([join(dir, "my-app"), "--yes"])
+  await expect(refusal).rejects.toThrow('git config --global user.name "Your Name"')
+  await expect(refusal).rejects.toThrow('git config --global user.email "you@example.com"')
+  expect(existsSync(join(dir, "my-app"))).toBe(false)
 })
 
 describe("insideExistingProject", () => {
