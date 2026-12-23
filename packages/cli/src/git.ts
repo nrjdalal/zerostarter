@@ -52,7 +52,7 @@ export const overlayZerostarter = async (dir: string, ref = "main"): Promise<voi
 }
 
 export const gitIsClean = async (dir: string): Promise<boolean> =>
-  (await run("git", ["status", "--porcelain"], dir)).trim() === ""
+  (await run("git", ["status", "--porcelain", "--untracked-files=normal"], dir)).trim() === ""
 
 export const gitRestore = async (dir: string, paths: string[]): Promise<void> => {
   for (const path of paths) {

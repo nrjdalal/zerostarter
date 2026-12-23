@@ -46,6 +46,8 @@ test("gitIsClean reflects the working tree, including untracked files", async ()
   expect(await gitIsClean(dir)).toBe(true)
   writeFileSync(join(dir, "b.txt"), "2")
   expect(await gitIsClean(dir)).toBe(false)
+  git(dir, "config", "status.showUntrackedFiles", "no")
+  expect(await gitIsClean(dir)).toBe(false)
 })
 
 test("gitCommitAll stages everything and no-ops on a clean tree", async () => {
