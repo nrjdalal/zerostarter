@@ -31,7 +31,7 @@ import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuq
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
-import { ErrorState } from "@/components/common/error-state"
+import { ErrorState, RetryButton } from "@/components/common/error-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -606,7 +606,12 @@ export const DataTable = <TData extends RowData>({
             <Spinner />
           </div>
         )}
-        {isError && rows.length > 0 && <ErrorState compact onRetry={onRetry} />}
+        {isError && rows.length > 0 && (
+          <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
+            Something went wrong
+            {onRetry && <RetryButton onRetry={onRetry} />}
+          </div>
+        )}
       </div>
       {selectionActions && selectedCount > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-20 flex justify-center">
