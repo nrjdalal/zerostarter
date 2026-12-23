@@ -3,20 +3,20 @@
 import { site } from "@packages/config/site"
 import { env, isDevelopment } from "@packages/env/web-next-client"
 import { RiGithubFill, RiGoogleFill, RiLayoutGridFill } from "@remixicon/react"
-import { revalidateLogic } from "@tanstack/react-form"
+import { revalidateLogic, useForm } from "@tanstack/react-form"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import type { RefObject } from "react"
 
+import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
-import { useAppForm } from "@/hooks/use-app-form"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
@@ -63,7 +63,7 @@ export const AccessDialog = ({
     setLoader(null)
   }, [pathname])
 
-  const form = useAppForm({
+  const form = useForm({
     defaultValues: {
       email: "",
     },
@@ -103,25 +103,24 @@ export const AccessDialog = ({
             <h1 className="text-xl font-semibold">Welcome to {site.name}</h1>
           </div>
           {magicLinkEnabled && (
-            <form.AppForm>
-              <form.Form className="flex flex-col gap-4">
-                <FieldGroup>
-                  <form.AppField name="email">
-                    {() => (
-                      <TextField
-                        type="email"
-                        className="focus:placeholder:opacity-0"
-                        label="Email"
-                        placeholder="you@example.com"
-                      />
-                    )}
-                  </form.AppField>
-                </FieldGroup>
-                <form.SubmitButton variant="secondary" className="w-full">
-                  Sign in/up
-                </form.SubmitButton>
-              </form.Form>
-            </form.AppForm>
+            <Form form={form} className="flex flex-col gap-4">
+              <FieldGroup>
+                <form.Field name="email">
+                  {(field) => (
+                    <TextField
+                      field={field}
+                      type="email"
+                      className="focus:placeholder:opacity-0"
+                      label="Email"
+                      placeholder="you@example.com"
+                    />
+                  )}
+                </form.Field>
+              </FieldGroup>
+              <SubmitButton form={form} variant="secondary" className="w-full">
+                Sign in/up
+              </SubmitButton>
+            </Form>
           )}
           {magicLinkEnabled && hasAlternatives && (
             <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">

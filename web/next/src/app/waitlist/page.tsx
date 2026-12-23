@@ -2,15 +2,15 @@
 
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { features, site } from "@packages/config/site"
-import { revalidateLogic } from "@tanstack/react-form"
+import { revalidateLogic, useForm } from "@tanstack/react-form"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { notFound } from "next/navigation"
 import { useState } from "react"
 
+import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
 import { toast } from "@/components/ui/toast"
-import { useAppForm } from "@/hooks/use-app-form"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
 
@@ -70,7 +70,7 @@ const WaitlistPage = () => {
   const [joined, setJoined] = useState(false)
   const queryClient = useQueryClient()
 
-  const form = useAppForm({
+  const form = useForm({
     // `subject` is a honeypot: humans never see it, bots fill it (dodges browser autofill)
     defaultValues: { email: "", subject: "" },
     onSubmit: async ({ value }) => {
@@ -99,38 +99,40 @@ const WaitlistPage = () => {
           </div>
         ) : (
           // WHY: from sm up the error is out of the flow; on a phone it stays in it, so it never covers the button below.
-          <form.AppForm>
-            <form.Form className="flex w-full flex-col gap-2 **:data-[slot=field]:relative **:data-[slot=field-error]:mt-1 **:data-[slot=field-error]:text-center sm:flex-row sm:items-center sm:**:data-[slot=field-error]:absolute sm:**:data-[slot=field-error]:top-full sm:**:data-[slot=field-error]:left-0 sm:**:data-[slot=field-error]:text-left">
-              <form.Field name="subject">
-                {(field) => (
-                  <input
-                    type="text"
-                    name={field.name}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    className="absolute -left-[9999px] h-px w-px opacity-0"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden="true"
-                  />
-                )}
-              </form.Field>
-              <form.AppField name="email">
-                {() => (
-                  <TextField
-                    type="email"
-                    className="h-12 px-4 text-center text-base sm:text-left"
-                    hideLabel
-                    label="Email"
-                    placeholder="you@example.com"
-                  />
-                )}
-              </form.AppField>
-              <form.SubmitButton size="lg" className="h-12 w-full px-6 text-base sm:w-auto">
-                Join the waitlist
-              </form.SubmitButton>
-            </form.Form>
-          </form.AppForm>
+          <Form
+            form={form}
+            className="flex w-full flex-col gap-2 **:data-[slot=field]:relative **:data-[slot=field-error]:mt-1 **:data-[slot=field-error]:text-center sm:flex-row sm:items-center sm:**:data-[slot=field-error]:absolute sm:**:data-[slot=field-error]:top-full sm:**:data-[slot=field-error]:left-0 sm:**:data-[slot=field-error]:text-left"
+          >
+            <form.Field name="subject">
+              {(field) => (
+                <input
+                  type="text"
+                  name={field.name}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  className="absolute -left-[9999px] h-px w-px opacity-0"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                />
+              )}
+            </form.Field>
+            <form.Field name="email">
+              {(field) => (
+                <TextField
+                  field={field}
+                  type="email"
+                  className="h-12 px-4 text-center text-base sm:text-left"
+                  hideLabel
+                  label="Email"
+                  placeholder="you@example.com"
+                />
+              )}
+            </form.Field>
+            <SubmitButton form={form} size="lg" className="h-12 w-full px-6 text-base sm:w-auto">
+              Join the waitlist
+            </SubmitButton>
+          </Form>
         )}
 
         <WaitlistCount />

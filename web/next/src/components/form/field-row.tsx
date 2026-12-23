@@ -1,6 +1,7 @@
 "use client"
 
-import { createFormHookContexts, useSelector } from "@tanstack/react-form"
+import { useSelector } from "@tanstack/react-form"
+import type { AnyFieldApi, AnyFieldMeta } from "@tanstack/react-form"
 import { useId } from "react"
 import type { ComponentProps, ReactNode } from "react"
 
@@ -14,14 +15,17 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 
-export const { fieldContext, formContext, useFieldContext, useFormContext } =
-  createFormHookContexts()
+export type FieldOf<T> = Pick<AnyFieldApi, "form" | "handleBlur" | "name"> & {
+  handleChange: (value: T) => void
+  state: { meta: AnyFieldMeta; value: T }
+}
 
 export type Option = { disabled?: boolean; label: string; value: string }
 
-export type RowProps = {
+export type RowProps<T> = {
   description?: ReactNode
   disabled?: boolean
+  field: FieldOf<T>
   hideLabel?: boolean
   label: ReactNode
   readOnly?: boolean
@@ -39,9 +43,16 @@ type Control = {
   required: boolean | undefined
 }
 
-const useRow = ({ description, disabled, hideLabel, label, readOnly, required }: RowProps) => {
+const useRow = <T,>({
+  description,
+  disabled,
+  field,
+  hideLabel,
+  label,
+  readOnly,
+  required,
+}: RowProps<T>) => {
   const id = useId()
-  const field = useFieldContext()
   const isSubmitting = useSelector(field.form.store, (state) => state.isSubmitting)
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
   const control: Control = {
@@ -74,11 +85,11 @@ const useRow = ({ description, disabled, hideLabel, label, readOnly, required }:
   }
 }
 
-export const FieldRow = ({
+export const FieldRow = <T,>({
   children,
   orientation = "vertical",
   ...props
-}: RowProps & {
+}: RowProps<T> & {
   children: (control: Control) => ReactNode
   orientation?: ComponentProps<typeof Field>["orientation"]
 }) => {
@@ -108,10 +119,10 @@ export const FieldRow = ({
   )
 }
 
-export const FieldSetRow = ({
+export const FieldSetRow = <T,>({
   children,
   ...props
-}: RowProps & { children: (control: Control) => ReactNode }) => {
+}: RowProps<T> & { children: (control: Control) => ReactNode }) => {
   const { control, label, note } = useRow(props)
   return (
     <FieldSet

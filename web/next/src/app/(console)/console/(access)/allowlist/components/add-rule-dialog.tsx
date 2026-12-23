@@ -3,8 +3,9 @@
 import { parseAllowlistRule } from "@packages/auth/access"
 import type { AllowlistRule } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { revalidateLogic } from "@tanstack/react-form"
+import { revalidateLogic, useForm } from "@tanstack/react-form"
 
+import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,7 +19,6 @@ import {
 } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
-import { useAppForm } from "@/hooks/use-app-form"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
 
@@ -49,7 +49,7 @@ export const AddRuleDialog = ({
   open: boolean
   setOpen: (open: boolean) => void
 }) => {
-  const form = useAppForm({
+  const form = useForm({
     defaultValues: { value: "" },
     onSubmit: async ({ value }) => {
       const { data, error } = await unwrap(apiClient.v1.admin.allowlist.$post({ json: value }))
@@ -74,33 +74,32 @@ export const AddRuleDialog = ({
         if (!next && !form.state.isSubmitting) form.reset()
       }}
     >
-      <form.AppForm>
-        <DialogContent render={<form.Form />}>
-          <DialogHeader>
-            <DialogTitle>Add a rule</DialogTitle>
-            <DialogDescription>
-              A domain covers everyone at it, an address covers one person. Both get member, the
-              read-only rung; promote further from the Users table.
-            </DialogDescription>
-          </DialogHeader>
-          <FieldGroup>
-            <form.AppField name="value">
-              {(field) => (
-                <TextField
-                  autoComplete="off"
-                  description={describeRule(parseAllowlistRule(field.state.value))}
-                  label="Domain or email address"
-                  placeholder="@example.com"
-                />
-              )}
-            </form.AppField>
-          </FieldGroup>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-            <form.SubmitButton>Add rule</form.SubmitButton>
-          </DialogFooter>
-        </DialogContent>
-      </form.AppForm>
+      <DialogContent render={<Form form={form} />}>
+        <DialogHeader>
+          <DialogTitle>Add a rule</DialogTitle>
+          <DialogDescription>
+            A domain covers everyone at it, an address covers one person. Both get member, the
+            read-only rung; promote further from the Users table.
+          </DialogDescription>
+        </DialogHeader>
+        <FieldGroup>
+          <form.Field name="value">
+            {(field) => (
+              <TextField
+                field={field}
+                autoComplete="off"
+                description={describeRule(parseAllowlistRule(field.state.value))}
+                label="Domain or email address"
+                placeholder="@example.com"
+              />
+            )}
+          </form.Field>
+        </FieldGroup>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
+          <SubmitButton form={form}>Add rule</SubmitButton>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   )
 }

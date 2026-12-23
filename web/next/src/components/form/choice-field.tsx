@@ -1,18 +1,17 @@
 "use client"
 
-import { FieldRow, FieldSetRow, useFieldContext } from "@/components/form/field-row"
+import { FieldRow, FieldSetRow } from "@/components/form/field-row"
 import type { Option, RowProps } from "@/components/form/field-row"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 
-type GroupProps = RowProps & { className?: string; options: readonly Option[] }
+type GroupProps = RowProps<string> & { className?: string; options: readonly Option[] }
 
-export const CheckboxField = (props: RowProps) => {
-  const field = useFieldContext<boolean>()
+export const CheckboxField = ({ field, ...props }: RowProps<boolean>) => {
   return (
-    <FieldRow {...props} orientation="horizontal">
+    <FieldRow {...props} field={field} orientation="horizontal">
       {(control) => (
         <Checkbox
           {...control}
@@ -25,10 +24,9 @@ export const CheckboxField = (props: RowProps) => {
   )
 }
 
-export const SwitchField = (props: RowProps) => {
-  const field = useFieldContext<boolean>()
+export const SwitchField = ({ field, ...props }: RowProps<boolean>) => {
   return (
-    <FieldRow {...props} orientation="horizontal">
+    <FieldRow {...props} field={field} orientation="horizontal">
       {(control) => (
         <Switch
           {...control}
@@ -40,10 +38,9 @@ export const SwitchField = (props: RowProps) => {
   )
 }
 
-export const RadioGroupField = ({ className, options, ...props }: GroupProps) => {
-  const field = useFieldContext<string>()
+export const RadioGroupField = ({ className, field, options, ...props }: GroupProps) => {
   return (
-    <FieldSetRow {...props}>
+    <FieldSetRow {...props} field={field}>
       {({ "aria-invalid": isInvalid, id, ...control }) => (
         <RadioGroup
           {...control}

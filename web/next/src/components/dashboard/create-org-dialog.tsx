@@ -1,7 +1,8 @@
 "use client"
 
-import { revalidateLogic } from "@tanstack/react-form"
+import { revalidateLogic, useForm } from "@tanstack/react-form"
 
+import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import {
   Dialog,
@@ -12,7 +13,6 @@ import {
 } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
-import { useAppForm } from "@/hooks/use-app-form"
 import { authClient } from "@/lib/auth/client"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
@@ -32,7 +32,7 @@ export const CreateOrgDialog = ({
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
 }) => {
-  const form = useAppForm({
+  const form = useForm({
     defaultValues: {
       name: "",
     },
@@ -91,24 +91,23 @@ export const CreateOrgDialog = ({
             Create a new organization to collaborate with others.
           </DialogDescription>
         </DialogHeader>
-        <form.AppForm>
-          <form.Form id="create-org" className="space-y-4">
-            <FieldGroup>
-              <form.AppField name="name">
-                {() => (
-                  <TextField
-                    className="focus:placeholder:opacity-0"
-                    label="Name"
-                    placeholder="Acme Inc."
-                  />
-                )}
-              </form.AppField>
-            </FieldGroup>
-            <form.SubmitButton variant="secondary" className="w-full">
-              Create organization
-            </form.SubmitButton>
-          </form.Form>
-        </form.AppForm>
+        <Form form={form} id="create-org" className="space-y-4">
+          <FieldGroup>
+            <form.Field name="name">
+              {(field) => (
+                <TextField
+                  field={field}
+                  className="focus:placeholder:opacity-0"
+                  label="Name"
+                  placeholder="Acme Inc."
+                />
+              )}
+            </form.Field>
+          </FieldGroup>
+          <SubmitButton form={form} variant="secondary" className="w-full">
+            Create organization
+          </SubmitButton>
+        </Form>
       </DialogContent>
     </Dialog>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { FieldRow, useFieldContext } from "@/components/form/field-row"
+import { FieldRow } from "@/components/form/field-row"
 import type { Option, RowProps } from "@/components/form/field-row"
 import {
   Select,
@@ -22,13 +22,13 @@ const toItem = ({ label, ...option }: Option) => (
 
 export const SelectField = ({
   className = "w-full",
+  field,
   options,
   placeholder,
   ...props
-}: RowProps & { className?: string; options: Options; placeholder?: string }) => {
-  const field = useFieldContext<string>()
+}: RowProps<string> & { className?: string; options: Options; placeholder?: string }) => {
   return (
-    <FieldRow {...props}>
+    <FieldRow {...props} field={field}>
       {({ disabled, name, readOnly, required, ...control }) => (
         <Select
           disabled={disabled}
