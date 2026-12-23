@@ -61,12 +61,12 @@ const git = (root: string, args: string[]) => {
 
 export const resolveBase = (root: string): string | null => {
   const refs = {
-    "origin/canary": ["fetch", "-q", "origin", "canary"],
-    "origin/HEAD": ["remote", "set-head", "origin", "--auto"],
+    "origin/canary": "fetch -q origin canary",
+    "origin/HEAD": "remote set-head origin --auto",
   }
   for (const [ref, get] of Object.entries(refs)) {
     const find = ["rev-parse", "--verify", "-q", ref]
-    if (git(root, find) === null) git(root, get)
+    if (git(root, find) === null) git(root, get.split(" "))
     const tip = git(root, find)
     if (tip !== null) return git(root, ["merge-base", "HEAD", tip]) ?? tip
   }
