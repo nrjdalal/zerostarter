@@ -91,6 +91,7 @@ jobs:
           bun run format:check
           bun run lint
           bun run check-types
+          bun run test
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true

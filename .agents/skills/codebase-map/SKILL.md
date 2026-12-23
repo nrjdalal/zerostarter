@@ -19,7 +19,7 @@ packages/config/  # app data: site.ts (brand identity), console, limits, feature
 packages/scripts/ # every build, CI and repo script, in bun TypeScript (codegen, sync-config, sync-ignore, deps-manager, skills-manager, clean); never bundled
 packages/tooling/ # the TypeScript base every tsconfig extends and the tsdown factory; never bundled
 packages/cli/     # the zerostarter scaffolding CLI (canonical repo only; init strips it)
-.tests/           # the whole suite, mirroring each subject's path; *.e2e.test.ts drive a running stack (canonical repo only; forks take no tests)
+.tests/           # the whole suite, mirroring each subject's path; *.e2e.test.ts drive a running stack (a fork gets all but the starter's own)
 ```
 
 Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/llms-full.txt"` dumps the whole codebase as one context file.
