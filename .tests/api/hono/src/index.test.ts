@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 
+import vercel from "../../../../api/hono/vercel.json"
 import { fromRoot } from "../../../root"
 
 const API = fromRoot("api/hono")
@@ -293,4 +294,12 @@ test("the WebSocket upgrade route lists its 101 alone, with no JSON error respon
 test("every request and response field in the spec carries an example", async () => {
   const { spec } = (await runProbe(ROUTES_PROBE)) as { spec: Spec }
   expect(unexampled(spec)).toEqual([])
+})
+
+test("vercel.json holds no crons, which would run each job twice, and each schedule names the method its route takes", async () => {
+  expect(Object.keys(vercel)).not.toContain("crons")
+  const { exposed } = (await runProbe(ROUTES_PROBE)) as { exposed: string[] }
+  for (const { path, requestMethod } of Object.values(vercel.schedules)) {
+    expect(exposed).toContain(`${requestMethod} ${path}`)
+  }
 })

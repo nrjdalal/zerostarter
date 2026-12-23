@@ -77,17 +77,20 @@ const SCHEDULE_PROBE = `
 import { Hono } from "hono"
 import { scheduleJobs } from "./src/lib/server"
 
-const app = new Hono().get("/api/jobs/:name", (c) => c.text(c.req.param("name") + " " + c.req.header("authorization")))
-const registered: { schedule: string; ran: string }[] = []
-Bun.cron = async (schedule, handler) => {
-  const entry = { ran: "", schedule }
+const app = new Hono().on(["GET", "POST"], "/api/jobs/:name", (c) =>
+  c.text([c.req.method, c.req.param("name"), c.req.header("authorization")].join(" ")),
+)
+const { parse } = Bun.cron
+const registered: { next: string; ran: string }[] = []
+Bun.cron = async (schedule, handler, options) => {
+  const entry = { next: parse(schedule, Date.UTC(2026, 0, 1), options).toISOString(), ran: "" }
   registered.push(entry)
   entry.ran = await (await handler()).text()
 }
-scheduleJobs(app, [
-  { path: "/api/jobs/a", schedule: "0 3 * * *" },
-  { path: "/api/jobs/b", schedule: "*/5 * * * *" },
-])
+scheduleJobs(app, {
+  a: { path: "/api/jobs/a", requestMethod: "GET", schedule: "0 3 * * *" },
+  b: { path: "/api/jobs/b", requestMethod: "POST", schedule: "*/5 * * * *" },
+})
 await Bun.sleep(50)
 console.log(JSON.stringify(registered))
 `
@@ -95,7 +98,14 @@ console.log(JSON.stringify(registered))
 const scheduled = async (env: Record<string, string>) => {
   const proc = Bun.spawn([process.execPath, "-e", SCHEDULE_PROBE], {
     cwd: API,
-    env: { ...process.env, CRON_SECRET: "", SKIP_ENV_VALIDATION: "true", VERCEL: "", ...env },
+    env: {
+      ...process.env,
+      CRON_SECRET: "",
+      SKIP_ENV_VALIDATION: "true",
+      TZ: "Asia/Kolkata",
+      VERCEL: "",
+      ...env,
+    },
     stderr: "pipe",
     stdout: "pipe",
   })
@@ -104,14 +114,20 @@ const scheduled = async (env: Record<string, string>) => {
   return JSON.parse(out)
 }
 
-test("off Vercel with CRON_SECRET set, each crons entry runs its path on its schedule with the secret", async () => {
+test("off Vercel with CRON_SECRET set, each schedule calls its path by its method with the secret, in UTC on a machine in another zone", async () => {
   expect(await scheduled({ CRON_SECRET: "test-only-cron-secret-0123456789" })).toEqual([
-    { ran: "a Bearer test-only-cron-secret-0123456789", schedule: "0 3 * * *" },
-    { ran: "b Bearer test-only-cron-secret-0123456789", schedule: "*/5 * * * *" },
+    {
+      next: "2026-01-01T03:00:00.000Z",
+      ran: "GET a Bearer test-only-cron-secret-0123456789",
+    },
+    {
+      next: "2026-01-01T00:05:00.000Z",
+      ran: "POST b Bearer test-only-cron-secret-0123456789",
+    },
   ])
 })
 
-test("with CRON_SECRET unset, or on Vercel, where Vercel drives the crons, nothing is scheduled", async () => {
+test("with CRON_SECRET unset, or on Vercel, where Vercel runs the schedules, nothing is scheduled", async () => {
   expect(await scheduled({})).toEqual([])
   expect(await scheduled({ CRON_SECRET: "test-only-cron-secret-0123456789", VERCEL: "1" })).toEqual(
     [],
