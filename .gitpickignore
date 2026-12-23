@@ -23,6 +23,7 @@ web/next/public/
 # the starter's own tests: each one needs a path this file leaves out, holds a rule of the starter's own repo, or turns red on a project's normal first steps
 .tests/api/hono/src/__snapshots__/openapi.e2e.test.ts.snap
 .tests/api/hono/src/openapi.e2e.test.ts
+.tests/api/hono/src/openapi.test.ts
 .tests/github/workflows/
 .tests/mocks.test.ts
 .tests/oxlintrc.test.ts
@@ -41,6 +42,7 @@ web/next/public/
 .tests/web/next/src/app/layout.e2e.test.ts
 .tests/web/next/src/components/file-names.test.ts
 .tests/web/next/src/components/marketing/
+.tests/web/next/src/components/ui/button-rules.test.ts
 
 # custom files
 # the sync ledger records what the CLI wrote into a given fork, so it is per-fork state: a fork must never receive one from the starter, which would overwrite its own and make every skill read as untracked.
