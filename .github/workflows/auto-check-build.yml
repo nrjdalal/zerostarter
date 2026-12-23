@@ -53,8 +53,9 @@ jobs:
       - name: Generate the data table samples, over a one-word and a two-word table, each skipped where the console has it
         run: |
           for table in session team-member; do
-            if find api/hono/src/routers "web/next/src/app/(console)" -name "admin-$table.ts" -o -path "*/$table/page.tsx" | grep -q .; then
-              echo "skipped the $table sample: its console route or page exists"
+            if find api/hono/src/routers "web/next/src/app/(console)" -name "admin-$table.ts" -o -path "*/$table/page.tsx" | grep -q . ||
+              grep -q "\"$table.remove\"" packages/config/src/console.ts; then
+              echo "skipped the $table sample: its console route, page or $table.remove action exists"
             else
               bun run new data-table "$table"
             fi
