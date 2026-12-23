@@ -80,7 +80,7 @@ Before it writes anything, sync downloads the starter's public git history (abou
 
 The line `init` strips from the navbar does not count as a change of yours.
 
-The output names the files the starter removed and you never changed, then ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/latest/`, at the same path. Git, lint, format and the type check ignore `.zerostarter/`, and the next sync empties it.
+The output names the files and skills the starter removed and you never changed, but none under a `PRESERVE_ON_SYNC` path, since those are yours. It then ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/latest/`, at the same path. Git, lint, format and the type check ignore `.zerostarter/`, and the next sync empties it.
 
 To finish a sync:
 

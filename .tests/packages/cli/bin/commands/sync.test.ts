@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
 import { join } from "pathe"
@@ -362,7 +370,7 @@ describe("a sync against a local copy of the starter", () => {
   │    git -C "<project>" diff <blob> <blob>
   │  packages/extra/new.ts -> .zerostarter/latest/packages/extra/new.ts
   │
-  └  Synced to the latest ZeroStarter. Check it with: bun run --cwd <project> check-types
+  └  Synced to the latest ZeroStarter. Check it with: bun run --cwd "<project>" check-types
 `)
     for (const path of [WORKFLOW, ".gitignore", ".tests/git.ts", INDEX]) {
       expect(readFileSync(join(project, `.zerostarter/latest/${path}`), "utf8")).toBe(
@@ -421,6 +429,13 @@ describe("a sync against a local copy of the starter", () => {
     await Bun.write(join(project, "edited.patch"), "mine\n")
     const skill = join(project, ".agents/skills/edited/SKILL.md")
     await Bun.write(skill, `${readFileSync(skill, "utf8")}Mine.\n`)
+    // WHY: an earlier sync recorded this skill, which the owner made from a copy of a synced one
+    const ledger = join(project, ".agents/skills/.sync.json")
+    const { untouched, ...rest } = await Bun.file(ledger).json()
+    await Bun.write(ledger, JSON.stringify({ ...rest, copied: untouched, untouched }))
+    cpSync(join(project, ".agents/skills/untouched"), join(project, ".agents/skills/copied"), {
+      recursive: true,
+    })
     await Bun.write(join(project, "arrives.ts"), "// mine\n")
     git(project, "add", "-A")
     git(project, "commit", "-q", "-m", "feat: mine")
@@ -446,7 +461,7 @@ describe("a sync against a local copy of the starter", () => {
     expect(report.replaceAll(project, "<project>").replace(/\b[0-9a-f]{40}\b/g, "<blob>"))
       .toStartWith(`The starter has removed these, and you have not changed them. Delete the ones you do not use:
   │  untouched.patch
-  │  .agents/skills/untouched
+  │  .agents/skills/untouched/SKILL.md
   ▲  Kept these as you left them, but the starter changed them as well, so your build may need a change from the new version. Each git diff shows what the starter changed:
   │  arrives.ts -> .zerostarter/latest/arrives.ts
   │  ${PAGE} -> .zerostarter/latest/${PAGE}

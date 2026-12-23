@@ -315,9 +315,9 @@ export const sync = async (argv: string[]) => {
       // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
       const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
       for (const name of skills.adopted) {
-        const folder = `.agents/skills/${name}`
-        if (!starterFiles.has(`${folder}/SKILL.md`) && !skills.unverified.includes(name))
-          removed.push(folder)
+        const path = `.agents/skills/${name}/SKILL.md`
+        const once = [...shipped].some((version) => version.startsWith(`${path} `))
+        if (once && !starterFiles.has(path) && !skills.unverified.includes(name)) removed.push(path)
       }
       return { added, changedToo, guide, kept, removed, skills }
     },
@@ -368,6 +368,6 @@ export const sync = async (argv: string[]) => {
     }
   }
   outro(
-    `${orange("Synced to the latest ZeroStarter.")} Check it with: bun run --cwd ${target} check-types`,
+    `${orange("Synced to the latest ZeroStarter.")} Check it with: bun run --cwd "${target}" check-types`,
   )
 }
