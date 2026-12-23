@@ -486,6 +486,38 @@ describe("a sync against a local copy of the starter", () => {
   })
 
   test.each([
+    ["stays out of a folder the owner deleted", [".tests/api/a.test.ts", ".tests/b.test.ts"]],
+    ["arrives in a folder the owner deleted one file of", [".tests/api/a.test.ts"]],
+  ])("a new starter file %s", async (_, deleted) => {
+    const starter = tmpDir("sync-starter")
+    git(starter, "init", "-q", "-b", "main")
+    await ship(starter, {
+      ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md\n",
+      ".tests/api/a.test.ts": "a\n",
+      ".tests/b.test.ts": "b\n",
+      "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
+      "package.json": '{ "name": "zerostarter", "private": true }\n',
+      "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
+    })
+    const project = join(tmpDir("sync-project"), "acme")
+    git(starter, "clone", "-q", starter, project)
+    convertRepo(project, { name: "acme" })
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "ci(init): re-baseline as acme")
+    git(project, "rm", "-q", ...deleted)
+    git(project, "commit", "-q", "-m", "feat: mine")
+    await ship(starter, { ".tests/new.test.ts": "new\n", "new/new.test.ts": "new\n" })
+
+    process.env.GIT_CONFIG_COUNT = "1"
+    process.env.GIT_CONFIG_KEY_0 = `url.${starter}.insteadOf`
+    process.env.GIT_CONFIG_VALUE_0 = "https://github.com/nrjdalal/zerostarter.git"
+    const { error } = await capture(() => sync([project]))
+    expect(error).toBe("")
+    expect(existsSync(join(project, ".tests/new.test.ts"))).toBe(deleted.length === 1)
+    expect(existsSync(join(project, "new/new.test.ts"))).toBe(true)
+  })
+
+  test.each([
     ["its install fails", { dependencies: { gone: "file:./gone" } }],
     ["its rollback fails", {}],
     ["Ctrl-C stops it", { scripts: { postinstall: "bun wait.ts" } }],

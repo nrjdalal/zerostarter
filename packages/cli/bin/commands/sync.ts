@@ -138,6 +138,9 @@ const rawEntries = async (cwd: string, command: string, ...rest: string[]) => {
   )
 }
 
+const foldersOf = (path: string) =>
+  [...path.matchAll(/\//g)].map(({ index }) => path.slice(0, index))
+
 export const sync = async (argv: string[]) => {
   const { positionals, values } = parseArgsOrExit(helpMessage, {
     allowPositionals: true,
@@ -227,9 +230,10 @@ export const sync = async (argv: string[]) => {
       const since = (await run("git", ["log", "-1", "-E", "--format=%H", init], target)).trim()
       const range = since ? `${since}..HEAD` : "HEAD"
       const deletions = await rawEntries(target, "log", "--format=", "--diff-filter=D", range)
-      const wasDeleted = new Set(deletions.map(({ path }) => path))
+      const wasDeleted = new Set(deletions.flatMap(({ path }) => [path, ...foldersOf(path)]))
 
       const tracked = new Set((await run("git", ["ls-files", "-z"], target)).split("\0"))
+      const live = new Set([...tracked].flatMap(foldersOf))
       const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
       const starterFiles = new Set(tree.split("\0"))
       const untracked = [...starterFiles].filter((path) => path && !tracked.has(path))
@@ -293,7 +297,10 @@ export const sync = async (argv: string[]) => {
         const inDeletedPkg = deletedPkgs.some((pkg) =>
           join(target, path).startsWith(dirname(pkg) + "/"),
         )
-        if (arrived ? !wasDeleted.has(path) && !inDeletedPkg : shipped.has(before)) continue
+        // WHY: a folder with no file left was deleted as a whole, so a file the starter adds there stays out
+        const inDeletedFolder = foldersOf(path).some((dir) => wasDeleted.has(dir) && !live.has(dir))
+        const deleted = wasDeleted.has(path) || inDeletedPkg || inDeletedFolder
+        if (arrived ? !deleted : shipped.has(before)) continue
         if (!arrived && basename(path) === "package.json") continue
         if (/ 0+$/.test(after) || held.has(after)) {
           kept.push(path)
