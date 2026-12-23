@@ -48,7 +48,7 @@ export const plan = async (template: string, name: string, root: string) => {
     kebab: name,
     root,
   })
-  // WHY: a fork takes no .tests folder, so a template's test would land in a suite that does not exist there.
+  // WHY: a project may have deleted its .tests, so a template's test would land in a suite that does not exist there.
   const created = files.filter(
     ({ path }) => !path.startsWith(".tests/") || existsSync(join(root, ".tests")),
   )
