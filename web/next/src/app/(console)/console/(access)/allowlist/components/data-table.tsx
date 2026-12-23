@@ -21,10 +21,10 @@ import {
   useDataTable,
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
 import { useBulkAction } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
-import { toastError } from "@/lib/toast-error"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
@@ -104,7 +104,10 @@ export const AllowlistDataTable = () => {
                 setAddOpen(true)
                 loadAddRuleDialog().then(setAddDialog, () => {
                   setAddOpen(false)
-                  toastError(undefined, "Failed to load. Please try again, or reload the page.")
+                  toast.add({
+                    title: "Failed to load. Please try again, or reload the page.",
+                    type: "error",
+                  })
                 })
               }}
             >
