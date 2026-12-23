@@ -90,7 +90,8 @@ export const OrgSwitcher = () => {
   const handleSetActive = async (organizationId: string) => {
     try {
       setOrgTransitioning(true)
-      await authClient.organization.setActive({ organizationId })
+      const { error } = await authClient.organization.setActive({ organizationId })
+      if (error) throw new Error(error.message)
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch {
@@ -169,6 +170,7 @@ export const OrgSwitcher = () => {
             await Promise.all([refetchOrgs(), refetchActiveOrg()])
           }}
           open={createDialogOpen}
+          orgTransitioning={orgTransitioning}
           setOpen={setCreateDialogOpen}
           setOrgTransitioning={setOrgTransitioning}
         />
