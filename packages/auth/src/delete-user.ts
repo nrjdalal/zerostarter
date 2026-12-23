@@ -1,3 +1,4 @@
+import { DELETE_ACCOUNT_SIGN_IN_AGE } from "@packages/config/limits"
 import { db, member, organization, team, teamMember, user } from "@packages/db"
 import type { GenericEndpointContext } from "better-auth"
 import { APIError } from "better-auth/api"
@@ -12,8 +13,16 @@ export const deleteUser = async (
   { id }: { id: string },
   context: GenericEndpointContext | null,
 ) => {
-  if (context?.context.session?.session.impersonatedBy) {
+  const session = context?.context.session?.session
+  if (session?.impersonatedBy) {
     throw refuse("You are acting as this person, so you cannot delete their account.")
+  }
+  // WHY: freshAge is 0 for the device list, which turns off Better Auth's own check of the sign-in's age here.
+  if (
+    session?.userId === id &&
+    Date.now() - new Date(session.createdAt).getTime() > DELETE_ACCOUNT_SIGN_IN_AGE
+  ) {
+    throw refuse("Sign in again to delete your account.")
   }
   await db.transaction(async (tx) => {
     // WHY: the owners and the account lock in id order, as the console's own writes do, so of the last two owners the second one waits and then reads the first one gone.

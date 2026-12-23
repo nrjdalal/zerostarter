@@ -17,21 +17,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { z } from "@/lib/zod"
+
+const SIGN_IN_AGAIN = "Sign in again to delete your account."
 
 export const DeleteAccountDialog = ({
   email,
   open,
   setOpen,
+  signInAgain,
   userId,
 }: {
   email: string
   open: boolean
   setOpen: (open: boolean) => void
+  signInAgain: boolean
   userId: string
 }) => {
-  const [error, setError] = useState("")
+  const [error, setError] = useState(signInAgain ? SIGN_IN_AGAIN : "")
   const form = useForm({
     defaultValues: { email: "" },
     onSubmit: async () => {
@@ -68,7 +73,7 @@ export const DeleteAccountDialog = ({
         setOpen(next)
         if (next || form.state.isSubmitting) return
         form.reset()
-        setError("")
+        setError(signInAgain ? SIGN_IN_AGAIN : "")
       }}
     >
       <DialogContent render={<Form form={form} />}>
@@ -80,16 +85,18 @@ export const DeleteAccountDialog = ({
             activity log keeps your email address. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
-        <form.Field name="email">
-          {(field) => (
-            <TextField
-              field={field}
-              autoComplete="off"
-              label={<span className="break-all">Type {email} to confirm</span>}
-              type="email"
-            />
-          )}
-        </form.Field>
+        {error !== SIGN_IN_AGAIN && (
+          <form.Field name="email">
+            {(field) => (
+              <TextField
+                field={field}
+                autoComplete="off"
+                label={<span className="break-all">Type {email} to confirm</span>}
+                type="email"
+              />
+            )}
+          </form.Field>
+        )}
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
@@ -97,9 +104,22 @@ export const DeleteAccountDialog = ({
         )}
         <DialogFooter>
           <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-          <SubmitButton form={form} variant="destructive">
-            Delete account
-          </SubmitButton>
+          {error === SIGN_IN_AGAIN ? (
+            <Button
+              type="button"
+              onClick={async () => {
+                const result = await authClient.signOut().catch(() => null)
+                if (result?.data) window.location.assign("/")
+                else toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
+              }}
+            >
+              Sign in again
+            </Button>
+          ) : (
+            <SubmitButton form={form} variant="destructive">
+              Delete account
+            </SubmitButton>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

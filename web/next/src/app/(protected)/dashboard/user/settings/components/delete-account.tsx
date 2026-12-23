@@ -9,7 +9,7 @@ import { toast } from "@/components/ui/toast"
 const loadDeleteAccountDialog = () =>
   import("@/app/(protected)/dashboard/user/settings/components/delete-account-dialog")
 
-export const DeleteAccount = ({ email, userId }: { email: string; userId: string }) => {
+export const DeleteAccount = (props: { email: string; signInAgain: boolean; userId: string }) => {
   const [dialog, setDialog] = useState<Awaited<ReturnType<typeof loadDeleteAccountDialog>>>()
   const [open, setOpen] = useState(false)
   const { elementRef } = useForesight<HTMLButtonElement>({
@@ -41,9 +41,7 @@ export const DeleteAccount = ({ email, userId }: { email: string; userId: string
       >
         Delete account
       </Button>
-      {dialog && (
-        <dialog.DeleteAccountDialog email={email} open={open} setOpen={setOpen} userId={userId} />
-      )}
+      {dialog && <dialog.DeleteAccountDialog {...props} open={open} setOpen={setOpen} />}
     </section>
   )
 }

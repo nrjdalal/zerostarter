@@ -401,6 +401,20 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     })
   }
 
+  // WHY: a renewal moves updated_at to now and leaves created_at, and only the second one says when the person signed in.
+  test("a sign-in older than a day is refused, though the session was renewed", async () => {
+    const person = await signInAs(sql, SEEDED_ID)
+    const age = (hours: number) =>
+      sql`update session set created_at = now() at time zone 'utc' - make_interval(hours => ${hours}), updated_at = now() at time zone 'utc' where user_id = ${SEEDED_ID}`
+    await age(25)
+    const { message, status } = await deleteAccount(person)
+    expect(status).toBe(403)
+    expect(message).toBe("Sign in again to delete your account.")
+    expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+    await age(23)
+    expect(await deleteAccount(person)).toEqual(deleted)
+  })
+
   test("a banned person is refused, so a new sign-up cannot clear the ban", async () => {
     const person = await signInAs(sql, SEEDED_ID)
     await sql`update "user" set banned = true where id = ${SEEDED_ID}`

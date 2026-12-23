@@ -169,7 +169,7 @@ Better Auth caches the session in a cookie for `maxAge: 300` (~5 minutes), so a 
 
 Four reads deliberately skip that cache: the console page gate, the API's console middleware, the site navbar's Login or Dashboard button (`web/next/src/components/common/navbar.tsx`), and `assertDashboardAccess()`, which each dashboard page and the dashboard layout share through React `cache()`, so a request makes it once. Each is correctness, since a demotion, a ban or a sign-out elsewhere has to land on the next request rather than at the end of a window. The dashboard's read also draws the Console cross-link, and there the direction that matters is promotion: on a cached read someone you just lifted to `member` cannot see the console for up to five minutes, even though `/console` already admits them, and that link is how they would find it. The cost is a session lookup per dashboard render, on the API side of a round trip that happens anyway. The navbar's read is what lets someone signed out elsewhere see Login at once: on a cached read it would show Dashboard for up to five minutes, and the button would send them to `/dashboard` and straight back home. It runs through TanStack Query (`useQuery` around `authClient.getSession({ query: { disableCookieCache: true } })`), since Better Auth's `useSession()` has no option to skip the cache on its first read. That uncached read also clears the dead session cookies, which a server-side read cannot do. A ban written straight to the database keeps the session, so the navbar shows Login when the session's user is `banned`, as the dashboard gate redirects one home.
 
-`freshAge: 0` turns off Better Auth's session age check. By default it refuses to list a person's devices (`listSessions`) or unlink a sign-in method (`unlinkAccount`) once the sign-in is a day old, and a sign-in never gets younger, so [Settings](/docs/manage/dashboard#settings) would lose its device list on the second day. It also means that [deleting an account](#delete-account) does not ask for a recent sign-in.
+`freshAge: 0` turns off Better Auth's session age check. By default it refuses to list a person's devices (`listSessions`) or unlink a sign-in method (`unlinkAccount`) once the sign-in is a day old, and a sign-in never gets younger, so [Settings](/docs/manage/dashboard#settings) would lose its device list on the second day. [Deleting an account](#delete-account) has its own check of the sign-in's age, since this turns Better Auth's off there too.
 
 Reading the session is one call on either side:
 
@@ -187,7 +187,7 @@ A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no ses
 
 ## Delete account
 
-A person deletes their own account at the end of [Settings](/docs/manage/dashboard#settings), through Better Auth's `deleteUser`. They type their email address first. That guards against a slip, not against an attacker: only the browser checks the typed address, and the API deletes the account of any open session that asks. Once your project sends email, add [`sendDeleteAccountVerification`](https://better-auth.com/docs/concepts/users-accounts#delete-user) to `user.deleteUser` in `packages/auth/src/index.ts`, and an account goes only after a click in that email.
+A person deletes their own account at the end of [Settings](/docs/manage/dashboard#settings), through Better Auth's `deleteUser`. They type their email address first. That guards against a slip, not against an attacker, since only the browser checks the typed address. The API checks the sign-in instead: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE` in `packages/config/src/limits.ts`) is refused, and the dialog then asks the person to sign in again before they type. The starter sends no email to confirm a delete. Once your project sends email, add [`sendDeleteAccountVerification`](https://better-auth.com/docs/concepts/users-accounts#delete-user) to `user.deleteUser` in `packages/auth/src/index.ts`, and an account goes only after a click in that email.
 
 `packages/auth/src/delete-user.ts` runs the delete in one transaction and locks the rows it checks. It refuses, with a sentence the dialog shows:
 
@@ -195,6 +195,7 @@ A person deletes their own account at the end of [Settings](/docs/manage/dashboa
 - **The only owner of an organization with other members.** The sentence names it. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
 - **A banned person**, since a new sign-up would clear the ban.
 - **An admin acting as that person** (a session with `impersonatedBy` set).
+- **A person who signed in more than a day ago.** Signing in again is all it takes.
 
 | Goes with the account                        | Stays                                                                  |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
