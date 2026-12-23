@@ -238,6 +238,13 @@ describe("a sync against a local copy of the starter", () => {
     delete process.env.GIT_CONFIG_VALUE_0
   })
 
+  const ship = async (starter: string, files: Record<string, string>) => {
+    for (const [path, content] of Object.entries(files))
+      await Bun.write(join(starter, path), content)
+    git(starter, "add", "-A")
+    git(starter, "commit", "-q", "-m", "ship")
+  }
+
   test("the owner's changes and deletions stay, each is named, and the project type checks", async () => {
     const INDEX = "api/hono/src/index.ts"
     const LINK = ".github/skills"
@@ -400,7 +407,7 @@ describe("a sync against a local copy of the starter", () => {
     const SOURCE = "https://github.com/nrjdalal/zerostarter"
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
-    for (const [path, content] of Object.entries({
+    await ship(starter, {
       ".agents/skills/edited/SKILL.md": `---\nname: edited\nsource: ${SOURCE}\n---\n\nOld.\n`,
       ".agents/skills/untouched/SKILL.md": `---\nname: untouched\nsource: ${SOURCE}\n---\n\nOld.\n`,
       ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md, packages/db/drizzle/\n",
@@ -413,10 +420,7 @@ describe("a sync against a local copy of the starter", () => {
       [PAGE]: "starter old\n\n\n\n\nend\n",
       "untouched.patch": "starter\n",
       "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
-    }))
-      await Bun.write(join(starter, path), content)
-    git(starter, "add", "-A")
-    git(starter, "commit", "-q", "-m", "ship")
+    })
     const project = join(tmpDir("sync-project"), "acme")
     git(starter, "clone", "-q", starter, project)
     convertRepo(project, { name: "acme" })
@@ -442,15 +446,12 @@ describe("a sync against a local copy of the starter", () => {
 
     for (const path of [".agents", "edited.patch", "packages/db/drizzle", "untouched.patch"])
       rmSync(join(starter, path), { recursive: true })
-    for (const [path, content] of Object.entries({
+    await ship(starter, {
       "arrives.ts": "starter new\n",
       [NAVBAR]:
         'const links = [\n  { href: "/docs", label: "Guides" },\n  { href: "/hire", label: "Hire" },\n]\n',
       [PAGE]: "starter new\n\n\n\n\nend\n",
-    }))
-      await Bun.write(join(starter, path), content)
-    git(starter, "add", "-A")
-    git(starter, "commit", "-q", "-m", "ship")
+    })
     process.env.GIT_CONFIG_COUNT = "1"
     process.env.GIT_CONFIG_KEY_0 = `url.${starter}.insteadOf`
     process.env.GIT_CONFIG_VALUE_0 = "https://github.com/nrjdalal/zerostarter.git"
@@ -481,6 +482,73 @@ describe("a sync against a local copy of the starter", () => {
     ])
     for (const path of ["edited.patch", "untouched.patch"])
       expect(existsSync(join(project, path))).toBe(true)
+  })
+
+  test.each([
+    ["its install fails", { dependencies: { gone: "file:./gone" } }],
+    ["its rollback fails", {}],
+    ["Ctrl-C stops it", { scripts: { postinstall: "bun wait.ts" } }],
+    ["Ctrl-C stops it in a terminal", { scripts: { postinstall: "bun wait.ts" } }],
+  ])("a sync that stops halfway because %s says how to go back", async (reason, latest) => {
+    const interrupted = "scripts" in latest
+    const inTerminal = reason.endsWith("terminal")
+    // WHY: Windows sends no Ctrl-C to a process group, and its terminal writes its own wrap codes
+    if (interrupted && process.platform === "win32") return
+    const starter = tmpDir("sync-starter")
+    git(starter, "init", "-q", "-b", "main")
+    await ship(starter, {
+      ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md\n",
+      "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
+      "package.json": '{ "name": "zerostarter", "private": true }\n',
+      "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
+    })
+    const project = join(tmpDir("sync-project"), "acme")
+    git(starter, "clone", "-q", starter, project)
+    convertRepo(project, { name: "acme" })
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "ci(init): re-baseline as acme")
+    await ship(starter, {
+      "package.json": JSON.stringify({ name: "zerostarter", private: true, ...latest }),
+      "wait.ts": 'await Bun.write("waiting", "")\nawait Bun.sleep(60_000)\n',
+    })
+
+    const lock = join(project, ".git/index.lock")
+    if (Object.keys(latest).length === 0) writeFileSync(lock, "")
+    let screen = ""
+    const proc = Bun.spawn(
+      [process.execPath, fromRoot("packages/cli/bin/index.ts"), "sync", project],
+      {
+        detached: interrupted,
+        env: {
+          ...process.env,
+          GIT_CONFIG_COUNT: "1",
+          GIT_CONFIG_KEY_0: `url.${starter}.insteadOf`,
+          GIT_CONFIG_VALUE_0: "https://github.com/nrjdalal/zerostarter.git",
+        },
+        stderr: "pipe",
+        stdout: "pipe",
+        ...(inTerminal && {
+          terminal: {
+            cols: 400,
+            data: (_: Bun.Terminal, chunk: Uint8Array) => (screen += Buffer.from(chunk)),
+          },
+        }),
+      },
+    )
+    if (interrupted) {
+      while (!existsSync(join(project, "waiting"))) await Bun.sleep(50)
+      if (inTerminal) proc.terminal?.write("\x03")
+      else process.kill(-proc.pid, "SIGINT")
+    }
+    expect(await proc.exited).not.toBe(0)
+    if (inTerminal) expect(screen.lastIndexOf("[?7h")).toBeGreaterThan(screen.lastIndexOf("[?7l"))
+    const out = stripVTControlCharacters(screen || (await new Response(proc.stdout).text()))
+    expect(git(project, "status", "--porcelain")).not.toBe("")
+    expect(out).toContain(`Sync stopped before it finished, and ${project} holds the changes`)
+    rmSync(lock, { force: true })
+    for (const [, path = "", args = ""] of out.matchAll(/git -C "(.+)" (reset --hard|clean -fd)/g))
+      git(path, ...args.split(" "))
+    expect(git(project, "status", "--porcelain")).toBe("")
   })
 
   test("a history it cannot read stops the sync before it writes anything", async () => {

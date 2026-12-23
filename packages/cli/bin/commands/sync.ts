@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from "pathe"
 
 import { fixDangling, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/convert"
 import { parseForkLayout } from "@/fork-layout"
-import { bunInstall, gitRestore, requireCleanRepo, withRollback } from "@/git"
+import { bunInstall, gitIsClean, gitRestore, requireCleanRepo, withRollback } from "@/git"
 import { exists, findPackageJsons, read, readJson, remove, write, writeJson } from "@/io"
 import { mergePkg } from "@/pkg"
 import type { Pkg } from "@/pkg"
@@ -168,7 +168,16 @@ export const sync = async (argv: string[]) => {
 
   // Read the starter's history and its fork boundary before the overlay, so a fetch error aborts before mutating the fork.
   const history = mkdtempSync(join(tmpdir(), "zerostarter-"))
-  process.once("exit", () => remove(history))
+  let unfinished = false
+  process.once("SIGINT", () => process.exit(130))
+  process.once("exit", () => {
+    remove(history)
+    if (!unfinished) return
+    logWarn(
+      `Sync stopped before it finished, and ${target} holds the changes it made so far. To go back to your last commit, then sync again:`,
+      [`git -C "${target}" reset --hard`, `git -C "${target}" clean -fd`],
+    )
+  })
   const shipped = new Set<string>()
   let ignore = ""
   try {
@@ -235,6 +244,7 @@ export const sync = async (argv: string[]) => {
         (path) => `:(exclude,literal)${path}`,
       )
       const checkout = ["checkout", "-q", "-f", "main", "--", ".", ...skipped]
+      unfinished = true
       await run("git", ["--git-dir", history, "--work-tree", target, ...checkout], target)
       // Reconcile files the overlay re-added that mix shared + author-only code (fonts.ts, navbar).
       fixDangling(target, forkOwnsMarketingFonts)
@@ -321,7 +331,10 @@ export const sync = async (argv: string[]) => {
       }
       return { added, changedToo, guide, kept, removed, skills }
     },
-  )
+  ).catch(async (err) => {
+    unfinished = !(await gitIsClean(target))
+    throw err
+  })
 
   logStep("Overlaid the latest ZeroStarter (content, public/marketing, and branding preserved)")
 
@@ -367,6 +380,7 @@ export const sync = async (argv: string[]) => {
       )
     }
   }
+  unfinished = false
   outro(
     `${orange("Synced to the latest ZeroStarter.")} Check it with: bun run --cwd "${target}" check-types`,
   )
