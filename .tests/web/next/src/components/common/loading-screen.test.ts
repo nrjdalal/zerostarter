@@ -15,7 +15,7 @@ const render = (logo?: string): string => {
 }
 const words = (html: string) =>
   html
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<style>.*?<\/style>|<[^>]+>/g, " ")
     .trim()
     .split(/ {2,}/)
 const { logo } = site
@@ -25,19 +25,15 @@ afterAll(() => {
 })
 
 test("the loading screen draws the logo that site.ts names, and the project's name while it names none", () => {
-  expect(render("/logo.svg")).toContain("background-image:url(/logo.svg)")
+  expect(render("/logo.svg")).toContain("background:url(/logo.svg)")
   expect(words(render("/logo.svg"))).toEqual(["Loading"])
-  const name = renderToStaticMarkup(site.name)
-  expect(words(render())).toEqual(["Loading", name, name])
+  expect(words(render())).toEqual(["Loading", renderToStaticMarkup(site.name)])
 })
 
-test("a screen reader hears Loading alone, and the drawing stays hidden for its first 300 ms", () => {
+test("a screen reader hears Loading alone, and the screen stays hidden for its first 300 ms", () => {
   for (const html of [render("/logo.svg"), render()]) {
-    const [heard, drawing] = html.split('<div aria-hidden="true"')
-    expect(heard).toBe('<div role="status"><span class="sr-only">Loading</span>')
-    const classes = drawing.match(/^ class="([^"]*)"/)?.[1].split(" ")
-    expect(classes).toEqual(
-      expect.arrayContaining(["animate-in", "delay-300", "fade-in", "fill-mode-backwards"]),
-    )
+    expect(words(html.replace(/<span aria-hidden="true".*?<\/span>/, ""))).toEqual(["Loading"])
+    expect(html).toMatch(/^<div role="status"[^>]* style="animation:load-in 1\.8s \.3s [^,]*both,/)
+    expect(html).toContain("@keyframes load-in{0%{opacity:0}")
   }
 })

@@ -1,41 +1,28 @@
 import { site } from "@packages/config/site"
-import { cn } from "cn"
+
+// WHY: the keyframes travel in the screen's own HTML, so a page without the screen loads none of them. At 58% opacity a logo in the text colour reads as `text-muted-foreground`, in light and in dark.
+const css =
+  "@keyframes load-in{0%{opacity:0}11%{opacity:.58}}@keyframes load-on{50%{opacity:.75}}@media(prefers-reduced-motion:reduce){@keyframes load-in{0%{opacity:0}11%{opacity:1}}@keyframes load-on{}}"
 
 // WHY: an auth gate's fallback streams before the gate answers, so it reads nothing in the browser and names no area that a refused visitor could learn of.
-export const LoadingScreen = () => {
-  // WHY: a project's own site.ts may hold no logo, so its type cannot be counted on here.
-  const logo = "logo" in site && typeof site.logo === "string" && `url(${site.logo})`
-
-  const fade =
-    "absolute inset-0 animate-in delay-500 duration-1600 ease-in-out fill-mode-backwards fade-in motion-reduce:animate-none"
-
-  return (
-    <div role="status">
-      <span className="sr-only">Loading</span>
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 grid animate-in place-content-center delay-300 duration-200 fill-mode-backwards fade-in"
-      >
-        <div className="relative animate-out font-heading text-2xl font-bold delay-2400 duration-1200 ease-in-out direction-alternate fade-out-75 repeat-infinite motion-reduce:animate-none">
-          {logo ? (
-            <>
-              <span
-                className="block size-20 bg-muted-foreground mask-exclude [mask-mode:luminance,alpha] mask-contain mask-center mask-no-repeat dark:mask-intersect dark:[mask-mode:luminance]"
-                style={{ maskImage: `${logo}, ${logo}` }}
-              />
-              <span
-                className={cn(fade, "bg-contain bg-center bg-no-repeat")}
-                style={{ backgroundImage: logo }}
-              />
-            </>
-          ) : (
-            <>
-              <span className="text-muted-foreground">{site.name}</span>
-              <span className={fade}>{site.name}</span>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
+export const LoadingScreen = () => (
+  <div
+    role="status"
+    className="fixed inset-0 grid place-content-center"
+    style={{
+      animation: "load-in 1.8s .3s ease-in-out both,load-on 2.4s 2.4s ease-in-out infinite",
+    }}
+  >
+    <style>{css}</style>
+    <span className="sr-only">Loading</span>
+    {"logo" in site && typeof site.logo === "string" ? (
+      <span
+        style={{ background: `url(${site.logo}) center/contain no-repeat`, height: 80, width: 80 }}
+      />
+    ) : (
+      <span aria-hidden="true" className="font-heading text-2xl font-bold">
+        {site.name}
+      </span>
+    )}
+  </div>
+)
