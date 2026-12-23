@@ -168,7 +168,16 @@ export const sync = async (argv: string[]) => {
 
   // Read the starter's history and its fork boundary before the overlay, so a fetch error aborts before mutating the fork.
   const history = mkdtempSync(join(tmpdir(), "zerostarter-"))
-  process.once("exit", () => remove(history))
+  let unfinished = false
+  process.once("SIGINT", () => process.exit(130))
+  process.once("exit", () => {
+    remove(history)
+    if (!unfinished) return
+    logWarn(
+      `Sync stopped before it finished, and ${target} holds the changes it made so far. To go back to your last commit, then sync again:`,
+      [`git -C ${target} reset --hard`, `git -C ${target} clean -fd`],
+    )
+  })
   const shipped = new Set<string>()
   let ignore = ""
   try {
@@ -213,6 +222,7 @@ export const sync = async (argv: string[]) => {
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
+      unfinished = true
       // WHY: a clone that init converted also holds the starter's own deletions, all before its last init commit
       const init = "--grep=^ci\\((re)?init\\): re-baseline as "
       const since = (await run("git", ["log", "-1", "-E", "--format=%H", init], target)).trim()
@@ -315,7 +325,10 @@ export const sync = async (argv: string[]) => {
       const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
       return { added, changedToo, guide, kept, removed, skills }
     },
-  )
+  ).catch((err) => {
+    unfinished = false
+    throw err
+  })
 
   logStep("Overlaid the latest ZeroStarter (content, public/marketing, and branding preserved)")
 
@@ -361,6 +374,7 @@ export const sync = async (argv: string[]) => {
       )
     }
   }
+  unfinished = false
   outro(
     `${orange("Synced to the latest ZeroStarter.")} Check it with: bun run --cwd ${target} check-types`,
   )

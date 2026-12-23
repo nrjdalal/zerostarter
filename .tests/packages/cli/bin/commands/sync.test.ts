@@ -460,6 +460,65 @@ describe("a sync against a local copy of the starter", () => {
       expect(existsSync(join(project, path))).toBe(true)
   })
 
+  test.each([
+    ["its install fails", { dependencies: { gone: "file:./gone" } }],
+    ["the owner presses Ctrl-C", { scripts: { postinstall: "bun wait.ts" } }],
+  ])("a sync that stops halfway because %s says how to go back", async (_, latest) => {
+    const interrupted = "scripts" in latest
+    // WHY: Windows has no signal to send another process, only a hard stop
+    if (interrupted && process.platform === "win32") return
+    const starter = tmpDir("sync-starter")
+    git(starter, "init", "-q", "-b", "main")
+    const ship = async (files: Record<string, string>) => {
+      for (const [path, content] of Object.entries(files))
+        await Bun.write(join(starter, path), content)
+      git(starter, "add", "-A")
+      git(starter, "commit", "-q", "-m", "ship")
+    }
+    await ship({
+      ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md\n",
+      "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
+      "package.json": '{ "name": "zerostarter", "private": true }\n',
+      "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
+    })
+    const project = join(tmpDir("sync-project"), "acme")
+    git(starter, "clone", "-q", starter, project)
+    convertRepo(project, { name: "acme" })
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "ci(init): re-baseline as acme")
+    await ship({
+      "package.json": JSON.stringify({ name: "zerostarter", private: true, ...latest }),
+      "wait.ts": 'await Bun.write("waiting", "")\nawait Bun.sleep(60_000)\n',
+    })
+
+    const proc = Bun.spawn(
+      [process.execPath, fromRoot("packages/cli/bin/index.ts"), "sync", project],
+      {
+        detached: interrupted,
+        env: {
+          ...process.env,
+          GIT_CONFIG_COUNT: "1",
+          GIT_CONFIG_KEY_0: `url.${starter}.insteadOf`,
+          GIT_CONFIG_VALUE_0: "https://github.com/nrjdalal/zerostarter.git",
+        },
+        stderr: "pipe",
+        stdout: "pipe",
+      },
+    )
+    if (interrupted) {
+      while (!existsSync(join(project, "waiting"))) await Bun.sleep(50)
+      // WHY: a terminal sends Ctrl-C to the whole process group
+      process.kill(-proc.pid, "SIGINT")
+    }
+    const out = stripVTControlCharacters(await new Response(proc.stdout).text())
+    expect(await proc.exited).not.toBe(0)
+    expect(git(project, "status", "--porcelain")).not.toBe("")
+    expect(out).toContain(`Sync stopped before it finished, and ${project} holds the changes`)
+    for (const [, args = ""] of out.matchAll(/git -C \S+ (reset --hard|clean -fd)/g))
+      git(project, ...args.split(" "))
+    expect(git(project, "status", "--porcelain")).toBe("")
+  })
+
   test("a history it cannot read stops the sync before it writes anything", async () => {
     committedRepo()
     process.env.GIT_CONFIG_COUNT = "1"
