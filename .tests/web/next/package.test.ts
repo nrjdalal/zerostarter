@@ -19,6 +19,6 @@ test("start drops the pages an older build's server stored, and keeps the build'
     join(server, "server.js"),
     `for (const page of ${JSON.stringify([stored, built])}) console.log(await Bun.file(page).exists())`,
   )
-  const run = Bun.spawnSync([process.execPath, "run", "start"], { cwd: app, stderr: "pipe" })
+  const run = Bun.spawnSync([process.execPath, "run", "start"], { cwd: app })
   expect(run.stdout.toString().trim().split(/\s+/)).toEqual(["false", "true"])
 })
