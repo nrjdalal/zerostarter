@@ -24,6 +24,7 @@ import {
   snapshotSkills,
 } from "@/skills"
 import type { GuideReconcile, SkillReconcile } from "@/skills"
+import { run } from "@/spawn"
 
 import { parseArgsOrExit } from "./_args"
 import { ensureBun } from "./_bun"
@@ -159,7 +160,7 @@ export const sync = async (argv: string[]) => {
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  const { guide, skills } = await withRollback(
+  const { added, guide, skills } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -186,13 +187,19 @@ export const sync = async (argv: string[]) => {
       })
       // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
       const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
-      return { guide, skills }
+      return { added, guide, skills }
     },
   )
 
   logStep("Overlaid the latest ZeroStarter (content, public/marketing, and branding preserved)")
 
   await bunInstall(target)
+
+  // WHY: new flags land above the fork's own, and its lint sorts them; an error it cannot fix is the fork's own
+  if (added.length > 0)
+    await run("bunx", ["--bun", "oxlint", "--fix", "packages/config/src/site.ts"], target).catch(
+      () => "",
+    )
 
   await fillSkillTables(target)
 

@@ -77,7 +77,8 @@ jobs:
         if: hashFiles('packages/cli/package.json') != ''
         run: |
           set -o pipefail
-          fresh="$RUNNER_TEMP/fresh"
+          # WHY: a name this long wraps a line of the site.ts the CLI writes
+          fresh="$RUNNER_TEMP/a-project-name-long-enough-to-wrap-a-line"
           mkdir "$fresh"
           # WHY: HEAD leaves out the samples written above
           git archive HEAD | tar -x -C "$fresh"

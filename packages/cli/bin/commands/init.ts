@@ -8,6 +8,7 @@ import { dockerRunning, hasPostgresUrl, provisionDatabase, seedEnv } from "@/db"
 import { bunInstall, fetchZerostarter, gitBranch, gitCommitAll, gitInit } from "@/git"
 import { exists } from "@/io"
 import { regenerateSkillTables } from "@/skills"
+import { run } from "@/spawn"
 import { DEFAULT_FEATURES } from "@/templates"
 import type { FeatureFlags } from "@/templates"
 
@@ -236,6 +237,9 @@ export const init = async (argv: string[]) => {
 
   // Fill the generated skills tables in the AGENTS.md the rebrand just wrote, so the fork's first commit does not trip its own pre-commit hook on empty ones.
   await regenerateSkillTables(target)
+
+  // WHY: a long project name wraps a line of site.ts, which the templates cannot know; an older bun has no fmt, and the project still stands without it
+  await run("bun", ["fmt"], target).catch(() => "")
 
   await gitCommitAll(target, `ci(init): re-baseline as ${name}`)
 
