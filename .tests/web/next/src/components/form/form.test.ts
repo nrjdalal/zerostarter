@@ -264,15 +264,17 @@ test("one send at a time: a second one while the first is out does nothing", asy
   expect(sent).toEqual(["Jane Roe", "Jane Roe"])
 })
 
-test("a send stopped by a field that is not on the page names the field", async () => {
+test("a send stopped by a field that is not on the page names the field, in development alone", async () => {
   const { find } = mount({ hide: "role", values: { ...GOOD, role: "" } })
   const button = find("[type=submit]")
   // WHY: bun test fails on any unhandled rejection, so the test calls the form's own handler, read off React's tree, and awaits what it throws.
   let fiber = Object.entries<any>(button).find(([key]) => key.startsWith("__reactFiber$"))![1]
   while (fiber.type !== "form") fiber = fiber.return
   const event = { currentTarget: find("form"), preventDefault: () => {} }
-  await expect(fiber.memoizedProps.onSubmit(event)).rejects.toThrow(
-    "No field on screen shows: role",
+  // WHY: Bun writes NODE_ENV into the code as it loads, so one run sees one mode: GitHub's checks run in production, where the send stays quiet, and a local run sees the message.
+  const outcome = await fiber.memoizedProps.onSubmit(event).catch((error: Error) => error.message)
+  expect(outcome).toBe(
+    process.env.NODE_ENV === "production" ? undefined : "No field on screen shows: role",
   )
   await settle()
 })
