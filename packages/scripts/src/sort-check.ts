@@ -399,7 +399,9 @@ if (import.meta.main) {
     }
   }
   if (written.length) await Bun.$`bun fmt ${written}`.cwd(root).quiet()
-  const stale = unknownExceptions(exceptions, all, files)
+  const there = await Promise.all(exceptions.map((e) => Bun.file(join(root, e.path)).exists()))
+  const present = exceptions.filter((_, i) => there[i]).map((e) => e.path)
+  const stale = unknownExceptions(exceptions, all, present)
   const unordered = !isSorted(exceptions.map((e) => `${e.path} ${e.anchor}`))
   const blank = exceptions.filter((e) => !e.reason?.trim())
   const left = all.filter((f) => !kept(f.path)(f.anchor) && !(fix && f.fixable))

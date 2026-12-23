@@ -61,22 +61,21 @@ const check = async (cwd: string) => {
   return { code: await run.exited, out: await new Response(run.stdout).text() }
 }
 
-const inFork = async (site: string, readme?: string) => {
+const inFork = (site: string, readme?: string) => {
   const dir = tmpDir("sync-features-fork")
   mkdirSync(join(dir, "packages/config/src"), { recursive: true })
   writeFileSync(join(dir, "packages/config/src/site.ts"), site)
   if (readme !== undefined) writeFileSync(join(dir, "README.md"), readme)
-  return check(dir)
+  return dir
 }
 
 test("sync-features --check passes in a fork layout with no docs or README", async () => {
-  expect((await inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES))).code).toBe(0)
+  expect((await check(inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES)))).code).toBe(0)
 })
 
 test("sync-features skips a fork's README that has no markers, with one printed line", async () => {
-  const run = await inFork(
-    siteTemplate({ name: "acme" }, DEFAULT_FEATURES),
-    readmeTemplate({ name: "acme" }),
+  const run = await check(
+    inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES), readmeTemplate({ name: "acme" })),
   )
   expect(run.code).toBe(0)
   expect(run.out).toContain("sync-features: skipped README.md")
@@ -87,12 +86,12 @@ test("the starter has every file sync-features writes, each with its markers", a
 })
 
 test("sync-features names each docs file it skips", async () => {
-  const run = await inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES))
+  const run = await check(inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES)))
   for (const file of ["features.mdx", "cli.mdx", "README.md"]) expect(run.out).toContain(file)
 })
 
 test("sync-features skips, with one printed line, a site.ts from an older CLI", async () => {
-  const run = await inFork("export const features = {\n  blog: true,\n}\n")
+  const run = await check(inFork("export const features = {\n  blog: true,\n}\n"))
   expect(run.code).toBe(0)
   expect(run.out).toContain("skipped")
 })
