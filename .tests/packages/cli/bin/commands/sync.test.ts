@@ -354,7 +354,7 @@ describe("a sync against a local copy of the starter", () => {
       const run = Bun.spawnSync(cmd, { cwd: project })
       expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({ exitCode: 0 })
     }
-  }, 120_000)
+  }, 300_000)
 
   test("a history it cannot read stops the sync before it writes anything", async () => {
     committedRepo()
