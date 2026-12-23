@@ -42,6 +42,7 @@ describe.each([
   ["auto-e2e", "e2e", last],
   ["auto-test", "plan", first],
   ["auto-test", "test", last],
+  ["cli-check", "cli-check", first],
 ])("%s, the %s job", (name, job, cases) => {
   test.each(cases)("%s", async (_, github, plan, expected) => {
     const { jobs } = await import(join(root, `.github/workflows/${name}.yml`))
