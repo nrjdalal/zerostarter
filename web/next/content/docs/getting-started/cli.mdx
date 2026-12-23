@@ -85,7 +85,7 @@ The output names the files the starter removed and you never changed, then ends 
 To finish a sync:
 
 1. Run `bun run check-types`. An error in a file on the second list means that file needs a change from the starter's new version.
-2. Run the `git -C <dir> diff <old> <new>` command that sync prints under each file on that list. It shows what the starter changed since the version you started from, and none of your own changes. A file with no command has no earlier version in your history, so open the new version on its own.
+2. Run the `git -C "<dir>" diff <old> <new>` command that sync prints under each file on that list. It shows what the starter changed since the version you started from, and none of your own changes. A file with no command has no version in your history that the starter shipped, so open the new version on its own.
 3. Copy over the lines you want. To take the new version whole, move it into place: `mv .zerostarter/latest/<path> <path>`.
 4. Run `bun run check-types` and `bun run build` again, then review `git status` and commit.
 5. Delete `.zerostarter/` when you are done with it.
