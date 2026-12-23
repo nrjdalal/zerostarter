@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
+import { createHash } from "node:crypto"
 import { rmSync } from "node:fs"
 
 import { join } from "pathe"
@@ -160,6 +161,37 @@ describe("reconcileForkSkillsFromRoot (sync path)", () => {
     })
 
     // A fork last synced before the ledger existed has no entry to compare, so an untouched skill must still be recognised, including one the older CLI stamped as synced from upstream even though it is vendored.
+    test("a skill the starter has dropped keeps one sync note, sync after sync", () => {
+      forkPkg()
+      overlaid("audit", "local", "# Audit\n\n> [!CAUTION]\n> Ask first.\n")
+      reconcileForkSkillsFromRoot(dir)
+      const file = join(dir, ".agents/skills/audit/SKILL.md")
+      const once = read(file)
+      for (let sync = 0; sync < 3; sync++) {
+        reconcileForkSkillsFromRoot(dir, snapshotSkills(dir))
+        expect(read(file)).toBe(once)
+      }
+      rmSync(join(dir, SKILL_LEDGER))
+      expect(reconcileForkSkillsFromRoot(dir, snapshotSkills(dir)).unverified).toEqual(["audit"])
+    })
+
+    test("a dropped skill that already holds three sync notes goes back to one", () => {
+      forkPkg()
+      overlaid("audit", "local", "# Audit\n")
+      reconcileForkSkillsFromRoot(dir)
+      const file = join(dir, ".agents/skills/audit/SKILL.md")
+      const once = read(file)
+      const [note = ""] = /> \[!CAUTION\]\n.+\n\n/.exec(once) ?? []
+      // WHY: an older sync also put the project's name in each note but the first
+      const thrice = once.replace(note, note + note.replace("zerostarter", "acme-app").repeat(2))
+      write(file, thrice)
+      const ledger = JSON.parse(read(join(dir, SKILL_LEDGER)))
+      ledger.audit.written = createHash("sha256").update(thrice).digest("hex").slice(0, 12)
+      write(join(dir, SKILL_LEDGER), JSON.stringify(ledger))
+      reconcileForkSkillsFromRoot(dir, snapshotSkills(dir))
+      expect(read(file)).toBe(once)
+    })
+
     test("adopts an untouched skill from a fork that predates the ledger, silently", () => {
       forkPkg()
       const file = join(dir, ".agents/skills/portless/SKILL.md")
