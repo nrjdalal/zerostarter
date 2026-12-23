@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { stripVTControlCharacters } from "node:util"
 
-import { delimiter, join } from "pathe"
+import { join } from "pathe"
 
 import {
   addMissingFeatures,
@@ -94,15 +94,10 @@ describe("the skills tables", () => {
 })
 
 describe("a synced package.json", () => {
-  const path = process.env.PATH
-  afterEach(() => {
-    process.env.PATH = path
-    mock.restore()
-  })
+  afterEach(() => mock.restore())
 
   test("takes the starter's new script and dependency in the order the fork's formatter wants", async () => {
     const starter = tmpDir("starter")
-    const bin = tmpDir("bin")
     const root = join(starter, "package.json")
     for (const app of ["api/hono", "web/next"]) {
       mkdirSync(join(starter, app), { recursive: true })
@@ -114,15 +109,13 @@ describe("a synced package.json", () => {
     committedRepo()
     writeFileSync(root, '{"dependencies":{"hono":"1","zod":"1"},"scripts":{"build":"b","dev":"d"}}')
 
-    // WHY: bunx stands in for gitpick's overlay and bun for its install, so the sync needs no network
-    writeFileSync(join(bin, "bunx"), `#!/bin/sh\ncp -R "${starter}/." "$4"\n`, { mode: 0o755 })
-    writeFileSync(
-      join(bin, "bun"),
-      `#!/bin/sh\n[ "$1" = install ] || exec "${process.execPath}" "$@"\n`,
-      { mode: 0o755 },
+    // WHY: these three steps need the network, and a script on PATH in their place does not run on Windows
+    const steps = await import("../../../../../packages/cli/src/git")
+    spyOn(steps, "bunInstall").mockResolvedValue()
+    spyOn(steps, "fetchGitpickignore").mockResolvedValue("# PRESERVE_ON_SYNC - bun.lock")
+    spyOn(steps, "overlayZerostarter").mockImplementation(async () =>
+      cpSync(starter, dir, { recursive: true }),
     )
-    process.env.PATH = `${bin}${delimiter}${path}`
-    spyOn(globalThis, "fetch").mockResolvedValue(new Response("# PRESERVE_ON_SYNC - bun.lock"))
 
     expect((await capture(() => sync([dir]))).error).toBe("")
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"))
