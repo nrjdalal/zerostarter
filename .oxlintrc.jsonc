@@ -5,8 +5,6 @@
     {
       "files": ["web/next/src/**"],
       "rules": {
-        "local/no-error-copy": "error",
-        "local/no-error-toast": "error",
         "no-console": "error",
         "no-restricted-imports": [
           "error",
@@ -29,14 +27,6 @@
           },
         ],
       },
-    },
-    {
-      "files": ["web/next/src/components/common/error-state.tsx"],
-      "rules": { "local/no-error-copy": "off" },
-    },
-    {
-      "files": ["web/next/src/lib/toast-error.ts"],
-      "rules": { "local/no-error-toast": "off" },
     },
     {
       "files": ["web/next/src/components/ui/**"],

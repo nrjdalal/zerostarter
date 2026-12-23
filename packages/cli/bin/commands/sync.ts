@@ -24,6 +24,7 @@ import {
   snapshotSkills,
 } from "@/skills"
 import type { GuideReconcile, SkillReconcile } from "@/skills"
+import { run } from "@/spawn"
 
 import { parseArgsOrExit } from "./_args"
 import { ensureBun } from "./_bun"
@@ -159,7 +160,7 @@ export const sync = async (argv: string[]) => {
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  const { guide, skills } = await withRollback(
+  const { added, guide, skills } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -174,24 +175,34 @@ export const sync = async (argv: string[]) => {
       }
       // Those merges carry the starter's portless dev-URL names back in, so re-apply the fork's; otherwise a synced fork serves zerostarter.localhost again and collides with every other fork on the machine.
       rebrandPortlessFromRoot(target)
-      // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
-      const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
       // The guide the overlay just supplied, read now because the restore below puts the fork's own back: AGENTS.md is a PRESERVE_ON_SYNC path so that a CLI older than this one never overwrites a fork's guide.
       const guideUpstream = readGuide(target)
       await gitRestore(target, preserve)
       const added = addMissingFeatures(target)
       if (added.length > 0)
         logStep(`Added new feature flags to packages/config/src/site.ts: ${added.join(", ")}`)
-      return {
-        guide: reconcileForkGuideFromRoot(target, { before: guideBefore, upstream: guideUpstream }),
-        skills,
-      }
+      const guide = reconcileForkGuideFromRoot(target, {
+        before: guideBefore,
+        upstream: guideUpstream,
+      })
+      // Rebrand the overlaid skills to the fork: the overlay re-added upstream SKILL.md files naming "zerostarter", so re-run init's reconcile, sourcing the fork name from the just-restored root package.json. The snapshot restores every skill the fork owns or has customized.
+      const skills = reconcileForkSkillsFromRoot(target, skillsBefore)
+      return { added, guide, skills }
     },
   )
 
   logStep("Overlaid the latest ZeroStarter (content, public/marketing, and branding preserved)")
 
   await bunInstall(target)
+
+  // WHY: a merge puts the starter's new scripts and dependencies after the fork's own, and the fork's formatter sorts them
+  await run("bun", ["fmt", ...[...forkPkgs.keys()].filter(exists)], target).catch(() => "")
+
+  // WHY: new flags land above the fork's own, and its lint sorts them; an error it cannot fix is the fork's own
+  if (added.length > 0)
+    await run("bunx", ["--bun", "oxlint", "--fix", "packages/config/src/site.ts"], target).catch(
+      () => "",
+    )
 
   await fillSkillTables(target)
 
