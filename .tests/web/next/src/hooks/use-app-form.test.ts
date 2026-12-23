@@ -183,6 +183,14 @@ test.each([
   ])
 })
 
+test("a disabled field greys its labels, each choice's too", () => {
+  const { find } = mount({ words: { disabled: true } })
+  const labels = [...find("form").querySelectorAll("label")]
+  expect(labels.map((label) => !!label.closest("[data-disabled=true]"))).toEqual(
+    labels.map(() => true),
+  )
+})
+
 test("a hidden label stays for a screen reader", () => {
   const { find } = mount({ words: { hideLabel: true } })
   expect(find("form").querySelectorAll("label.sr-only, legend.sr-only").length).toBe(7)
