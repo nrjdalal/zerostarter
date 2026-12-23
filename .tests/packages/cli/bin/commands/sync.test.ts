@@ -477,27 +477,30 @@ describe("a sync against a local copy of the starter", () => {
     if (interrupted && process.platform === "win32") return
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
-    const ship = async (files: Record<string, string>) => {
-      for (const [path, content] of Object.entries(files))
-        await Bun.write(join(starter, path), content)
-      git(starter, "add", "-A")
-      git(starter, "commit", "-q", "-m", "ship")
-    }
-    await ship({
+    for (const [path, content] of Object.entries({
       ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md\n",
       "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
       "package.json": '{ "name": "zerostarter", "private": true }\n',
       "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
-    })
+    }))
+      await Bun.write(join(starter, path), content)
+    git(starter, "add", "-A")
+    git(starter, "commit", "-q", "-m", "ship")
     const project = join(tmpDir("sync-project"), "acme")
     git(starter, "clone", "-q", starter, project)
     convertRepo(project, { name: "acme" })
     git(project, "add", "-A")
     git(project, "commit", "-q", "-m", "ci(init): re-baseline as acme")
-    await ship({
-      "package.json": JSON.stringify({ name: "zerostarter", private: true, ...latest }),
-      "wait.ts": 'await Bun.write("waiting", "")\nawait Bun.sleep(60_000)\n',
-    })
+    await Bun.write(
+      join(starter, "package.json"),
+      JSON.stringify({ name: "zerostarter", private: true, ...latest }),
+    )
+    await Bun.write(
+      join(starter, "wait.ts"),
+      'await Bun.write("waiting", "")\nawait Bun.sleep(60_000)\n',
+    )
+    git(starter, "add", "-A")
+    git(starter, "commit", "-q", "-m", "ship")
 
     const proc = Bun.spawn(
       [process.execPath, fromRoot("packages/cli/bin/index.ts"), "sync", project],
@@ -522,7 +525,7 @@ describe("a sync against a local copy of the starter", () => {
     expect(await proc.exited).not.toBe(0)
     expect(git(project, "status", "--porcelain")).not.toBe("")
     expect(out).toContain(`Sync stopped before it finished, and ${project} holds the changes`)
-    for (const [, args = ""] of out.matchAll(/git -C \S+ (reset --hard|clean -fd)/g))
+    for (const [, args = ""] of out.matchAll(/git -C "[^"]+" (reset --hard|clean -fd)/g))
       git(project, ...args.split(" "))
     expect(git(project, "status", "--porcelain")).toBe("")
   })

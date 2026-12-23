@@ -175,7 +175,7 @@ export const sync = async (argv: string[]) => {
     if (!unfinished) return
     logWarn(
       `Sync stopped before it finished, and ${target} holds the changes it made so far. To go back to your last commit, then sync again:`,
-      [`git -C ${target} reset --hard`, `git -C ${target} clean -fd`],
+      [`git -C "${target}" reset --hard`, `git -C "${target}" clean -fd`],
     )
   })
   const shipped = new Set<string>()
