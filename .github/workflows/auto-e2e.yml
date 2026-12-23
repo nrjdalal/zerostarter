@@ -76,7 +76,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
-      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.e2e.yml
+      COMPOSE: docker compose -f docker-compose.yml -f .tests/docker-compose.e2e.yml
     steps:
       - name: Checkout
         uses: actions/checkout@v7
