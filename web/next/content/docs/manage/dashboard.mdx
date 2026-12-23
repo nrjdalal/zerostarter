@@ -54,13 +54,21 @@ A fresh sign-in writes that cache itself, before the restore runs. So when the s
 
 ### User actions
 
-The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out, which returns to the home page with a full page load, so the browser's Back button asks the server again rather than showing the signed-in page from the client cache.
+The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), a [Settings](#settings) link, an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out, which returns to the home page with a full page load, so the browser's Back button asks the server again rather than showing the signed-in page from the client cache.
+
+## Settings
+
+`/dashboard/user/settings` (`web/next/src/app/(protected)/dashboard/user/settings/page.tsx`) is where a signed-in person looks after their own account. It runs on Better Auth's client calls, so it has no table or API route of its own:
+
+- **Name** saves through `updateUser`, then `router.refresh()` reads the layout again, so the sidebar shows the new name without a reload.
+- **Email** is shown only.
+- **Devices** lists the person's sessions (`listSessions`), this device first, each named from the browser and system in its stored user agent. The time beside another device is right to about a day, since Better Auth moves a session's `updatedAt` once a day. **Log out** ends one session (`revokeSession`) and **Log out others** ends all but this one (`revokeOtherSessions`). A logged-out device is sent home on its next dashboard page load, while an API call that reads the [cached session](/docs/manage/authentication#sessions-and-cookies) can still answer it for up to 5 minutes.
 
 ## Page content
 
 Pages never hand-roll centering, width, or padding. They wrap content in two components:
 
-- **`PageShell`** (`web/next/src/components/shell/page-shell.tsx`): the container. Owns `mx-auto`, width, and `p-4 sm:p-6` via a `size` variant: `sm`, `md`, `lg` (default), `full`. Leave `size` out, so every page places its header at the same spot.
+- **`PageShell`** (`web/next/src/components/shell/page-shell.tsx`): the container. Owns `mx-auto`, width, and `p-4 sm:p-6` via a `size` variant: `sm`, `md`, `lg` (default), `full`. Leave `size` out, so every page places its header at the same spot. A form page may cap its content column, never its header, at `max-w-2xl`, as [Settings](#settings) does.
 - **`PageHeader`** (`web/next/src/components/shell/page-header.tsx`): the title row. Takes `title`, an optional `description`, and optional `actions`, and renders the page's single `<h1>`.
 
 A new protected page is a file under `(protected)/` that awaits the guard first (it inherits the sidebar automatically), with its content wrapped in the shell:
