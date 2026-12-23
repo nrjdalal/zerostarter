@@ -88,9 +88,24 @@ jobs:
           git config --global user.email ci@localhost
           bun packages/cli/dist/bin/index.mjs init "$fresh"
           cd "$fresh"
+          # WHY: a first table is a project's next step, and its columns are out of the order lint wants, so what the generators write from it has to be put in order
+          cat > packages/db/src/schema/client.ts <<'TS'
+          // oxlint-disable perfectionist/sort-objects
+          import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
+          export const client = pgTable("client", {
+            createdAt: timestamp("created_at").defaultNow().notNull(),
+            name: text("name").notNull(),
+            id: text("id").primaryKey(),
+          })
+          TS
+          bun run sync
+          bun run db:generate
+          bun run new data-table client
           bun run format:check
           bun run lint
           bun run check-types
+          bun run build
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
