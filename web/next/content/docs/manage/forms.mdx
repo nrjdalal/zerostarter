@@ -306,7 +306,7 @@ z.refine(({ confirm, password }) => password === confirm, {
 })
 ```
 
-It goes in `.check()` on the whole object, and `path` names the field that shows the error. Zod runs it once every value has the right type, so an empty number elsewhere holds it back.
+It goes in `.check()` on the whole object, and `path` names the field that shows the error. Without a `path` the send stops and nothing says why. Zod runs it once every value has the right type, so an empty number elsewhere holds it back.
 
 ### One field changes another
 
