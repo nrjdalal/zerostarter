@@ -1,18 +1,20 @@
 import { ACCESS_ROLE } from "@packages/auth/access"
-import type { Metadata } from "next"
 
 import { ActivityDataTable } from "@/app/(console)/console/activity/components/data-table"
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
-import { assertConsoleAccess } from "@/lib/auth/console"
+import { assertConsoleAccess, consoleMetadata } from "@/lib/auth/console"
 
 // WHY: allowed to block, since the page awaits the session gate, and an authed area holds the current page until the next is ready rather than paint a fallback (design skill, Loading).
 export const instant = false
 
-export const metadata: Metadata = {
-  title: "Activity",
-  alternates: { canonical: "/console/activity" },
-}
+export const generateMetadata = consoleMetadata(
+  {
+    title: "Activity",
+    alternates: { canonical: "/console/activity" },
+  },
+  ACCESS_ROLE,
+)
 
 // Admin and above, like Access: this names who changed whose account, which is not a member's business. The console layout only guarantees member, so the page asserts its own rung.
 const Page = async () => {
