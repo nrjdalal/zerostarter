@@ -2,7 +2,7 @@
 
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { features, site } from "@packages/config/site"
-import { revalidateLogic, useForm } from "@tanstack/react-form"
+import { useForm } from "@tanstack/react-form"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { notFound } from "next/navigation"
 import { useState } from "react"
@@ -10,7 +10,6 @@ import { useState } from "react"
 import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
-import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
 
@@ -75,15 +74,11 @@ const WaitlistPage = () => {
     defaultValues: { email: "", subject: "" },
     onSubmit: async ({ value }) => {
       const { error } = await unwrap(apiClient.waitlist.$post({ json: value }))
-      if (error) {
-        toast.add({ title: error.message || "Request failed", type: "error" })
-        return
-      }
+      if (error) throw new Error(error.message)
       setJoined(true)
       queryClient.invalidateQueries({ queryKey: ["waitlist-count"] })
     },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: formSchema },
+    validators: { onSubmit: formSchema },
   })
 
   return (

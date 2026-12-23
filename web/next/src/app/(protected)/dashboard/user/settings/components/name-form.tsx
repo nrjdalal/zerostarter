@@ -1,11 +1,10 @@
 "use client"
 
-import { revalidateLogic, useForm } from "@tanstack/react-form"
+import { useForm } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
 
 import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
-import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { z } from "@/lib/zod"
@@ -27,24 +26,20 @@ export const NameForm = ({ name }: { name: string }) => {
     onSubmit: async ({ value }) => {
       const result = await authClient.updateUser(formSchema.parse(value)).catch(() => null)
       if (!result || result.error) {
-        toast.add({ title: "Failed to update your name. Please try again.", type: "error" })
-        return
+        throw new Error("Failed to update your name. Please try again.")
       }
       toast.add({ title: "Name updated", type: "success" })
       // WHY: the sidebar's name comes from the layout's server read, which a refresh runs again.
       router.refresh()
     },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: formSchema },
+    validators: { onSubmit: formSchema },
   })
 
   return (
     <Form form={form} className="flex flex-col items-start gap-4">
-      <FieldGroup>
-        <form.Field name="name">
-          {(field) => <TextField field={field} autoComplete="name" label="Name" />}
-        </form.Field>
-      </FieldGroup>
+      <form.Field name="name">
+        {(field) => <TextField field={field} autoComplete="name" label="Name" />}
+      </form.Field>
       <SubmitButton form={form}>Save</SubmitButton>
     </Form>
   )

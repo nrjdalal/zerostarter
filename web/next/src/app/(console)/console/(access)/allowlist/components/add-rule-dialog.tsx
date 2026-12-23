@@ -3,7 +3,7 @@
 import { parseAllowlistRule } from "@packages/auth/access"
 import type { AllowlistRule } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
-import { revalidateLogic, useForm } from "@tanstack/react-form"
+import { useForm } from "@tanstack/react-form"
 
 import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
@@ -17,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
@@ -53,17 +52,13 @@ export const AddRuleDialog = ({
     defaultValues: { value: "" },
     onSubmit: async ({ value }) => {
       const { data, error } = await unwrap(apiClient.v1.admin.allowlist.$post({ json: value }))
-      if (error) {
-        toast.add({ title: error.message || "Request failed", type: "error" })
-        return
-      }
+      if (error) throw new Error(error.message)
       setOpen(false)
       form.reset()
       toast.add({ title: `${data.rule.value} added`, type: "success" })
       onAdded()
     },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: formSchema },
+    validators: { onSubmit: formSchema },
   })
 
   return (
@@ -82,19 +77,17 @@ export const AddRuleDialog = ({
             read-only rung; promote further from the Users table.
           </DialogDescription>
         </DialogHeader>
-        <FieldGroup>
-          <form.Field name="value">
-            {(field) => (
-              <TextField
-                field={field}
-                autoComplete="off"
-                description={describeRule(parseAllowlistRule(field.state.value))}
-                label="Domain or email address"
-                placeholder="@example.com"
-              />
-            )}
-          </form.Field>
-        </FieldGroup>
+        <form.Field name="value">
+          {(field) => (
+            <TextField
+              field={field}
+              autoComplete="off"
+              description={describeRule(parseAllowlistRule(field.state.value))}
+              label="Domain or email address"
+              placeholder="@example.com"
+            />
+          )}
+        </form.Field>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
           <SubmitButton form={form}>Add rule</SubmitButton>

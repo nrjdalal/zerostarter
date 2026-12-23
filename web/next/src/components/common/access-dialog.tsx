@@ -3,7 +3,7 @@
 import { site } from "@packages/config/site"
 import { env, isDevelopment } from "@packages/env/web-next-client"
 import { RiGithubFill, RiGoogleFill, RiLayoutGridFill } from "@remixicon/react"
-import { revalidateLogic, useForm } from "@tanstack/react-form"
+import { useForm } from "@tanstack/react-form"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
 import { usePathname } from "next/navigation"
@@ -14,7 +14,6 @@ import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
@@ -71,19 +70,12 @@ export const AccessDialog = ({
       const result = await authClient.signIn
         .magicLink({ callbackURL: `${config.app.url}/dashboard`, email: value.email })
         .catch(() => null)
-      if (!result) {
-        toast.add({ title: "Network request failed", type: "error" })
-        return
-      }
-      if (result.error) {
-        toast.add({ title: result.error.message || "Provider Not Found", type: "error" })
-        return
-      }
+      if (!result) throw new Error("Network request failed")
+      if (result.error) throw new Error(result.error.message || "Provider Not Found")
       toast.add({ title: "Check your email for the magic link!", type: "success" })
       form.reset()
     },
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: formSchema },
+    validators: { onSubmit: formSchema },
   })
 
   return (
@@ -104,19 +96,17 @@ export const AccessDialog = ({
           </div>
           {magicLinkEnabled && (
             <Form form={form} className="flex flex-col gap-4">
-              <FieldGroup>
-                <form.Field name="email">
-                  {(field) => (
-                    <TextField
-                      field={field}
-                      type="email"
-                      className="focus:placeholder:opacity-0"
-                      label="Email"
-                      placeholder="you@example.com"
-                    />
-                  )}
-                </form.Field>
-              </FieldGroup>
+              <form.Field name="email">
+                {(field) => (
+                  <TextField
+                    field={field}
+                    type="email"
+                    className="focus:placeholder:opacity-0"
+                    label="Email"
+                    placeholder="you@example.com"
+                  />
+                )}
+              </form.Field>
               <SubmitButton form={form} variant="secondary" className="w-full">
                 Sign in/up
               </SubmitButton>
