@@ -14,26 +14,18 @@ export const InputGroupField = ({
   label,
   ...props
 }: Omit<ComponentProps<typeof InputGroupInput>, Exclude<OwnProps, "children">> &
-  RowProps<string>) => {
-  return (
-    <FieldRow
-      {...props}
-      description={description}
-      field={field}
-      hideLabel={hideLabel}
-      label={label}
-    >
-      {(control) => (
-        <InputGroup>
-          <InputGroupInput
-            {...props}
-            {...control}
-            value={field.state.value}
-            onChange={(e) => field.handleChange(e.target.value)}
-          />
-          {children}
-        </InputGroup>
-      )}
-    </FieldRow>
-  )
-}
+  RowProps<string>) => (
+  <FieldRow {...props} description={description} field={field} hideLabel={hideLabel} label={label}>
+    {(control) => (
+      <InputGroup>
+        <InputGroupInput
+          {...props}
+          {...control}
+          value={field.state.value}
+          onChange={(e) => field.handleChange(e.target.value)}
+        />
+        {children}
+      </InputGroup>
+    )}
+  </FieldRow>
+)

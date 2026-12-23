@@ -10,14 +10,14 @@ export const CheckboxField = ({ field, ...props }: RowProps<boolean>) => (
     field={field}
     row={{
       className:
-        "grid grid-cols-[auto_1fr] gap-y-0.5 *:data-[slot=field-description]:col-start-2 *:data-[slot=field-error]:col-start-2",
+        "grid grid-cols-[auto_1fr] items-start gap-y-0.5 *:data-[slot=field-description]:col-start-2 *:data-[slot=field-error]:col-start-2",
       orientation: "horizontal",
     }}
   >
     {(control) => (
       <Checkbox
         {...control}
-        className="order-first"
+        className="order-first mt-px"
         checked={field.state.value}
         onCheckedChange={(checked) => field.handleChange(checked)}
       />

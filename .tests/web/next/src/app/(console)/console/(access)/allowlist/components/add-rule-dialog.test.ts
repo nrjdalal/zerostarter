@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from "bun:test"
+import { afterAll, expect, spyOn, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
@@ -32,6 +32,7 @@ test.each([
     value: `@${"a".repeat(250)}.com`,
   },
 ])("an allowlist rule of $name", async ({ value, shown }) => {
+  const fetch = spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"))
   const root = createRoot(document.createElement("div"))
   const props = { onAdded: () => {}, open: true, setOpen: () => {} }
   flushSync(() => root.render(createElement(AddRuleDialog, props)))
@@ -46,6 +47,7 @@ test.each([
   const cuts = input.hasAttribute("maxlength")
   const error = document.querySelector("[role=alert]")?.textContent
   flushSync(() => root.unmount())
+  fetch.mockRestore()
   expect(cuts).toBe(false)
   expect(error).toBe(shown)
 })
