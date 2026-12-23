@@ -29,9 +29,6 @@ const LOSE_CHUNKS = `{
   }
 }`
 
-// WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
-const SETTLED = until("window.failing === 0")
-
 describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
   test.each([
     ["Login", "/", ["Login"]],
@@ -76,7 +73,8 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
         await view.evaluate(until(SHOWN))
         expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
         await view.evaluate("window.lost = false")
-        await view.evaluate(SETTLED)
+        // WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
+        await view.evaluate(until("window.failing === 0"))
         await open()
         await view.evaluate(until(`document.querySelector("[data-slot=dialog-content]")`))
       })
@@ -113,7 +111,7 @@ test.skipIf(!enabled)(
     await view.evaluate(until(SHOWN))
     expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
     await view.evaluate("window.lost = false")
-    await view.evaluate(SETTLED)
+    await view.evaluate(until("window.failing === 0"))
     await view.evaluate(search)
     await view.evaluate(until(`document.querySelector("[role=dialog] input")`))
   },
