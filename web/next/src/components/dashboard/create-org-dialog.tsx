@@ -1,8 +1,7 @@
 "use client"
 
-import { useForm } from "@tanstack/react-form"
+import { revalidateLogic } from "@tanstack/react-form"
 
-import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -10,10 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
+import { useAppForm } from "@/hooks/use-app-form"
 import { authClient } from "@/lib/auth/client"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
@@ -25,17 +23,15 @@ const formSchema = z.object({
 export const CreateOrgDialog = ({
   onCreated,
   open,
-  orgTransitioning,
   setOpen,
   setOrgTransitioning,
 }: {
   onCreated: (organizationId: string) => Promise<unknown>
   open: boolean
-  orgTransitioning: boolean
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
 }) => {
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       name: "",
     },
@@ -75,10 +71,8 @@ export const CreateOrgDialog = ({
         setOrgTransitioning(false)
       }
     },
-    validators: {
-      onChange: formSchema,
-      onSubmit: formSchema,
-    },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: formSchema },
   })
 
   return (
@@ -96,49 +90,24 @@ export const CreateOrgDialog = ({
             Create a new organization to collaborate with others.
           </DialogDescription>
         </DialogHeader>
-        <form
-          id="create-org"
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            form.handleSubmit()
-          }}
-        >
-          <FieldGroup>
-            <form.Field name="name">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>Name</FieldLabel>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      className="focus:placeholder:opacity-0"
-                      placeholder="Acme Inc."
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                      disabled={orgTransitioning}
-                    />
-                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                  </Field>
-                )
-              }}
-            </form.Field>
-          </FieldGroup>
-          <Button
-            type="submit"
-            variant="secondary"
-            className="w-full"
-            disabled={orgTransitioning}
-            focusableWhenDisabled
-          >
-            {orgTransitioning ? <Spinner /> : null}
-            Create organization
-          </Button>
-        </form>
+        <form.AppForm>
+          <form.Form id="create-org" className="space-y-4">
+            <FieldGroup>
+              <form.AppField name="name">
+                {(field) => (
+                  <field.TextField
+                    className="focus:placeholder:opacity-0"
+                    label="Name"
+                    placeholder="Acme Inc."
+                  />
+                )}
+              </form.AppField>
+            </FieldGroup>
+            <form.SubmitButton variant="secondary" className="w-full">
+              Create organization
+            </form.SubmitButton>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   )

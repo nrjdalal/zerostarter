@@ -45,14 +45,19 @@ test.each([
     value: `${"a".repeat(243)}@example.com`,
   },
   { name: "the wrong shape says so", shown: "Please enter a valid email address.", value: "ada" },
-])("a waitlist email of $name", ({ value, shown }) => {
+])("a waitlist email of $name", async ({ value, shown }) => {
   const container = document.createElement("div")
   const root = createRoot(container)
   const client = new QueryClient()
   flushSync(() =>
     root.render(createElement(QueryClientProvider, { client }, createElement(WaitlistPage))),
   )
-  const input = container.querySelector<HTMLInputElement>("#email")!
+  const input = container.querySelector<HTMLInputElement>("[name=email]")!
+  // WHY: errors wait for the first send, so an empty form is sent before the value is typed.
+  container
+    .querySelector("form")!
+    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  await new Promise((resolve) => setTimeout(resolve))
   // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
   flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))

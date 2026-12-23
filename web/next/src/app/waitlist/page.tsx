@@ -2,17 +2,14 @@
 
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { features, site } from "@packages/config/site"
-import { useForm } from "@tanstack/react-form"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { revalidateLogic } from "@tanstack/react-form"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { notFound } from "next/navigation"
 import { useState } from "react"
 
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { useAppForm } from "@/hooks/use-app-form"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
 
@@ -72,31 +69,20 @@ const WaitlistPage = () => {
   const [joined, setJoined] = useState(false)
   const queryClient = useQueryClient()
 
-  const joinWaitlist = useMutation({
-    mutationFn: async (value: { email: string; subject: string }) => {
+  const form = useAppForm({
+    // `subject` is a honeypot: humans never see it, bots fill it (dodges browser autofill)
+    defaultValues: { email: "", subject: "" },
+    onSubmit: async ({ value }) => {
       const { error } = await unwrap(apiClient.waitlist.$post({ json: value }))
-      if (error) throw new Error(error.message)
-    },
-    onError: (error) => {
-      toast.add({ title: error.message || "Request failed", type: "error" })
-    },
-    onSuccess: () => {
+      if (error) {
+        toast.add({ title: error.message || "Request failed", type: "error" })
+        return
+      }
       setJoined(true)
       queryClient.invalidateQueries({ queryKey: ["waitlist-count"] })
     },
-  })
-
-  const form = useForm({
-    // `subject` is a honeypot: humans never see it, bots fill it (dodges browser autofill)
-    defaultValues: { email: "", subject: "" },
-    onSubmit: ({ value }) => {
-      joinWaitlist.mutate(value)
-    },
-    validators: {
-      onBlur: formSchema,
-      onChange: formSchema,
-      onSubmit: formSchema,
-    },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: formSchema },
   })
 
   return (
@@ -111,68 +97,37 @@ const WaitlistPage = () => {
             {"You're on the list. We'll be in touch soon."}
           </div>
         ) : (
-          <form
-            className="flex w-full flex-col gap-2 sm:flex-row sm:items-center"
-            onSubmit={(e) => {
-              e.preventDefault()
-              form.handleSubmit()
-            }}
-          >
-            <form.Field name="subject">
-              {(field) => (
-                <input
-                  type="text"
-                  name={field.name}
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  className="absolute -left-[9999px] h-px w-px opacity-0"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  aria-hidden="true"
-                />
-              )}
-            </form.Field>
-            <form.Field name="email">
-              {(field) => {
-                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                return (
-                  // relative anchors the absolute (sm+) error; on mobile it stays in-flow so it never overlaps the stacked button
-                  <Field data-invalid={isInvalid} className="relative w-full sm:flex-1">
-                    <FieldLabel htmlFor={field.name} className="sr-only">
-                      Email
-                    </FieldLabel>
-                    <Input
-                      id={field.name}
-                      type="email"
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                      placeholder="you@example.com"
-                      className="h-12 px-4 text-center text-base sm:text-left"
-                      disabled={joinWaitlist.isPending}
-                    />
-                    {isInvalid && (
-                      <FieldError
-                        className="mt-1 text-center sm:absolute sm:top-full sm:left-0 sm:text-left"
-                        errors={field.state.meta.errors}
-                      />
-                    )}
-                  </Field>
-                )
-              }}
-            </form.Field>
-            <Button
-              type="submit"
-              size="lg"
-              className="h-12 w-full px-6 text-base sm:w-auto"
-              disabled={joinWaitlist.isPending}
-              focusableWhenDisabled
-            >
-              {joinWaitlist.isPending ? <Spinner /> : "Join the waitlist"}
-            </Button>
-          </form>
+          <form.AppForm>
+            <form.Form className="flex w-full flex-col gap-2 **:data-[slot=field]:relative **:data-[slot=field-error]:mt-1 **:data-[slot=field-error]:text-center **:data-[slot=field-label]:sr-only sm:flex-row sm:items-center sm:**:data-[slot=field-error]:absolute sm:**:data-[slot=field-error]:top-full sm:**:data-[slot=field-error]:left-0 sm:**:data-[slot=field-error]:text-left">
+              <form.Field name="subject">
+                {(field) => (
+                  <input
+                    type="text"
+                    name={field.name}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    className="absolute -left-[9999px] h-px w-px opacity-0"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                  />
+                )}
+              </form.Field>
+              <form.AppField name="email">
+                {(field) => (
+                  <field.TextField
+                    type="email"
+                    className="h-12 px-4 text-center text-base sm:text-left"
+                    label="Email"
+                    placeholder="you@example.com"
+                  />
+                )}
+              </form.AppField>
+              <form.SubmitButton size="lg" className="h-12 w-full px-6 text-base sm:w-auto">
+                Join the waitlist
+              </form.SubmitButton>
+            </form.Form>
+          </form.AppForm>
         )}
 
         <WaitlistCount />

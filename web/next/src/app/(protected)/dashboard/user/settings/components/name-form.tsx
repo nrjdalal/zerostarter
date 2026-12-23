@@ -1,14 +1,11 @@
 "use client"
 
-import { useForm } from "@tanstack/react-form"
-import { useMutation } from "@tanstack/react-query"
+import { revalidateLogic } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
 
-import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
+import { useAppForm } from "@/hooks/use-app-form"
 import { authClient } from "@/lib/auth/client"
 import { z } from "@/lib/zod"
 
@@ -24,63 +21,32 @@ const formSchema = z.object({
 
 export const NameForm = ({ name }: { name: string }) => {
   const router = useRouter()
-  const save = useMutation({
-    mutationFn: async (value: string) => {
-      const { error } = await authClient.updateUser({ name: value })
-      if (error) throw new Error(error.message)
-    },
-    // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
-    networkMode: "always",
-    onError: () =>
-      toast.add({ title: "Failed to update your name. Please try again.", type: "error" }),
-    onSuccess: () => {
+  const form = useAppForm({
+    defaultValues: { name },
+    onSubmit: async ({ value }) => {
+      const result = await authClient.updateUser(formSchema.parse(value)).catch(() => null)
+      if (!result || result.error) {
+        toast.add({ title: "Failed to update your name. Please try again.", type: "error" })
+        return
+      }
       toast.add({ title: "Name updated", type: "success" })
       // WHY: the sidebar's name comes from the layout's server read, which a refresh runs again.
       router.refresh()
     },
-  })
-
-  const form = useForm({
-    defaultValues: { name },
-    onSubmit: ({ value }) => save.mutate(value.name.trim()),
-    validators: { onChange: formSchema, onSubmit: formSchema },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: formSchema },
   })
 
   return (
-    <form
-      className="flex flex-col items-start gap-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        form.handleSubmit()
-      }}
-    >
-      <FieldGroup>
-        <form.Field name="name">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor={field.name}>Name</FieldLabel>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  autoComplete="name"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={isInvalid}
-                  disabled={save.isPending}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            )
-          }}
-        </form.Field>
-      </FieldGroup>
-      <Button type="submit" disabled={save.isPending} focusableWhenDisabled>
-        {save.isPending && <Spinner />}
-        Save
-      </Button>
-    </form>
+    <form.AppForm>
+      <form.Form className="flex flex-col items-start gap-4">
+        <FieldGroup>
+          <form.AppField name="name">
+            {(field) => <field.TextField autoComplete="name" label="Name" />}
+          </form.AppField>
+        </FieldGroup>
+        <form.SubmitButton>Save</form.SubmitButton>
+      </form.Form>
+    </form.AppForm>
   )
 }

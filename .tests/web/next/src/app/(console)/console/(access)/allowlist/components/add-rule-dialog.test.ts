@@ -35,7 +35,7 @@ test.each([
     shown: "Enter a rule of at most 254 characters.",
     value: `@${"a".repeat(250)}.com`,
   },
-])("an allowlist rule of $name", ({ value, shown }) => {
+])("an allowlist rule of $name", async ({ value, shown }) => {
   const root = createRoot(document.createElement("div"))
   const client = new QueryClient()
   const props = { onAdded: () => {}, open: true, setOpen: () => {} }
@@ -44,7 +44,12 @@ test.each([
       createElement(QueryClientProvider, { client }, createElement(AddRuleDialog, props)),
     ),
   )
-  const input = document.querySelector<HTMLInputElement>("#value")!
+  const input = document.querySelector<HTMLInputElement>("[name=value]")!
+  // WHY: errors wait for the first send, so an empty form is sent before the value is typed.
+  document
+    .querySelector("form")!
+    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  await new Promise((resolve) => setTimeout(resolve))
   // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
   flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))

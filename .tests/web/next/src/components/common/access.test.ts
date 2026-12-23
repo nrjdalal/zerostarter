@@ -9,9 +9,8 @@ const shell = await read("access.tsx").text()
 const HEAVY = [
   "@/components/ui/dialog",
   "@/components/ui/field",
-  "@/components/ui/input",
+  "@/hooks/use-app-form",
   "@/lib/zod",
-  "@tanstack/react-form",
 ]
 
 describe("the sign-in shell in the layout", () => {
