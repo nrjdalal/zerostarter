@@ -1,5 +1,4 @@
 "use client"
-"use no memo"
 
 import { useForm } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"

@@ -1,5 +1,4 @@
 "use client"
-"use no memo"
 
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { features, site } from "@packages/config/site"

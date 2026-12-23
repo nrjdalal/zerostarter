@@ -1,5 +1,4 @@
 "use client"
-"use no memo"
 
 import { useSelector } from "@tanstack/react-form"
 import type { AnyFieldApi, AnyFieldMeta } from "@tanstack/react-form"
