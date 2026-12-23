@@ -64,7 +64,7 @@ None.
 
 ## Ignored advisories
 
-An advisory with no patched version anywhere cannot be cleared by any of the three rungs, so the gate ignores it by ID instead. Each `--ignore` sits in both gates, `lefthook.yml` and `.github/workflows/auto-check-build.yml`, and in the two docs pages that quote them (`manage/code-quality.mdx`, `contributing.mdx`). Remove it from all four when its exit criteria are met.
+An advisory with no patched version anywhere cannot be cleared by any of the three rungs, so the gate ignores it by ID instead. Each `--ignore` sits in both gates, `lefthook.yml` and `.github/workflows/auto-check-build.yml`, and the starter's docs quote them on two pages ([code quality](https://zerostarter.dev/docs/manage/code-quality), [contributing](https://zerostarter.dev/docs/contributing)). Remove it from each when its exit criteria are met.
 
 None.
 

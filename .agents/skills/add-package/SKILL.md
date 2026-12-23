@@ -95,7 +95,7 @@ Start a library with `bun run new package <name>`, `<name>` in kebab-case. It wr
 }
 ```
 
-Add one `exports` entry per `entry` file, each the conditional map above (`types`, then `default`, both under `./dist/`), with no top-level `types` or `main`; tsdown emits the `.d.mts` because the map names `types`. Every built package's `tsdown.config.ts` calls the shared helper, which validates env in `build:prepare`, emits dts through `typescript`, and minifies; in the canonical starter `.tests/packages/exports.test.ts` holds both rules. A package that ships more than one entry lists them all in `definePackageConfig({ entry: [...] })`, `src/index.ts` included, because the option replaces the default rather than extending it; `@packages/auth` is the worked example, with `src/access.ts` as a second entry so the web can import the pure rules without the auth runtime.
+Add one `exports` entry per `entry` file, each the conditional map above (`types`, then `default`, both under `./dist/`), with no top-level `types` or `main`; tsdown emits the `.d.mts` because the map names `types`. Every built package's `tsdown.config.ts` calls the shared helper, which validates env in `build:prepare`, emits dts through `typescript`, and minifies; `.tests/packages/exports.test.ts` holds both rules. A package that ships more than one entry lists them all in `definePackageConfig({ entry: [...] })`, `src/index.ts` included, because the option replaces the default rather than extending it; `@packages/auth` is the worked example, with `src/access.ts` as a second entry so the web can import the pure rules without the auth runtime.
 
 ```ts
 import { getSafeEnv } from "@packages/env"

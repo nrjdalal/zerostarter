@@ -73,7 +73,7 @@ Before it writes anything, sync downloads the starter's public git history (abou
 | Changed by you                        | Leaves it as it is and names it                                             |
 | Deleted by you                        | Leaves it deleted and names it                                              |
 | On disk, but ignored by your git      | Leaves it as it is, and does not name it                                    |
-| New in the starter                    | Adds it, unless it belongs to a package you deleted                         |
+| New in the starter                    | Adds it, unless it is in a package or a folder you deleted                  |
 | Dropped by the starter                | Leaves it, and names it for you to delete if you never changed it           |
 | A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays |
 | A skill or `AGENTS.md`                | Follows the rules in the next two sections                                  |
@@ -134,6 +134,8 @@ Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A 
 
 All three commands read the starter's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, author-only workflows, and the starter's own [tests](/docs/getting-started/scripts#the-tests-a-project-gets)), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to these commands and gitpick; a plain `git clone` still gets the whole repository.
 
+A fork holds the starter's MIT notice in `.github/licenses/zerostarter.md`, since that license asks for its notice in each copy of the code. The file covers the starter's code alone. For a license of your own, add a `LICENSE.md`.
+
 ## Rebrand: one edit, whole system
 
 `init` and `reinit` regenerate `packages/config/src/site.ts` from the project name (the name, plus placeholder description, tagline, and socials for you to fill in), rename the root package to a slug, rebrand the [portless](/docs/getting-started/setup) dev-URL names to `<slug>` and `api.<slug>`, and strip the demo `/hire` nav entry. Every surface reads its identity from `@packages/config/site`, so that one file is your brand. The rebrand fails loudly rather than half-applying if the starter's shape has drifted (a missing `portless` block, a leaked marketing font), which keeps a fork from shipping a broken identity.
@@ -141,6 +143,8 @@ All three commands read the starter's root `.gitpickignore`. That one file decla
 ## Publishing a fork
 
 `init` seeds git on a `canary` working branch with `main` behind it. On your first `git push`, a pre-push hook publishes `canary` (GitHub makes it your default branch); push again and it seeds the release branches, so the canary-to-main release automation configures itself with no repository admin. Enable read-write workflow permissions when the hook prompts you. See [Releases](/docs/manage/release) for the flow it sets up.
+
+To protect both branches, open Rulesets in the repository settings, and import `canary.json` and `main.json` from `.github/rulesets/`. A change to either branch then needs a pull request with one approval. A repository admin can bypass that, and on `canary` GitHub Actions can too, which the changelog commit needs.
 
 ## Next
 

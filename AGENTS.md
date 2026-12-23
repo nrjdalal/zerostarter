@@ -46,7 +46,7 @@ Guidance for AI coding agents working in this repository, a Bun monorepo: the `w
 
 - Write audit reports (any kind) to `.github/notes/audits/` as dated files (`YYYY-MM-DD-<topic>.md`). Audits are transient working docs: delete one once its findings are fully addressed (shipped or consciously won't-fixed) so the directory does not accumulate stale records.
 - Track planned, in-progress, and parked work in `.github/notes/plans/` (an index plus one file per item), not in dated audit files or scattered across issues; issues are the inbox, folded in and closed once captured.
-- A fork starts both directories itself: `.github/notes/` is the starter's own working record and does not ship.
+- A fork starts both directories itself: the starter's own audits and plans do not ship.
 
 ## Logging in (agents)
 
