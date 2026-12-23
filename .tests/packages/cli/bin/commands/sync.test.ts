@@ -232,6 +232,9 @@ describe("the reconcile report", () => {
 })
 
 describe("a sync against a local copy of the starter", () => {
+  const GENERATOR = "packages/scripts/src/sync-schema.ts"
+  const SCHEMA = "packages/db/src/schema"
+
   afterEach(() => {
     delete process.env.GIT_CONFIG_COUNT
     delete process.env.GIT_CONFIG_KEY_0
@@ -256,6 +259,7 @@ describe("a sync against a local copy of the starter", () => {
     const SECRET = "mine/secret.txt"
     const SETTINGS = ".vscode/settings.json"
     const SITE = "packages/config/src/site.ts"
+    const TABLE = "packages/db/src/schema/file.ts"
     const WORKFLOW = ".github/workflows/auto-labeler.yml"
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
@@ -303,6 +307,7 @@ describe("a sync against a local copy of the starter", () => {
       "api/hono/src/tickets-client.ts":
         'import { hc } from "hono/client"\n\nimport type { AppType } from "@/index"\n\nexport const listTickets = () => hc<AppType>("").api.tickets.$get()\n',
       [INDEX]: index,
+      "packages/db/src/schema/ticket.ts": "export const ticket = 1\n",
       "packages/mine/package.json": '{"version":"0.0.0","private":true,"name":"@packages/mine"}',
       [ROUTERS]: `${readFileSync(join(project, ROUTERS), "utf8")}export * from "@/routers/tickets"\n`,
       [SETTINGS]: '{ "mine": true }\n',
@@ -340,6 +345,7 @@ describe("a sync against a local copy of the starter", () => {
       starterPkg.replace('"scripts": {', '"scripts": { "a-new-script": "true",'),
     )
     await Bun.write(join(starter, "packages/extra/new.ts"), "export const isNew = true\n")
+    await Bun.write(join(starter, TABLE), "export const file = 1\n")
     git(starter, "add", "-A")
     git(starter, "commit", "-q", "-m", "new")
 
@@ -360,6 +366,11 @@ describe("a sync against a local copy of the starter", () => {
       )
     }
     expect(readFileSync(join(project, NAVBAR), "utf8")).not.toContain("// old")
+    const tables = readFileSync(join(project, "packages/db/src/schema/index.ts"), "utf8")
+    expect(tables).toContain('export * from "@/schema/file"\nexport * from "@/schema/ticket"\n')
+    expect(out).toContain(
+      `Added new tables. Run bun run db:generate, then bun run db:migrate:\n  │  ${TABLE}\n`,
+    )
 
     const report = out.slice(out.indexOf("Kept the files")).replaceAll(project, "<project>")
     expect(report.replace(/\b[0-9a-f]{40}\b/g, "<blob>"))
@@ -589,6 +600,51 @@ describe("a sync against a local copy of the starter", () => {
     for (const [, path = "", args = ""] of out.matchAll(/git -C "(.+)" (reset --hard|clean -fd)/g))
       git(path, ...args.split(" "))
     expect(git(project, "status", "--porcelain")).toBe("")
+  })
+
+  test.each([
+    ["with no packages/db gets no table", ["packages/db"], "", false],
+    ["whose generator is gone gets the table and is told to export it", [GENERATOR], "", true],
+    ["with more in its index keeps it", [], "export const mine = 1\n", true],
+  ])("a project %s", async (_, deleted, more, arrives) => {
+    const starter = tmpDir("sync-starter")
+    git(starter, "init", "-q", "-b", "main")
+    await ship(starter, {
+      ".gitpickignore": `# PRESERVE_ON_SYNC - packages/db/drizzle/, ${SCHEMA}/\n`,
+      [`${SCHEMA}/auth.ts`]: "export const user = 1\n",
+      [`${SCHEMA}/index.ts`]: 'export * from "@/schema/auth"\nexport * from "@/schema/waitlist"\n',
+      [`${SCHEMA}/waitlist.ts`]: "export const waitlist = 1\n",
+      "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
+      [GENERATOR]: `await Bun.write("${SCHEMA}/index.ts", "generated")\n`,
+      "package.json": '{ "name": "zerostarter", "private": true }\n',
+      "packages/db/drizzle/0000_first.sql": "first\n",
+      "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
+    })
+    const project = join(tmpDir("sync-project"), "acme")
+    git(starter, "clone", "-q", starter, project)
+    git(project, "commit", "-q", "--allow-empty", "-m", "ci(init): re-baseline as acme")
+    await ship(project, {
+      [`${SCHEMA}/auth.ts`]: "export const user = 'mine'\n",
+      [`${SCHEMA}/index.ts`]: `export * from "@/schema/auth"\n${more}`,
+    })
+    git(project, "rm", "-q", "-r", `${SCHEMA}/waitlist.ts`, ...deleted)
+    git(project, "commit", "-q", "-m", "feat: mine")
+    await ship(starter, {
+      [`${SCHEMA}/auth.ts`]: "export const user = 2\n",
+      [`${SCHEMA}/file.ts`]: "export const file = 1\n",
+      [`${SCHEMA}/waitlist.ts`]: "export const waitlist = 2\n",
+      "packages/db/drizzle/0001_file.sql": "file\n",
+    })
+
+    process.env.GIT_CONFIG_COUNT = "1"
+    process.env.GIT_CONFIG_KEY_0 = `url.${starter}.insteadOf`
+    process.env.GIT_CONFIG_VALUE_0 = "https://github.com/nrjdalal/zerostarter.git"
+    const { error, out } = await capture(() => sync([project]))
+    expect(error).toBe("")
+    expect(git(project, "status", "--porcelain", "-uall", "--", "packages/db")).toBe(
+      arrives ? `?? ${SCHEMA}/file.ts` : "",
+    )
+    expect(out.includes(`Added new tables. Export each one from ${SCHEMA}/index.ts`)).toBe(arrives)
   })
 
   test("a history it cannot read stops the sync before it writes anything", async () => {
