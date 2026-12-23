@@ -68,7 +68,7 @@ export const deleteUser = async (
     )
     if (led.length > 0) {
       const names = led.map((row) => row.name).join(", ")
-      throw refuse(`You are the only owner of ${names}. Make another member an owner first.`)
+      throw refuse(`You are the only owner of ${names}, so make another member an owner first.`)
     }
     const alone = organizations.filter((row) => !owned.has(row.id)).map((row) => row.id)
     await tx.delete(organization).where(inArray(organization.id, alone))

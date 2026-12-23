@@ -23,7 +23,7 @@ export const DeleteAccount = (props: { email: string; signInAgain: boolean; user
         Delete account
       </h2>
       <p className="text-sm text-muted-foreground">
-        Delete your account and everything only you have. This cannot be undone.
+        Delete your account and its data. This cannot be undone.
       </p>
       <Button
         ref={elementRef}

@@ -80,9 +80,10 @@ export const DeleteAccountDialog = ({
         <DialogHeader>
           <DialogTitle>Delete account</DialogTitle>
           <DialogDescription>
-            Your name, your sign-ins and your devices are deleted
-            {features.organizations && ", with every organization that has no other member"}. The
-            activity log keeps your email address. This cannot be undone.
+            Your name, sign-ins and devices are deleted
+            {features.organizations &&
+              ", and so is each organization where you are the only member"}
+            . The activity log keeps your email address. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         {error !== SIGN_IN_AGAIN && (
