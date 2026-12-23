@@ -80,7 +80,7 @@ export const CreateOrgDialog = ({
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) form.reset()
+        if (!next && !form.state.isSubmitting) form.reset()
       }}
     >
       <DialogContent>

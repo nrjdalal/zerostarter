@@ -97,6 +97,7 @@ const WaitlistPage = () => {
             {"You're on the list. We'll be in touch soon."}
           </div>
         ) : (
+          // WHY: from sm up the error is out of the flow; on a phone it stays in it, so it never covers the button below.
           <form.AppForm>
             <form.Form className="flex w-full flex-col gap-2 **:data-[slot=field]:relative **:data-[slot=field-error]:mt-1 **:data-[slot=field-error]:text-center sm:flex-row sm:items-center sm:**:data-[slot=field-error]:absolute sm:**:data-[slot=field-error]:top-full sm:**:data-[slot=field-error]:left-0 sm:**:data-[slot=field-error]:text-left">
               <form.Field name="subject">
