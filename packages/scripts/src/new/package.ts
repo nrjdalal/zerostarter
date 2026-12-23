@@ -2,7 +2,7 @@ import type { Template } from "../new"
 
 const TICK = "\\`"
 
-// WHY: each edit adds the package to one place .tests/packages/mirrors.test.ts requires, with a plain description to replace.
+// WHY: each edit adds the package to one place the starter's .tests/packages/mirrors.test.ts requires, with a plain description to replace.
 export const pkg: Template = ({ camel, kebab }) => ({
   edits: [
     {

@@ -53,6 +53,7 @@ const { exposed, spec } = (() => {
       SKIP_ENV_VALIDATION: "true",
       VERCEL: "",
     },
+    stderr: "inherit",
   })
   // WHY: logger() prints each request Hono sees to stdout, so the probe's answer is the last line.
   return JSON.parse(proc.stdout.toString().trim().split("\n").at(-1)!) as {
