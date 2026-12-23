@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../packages/config/src/site"
 import {
   AGENT_EMAIL,
   API,
@@ -86,9 +87,9 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     agent = await signInAsAgent()
     const user = await agent.json<{ data: { id: string } }>("/api/v1/user")
     agentId = user.body.data.id
-    const rules = await staleRules()
+    const rules = features.allowlist ? await staleRules() : []
     if (rules.length > 0) await agent.send("DELETE", "/api/v1/admin/allowlist", { ids: rules })
-    const signups = await staleSignups()
+    const signups = features.waitlist ? await staleSignups() : []
     if (signups.length > 0) await agent.send("DELETE", "/api/v1/admin/waitlist", { ids: signups })
     if (POSTGRES_URL) await removeSeededUser()
   })
@@ -448,25 +449,29 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     },
   )
 
-  test("the allowlist takes a value, lists it, and removes it", async () => {
-    const added = await agent.send("POST", "/api/v1/admin/allowlist", { value: ALLOWLIST_VALUE })
-    expect(added.status).toBe(200)
-    const ids = await staleRules()
-    expect(ids.length).toBe(1)
-    const removed = await agent.send<Batch>("DELETE", "/api/v1/admin/allowlist", { ids })
-    expect(removed.status).toBe(200)
-    expect(normalize({ added: added.body, removed: removed.body })).toMatchSnapshot()
-  })
-
-  test("the waitlist lists a signup and removes it", async () => {
-    const joined = await new Client(API).send("POST", "/api/waitlist", {
-      email: WAITLIST_EMAIL,
+  if (features.allowlist) {
+    test("the allowlist takes a value, lists it, and removes it", async () => {
+      const added = await agent.send("POST", "/api/v1/admin/allowlist", { value: ALLOWLIST_VALUE })
+      expect(added.status).toBe(200)
+      const ids = await staleRules()
+      expect(ids.length).toBe(1)
+      const removed = await agent.send<Batch>("DELETE", "/api/v1/admin/allowlist", { ids })
+      expect(removed.status).toBe(200)
+      expect(normalize({ added: added.body, removed: removed.body })).toMatchSnapshot()
     })
-    expect(joined.status).toBe(200)
-    const ids = await staleSignups()
-    expect(ids.length).toBe(1)
-    const removed = await agent.send<Batch>("DELETE", "/api/v1/admin/waitlist", { ids })
-    expect(removed.status).toBe(200)
-    expect(normalize(removed.body)).toMatchSnapshot()
-  })
+  }
+
+  if (features.waitlist) {
+    test("the waitlist lists a signup and removes it", async () => {
+      const joined = await new Client(API).send("POST", "/api/waitlist", {
+        email: WAITLIST_EMAIL,
+      })
+      expect(joined.status).toBe(200)
+      const ids = await staleSignups()
+      expect(ids.length).toBe(1)
+      const removed = await agent.send<Batch>("DELETE", "/api/v1/admin/waitlist", { ids })
+      expect(removed.status).toBe(200)
+      expect(normalize(removed.body)).toMatchSnapshot()
+    })
+  }
 })

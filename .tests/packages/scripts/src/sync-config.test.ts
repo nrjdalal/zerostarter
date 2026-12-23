@@ -54,7 +54,7 @@ describe("sync:config --check", () => {
     expect(run(root, "--check")).toEqual({ code: 0, stderr: "" })
   })
 
-  test("passes on a fork, which takes neither packages/cli, .tests/ nor their patches", () =>
+  test("passes on a new project, which takes neither packages/cli, its tests nor their patches", () =>
     withCopy((dir) => {
       expect(run(dir, "--check")).toEqual({ code: 0, stderr: "" })
     }, inFork))

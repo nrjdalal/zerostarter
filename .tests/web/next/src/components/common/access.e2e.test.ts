@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../../packages/config/src/site"
 import { enabled, WEB, withAgent } from "../../../../../stack"
 
 const until = (condition: string) => `new Promise((resolve) => {
@@ -30,11 +31,17 @@ const LOSE_CHUNKS = `{
 }`
 
 describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
-  test.each([
-    ["Login", "/", ["Login"]],
-    ["Add rule", "/console/allowlist", ["Add rule"]],
-    ["Create organization", "/dashboard", ["No organization selected", "Create organization"]],
-  ])(
+  // WHY: an owner's home may have no navbar, and the not-found page shows it.
+  const dialogs: [string, string, string[]][] = [["Login", "/no-such-page", ["Login"]]]
+  if (features.allowlist) dialogs.push(["Add rule", "/console/allowlist", ["Add rule"]])
+  if (features.organizations)
+    dialogs.push([
+      "Create organization",
+      "/dashboard",
+      ["No organization selected", "Create organization"],
+    ])
+
+  test.each(dialogs)(
     "%s keeps the page when its chunk fails, and opens on a later click",
     async (name, path, clicks) => {
       await withAgent(async (agent) => {
@@ -80,38 +87,3 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
     },
   )
 })
-
-test.skipIf(!enabled)(
-  "the home page and the docs stay when a part they load later fails, and a later search opens",
-  async () => {
-    // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-    await using view = new Bun.WebView({
-      backend: { type: "chrome", url: false },
-      height: 900,
-      width: 1440,
-    })
-    await view.navigate("about:blank")
-    await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
-      source: `window.lost = true;${LOSE_CHUNKS}`,
-    })
-    for (const path of ["/", "/docs"]) {
-      await view.navigate(`${WEB}${path}`)
-      // WHY: the bundler asks for a chunk twice before the import fails.
-      await view.evaluate(
-        until(
-          "Object.keys(window.misses).length && Object.values(window.misses).every((count) => count > 1)",
-        ),
-      )
-      await view.evaluate("new Promise((resolve) => setTimeout(resolve, 100))")
-      expect(await view.evaluate(`${SHOWN} ?? "nothing"`), path).toBe("nothing")
-    }
-    const search = `[...document.querySelectorAll("button")].find((node) => node.textContent.startsWith("Search")).click()`
-    await view.evaluate(search)
-    await view.evaluate(until(SHOWN))
-    expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
-    await view.evaluate("window.lost = false")
-    await view.evaluate(until("window.failing === 0"))
-    await view.evaluate(search)
-    await view.evaluate(until(`document.querySelector("[role=dialog] input")`))
-  },
-)

@@ -13,13 +13,47 @@
 .github/notes/
 .github/rulesets/
 packages/cli/
-.tests/
 web/next/content/
 web/next/src/app/(marketing)/
 web/next/src/components/marketing/
 web/next/src/fonts/marketing/
 web/next/src/lib/marketing/
 web/next/public/
+
+# the starter's own tests: each one needs a path this file leaves out, holds a rule of the starter's own repo, or turns red on a project's normal first steps
+.tests/api/hono/src/__snapshots__/openapi.e2e.test.ts.snap
+.tests/api/hono/src/openapi.e2e.test.ts
+.tests/api/hono/src/openapi.test.ts
+.tests/conventions.test.ts
+.tests/github/workflows/
+.tests/mocks.test.ts
+.tests/oxlintrc.test.ts
+.tests/package.test.ts
+.tests/packages/cli/
+.tests/packages/exports.test.ts
+.tests/packages/mirrors.test.ts
+.tests/packages/scripts/src/build-sizes.test.ts
+.tests/packages/scripts/src/sync-config.test.ts
+.tests/packages/scripts/src/sync-deps.test.ts
+.tests/packages/scripts/src/sync-env.test.ts
+.tests/packages/scripts/src/sync-features.test.ts
+.tests/toolchain.test.ts
+.tests/web/next/content/
+.tests/web/next/next.config.e2e.test.ts
+.tests/web/next/src/app/(console)/not-found.test.ts
+.tests/web/next/src/app/(marketing)/
+.tests/web/next/src/app/error.test.ts
+.tests/web/next/src/app/globals.test.ts
+.tests/web/next/src/app/layout.e2e.test.ts
+.tests/web/next/src/components/blog/blog-post-list.test.ts
+.tests/web/next/src/components/file-names.test.ts
+.tests/web/next/src/components/marketing/
+.tests/web/next/src/components/shell/page-shell.e2e.test.ts
+.tests/web/next/src/components/shell/sidebar-nav.test.ts
+.tests/web/next/src/components/ui/button-rules.test.ts
+.tests/web/next/src/lib/api/client.test.ts
+.tests/web/next/src/lib/clipboard.test.ts
+.tests/web/next/src/lib/data-table-widths.test.ts
 
 # custom files
 # the sync ledger records what the CLI wrote into a given fork, so it is per-fork state: a fork must never receive one from the starter, which would overwrite its own and make every skill read as untracked.
@@ -31,7 +65,7 @@ web/next/public/
 CHANGELOG.md
 LICENSE.md
 packages/config/src/site.ts
-# sync:config patches for the excluded packages/cli and .tests/ above
+# sync:config patches for the excluded packages/cli and .tests/github/workflows above
 packages/scripts/src/sync-config/packages-cli.json
 packages/scripts/src/sync-config/tests-github-workflows.json
 README.md

@@ -49,6 +49,13 @@ describe.skipIf(!enabled)("web/next/next.config.ts", () => {
     }
   })
 
+  test("the sitemap, llms.txt and llms-full.txt carry the docs' own pages", async () => {
+    const text = async (path: string) => (await new Client(WEB).fetch(path)).text()
+    expect(await text("/sitemap.xml")).toContain("/docs/")
+    expect(await text("/llms.txt")).toContain("/docs/")
+    expect((await text("/llms-full.txt")).length).toBeGreaterThan(10000)
+  })
+
   test("the query-string image renders per request", async () => {
     const response = await new Client(WEB).fetch("/og?title=x")
     expect(response.status).toBe(200)

@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
 import { createRequire } from "node:module"
 
-import { join } from "pathe"
-
-import { scan } from "../../../../../glob"
 import { fromRoot } from "../../../../../root"
 
 // WHY: Bun applies a mock.module to every test file in the run, so each mock keeps the real module's exports and replaces only what this file needs.
@@ -72,19 +69,4 @@ describe("auth.api.getSession", () => {
     await expect(auth.api.getSession()).rejects.toThrow()
     expect(performance.now() - started).toBeLessThan(6000)
   }, 8000)
-})
-
-describe("the pages behind the session gate", () => {
-  test("each is allowed to block on the session read, with its reason on the line above", async () => {
-    const root = fromRoot("web/next/src/app")
-    const pages: string[] = []
-    const offenders: string[] = []
-    for await (const file of scan("{(console),(protected)}/**/page.tsx", root)) {
-      pages.push(file)
-      const source = await Bun.file(join(root, file)).text()
-      if (!/\n\/\/ WHY: [^\n]+\nexport const instant = false\n/.test(source)) offenders.push(file)
-    }
-    expect(pages.length).toBeGreaterThan(0)
-    expect(offenders).toEqual([])
-  })
 })

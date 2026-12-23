@@ -90,7 +90,7 @@ test("a route's export, import and mount each land A to Z among the existing one
   )
 })
 
-test("a checkout with no .tests folder, as a fork has, gets no test file", async () => {
+test("a project that deleted its .tests folder gets no test file", async () => {
   const { ".tests/tsconfig.json": _, ...fork } = ROUTE_FILES
   expect(Object.keys(await planned("team-notes", fork))).not.toContain(
     ".tests/api/hono/src/routers/team-notes.test.ts",

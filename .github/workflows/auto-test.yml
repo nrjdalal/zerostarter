@@ -99,7 +99,7 @@ jobs:
 
       - name: Run this shard of the unit suite
         run: |
-          # WHY: a fork takes the workflow but not .tests/, and bun test exits 1 with no such folder
+          # WHY: a project may delete its .tests/, and bun test exits 1 with no such folder
           [ -d .tests ] || exit 0
           # WHY: the sample package is in no lockfile, and turbo refuses a workspace the lockfile lacks, so this one install is not frozen, and tests read workspaces from git, so the sample is added as intent only
           bun run new route ci-sample && bun run new page ci-sample && bun run new package ci-sample && git add --intent-to-add packages/ci-sample && bun install --ignore-scripts

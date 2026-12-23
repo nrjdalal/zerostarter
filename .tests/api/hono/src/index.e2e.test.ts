@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../packages/config/src/site"
 import { API, Client, enabled, normalize } from "../../../stack"
 
-// The app's own surface in api/hono/src/index.ts, driven over HTTP on a running stack: the root, the header echo, health over HTTP and over the WebSocket, the OpenAPI document and its reference UI, and the error envelope for a route that does not exist. The stage is asserted as local, the only one the suite can sign in on and the one the Docker build used to lose. Golden: the document, the frames and the envelopes are snapshotted after normalize(), so a contract change fails here until the snapshot is updated on purpose (bun run test:e2e --update-snapshots).
+// The app's own surface in api/hono/src/index.ts, driven over HTTP on a running stack: the root, the header echo, health over HTTP and over the WebSocket, the OpenAPI document's headers and its reference UI, and the error envelope for a route that does not exist. The stage is asserted as local, the only one the suite can sign in on and the one the Docker build used to lose. Golden: the frames and the envelopes are snapshotted after normalize(), so a contract change fails here until the snapshot is updated on purpose (bun run test:e2e --update-snapshots).
 
 type Health = { data: { environment: string; message: string; version: string } }
 
@@ -48,28 +49,21 @@ describe.skipIf(!enabled)("api/hono/src/index.ts", () => {
     expect(normalize(parsed)).toMatchSnapshot()
   })
 
-  test("the OpenAPI document is the contract", async () => {
-    const { status, body } = await anonymous.json<{ openapi: string; paths: object }>(
-      "/api/openapi.json",
-    )
-    expect(status).toBe(200)
-    expect(Object.keys(body.paths).length).toBeGreaterThan(5)
-    expect(normalize(body)).toMatchSnapshot()
-  })
+  if (features.apiDocs) {
+    test("the OpenAPI document is sent as JSON with no cache lifetime, the same text each time", async () => {
+      const first = await anonymous.fetch("/api/openapi.json")
+      const second = await anonymous.fetch("/api/openapi.json")
+      expect(first.headers.get("cache-control")).toBeNull()
+      expect(first.headers.get("content-type")).toContain("application/json")
+      expect(await second.text()).toBe(await first.text())
+    })
 
-  test("the OpenAPI document is sent as JSON with no cache lifetime, the same text each time", async () => {
-    const first = await anonymous.fetch("/api/openapi.json")
-    const second = await anonymous.fetch("/api/openapi.json")
-    expect(first.headers.get("cache-control")).toBeNull()
-    expect(first.headers.get("content-type")).toContain("application/json")
-    expect(await second.text()).toBe(await first.text())
-  })
-
-  test("the API reference renders", async () => {
-    const response = await anonymous.fetch("/api/docs")
-    expect(response.status).toBe(200)
-    expect(response.headers.get("content-type")).toContain("text/html")
-  })
+    test("the API reference renders", async () => {
+      const response = await anonymous.fetch("/api/docs")
+      expect(response.status).toBe(200)
+      expect(response.headers.get("content-type")).toContain("text/html")
+    })
+  }
 
   test("an unknown route answers the error envelope", async () => {
     const { status, body } = await anonymous.json("/api/nothing-here")

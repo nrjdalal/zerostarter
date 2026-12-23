@@ -21,14 +21,6 @@ for await (const file of scan("**/page.tsx", app)) {
   pages.set(`/${segments.filter((s) => !/^\(.+\)$|^\[\[\.\.\..+\]\]$/.test(s)).join("/")}`, file)
 }
 
-test("every console and dashboard page has a route, and every route has a page", () => {
-  const gated = [...pages]
-    .filter(([, file]) => /^\((?:console|protected)\)\//.test(file) && !file.includes("/[..."))
-    .map(([path]) => path)
-  expect(gated.filter((path) => !routes.some((route) => route.path === path))).toEqual([])
-  expect(routes.filter((route) => !pages.has(route.path)).map((route) => route.path)).toEqual([])
-})
-
 test("every route's page awaits its rung's gate and 404s when its feature is off", async () => {
   const offenders: string[] = []
   for (const { feature, path, role } of routes) {

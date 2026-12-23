@@ -48,7 +48,7 @@ export const plan = async (template: string, name: string, root: string) => {
     kebab: name,
     root,
   })
-  // WHY: a fork takes no .tests folder, and its own one may lack the stack helper that each end-to-end test imports, so a test that cannot run there is left out.
+  // WHY: a project may have deleted its .tests, or lack the stack helper that each end-to-end test imports, so a test that cannot run there is left out.
   const created = files.filter(({ path }) => {
     const needs = path.endsWith(".e2e.test.ts") ? ".tests/stack.ts" : ".tests"
     if (!path.startsWith(".tests/") || existsSync(join(root, needs))) return true
