@@ -68,6 +68,9 @@ jobs:
           bun run sync
           bun run db:generate
           bun run new data-table client
+          # WHY: lint compares comments with origin/canary, so the commit init made stands in for it, as on a project's first pull request
+          git update-ref refs/remotes/origin/canary HEAD
+          git add -A
           bun run format:check
           bun run lint
           bun run check-types
