@@ -1,4 +1,5 @@
 "use client"
+"use no memo"
 
 import { parseAllowlistRule } from "@packages/auth/access"
 import type { AllowlistRule } from "@packages/auth/access"

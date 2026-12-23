@@ -1,4 +1,5 @@
 "use client"
+"use no memo"
 
 import { site } from "@packages/config/site"
 import { env, isDevelopment } from "@packages/env/web-next-client"
