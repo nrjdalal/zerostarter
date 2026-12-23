@@ -55,7 +55,7 @@ export const exampleRouter = new Hono().post(
 `bun run new route` wires a top-level router itself; wire a child router, or one written by hand, this way:
 
 - Export the router from `api/hono/src/routers/index.ts`.
-- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it. A child router is mounted by its parent instead (`adminRouter` in `v1.ts`). `.tests/api/hono/src/routers/index.test.ts` fails on a top-level `routers/<name>.ts` whose router (`teamNotesRouter` for `team-notes.ts`) is mounted in neither place.
+- Mount it with `.route("/<name>", exampleRouter)` in `api/hono/src/index.ts`, inside the `routes` chain before the openapi/docs handlers, or RPC types will not include it. A child router is mounted by its parent instead (`adminRouter` in `v1.ts`). In the canonical starter, `.tests/conventions.test.ts` fails on a top-level `routers/<name>.ts` whose router (`teamNotesRouter` for `team-notes.ts`) is mounted in neither place.
 
 ## 3. Restart the stack and test
 

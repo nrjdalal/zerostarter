@@ -11,8 +11,6 @@ import {
   toCaretRange,
 } from "../../../../packages/scripts/src/deps-manager"
 import type { PackageJson } from "../../../../packages/scripts/src/deps-manager"
-import { git } from "../../../git"
-import { root } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
 test("an exact and a tilde spec both become caret ranges", () => {
@@ -107,24 +105,6 @@ test("a dependency already in the catalog is not moved again", () => {
 test("object keys sort at every depth while array order is kept", () => {
   const sorted = sortObjectDeep({ a: { b: { c: null, y: true }, d: [3, 1, 2] }, z: 1 })
   expect(JSON.stringify(sorted)).toBe('{"a":{"b":{"c":null,"y":true},"d":[3,1,2]},"z":1}')
-})
-
-test("the manifests read are the root's and every workspace's, the package.json files git does not ignore outside a dot folder", async () => {
-  const rootPkg = await Bun.file(join(root, "package.json")).json()
-  const files = git(
-    root,
-    "ls-files",
-    "--cached",
-    "--others",
-    "--exclude-standard",
-    "--",
-    ":(glob)**/package.json",
-    ":(exclude,glob)**/.*/**",
-  )
-    .split("\n")
-    .filter(Boolean)
-    .sort()
-  expect(await manifestPaths(rootPkg, root)).toEqual(files)
 })
 
 test("a manifest under node_modules, a dot folder or a folder outside the workspaces is not read", async () => {

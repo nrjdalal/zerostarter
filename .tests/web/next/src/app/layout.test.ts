@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import { scan } from "../../../../glob"
 import { fromRoot } from "../../../../root"
 
 const app = fromRoot("web/next/src")
@@ -26,17 +25,5 @@ describe("web/next/src/app/layout.tsx", () => {
 
   test("the root layout renders no main, so each page's own main is its one main landmark", () => {
     expect(layout).not.toContain("<main")
-  })
-
-  test("no file renders two mains, and no layout wraps Fumadocs' own main in another", async () => {
-    const files = (await Array.fromAsync(scan("**/*.tsx", app))).filter(
-      (file) => !file.startsWith("components/ui/"),
-    )
-    const sources = await Promise.all(files.map(async (file) => [file, await read(file)] as const))
-    for (const [file, text] of sources) {
-      const mains = text.match(/<main\b/g)?.length ?? 0
-      expect(`${file} ${mains <= 1}`).toBe(`${file} true`)
-      if (/<(Content|Docs)Layout\b/.test(text)) expect(`${file} ${mains}`).toBe(`${file} 0`)
-    }
   })
 })

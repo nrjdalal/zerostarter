@@ -67,7 +67,7 @@ A failing test or type error blocks the merge. The details worth knowing:
 
 ### The tests a project gets
 
-A new project starts with tests in `.tests/` for the parts it starts with: the API, the auth, database and env packages, the root scripts, and the web app's pages and components. `bun run test` runs them, and CI runs them on each pull request. A project does not get the tests of the starter's CLI, marketing pages and docs, or the ones that hold the starter's own repo rules.
+A new project starts with tests in `.tests/` for the parts it starts with: the API, the auth, database and env packages, the root scripts, and the web app's pages and components. `bun run test` runs them, and CI runs them on each pull request. A project does not get the tests of the starter's CLI, marketing pages and docs, or the ones that hold the starter's own rules: on its repo, on its font and colors, and on how each file is written.
 
 - **When you change a part, change its test too.** Many of them read the code itself, so an edit to the navbar can turn the navbar's test red. Update that test in the same change, or delete it when it no longer says something you want to keep.
 - **When you turn a feature on or off**, its end-to-end tests follow. They read the flag in `packages/config/src/site.ts`, so they run only while the feature is on. The blog's need one post, so turn `blog` off if you delete the sample post before you write your own.
