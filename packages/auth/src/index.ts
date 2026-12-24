@@ -1,3 +1,4 @@
+import { AVATAR_ORIGINS } from "@packages/config/limits"
 import {
   account,
   db,
@@ -12,6 +13,7 @@ import {
 } from "@packages/db"
 import { env } from "@packages/env/auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
@@ -86,6 +88,17 @@ export const auth = betterAuth({
       create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
       update: { after: recordLastActive },
     },
+  },
+  hooks: {
+    before: createAuthMiddleware(async ({ body, path }) => {
+      if (path !== "/update-user" || (body?.image ?? "") === "") return
+      const url = typeof body.image === "string" ? URL.parse(body.image) : null
+      const from = url?.host ? `${url.protocol}//${url.host}` : "this address"
+      if (url && AVATAR_ORIGINS.includes(from)) return { context: { body: { image: url.href } } }
+      throw new APIError("BAD_REQUEST", {
+        message: `A profile picture cannot come from ${from}: AVATAR_ORIGINS in packages/config/src/limits.ts does not list it.`,
+      })
+    }),
   },
   onAPIError: {
     throw: true,
