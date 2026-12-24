@@ -361,14 +361,14 @@ export const sync = async (argv: string[]) => {
   try {
     await bunInstall(target)
 
-    if (tables.length > 0) {
-      const index = join(target, SCHEMA, "index.ts")
-      const before = exists(index) ? read(index) : ""
+    const index = join(target, SCHEMA, "index.ts")
+    if (tables.length > 0 && exists(index)) {
+      const before = read(index)
       exported = await run("bun", ["packages/scripts/src/sync-schema.ts"], target).then(
         () => true,
         () => false,
       )
-      // WHY: a table whose export is lost gets a DROP TABLE from the next db:generate, and the script knows only the files right in the folder
+      // WHY: a table whose export is lost gets a DROP TABLE from the next db:generate, and a project's own script can know only the files right in the folder
       if (before.split(/\r?\n/).some((line) => line && !read(index).includes(line))) {
         write(index, before)
         exported = false

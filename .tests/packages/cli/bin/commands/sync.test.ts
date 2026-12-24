@@ -604,6 +604,7 @@ describe("a sync against a local copy of the starter", () => {
 
   test.each([
     ["with no packages/db gets no table", ["packages/db"], "", false],
+    ["with no index gets the table and no index", [`${SCHEMA}/index.ts`], "", true],
     ["whose generator is gone gets the table and is told to export it", [GENERATOR], "", true],
     [
       "with a table in a folder keeps its index",
