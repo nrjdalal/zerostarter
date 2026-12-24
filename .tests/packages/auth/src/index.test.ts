@@ -64,8 +64,11 @@ test("a profile update takes a picture address only from a listed host, and a si
       refused("http://lh3.googleusercontent.com"),
       GOOGLE,
     ],
-    [{ image: "/me.png" }, 400, refused("this address"), GOOGLE],
-    [{ image: [GITHUB] }, 400, refused("this address"), GOOGLE],
+    [{ image: `blob:${GOOGLE}` }, 400, refused("this address"), GOOGLE],
+    [{ image: "foo://bar/x" }, 400, refused("foo://bar"), GOOGLE],
+    [{ image: "https:avatars.githubusercontent.com/u/1" }, 200, undefined, GITHUB],
+    [{ image: "/me.png" }, 400, refused("this address"), GITHUB],
+    [{ image: [GOOGLE] }, 400, refused("this address"), GITHUB],
     [{ image: null }, 200, undefined, null],
   ] as const
   const proc = Bun.spawn([process.execPath, "-e", PROBE], {
