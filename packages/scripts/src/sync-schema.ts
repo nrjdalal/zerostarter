@@ -33,12 +33,14 @@ const indexText = (index: string): string => {
         .replace(/\/index$/, ""),
     )
     .sort()
-    .map((name) => `export * from "@/schema/${name}"`)
   const own = existsSync(index) ? readFileSync(index, "utf8").trim().split(/\r?\n/) : []
-  const kept = own
-    .map((line) => line.replace('export * from "./', 'export * from "@/schema/'))
-    .filter((line) => tables.includes(line) || !line.startsWith('export * from "@/schema/'))
-  const added = tables.filter((line) => !kept.includes(line))
+  const nameIn = (line: string) =>
+    /^export \* from ["'](?:@\/schema|\.)\/(.+?)(?:\/index)?(?:\.[jt]s)?["']/.exec(line)?.[1]
+  const kept = own.filter((line) => !nameIn(line) || tables.includes(nameIn(line) ?? ""))
+  const listed = kept.map(nameIn)
+  const added = tables
+    .filter((name) => !listed.includes(name))
+    .map((name) => `export * from "@/schema/${name}"`)
   return `${[...kept, ...added].join("\n").trim()}\n`
 }
 

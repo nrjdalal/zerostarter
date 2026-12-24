@@ -85,11 +85,26 @@ describe("sync-schema", () => {
       await Bun.write(join(schema, `${file}.ts`), "")
     await Bun.write(
       join(schema, "index.ts"),
-      'export * from "@/schema/gone"\nexport * from "./shop/invoice"\nexport * from "./old/gone"\nexport * from "@/mine/ticket"\nexport * from "@/schema/reports"\n',
-    )
-    expect(await syncIndex(dir)).toBe(`export * from "@/schema/shop/invoice"
+      `export * from "@/schema/gone"
+export * from "./shop/invoice.js"; // sales
+export * from './old/gone'
+
+// the names the app uses
+export {
+  user as person,
+} from "@/schema/auth"
 export * from "@/mine/ticket"
-export * from "@/schema/reports"
+export * from './reports/index'
+`,
+    )
+    expect(await syncIndex(dir)).toBe(`export * from "./shop/invoice.js"; // sales
+
+// the names the app uses
+export {
+  user as person,
+} from "@/schema/auth"
+export * from "@/mine/ticket"
+export * from './reports/index'
 export * from "@/schema/auth"
 export * from "@/schema/billing/invoice"
 export * from "@/schema/reports/daily"
