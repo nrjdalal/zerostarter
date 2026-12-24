@@ -520,7 +520,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
 
     beforeEach(async () => {
       await clear()
-      await sql`insert into "user" (id, name, email, email_verified, role) values (${SEEDED_ID}, 'Golden Seed', ${SEEDED_EMAIL}, true, 'user'), (${SEEDED_OWNER_ID}, 'Golden Owner', ${SEEDED_OWNER_EMAIL}, true, 'user')`
+      await sql`insert into "user" (id, name, email, email_verified, image, role) values (${SEEDED_ID}, 'Golden Seed', ${SEEDED_EMAIL}, true, ${"a".repeat(3000)}, 'user'), (${SEEDED_OWNER_ID}, 'Golden Owner', ${SEEDED_OWNER_EMAIL}, true, null, 'user')`
       await sql`insert into account (id, account_id, provider_id, user_id, updated_at) values ('golden-github', 'golden', 'github', ${SEEDED_ID}, now()), ('golden-google', 'golden', 'google', ${SEEDED_ID}, now())`
       await sql`insert into organization (id, name, slug, created_at) values ('golden-led', 'Golden Led', 'golden-led', now()), ('golden-other', 'Golden Other', 'golden-other', now())`
       await sql`insert into member (id, organization_id, user_id, role, created_at) values ('golden-1', 'golden-led', ${SEEDED_ID}, 'owner', now()), ('golden-2', 'golden-led', ${SEEDED_OWNER_ID}, 'owner', now()), ('golden-3', 'golden-other', ${SEEDED_OWNER_ID}, 'owner', now())`
@@ -599,6 +599,16 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
       expect((await device.json("/api/auth/list-sessions")).status).toBe(401)
       const { body } = await live.json<{ token: string }[]>("/api/auth/list-sessions")
       expect(body.map(({ token }) => token)).toContain("golden-token")
+    })
+
+    test("/update-user and /get-session", async () => {
+      for (const image of [null, "a".repeat(3000)]) {
+        await live.send("POST", "/api/auth/update-user", { image })
+        const { body } = await live.json<{ user: { image: string | null } }>(
+          "/api/auth/get-session",
+        )
+        expect(body.user.image).toBe(image)
+      }
     })
 
     test("/sign-in/social with no cookie", async () => {
