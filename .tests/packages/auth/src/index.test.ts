@@ -1,0 +1,94 @@
+import { expect, test } from "bun:test"
+
+import { fromRoot } from "../../../root"
+
+// WHY: the app's own hooks on an instance with a database in memory, and a provider the app does not have
+const PROBE = `
+import { auth } from "@packages/auth"
+import { betterAuth } from "better-auth"
+import { memoryAdapter } from "better-auth/adapters/memory"
+
+const picture = "https://pictures.example.com/ada.png"
+const db = { account: [], session: [], user: [], verification: [] }
+const app = betterAuth({
+  baseURL: "http://localhost:4000",
+  database: memoryAdapter(db),
+  databaseHooks: { user: auth.options.databaseHooks.user },
+  hooks: auth.options.hooks,
+  secret: "test-only-made-up-secret-0123456789abcdef",
+  socialProviders: {
+    discord: {
+      clientId: "id",
+      clientSecret: "secret",
+      getUserInfo: async () => ({
+        data: { id: "1" },
+        user: { id: "1", email: "ada@example.com", emailVerified: true, image: picture, name: "Ada" },
+      }),
+      verifyIdToken: async () => true,
+    },
+  },
+})
+
+const post = async (path, body, cookie = "") => {
+  const headers = { "content-type": "application/json", cookie, origin: "http://localhost:4000" }
+  const init = { body: JSON.stringify(body), headers, method: "POST" }
+  return app.handler(new Request("http://localhost:4000/api/auth" + path, init))
+}
+
+const signIn = await post("/sign-in/social", { idToken: { token: "token" }, provider: "discord" })
+const cookie = signIn.headers.getSetCookie().map((line) => line.split(";")[0]).join("; ")
+const out = { signIn: [signIn.status, db.user[0]?.image], updates: [] }
+for (const body of JSON.parse(process.env.UPDATES)) {
+  const res = await post("/update-user", body, cookie)
+  out.updates.push([res.status, (await res.json()).message, db.user[0].image])
+}
+console.log(JSON.stringify(out))
+`
+
+const GITHUB = "https://avatars.githubusercontent.com/u/1"
+const GOOGLE = "https://lh3.googleusercontent.com/a/x"
+const PROVIDER = "https://pictures.example.com/ada.png"
+
+test("a profile update takes a picture address only from a listed host, and a sign-in keeps its provider's", async () => {
+  const refused = (from: string) =>
+    `A profile picture cannot come from ${from}: AVATAR_ORIGINS in packages/config/src/limits.ts does not list it.`
+  // KEEP ORDER: each update sees the picture the one before it left
+  const cases = [
+    [{ name: "Ada L" }, 200, undefined, PROVIDER],
+    [{ image: PROVIDER }, 400, refused("https://pictures.example.com"), PROVIDER],
+    [{ image: GITHUB }, 200, undefined, GITHUB],
+    [{ image: GOOGLE }, 200, undefined, GOOGLE],
+    [
+      { image: "http://lh3.googleusercontent.com/a/x" },
+      400,
+      refused("http://lh3.googleusercontent.com"),
+      GOOGLE,
+    ],
+    [{ image: "/me.png" }, 400, refused("this address"), GOOGLE],
+    [{ image: [GITHUB] }, 400, refused("this address"), GOOGLE],
+    [{ image: null }, 200, undefined, null],
+  ] as const
+  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
+    cwd: fromRoot("packages/auth"),
+    env: {
+      ...process.env,
+      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
+      NODE_ENV: "test",
+      SKIP_ENV_VALIDATION: "true",
+      UPDATES: JSON.stringify(cases.map(([body]) => body)),
+      VERCEL: "",
+    },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [stdout, stderr] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ])
+  expect(await proc.exited, stderr).toBe(0)
+  const out = JSON.parse(stdout.trim().split("\n").at(-1)!)
+  expect(out.signIn).toEqual([200, PROVIDER])
+  expect(out.updates).toEqual(
+    cases.map(([, status, message, image]) => [status, message ?? null, image]),
+  )
+})

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 
+import { AVATAR_ORIGINS } from "@packages/config/limits"
 import { getSafeEnv } from "@packages/env"
 // Must stay above the web-next import: that module validates env when it evaluates, and imports hoist, so a call placed lower would run too late. bun fmt leaves a bare import in its place but sorts named imports around it, so keep this one above the web-next import by hand.
 import "@packages/env/load-dotenv"
@@ -72,13 +73,7 @@ const contentSecurityPolicy = Object.entries({
   "font-src": ["'self'"],
   "form-action": ["'self'", ...(process.env.NODE_ENV === "production" ? [] : [apiOrigin])],
   "frame-ancestors": ["'none'"],
-  "img-src": [
-    "'self'",
-    "blob:",
-    "data:",
-    "https://avatars.githubusercontent.com",
-    "https://lh3.googleusercontent.com",
-  ],
+  "img-src": ["'self'", "blob:", "data:", ...AVATAR_ORIGINS],
   "object-src": ["'none'"],
   "script-src": [
     "'self'",
