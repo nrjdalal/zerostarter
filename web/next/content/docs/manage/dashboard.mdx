@@ -63,6 +63,7 @@ The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link w
 - **Name** saves through `updateUser`, then `router.refresh()` reads the layout again, so the sidebar shows the new name without a reload.
 - **Email** is shown only.
 - **Devices** lists the person's sessions (`listSessions`), this device first, each named from the browser and system in its stored user agent. The time beside another device is right to about a day, since Better Auth moves a session's `updatedAt` once a day. **Log out** ends one session (`revokeSession`) and **Log out others** ends all but this one (`revokeOtherSessions`). A logged-out device is sent home on its next dashboard page load, while an API call that reads the [cached session](/docs/manage/authentication#sessions-and-cookies) can still answer it for up to 5 minutes.
+- **Delete account** opens a dialog in which the person types their email address, then deletes the account (`deleteUser`) and loads the home page, signed out. [Delete account](/docs/manage/authentication#delete-account) says what goes, what stays, who is refused and how your own data goes along.
 
 ## Page content
 

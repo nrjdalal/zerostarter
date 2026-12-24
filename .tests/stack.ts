@@ -209,8 +209,54 @@ export const withBannedAgent = async (step: (agent: Client) => Promise<void>): P
   }
 }
 
+// WHY: the agent sign-in is the only one a test can make, so a session of it is handed to the made-up person.
+export const signInAs = async (
+  sql: Bun.SQL,
+  userId: string,
+  impersonatedBy: string | null = null,
+): Promise<Client> => {
+  const client = await signInAsAgent()
+  const cookie = [...client.cookies].find(([name]) => name.endsWith("session_token"))?.[1] ?? ""
+  const [token] = decodeURIComponent(cookie).split(".")
+  await sql`update session set user_id = ${userId}, impersonated_by = ${impersonatedBy} where token = ${token}`
+  return client
+}
+
 export const removeSeededUser = async (): Promise<void> => {
   const sql = await openDisposable()
   await sql`delete from "user" where email in (${SEEDED_EMAIL}, ${SEEDED_OWNER_EMAIL})`
   await sql.end()
+}
+
+export const waitForBlocked = async (sql: Bun.SQL, count: number) => {
+  let waiting = 0
+  for (let tries = 0; waiting < count && tries < 200; tries++) {
+    await Bun.sleep(25)
+    const [row] =
+      await sql`select count(*)::int as n from pg_stat_activity where cardinality(pg_blocking_pids(pid)) > 0`
+    waiting = row.n
+  }
+  if (waiting !== count) throw new Error(`${waiting} of ${count} requests wait on a lock`)
+}
+
+// WHY: the write stays open on the test's own connection until each request in turn waits on a lock, so the race lands the same way on every run.
+export const racing = async <T>(
+  sql: Bun.SQL,
+  write: (writer: Bun.ReservedSQL) => Promise<unknown>,
+  ...requests: (() => Promise<T>)[]
+): Promise<T[]> => {
+  const writer = await sql.reserve()
+  try {
+    await writer`begin`
+    await write(writer)
+    const answers: Promise<T>[] = []
+    for (const request of requests) {
+      answers.push(request())
+      await waitForBlocked(sql, answers.length)
+    }
+    await writer`commit`
+    return await Promise.all(answers)
+  } finally {
+    writer.release()
+  }
 }
