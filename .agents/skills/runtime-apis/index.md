@@ -59,7 +59,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/sync-deps.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/sync-env.test.ts` | Bun | `node:fs` (cpSync, writeFileSync) |
 | `.tests/packages/scripts/src/sync-features.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
-| `.tests/packages/scripts/src/sync-schema.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync) |
+| `.tests/packages/scripts/src/sync-schema.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync) |
 | `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/test-shards.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/root.test.ts` | Bun | `node:fs` (existsSync) |
