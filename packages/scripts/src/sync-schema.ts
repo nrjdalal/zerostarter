@@ -1,14 +1,6 @@
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from "node:fs"
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
 
-import { join, relative, resolve } from "pathe"
+import { join, normalize, relative, resolve } from "pathe"
 
 import { syncFiles } from "./lib/generated"
 
@@ -23,24 +15,26 @@ const FIX = "run bun run db:generate"
 const list = (dir: string): string[] => readdirSync(dir, { recursive: true }).map(String)
 
 // WHY: drizzle-kit reads the files right in the folder and what index.ts exports, the first of two equal names alone, so a line lost here, or put below a new one, can get its table a DROP TABLE from the next db:generate
-const indexText = (index: string): string => {
+const indexText = async (index: string): Promise<string> => {
   const tables = list(schemaDir)
     .filter((file) => file.endsWith(".ts") && file !== "index.ts")
-    .map((file) =>
-      file
-        .slice(0, -3)
-        .replaceAll("\\", "/")
-        .replace(/\/index$/, ""),
-    )
+    .map((file) => `export * from "@/schema/${normalize(file).slice(0, -3)}"`)
     .sort()
-  const own = existsSync(index) ? readFileSync(index, "utf8").trim().split(/\r?\n/) : []
-  const nameIn = (line: string) =>
-    /^export \* from ["'](?:@\/schema|\.)\/(.+?)(?:\/index)?(?:\.[jt]s)?["']/.exec(line)?.[1]
-  const kept = own.filter((line) => !nameIn(line) || tables.includes(nameIn(line) ?? ""))
-  const listed = kept.map(nameIn)
-  const added = tables
-    .filter((name) => !listed.includes(name))
-    .map((name) => `export * from "@/schema/${name}"`)
+  const own = (await Bun.file(index).exists()) ? await Bun.file(index).text() : ""
+  const fileIn = (line: string) => {
+    const path = /^export \* from ["'](?:@\/schema|\.)\/(.+?)["']/.exec(line)?.[1]
+    try {
+      return path && Bun.resolveSync(`./${path}`, schemaDir)
+    } catch {
+      return "gone"
+    }
+  }
+  const kept = own
+    .trim()
+    .split(/\r?\n/)
+    .filter((line) => fileIn(line) !== "gone")
+  const listed = kept.map(fileIn)
+  const added = tables.filter((line) => !listed.includes(fileIn(line)))
   return `${[...kept, ...added].join("\n").trim()}\n`
 }
 
@@ -83,7 +77,7 @@ export const missingMigration = async (db = dbPackage): Promise<string | undefin
 
 if (import.meta.main) {
   const index = join(schemaDir, "index.ts")
-  await syncFiles([{ path: index, want: indexText(index) }], { fix: "bun run sync" })
+  await syncFiles([{ path: index, want: await indexText(index) }], { fix: "bun run sync" })
   const problem = process.argv.includes("--check") ? await missingMigration() : undefined
   if (problem) {
     console.error(problem)

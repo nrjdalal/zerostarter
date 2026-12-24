@@ -1,13 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-} from "node:fs"
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs"
 
 import { join } from "pathe"
 
@@ -112,31 +104,34 @@ export * from "@/schema/reports/daily"
   }, 60_000)
 
   test.each([
-    ["alone", {}],
+    ["beside a new helper of its name that sorts first", "billing/thing.ts", "a/help.ts", "thing"],
+    ["in a .js file", "billing/thing.js", "shop.ts", "shop"],
     [
-      "beside a new helper of the same name that sorts first",
-      { "a/help.ts": "export const thing = 1\n" },
+      "in a folder's index.ts, beside a new file of the folder's name",
+      "billing/index.ts",
+      "billing.ts",
+      "plans",
     ],
   ])(
-    "a table in a subfolder gets no DROP TABLE from the next db:generate: %s",
-    async (_, files) => {
+    "no DROP TABLE for a table in a subfolder: %s",
+    async (_, file, added, name) => {
       const dir = await fixture()
       const db = join(dir, "packages/db")
+      const path = file.replace(/(\/index)?\.\w+$/, "")
       await Bun.write(
         join(db, "tsconfig.json"),
         '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }',
       )
-      await Bun.write(join(db, "src/schema/billing/thing.ts"), table('name: text("name"),'))
-      await Bun.write(join(db, "src/schema/index.ts"), 'export * from "@/schema/billing/thing"\n')
+      await Bun.write(join(db, "src/schema", file), table('name: text("name"),'))
+      await Bun.write(join(db, "src/schema/index.ts"), `export * from "@/schema/${path}"\n`)
       generate(db)
-      for (const [file, text] of Object.entries(files))
-        await Bun.write(join(db, "src/schema", file), text)
+      await Bun.write(join(db, "src/schema", added), `export const ${name} = 1\n`)
       await syncIndex(dir)
       generate(db)
-      const sql = [...new Bun.Glob("drizzle/*.sql").scanSync(db)].map((file) =>
-        readFileSync(join(db, file), "utf8"),
+      const sql = [...new Bun.Glob("drizzle/*.sql").scanSync(db)].map((sqlFile) =>
+        Bun.file(join(db, sqlFile)).text(),
       )
-      expect(sql.join("\n")).not.toContain("DROP TABLE")
+      expect((await Promise.all(sql)).join("\n")).not.toContain("DROP TABLE")
     },
     60_000,
   )
