@@ -80,7 +80,7 @@ Before it writes anything, sync downloads the starter's public git history (abou
 
 The line `init` strips from the navbar does not count as a change of yours.
 
-A table the starter added is a new file in `packages/db/src/schema/`. Sync adds it, though that folder is preserved. It exports the file from `index.ts` through your project's `packages/scripts/src/sync-schema.ts`, and names it. When that script cannot run, or would drop a line of your `index.ts`, such as a table in a subfolder, sync leaves `index.ts` as it is and asks you to add the line. Then run `bun run db:generate` for your own migration, and `bun run db:migrate`.
+A new file in the starter's `packages/db/src/schema/` arrives with its tables, though that folder is preserved. A table the starter added to a file you already have does not, so take that one over yourself. Sync exports the new file from `index.ts` through your project's `packages/scripts/src/sync-schema.ts`, and names it. When that script cannot run, or would drop a line of your `index.ts`, sync leaves `index.ts` as it is and asks you to add the line. Then run `bun run db:generate` for your own migration, and `bun run db:migrate`.
 
 The output names the files and skills the starter removed and you never changed, but none under a `PRESERVE_ON_SYNC` path, since those are yours. It then ends with the files sync left alone, in two lists. The first holds the ones the starter has nothing new for, which need nothing from you. The second holds the ones the starter changed too, so your build may need a change from them. The starter's new version of each of those is in `.zerostarter/latest/`, at the same path. Git, lint, format and the type check ignore `.zerostarter/`, and the next sync empties it.
 

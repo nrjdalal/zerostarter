@@ -621,7 +621,7 @@ describe("a sync against a local copy of the starter", () => {
       [`${SCHEMA}/index.ts`]: 'export * from "@/schema/auth"\nexport * from "@/schema/waitlist"\n',
       [`${SCHEMA}/waitlist.ts`]: "export const waitlist = 1\n",
       "api/hono/package.json": '{ "name": "@api/hono", "portless": {} }\n',
-      [GENERATOR]: `await Bun.write("${SCHEMA}/index.ts", "generated")\n`,
+      [GENERATOR]: `await Bun.write("${SCHEMA}/index.ts", 'export * from "@/schema/auth"')\n`,
       "package.json": '{ "name": "zerostarter", "private": true }\n',
       "packages/db/drizzle/0000_first.sql": "first\n",
       "web/next/package.json": '{ "name": "@web/next", "portless": {} }\n',
