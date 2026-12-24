@@ -29,7 +29,7 @@ The schema lives in `packages/db/src/schema/`, all re-exported from `index.ts`. 
 - **An index the generator cannot write** goes in the migration by hand, after the generated SQL, the way a backfill does. The generator emits a plain ascending index or none, so `user`'s trigram and `last_active_at` indexes (below) live in `0005_console_list_scale.sql` alone. Drizzle Kit diffs snapshots, not the database, so a later `db:generate` leaves them in place.
 - **The generator runs under Node on purpose.** Bun prints `() => new Date` for a function's text, which is the check the CLI makes before it emits a database default, so a Bun run silently drops every `defaultNow()`. The CLI loads `packages/auth/auth-schema.config.ts`, which wraps the declaration in an instance with no database.
 
-A fork keeps its own `drizzle/` and schema across `sync`, so when the starter's auth tables move (a Better Auth upgrade adds a column, as 1.7 did for teams), take it the same way: bump the package, run `bun run sync:auth-schema`, then `bun run db:generate` reproduces the migration from your own snapshot.
+A fork keeps its own `drizzle/` and schema across `sync`, which only [adds the starter's new schema files](/docs/getting-started/cli#which-starter-files-a-sync-changes). So when the starter's auth tables move (a Better Auth upgrade adds a column, as 1.7 did for teams), take it the same way: bump the package, run `bun run sync:auth-schema`, then `bun run db:generate` reproduces the migration from your own snapshot.
 
 ### Conventions
 

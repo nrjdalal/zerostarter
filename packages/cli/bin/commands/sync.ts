@@ -28,6 +28,7 @@ import { intro, link, logStep, logWarn, note, orange, outro, withSpinner, yellow
 
 const STARTER = "https://github.com/nrjdalal/zerostarter.git"
 const NAVBAR = "web/next/src/components/common/navbar.tsx"
+const SCHEMA = "packages/db/src/schema/"
 const COPIES = ".zerostarter/latest"
 // WHY: the skills and the agent guide have a reconcile of their own
 const FILES = [":!.agents/skills", ":!AGENTS.md", "."]
@@ -218,7 +219,7 @@ export const sync = async (argv: string[]) => {
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  const { added, changedToo, guide, kept, removed, skills } = await withRollback(
+  const { added, changedToo, guide, kept, removed, skills, tables } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -272,6 +273,13 @@ export const sync = async (argv: string[]) => {
       // The guide the overlay just supplied, read now because the restore below puts the fork's own back: AGENTS.md is a PRESERVE_ON_SYNC path so that a CLI older than this one never overwrites a fork's guide.
       const guideUpstream = readGuide(target)
       await gitRestore(target, preserve)
+
+      // WHY: the restore also drops a table the starter added since, which the synced code reads
+      const newTables = untracked.filter((path) => path.startsWith(SCHEMA) && !local.has(path))
+      if (newTables.length > 0) {
+        const add = ["checkout", "-q", "main", "--", ...newTables]
+        await run("git", ["--git-dir", history, "--work-tree", target, ...add], target)
+      }
 
       const versions = await rawEntries(target, "log", "--format=")
       const held = new Set(versions.map(({ after }) => after))
@@ -339,7 +347,8 @@ export const sync = async (argv: string[]) => {
         const once = [...shipped].some((version) => version.startsWith(`${path} `))
         if (once && !starterFiles.has(path) && !skills.unverified.includes(name)) removed.push(path)
       }
-      return { added, changedToo, guide, kept, removed, skills }
+      const tables = newTables.filter((path) => exists(join(target, path)))
+      return { added, changedToo, guide, kept, removed, skills, tables }
     },
   ).catch(async (err) => {
     unfinished = !(await gitIsClean(target))
@@ -348,8 +357,23 @@ export const sync = async (argv: string[]) => {
 
   logStep("Overlaid the latest ZeroStarter (content, public/marketing, and branding preserved)")
 
+  let exported = false
   try {
     await bunInstall(target)
+
+    const index = join(target, SCHEMA, "index.ts")
+    if (tables.length > 0 && exists(index)) {
+      const before = read(index)
+      exported = await run("bun", ["packages/scripts/src/sync-schema.ts"], target).then(
+        () => true,
+        () => false,
+      )
+      // WHY: a table whose export is lost gets a DROP TABLE from the next db:generate, and a project's own script can know only the files right in the folder
+      if (before.split(/\r?\n/).some((line) => line && !read(index).includes(line))) {
+        write(index, before)
+        exported = false
+      }
+    }
 
     // WHY: a merge puts the starter's new scripts and dependencies after the fork's own, and the fork's formatter sorts them
     const merged = await rawEntries(target, "diff", "HEAD", "--", ":(glob)**/package.json")
@@ -374,6 +398,10 @@ export const sync = async (argv: string[]) => {
       "Review the changes",
     )
   } finally {
+    if (tables.length > 0) {
+      const first = exported ? "Run" : `Export each one from ${SCHEMA}index.ts, then run`
+      logStep(`Added new tables. ${first} bun run db:generate, then bun run db:migrate:`, tables)
+    }
     if (removed.length > 0) {
       logStep(
         "The starter has removed these, and you have not changed them. Delete the ones you do not use:",
