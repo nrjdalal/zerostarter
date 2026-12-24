@@ -25,7 +25,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/scripts/src/skills-manager.ts` | Bun | `node:crypto` (createHash) |
 | `packages/scripts/src/standalone-assets.ts` | Bun | `node:fs` (cpSync, existsSync) |
 | `packages/scripts/src/sync-env.ts` | Bun | `node:fs` (readFileSync) |
-| `packages/scripts/src/sync-schema.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync) |
+| `packages/scripts/src/sync-schema.ts` | Bun | `node:fs` (cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync) |
 | `packages/scripts/src/sync-shadcn.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/sync.ts` | Bun | `node:fs` (readdirSync) |
 | `.tests/api/hono/src/lib/server.test.ts` | Bun | `node:http` (Server, type only) |
@@ -59,7 +59,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/sync-deps.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/sync-env.test.ts` | Bun | `node:fs` (cpSync, writeFileSync) |
 | `.tests/packages/scripts/src/sync-features.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
-| `.tests/packages/scripts/src/sync-schema.test.ts` | Bun | `node:fs` (mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync) |
+| `.tests/packages/scripts/src/sync-schema.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync) |
 | `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/test-shards.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/root.test.ts` | Bun | `node:fs` (existsSync) |
