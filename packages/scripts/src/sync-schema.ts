@@ -1,4 +1,12 @@
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs"
 
 import { join, relative, resolve } from "pathe"
 
@@ -12,15 +20,27 @@ const drizzleKit = join(dbPackage, "node_modules/.bin/drizzle-kit")
 const TIMEOUT_MS = 120_000
 const FIX = "run bun run db:generate"
 
-export const indexText = (files: string[]): string =>
-  files
-    .filter((file) => file.endsWith(".ts") && file !== "index.ts")
-    .map((file) => file.slice(0, -3))
-    .sort()
-    .map((name) => `export * from "@/schema/${name}"\n`)
-    .join("")
-
 const list = (dir: string): string[] => readdirSync(dir, { recursive: true }).map(String)
+
+// WHY: drizzle-kit reads the files right in the folder and what index.ts exports, the first of two equal names alone, so a line lost here, or put below a new one, can get its table a DROP TABLE from the next db:generate
+const indexText = (index: string): string => {
+  const tables = list(schemaDir)
+    .filter((file) => file.endsWith(".ts") && file !== "index.ts")
+    .map((file) =>
+      file
+        .slice(0, -3)
+        .replaceAll("\\", "/")
+        .replace(/\/index$/, ""),
+    )
+    .sort()
+    .map((name) => `export * from "@/schema/${name}"`)
+  const own = existsSync(index) ? readFileSync(index, "utf8").trim().split(/\r?\n/) : []
+  const kept = own
+    .map((line) => line.replace('export * from "./', 'export * from "@/schema/'))
+    .filter((line) => tables.includes(line) || !line.startsWith('export * from "@/schema/'))
+  const added = tables.filter((line) => !kept.includes(line))
+  return `${[...kept, ...added].join("\n").trim()}\n`
+}
 
 export const missingMigration = async (db = dbPackage): Promise<string | undefined> => {
   const migrations = join(db, "drizzle")
@@ -60,10 +80,8 @@ export const missingMigration = async (db = dbPackage): Promise<string | undefin
 }
 
 if (import.meta.main) {
-  await syncFiles(
-    [{ path: join(schemaDir, "index.ts"), want: indexText(readdirSync(schemaDir)) }],
-    { fix: "bun run sync" },
-  )
+  const index = join(schemaDir, "index.ts")
+  await syncFiles([{ path: index, want: indexText(index) }], { fix: "bun run sync" })
   const problem = process.argv.includes("--check") ? await missingMigration() : undefined
   if (problem) {
     console.error(problem)
