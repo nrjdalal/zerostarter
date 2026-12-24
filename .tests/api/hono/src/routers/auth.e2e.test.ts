@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
 
 import { features } from "../../../../../packages/config/src/site"
 import {
@@ -9,8 +9,14 @@ import {
   normalize,
   openDisposable,
   POSTGRES_URL,
+  removeSeededUser,
+  SEEDED_EMAIL,
+  SEEDED_ID,
+  SEEDED_OWNER_EMAIL,
+  SEEDED_OWNER_ID,
   signInAsAgent,
   signOut,
+  WEB,
 } from "../../../../stack"
 
 // Better Auth as mounted by api/hono/src/routers/auth.ts on a running stack: the router's own providers list and session read, then the organization plugin's own endpoints: an organization is created, made active, and read back whole; a team counts its seats as a member comes and goes (the member_count and membership_key columns 1.7 added); the organization is deleted with its team; and, when E2E_POSTGRES_URL names the database, a sign-in and a refresh stamp the account's last active. Golden after normalize(). Re-runnable: a golden-org left by a run that died is removed first, and the session is ended at the end.
@@ -228,3 +234,157 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     }
   })
 })
+
+describe.skipIf(!enabled || !POSTGRES_URL)(
+  "a change to an account reads the session from the database",
+  () => {
+    let device: Client
+    let live: Client
+    let sql: Bun.SQL
+
+    const signedIn = async () => {
+      const client = await signInAsAgent()
+      const cookie = [...client.cookies].find(([name]) => name.endsWith("session_token"))?.[1] ?? ""
+      const [token] = decodeURIComponent(cookie).split(".")
+      await sql`update session set active_organization_id = 'golden-led', user_id = ${SEEDED_ID} where token = ${token}`
+      await client.json("/api/auth/get-session?disableCookieCache=true")
+      return client
+    }
+
+    const rows = () =>
+      Promise.all(
+        [
+          "account",
+          "invitation",
+          "member",
+          "organization",
+          "session",
+          "team",
+          "team_member",
+          "user",
+          "verification",
+        ].map((table) => sql`select * from ${sql(table)} order by id`),
+      )
+
+    const clear = async () => {
+      await removeSeededUser()
+      await sql`delete from organization where id like 'golden-%' or slug = 'golden-new'`
+    }
+
+    beforeAll(async () => {
+      sql = await openDisposable()
+    })
+
+    beforeEach(async () => {
+      await clear()
+      await sql`insert into "user" (id, name, email, email_verified, image, role) values (${SEEDED_ID}, 'Golden Seed', ${SEEDED_EMAIL}, true, ${"a".repeat(3000)}, 'user'), (${SEEDED_OWNER_ID}, 'Golden Owner', ${SEEDED_OWNER_EMAIL}, true, null, 'user')`
+      await sql`insert into account (id, account_id, provider_id, user_id, updated_at) values ('golden-github', 'golden', 'github', ${SEEDED_ID}, now()), ('golden-google', 'golden', 'google', ${SEEDED_ID}, now())`
+      await sql`insert into organization (id, name, slug, created_at) values ('golden-led', 'Golden Led', 'golden-led', now()), ('golden-other', 'Golden Other', 'golden-other', now())`
+      await sql`insert into member (id, organization_id, user_id, role, created_at) values ('golden-1', 'golden-led', ${SEEDED_ID}, 'owner', now()), ('golden-2', 'golden-led', ${SEEDED_OWNER_ID}, 'owner', now()), ('golden-3', 'golden-other', ${SEEDED_OWNER_ID}, 'owner', now())`
+      await sql`insert into team (id, name, organization_id, member_count, created_at) values ('golden-team', 'Golden Team', 'golden-led', 1, now()), ('golden-spare', 'Golden Spare', 'golden-led', 0, now())`
+      await sql`insert into team_member (id, team_id, user_id) values ('golden-seat', 'golden-team', ${SEEDED_ID})`
+      await sql`insert into invitation (id, inviter_id, organization_id, email, role, expires_at) values ('golden-got', ${SEEDED_OWNER_ID}, 'golden-other', ${SEEDED_EMAIL}, 'member', now() + interval '1 day'), ('golden-sent', ${SEEDED_ID}, 'golden-led', 'golden.guest@example.com', 'member', now() + interval '1 day')`
+      device = await signedIn()
+      live = await signedIn()
+      await live.send("POST", "/api/auth/revoke-other-sessions", {})
+      await sql`insert into session (id, token, user_id, expires_at, updated_at) values ('golden-session', 'golden-token', ${SEEDED_ID}, now() + interval '1 day', now())`
+    })
+
+    afterAll(async () => {
+      await clear()
+      await sql.end()
+    })
+
+    test.each<[string, object]>([
+      ["/link-social", { callbackURL: WEB, provider: "github" }],
+      ["/revoke-other-sessions", {}],
+      ["/revoke-session", { token: "golden-token" }],
+      ["/revoke-sessions", {}],
+      ["/unlink-account", { accountId: "golden-github", providerId: "github" }],
+      ["/update-user", { name: "Golden New" }],
+      ...(features.organizations
+        ? ([
+            ["/organization/accept-invitation", { invitationId: "golden-got" }],
+            [
+              "/organization/add-team-member",
+              { organizationId: "golden-led", teamId: "golden-team", userId: SEEDED_OWNER_ID },
+            ],
+            ["/organization/cancel-invitation", { invitationId: "golden-sent" }],
+            ["/organization/create", { name: "Golden New", slug: "golden-new" }],
+            ["/organization/create-team", { organizationId: "golden-led", name: "Golden New" }],
+            ["/organization/delete", { organizationId: "golden-led" }],
+            [
+              "/organization/invite-member",
+              { organizationId: "golden-led", email: "new@example.com", role: "member" },
+            ],
+            ["/organization/leave", { organizationId: "golden-led" }],
+            ["/organization/reject-invitation", { invitationId: "golden-got" }],
+            [
+              "/organization/remove-member",
+              { organizationId: "golden-led", memberIdOrEmail: "golden-2" },
+            ],
+            ["/organization/remove-team", { organizationId: "golden-led", teamId: "golden-spare" }],
+            [
+              "/organization/remove-team-member",
+              { organizationId: "golden-led", teamId: "golden-team", userId: SEEDED_ID },
+            ],
+            ["/organization/set-active", { organizationId: null }],
+            ["/organization/set-active-team", { teamId: "golden-team" }],
+            [
+              "/organization/update",
+              { organizationId: "golden-led", data: { name: "Golden New" } },
+            ],
+            [
+              "/organization/update-member-role",
+              { memberId: "golden-2", organizationId: "golden-led", role: "member" },
+            ],
+            ["/organization/update-team", { teamId: "golden-team", data: { name: "Golden New" } }],
+          ] satisfies [string, object][])
+        : []),
+    ])("%s", async (path, body) => {
+      const cookies = [...device.cookies]
+      const before = await rows()
+      expect((await device.send("POST", `/api/auth${path}`, body)).status).toBe(401)
+      expect(cookies).toEqual(expect.arrayContaining([...device.cookies]))
+      expect(await rows()).toEqual(before)
+      expect((await live.send("POST", `/api/auth${path}`, body)).status).toBe(200)
+      expect(await rows()).not.toEqual(before)
+    })
+
+    test("/list-sessions", async () => {
+      expect((await device.json("/api/auth/list-sessions")).status).toBe(401)
+      const { body } = await live.json<{ token: string }[]>("/api/auth/list-sessions")
+      expect(body.map(({ token }) => token)).toContain("golden-token")
+    })
+
+    test("/update-user and /get-session", async () => {
+      for (const image of [null, "a".repeat(3000)]) {
+        await live.send("POST", "/api/auth/update-user", { image })
+        const { body } = await live.json<{ user: { image: string | null } }>(
+          "/api/auth/get-session",
+        )
+        expect(body.user.image).toBe(image)
+      }
+    })
+
+    test("/sign-in/social with no cookie", async () => {
+      const { status } = await new Client(API).json("/api/auth/sign-in/social", {
+        body: JSON.stringify({ provider: "github" }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      })
+      expect(status).toBe(200)
+    })
+
+    test("/sign-in/social and /sign-out", async () => {
+      const social = await device.send<{ url: string }>("POST", "/api/auth/sign-in/social", {
+        callbackURL: WEB,
+        provider: "github",
+      })
+      expect(social.status).toBe(200)
+      expect(social.body.url).toContain("https://github.com/")
+      expect((await device.send("POST", "/api/auth/sign-out", {})).status).toBe(200)
+      expect([...device.cookies.keys()].filter((name) => name.includes("session"))).toEqual([])
+    })
+  },
+)
