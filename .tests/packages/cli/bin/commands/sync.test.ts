@@ -605,7 +605,12 @@ describe("a sync against a local copy of the starter", () => {
   test.each([
     ["with no packages/db gets no table", ["packages/db"], "", false],
     ["whose generator is gone gets the table and is told to export it", [GENERATOR], "", true],
-    ["with more in its index keeps it", [], "export const mine = 1\n", true],
+    [
+      "with a table in a folder keeps its index",
+      [],
+      'export * from "@/schema/billing/invoice"\n',
+      true,
+    ],
   ])("a project %s", async (_, deleted, more, arrives) => {
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")

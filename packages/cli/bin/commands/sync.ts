@@ -361,17 +361,19 @@ export const sync = async (argv: string[]) => {
   try {
     await bunInstall(target)
 
-    const index = join(target, SCHEMA, "index.ts")
-    // WHY: the project's script writes the whole index, so one that holds more than its exports stays as it is
-    if (
-      tables.length > 0 &&
-      exists(index) &&
-      !/^(?!export \* from "@\/schema\/).+/m.test(read(index))
-    )
+    if (tables.length > 0) {
+      const index = join(target, SCHEMA, "index.ts")
+      const before = exists(index) ? read(index) : ""
       exported = await run("bun", ["packages/scripts/src/sync-schema.ts"], target).then(
         () => true,
         () => false,
       )
+      // WHY: a table whose export is lost gets a DROP TABLE from the next db:generate, and the script knows only the files right in the folder
+      if (before.split(/\r?\n/).some((line) => line && !read(index).includes(line))) {
+        write(index, before)
+        exported = false
+      }
+    }
 
     // WHY: a merge puts the starter's new scripts and dependencies after the fork's own, and the fork's formatter sorts them
     const merged = await rawEntries(target, "diff", "HEAD", "--", ":(glob)**/package.json")
