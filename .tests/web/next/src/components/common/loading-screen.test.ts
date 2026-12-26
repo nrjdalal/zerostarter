@@ -1,11 +1,14 @@
-import { afterAll, expect, test } from "bun:test"
+import { expect, mock, test } from "bun:test"
 import { createRequire } from "node:module"
 
-import { LoadingScreen } from "../../../../../../web/next/src/components/common/loading-screen"
 import { fromRoot } from "../../../../../root"
 
 const web = createRequire(fromRoot("web/next/package.json"))
-const { site } = await import(web.resolve("@packages/config/site"))
+const real = await import(web.resolve("@packages/config/site"))
+const site = { ...real.site }
+mock.module(web.resolve("@packages/config/site"), () => ({ ...real, site }))
+const { LoadingScreen } =
+  await import("../../../../../../web/next/src/components/common/loading-screen")
 const { createElement } = await import(web.resolve("react"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 
@@ -18,11 +21,6 @@ const words = (html: string) =>
     .replace(/<style>.*?<\/style>|<[^>]+>/g, " ")
     .trim()
     .split(/ {2,}/)
-const { logo } = site
-
-afterAll(() => {
-  Object.assign(site, { logo })
-})
 
 test("the loading screen draws the logo that site.ts names, and the project's name while it names none", () => {
   expect(render("/logo.svg")).toContain("background:url('/logo.svg')")
