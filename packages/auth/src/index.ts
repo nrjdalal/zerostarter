@@ -100,7 +100,7 @@ export const auth = betterAuth({
       }
       throw new APIError("BAD_REQUEST", {
         message:
-          url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.host}`)
+          url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
             ? `Pictures from ${url.hostname} are not allowed.`
             : "This picture address is not allowed.",
       })

@@ -50,20 +50,21 @@ const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
 test("a profile update takes a picture address only from a listed host, and a sign-in keeps its provider's", async () => {
-  const refused = (host: string) => `Pictures from ${host} are not allowed.`
-  const REFUSED = "This picture address is not allowed."
+  const refusedHost = (host: string) => `Pictures from ${host} are not allowed.`
+  const REFUSED_ADDRESS = "This picture address is not allowed."
   // KEEP ORDER: each update sees the picture the one before it left
   const cases = [
     [{ name: "Ada L" }, 200, undefined, PROVIDER],
-    [{ image: PROVIDER }, 400, refused("pictures.example.com"), PROVIDER],
+    [{ image: PROVIDER }, 400, refusedHost("pictures.example.com"), PROVIDER],
     [{ image: GITHUB }, 200, undefined, GITHUB],
     [{ image: GOOGLE }, 200, undefined, GOOGLE],
-    [{ image: "http://lh3.googleusercontent.com/a/x" }, 400, REFUSED, GOOGLE],
-    [{ image: `blob:${GOOGLE}` }, 400, REFUSED, GOOGLE],
-    [{ image: "foo://bar/x" }, 400, refused("bar"), GOOGLE],
+    [{ image: "http://lh3.googleusercontent.com/a/x" }, 400, REFUSED_ADDRESS, GOOGLE],
+    [{ image: "https://lh3.googleusercontent.com:8443/a/x" }, 400, REFUSED_ADDRESS, GOOGLE],
+    [{ image: `blob:${GOOGLE}` }, 400, REFUSED_ADDRESS, GOOGLE],
+    [{ image: "foo://bar/x" }, 400, refusedHost("bar"), GOOGLE],
     [{ image: "https:avatars.githubusercontent.com/made-up.png" }, 200, undefined, GITHUB],
-    [{ image: "/me.png" }, 400, REFUSED, GITHUB],
-    [{ image: [GOOGLE] }, 400, REFUSED, GITHUB],
+    [{ image: "/me.png" }, 400, REFUSED_ADDRESS, GITHUB],
+    [{ image: [GOOGLE] }, 400, REFUSED_ADDRESS, GITHUB],
     [{ image: null }, 200, undefined, null],
   ] as const
   const proc = Bun.spawn([process.execPath, "-e", PROBE], {
