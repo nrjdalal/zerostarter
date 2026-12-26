@@ -248,7 +248,7 @@ export const textColumn = <TData extends Partial<Record<TKey, ReactNode>>, TKey 
 
 // The generic server-driven table wiring. A page brings only what a generic hook cannot know (its columns, its fetcher, its filter ids, its column config) and spreads tableProps into DataTable. Client-side tables skip this and use useDataTableState directly.
 export const useDataTable = <TRow extends RowData>({
-  batchSize = 25,
+  batchSize = 50,
   columnConfig,
   columns,
   defaultSorting = EMPTY_SORTING,

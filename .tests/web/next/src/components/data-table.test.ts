@@ -302,4 +302,11 @@ describe("how often a table asks for its rows", () => {
     expect(await callsOf(async () => (again = await show()))).toBe(10)
     again.unmount()
   })
+
+  test("after a change, 250 loaded rows come back in 5 requests, each row once", async () => {
+    const { callsOf, ids, refresh, root } = await open(250)
+    expect(await callsOf(refresh)).toBe(5)
+    expect(ids()).toEqual(Array.from({ length: 250 }, (_, index) => String(index)))
+    root.unmount()
+  })
 })
