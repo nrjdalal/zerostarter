@@ -257,8 +257,12 @@ const repeated = (files: [string, string][]) => {
   return Object.entries(places).filter(([, paths]) => paths.length > 1)
 }
 
+// WHY: a generator writes the same sentence into each page it makes, and CI makes two before the tests, which git does not track.
 test("each sentence is written once, so two places that say it read one constant", async () => {
-  expect(repeated(await errorSources())).toEqual([])
+  const tracked = new Set(git(root, "ls-files").split("\n"))
+  const files = (await errorSources()).filter(([path]) => tracked.has(path))
+  expect(files.length).toBeGreaterThan(50)
+  expect(repeated(files)).toEqual([])
 })
 
 test("a sentence in two files, or twice in one, is found", () => {
