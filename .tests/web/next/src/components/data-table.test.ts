@@ -202,6 +202,11 @@ describe("how often a table asks for its rows", () => {
     const client = new QueryClient()
     let calls = 0
     let latest: ReturnType<typeof useDataTable<{ id: string }>>
+    // WHY: a fixed wait is too short for ten requests on a busy machine, so the test goes on once none ran for two looks in a row.
+    const settle = async () => {
+      for (let quiet = 0; quiet < 2; quiet = client.isFetching() ? 0 : quiet + 1)
+        await Bun.sleep(10)
+    }
     const Table = () => {
       latest = useDataTable<{ id: string }>({
         batchSize,
@@ -226,21 +231,24 @@ describe("how often a table asks for its rows", () => {
     const show = async () => {
       const root = createRoot(document.createElement("div"))
       const provided = createElement(QueryClientProvider, { client }, createElement(Table))
-      root.render(createElement(NuqsTestingAdapter, null, provided))
-      await Bun.sleep(20)
+      flushSync(() => root.render(createElement(NuqsTestingAdapter, null, provided)))
+      await settle()
       return root
     }
     const callsOf = async (act: () => unknown) => {
       calls = 0
       await act()
-      await Bun.sleep(20)
+      await settle()
       return calls
     }
     const root = await show()
-    while (latest!.tableProps.hasMore) await callsOf(latest!.tableProps.onLoadMore)
+    const ids = () => latest.table.getRowModel().rows.map((row) => row.id)
+    while (ids().length < rows) {
+      await callsOf(() => latest.tableProps.hasMore && latest.tableProps.onLoadMore())
+    }
     return {
       callsOf,
-      ids: () => latest.table.getRowModel().rows.map((row) => row.id),
+      ids,
       refresh: () => latest.refresh(),
       root,
       show,
