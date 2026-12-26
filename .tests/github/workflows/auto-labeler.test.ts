@@ -85,7 +85,7 @@ describe("auto-labeler getLabelForFile", () => {
 
   test("the stale-label sweep matches every label the mapper mints, a dotted one included", () => {
     const labelPattern = new Function(
-      `${slice("const labelPattern", "const approvalPattern")}; return labelPattern`,
+      `${slice("const labelPattern", "const toRemove")}; return labelPattern`,
     )() as RegExp
     const files = [
       ".tests/packages/cli/src/convert.test.ts",
