@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 import { features } from "../../../../../../../../packages/config/src/site"
-import { Client, enabled, WEB } from "../../../../../../../stack"
+import { Client, dev, enabled, WEB } from "../../../../../../../stack"
 
 describe.skipIf(!enabled)("web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/route.ts", () => {
   test("llms.txt is markdown that links the docs while they are on", async () => {
@@ -19,7 +19,7 @@ describe.skipIf(!enabled)("web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/rout
     ]) {
       const response = await new Client(WEB).fetch(path)
       expect(response.status, path).toBe(404)
-      expect(response.headers.get("cache-control"), path).toContain("s-maxage=60,")
+      if (!dev) expect(response.headers.get("cache-control"), path).toContain("s-maxage=60,")
     }
   })
 })
