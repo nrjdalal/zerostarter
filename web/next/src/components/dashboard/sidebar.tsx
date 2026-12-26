@@ -18,6 +18,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { errorText } from "@/lib/error-text"
 
 type Organization = {
   id: string
@@ -94,8 +95,11 @@ export const OrgSwitcher = () => {
       if (error) throw error
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
-    } catch {
-      toast.add({ title: "Can't switch organization. Try again.", type: "error" })
+    } catch (error) {
+      toast.add({
+        title: errorText(error, "Can't switch organization. Try again."),
+        type: "error",
+      })
     } finally {
       setOrgTransitioning(false)
     }

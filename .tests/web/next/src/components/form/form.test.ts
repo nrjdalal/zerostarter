@@ -328,7 +328,14 @@ test("a number field holds a number, and an empty one holds nothing, never 0", a
   expect(alerts()).toEqual(["Enter a number of seats."])
 })
 
-test("a send that throws shows our own sentence and lets nothing escape", async () => {
+test.each([
+  ["our own sentence", new UserError("That rule is on the list."), "That rule is on the list."],
+  [
+    "none of a library's words",
+    new TypeError("Failed to fetch"),
+    "Something went wrong. Try again.",
+  ],
+])("a send that throws shows %s and lets nothing escape", async (_, thrown, words) => {
   const shown: unknown[] = []
   const { add } = toast
   toast.add = (options: { title?: unknown }) => {
@@ -340,11 +347,11 @@ test("a send that throws shows our own sentence and lets nothing escape", async 
   })
   const { find, send } = mount({
     onSubmit: () => {
-      throw new UserError("That rule is on the list.")
+      throw thrown
     },
   })
   send()
   await settle()
-  expect(shown).toEqual(["That rule is on the list."])
+  expect(shown).toEqual([words])
   expect(find("[type=submit]").getAttribute("aria-disabled")).toBe("false")
 })

@@ -10,7 +10,13 @@ import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 
 const loadAccessDialog = () => import("./access-dialog")
-const AccessError = lazy(() => import("./access-error").then((m) => ({ default: m.AccessError })))
+// WHY: a lost file must leave the page as it is, where React.lazy alone would show the error page.
+const AccessError = lazy(() =>
+  import("./access-error").then(
+    (m) => ({ default: m.AccessError }),
+    () => ({ default: () => null }),
+  ),
+)
 
 export const Access = ({ labelClassName }: { labelClassName?: string }) => {
   const pathname = usePathname()
