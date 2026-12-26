@@ -31,7 +31,7 @@ Both Dockerfiles share one shape, on `oven/bun:1.5.0-alpine`:
 base → prepare → builder → runner
 ```
 
-`prepare` runs `turbo prune <workspace> --docker` to carve a workspace-only build context, so each image installs and builds just its own dependencies. The final `runner` stage runs as the non-root `USER bun`.
+`prepare` runs `turbo prune <workspace> --docker` to carve a workspace-only build context, so each image installs and builds just its own dependencies. The final `runner` stage runs as the non-root `USER bun`. The api has one more stage, `sharp`, which installs that package for its runner.
 
 - The **web** image uses Next.js `output: "standalone"`: the web build copies `.next/static` and `public` into the standalone bundle (`packages/scripts/src/standalone-assets.ts`, so `bun run start` serves the same folder), and the runner starts `bun server.js`. `next.config.ts` sets it for every build except Vercel's, which packages its own output through a Next adapter and writes no trace files for the standalone step to copy.
   The same builds use `web/next/cache-handler.cjs`: only a page's own address is stored on the server. The store for resized pictures has a size limit, 100 MB (`images.maximumDiskCacheSize`).
