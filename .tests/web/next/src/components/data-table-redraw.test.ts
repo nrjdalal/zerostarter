@@ -1,4 +1,4 @@
-import { afterAll, expect, test } from "bun:test"
+import { afterAll, expect, setSystemTime, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
@@ -23,6 +23,7 @@ HTMLElement.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 800, 45)
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
 afterAll(async () => {
+  setSystemTime()
   await new Promise((resolve) => setTimeout(resolve, 50))
   await GlobalRegistrator.unregister()
 })
@@ -32,6 +33,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 200))
 type Row = { id: string; name: string }
 
 test("a scroll redraws no cell of a row already drawn, and a change of the table redraws it", async () => {
+  setSystemTime(new Date("2026-01-01T00:00:00Z"))
   const drawn: Record<string, number> = {}
   const name = {
     accessorKey: "name",
@@ -77,6 +79,15 @@ test("a scroll redraws no cell of a row already drawn, and a change of the table
   // WHY: proof the scroll moved the window, so the count below means a skipped redraw.
   expect(row(18)).not.toBeNull()
   expect(drawn["8"]).toBe(before)
+
+  // WHY: a relative time in a cell is a minute old at most.
+  setSystemTime(new Date("2026-01-01T00:01:00Z"))
+  expect(
+    await redrawn(() => {
+      region.scrollTop = 270
+      region.dispatchEvent(new Event("scroll"))
+    }),
+  ).toBe(true)
 
   expect(await redrawn(() => table.getRow("8").toggleSelected(true))).toBe(true)
   expect(first()).toBe("row 8 (picked)8")

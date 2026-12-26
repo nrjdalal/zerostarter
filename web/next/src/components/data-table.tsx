@@ -398,10 +398,10 @@ export const useDataTable = <TRow extends RowData>({
 // Estimated data-row height for the virtualizer's scrollbar math; rows self-measure after render.
 const ROW_ESTIMATE_PX = 45
 
-// WHY: memoized by hand, since this file is "use no memo" and React Compiler skips any component that calls useVirtualizer. useTable returns a new object when its options or state change, and a scroll changes neither, so the cells on screen skip it.
+// WHY: memoized by hand, since this file is "use no memo" and React Compiler skips any component that calls useVirtualizer. useTable returns a new object when its options or state change, and a scroll changes neither, so the cells on screen skip it. The minute keeps a time such as "3 min. ago" true on a long scroll.
 const DataTableCells = memo(
-  ({ children }: { children: () => ReactNode; table: object }) => children(),
-  (previous, next) => previous.table === next.table,
+  ({ children }: { children: () => ReactNode; minute: number; table: object }) => children(),
+  (previous, next) => previous.table === next.table && previous.minute === next.minute,
 )
 
 // Renders a table instance the page owns as a virtualized infinite-scroll region, following TanStack Table's virtualized-infinite-scrolling example: semantic table tags flipped to grid/flex so absolutely positioned virtual rows work, a sticky header, onLoadMore fired within 500px of the bottom, a spinner while loading, and an Empty fallback. The wrapper is the scroll container, focusable and named so keyboard users can reach the overflow; the inner shadcn container is flattened via its data-slot.
@@ -563,7 +563,7 @@ export const DataTable = <TData extends RowData>({
                     className="absolute flex w-full"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
-                    <DataTableCells table={table}>
+                    <DataTableCells minute={Math.floor(Date.now() / 60_000)} table={table}>
                       {() =>
                         row.getVisibleCells().map((cell) => {
                           const layout = columnLayout(cell.column)
