@@ -11,13 +11,7 @@ import { errorText, UserError } from "@/lib/error-text"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
-  name: z
-    .string()
-    .check(
-      z.trim(),
-      z.minLength(1, "Enter your name."),
-      z.maxLength(64, "Use 64 characters or fewer."),
-    ),
+  name: z.string().check(z.trim(), z.minLength(1, "Enter your name."), z.maxLength(64)),
 })
 
 export const NameForm = ({ name }: { name: string }) => {

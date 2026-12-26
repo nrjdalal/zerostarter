@@ -9,6 +9,9 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 import type { JSONParsed } from "hono/utils/types"
 import { z } from "zod"
 
+export { ERROR_CODES }
+export type { ErrorCode }
+
 // WHY: a person reads these in the web app, so each is a sentence of 48 characters or fewer; only a route for local use answers in a developer's words.
 export const MESSAGES = {
   badRequest: "Some details are wrong. Check them.",

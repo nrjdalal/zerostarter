@@ -165,13 +165,19 @@ const WORDS_AT: Record<string, number> = {
 
 const SENTENCE = /^[A-Z].* .*\.$/
 
+const literal = (node: any) =>
+  node?.type === "TemplateLiteral"
+    ? node.quasis.map((part: any) => part.value.cooked).join("")
+    : node?.type === "Literal"
+      ? node.value
+      : undefined
+
 const wordsIn = (path: string, text: string) => {
   const found: string[] = []
   const strings = (node: any) => {
     if (!node || typeof node !== "object") return
-    if (node.type === "Literal" && typeof node.value === "string") found.push(node.value)
-    else if (node.type === "TemplateLiteral")
-      found.push(node.quasis.map((part: any) => part.value.cooked).join(""))
+    const words = literal(node)
+    if (typeof words === "string") found.push(words)
     else if (node.type === "ConditionalExpression") [node.consequent, node.alternate].map(strings)
     else if (node.type === "LogicalExpression") [node.left, node.right].map(strings)
     else if (node.type === "ObjectExpression")
@@ -192,7 +198,8 @@ const wordsIn = (path: string, text: string) => {
     CallExpression: call,
     NewExpression: call,
     VariableDeclarator: ({ id, init }: any) => {
-      if (init?.type === "Literal" && SENTENCE.test(init.value)) strings(init)
+      const said = init?.type === "ArrowFunctionExpression" ? init.body : init
+      if (SENTENCE.test(literal(said) ?? "")) strings(said)
       if (!/(?:messages|words)$/i.test(id.name ?? "")) return
       for (const { value } of init?.properties ?? init?.expression?.properties ?? []) strings(value)
       for (const { elements } of init?.arguments?.[0]?.elements ?? []) strings(elements?.[1])
@@ -229,6 +236,7 @@ test.each([
   ["a constant", `new ApiError(500, "X", "HONO_PORT is not set.")`],
   ["a code", `errorText(error, "The server said ECONNREFUSED.")`],
   ["a path in a constant", `export const GONE = "Can't read /etc/hosts."`],
+  ["a path in a function", "export const gone = (n: number) => `Can't read /etc/${n} hosts.`"],
 ])("a sentence with %s is found", (_, text) => {
   expect(wordsIn("web/a.ts", text).filter(misfit)).toHaveLength(1)
 })
