@@ -302,12 +302,13 @@ export const adminRouter = new Hono<{
 
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
-        // Counted once under the lock, then kept in step as the loop demotes. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
+        // Counted once under the lock, then kept in step as the loop passes each person. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
         let owners = locked.owners.length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: ActivityEvent[] = []
-        // Written in id order, answered in the order asked. Two admins acting on overlapping selections take the same row locks in the same sequence, so they queue instead of deadlocking.
+        const changed: string[] = []
+        // WHY: Checked in id order, so one set always refuses the same last owner, and answered in the order asked.
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
@@ -325,11 +326,7 @@ export const adminRouter = new Hono<{
             outcomes.set(id, refused(id, "FORBIDDEN", ROLE_CHANGE_MESSAGES[refusal]))
             continue
           }
-          await tx
-            .update(user)
-            // Stamped so the allowlist treats this rung as decided: without it, demoting someone a rule still matches would be undone by their next sign-in.
-            .set({ role: nextRole, roleSetAt: new Date() })
-            .where(eq(user.id, id))
+          changed.push(id)
           if (target.role === "owner" && nextRole !== "owner") owners -= 1
           if (target.role !== "owner" && nextRole === "owner") owners += 1
           records.push({
@@ -338,6 +335,13 @@ export const adminRouter = new Hono<{
             summary: roleChangeSummary(target.email, target.role, nextRole),
           })
           outcomes.set(id, { id, ok: true })
+        }
+        if (changed.length > 0) {
+          await tx
+            .update(user)
+            // Stamped so the allowlist treats this rung as decided: without it, demoting someone a rule still matches would be undone by their next sign-in.
+            .set({ role: nextRole, roleSetAt: new Date() })
+            .where(inArray(user.id, changed))
         }
         await recordActivity(tx, records)
         return answerFor(targets, outcomes)
@@ -365,7 +369,7 @@ export const adminRouter = new Hono<{
 
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
-        // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
+        // Owners who can still sign in, counted under the lock and kept in step as the loop passes each person, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
         let active = locked.owners.filter((owner) => !owner.banned).length
 
@@ -375,8 +379,8 @@ export const adminRouter = new Hono<{
           actor: typeof actor
           summary: string
         }[] = []
-        const swept: string[] = []
-        // Written in id order, answered in the order asked, so two admins acting on overlapping selections queue on the same row locks instead of deadlocking on opposite orders.
+        const changed: string[] = []
+        // WHY: Checked in id order, so one set always refuses the same last owner, and answered in the order asked.
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
@@ -403,15 +407,8 @@ export const adminRouter = new Hono<{
             )
             continue
           }
-          await tx
-            .update(user)
-            // Both directions clear the expiry and the reason: the plugin auto-unbans once banExpires is in the past, so a ban that left a stale one would undo itself on the next session check.
-            .set({ banExpires: null, banned, banReason: null })
-            .where(eq(user.id, id))
-          if (banned) {
-            swept.push(id)
-            if (target.role === "owner" && !target.banned) active -= 1
-          }
+          changed.push(id)
+          if (banned && target.role === "owner" && !target.banned) active -= 1
           records.push({
             action: banned ? "user.ban" : "user.unban",
             actor,
@@ -419,10 +416,17 @@ export const adminRouter = new Hono<{
           })
           outcomes.set(id, { id, ok: true })
         }
+        if (changed.length > 0) {
+          await tx
+            .update(user)
+            // Both directions clear the expiry and the reason: the plugin auto-unbans once banExpires is in the past, so a ban that left a stale one would undo itself on the next session check.
+            .set({ banExpires: null, banned, banReason: null })
+            .where(inArray(user.id, changed))
+        }
         // A ban has to end the person's sessions, not only flag the row: the flag alone leaves them signed in everywhere until each gate happens to re-read it. Same two writes Better Auth's own banUser makes, done here because this route owns the rank rule the plugin has no notion of.
         // One sweep and one insert for the whole set, rather than two statements per row inside the transaction holding the owner lock.
-        if (swept.length > 0) {
-          await tx.delete(session).where(inArray(session.userId, swept))
+        if (banned && changed.length > 0) {
+          await tx.delete(session).where(inArray(session.userId, changed))
         }
         await recordActivity(tx, records)
         return answerFor(targets, outcomes)
