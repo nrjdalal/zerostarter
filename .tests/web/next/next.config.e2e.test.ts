@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
+import { $ } from "bun"
+
 import { Client, dev, enabled, WEB } from "../../stack"
 
 const PNG = "/marketing/docs/release/workflow-permissions.png"
@@ -22,7 +24,24 @@ const PRERENDERED = [
   "/waitlist",
 ]
 
+const container = enabled
+  ? (await $`docker ps -q --filter publish=${new URL(WEB).port}`.nothrow().quiet().text()).trim()
+  : ""
+
 describe.skipIf(!enabled)("web/next/next.config.ts", () => {
+  test.skipIf(!container)("pages that do not exist are not stored on the server", async () => {
+    const visitor = new Client(WEB)
+    const missing = `missing-${Date.now()}`
+    for (const path of ["/docs", "/blog"]) {
+      expect((await visitor.fetch(`${path}/${missing}`)).status, path).toBe(404)
+    }
+    expect((await visitor.fetch("/docs")).status).toBe(200)
+    await Bun.sleep(1000)
+    const written = await $`docker diff ${container}`.text()
+    expect(written).toContain("/docs.html")
+    expect(written).not.toContain(missing)
+  })
+
   test("the image optimizer answers a PNG in the first format the browser accepts", async () => {
     const visitor = new Client(WEB)
     for (const [accept, type] of [
