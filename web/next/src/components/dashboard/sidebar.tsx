@@ -6,9 +6,9 @@ import { RiAddLine, RiBookLine, RiBuildingLine } from "@remixicon/react"
 import { useQuery } from "@tanstack/react-query"
 import type { User } from "better-auth/types"
 import type { Route } from "next"
-import Link from "next/link"
 import { useState } from "react"
 
+import { ForesightLink } from "@/components/common/foresight-link"
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
@@ -195,7 +195,7 @@ export const DashboardFooter = ({
         <SidebarMenuItem>
           <SidebarMenuButton
             tooltip="Documentation"
-            render={<Link href={"/docs" as Route} onClick={close} />}
+            render={<ForesightLink href={"/docs" as Route} onClick={close} />}
           >
             <RiBookLine />
             <span>Documentation</span>
