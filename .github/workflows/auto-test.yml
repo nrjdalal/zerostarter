@@ -15,6 +15,22 @@ permissions:
   contents: read
 
 jobs:
+  try-push-list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      id-token: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Read the push list
+        run: |
+          code=$(curl -sS -o list.json -w '%{http_code}' --get -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" --data-urlencode "ref=refs/heads/$HEAD_REF" --data-urlencode "per_page=1" "https://api.github.com/repos/$GITHUB_REPOSITORY/activity")
+          echo "status $code, count $(jq 'if type == "array" then length else 0 end' list.json)"
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+
   test:
     name: ${{ strategy.job-total == 1 && 'auto-test-result' || format('auto-test-result ({0}/{1})', matrix.shard, strategy.job-total) }}
     # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
