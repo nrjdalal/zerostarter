@@ -37,14 +37,40 @@ const PULL = 0.4 // how far a nearby icon slides toward the cursor
 const BASE_OPACITY = 0
 const PEAK_OPACITY = 0.1
 
+export const cellsNear = (x: number, y: number, { cols, rows }: { cols: number; rows: number }) => {
+  const span = (offset: number, count: number) => {
+    const first = Math.max(0, Math.ceil((offset - RADIUS) / CELL - 0.5))
+    const last = Math.min(count - 1, Math.floor((offset + RADIUS) / CELL - 0.5))
+    return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i)
+  }
+  return span(y, rows).flatMap((r) =>
+    span(x, cols).flatMap((c) => {
+      const dx = x - (c + 0.5) * CELL
+      const dy = y - (r + 0.5) * CELL
+      return Math.hypot(dx, dy) < RADIUS ? [{ dx, dy, index: r * cols + c }] : []
+    }),
+  )
+}
+
+const place = (el: HTMLElement, dx: number, dy: number) => {
+  const t = Math.max(0, 1 - Math.hypot(dx, dy) / RADIUS)
+  el.style.transform = `translate(${dx * t * PULL}px, ${dy * t * PULL}px) scale(${1 + (MAX_SCALE - 1) * t})`
+  el.style.opacity = `${BASE_OPACITY + (PEAK_OPACITY - BASE_OPACITY) * t}`
+}
+
+// WHY: every icon is invisible until a pointer comes near, so a touch screen or reduced motion gets no grid at all.
+const followsPointer = () =>
+  window.matchMedia("(any-hover: hover) and (prefers-reduced-motion: no-preference)").matches
+
 export const LandingBackground = () => {
   const [dims, setDims] = useState({ cols: 0, rows: 0 })
   const ref = useRef<HTMLDivElement>(null)
+  const lit = useRef(new Set<HTMLElement>())
 
   // Fill the full page height (the layer is absolute inside main), re-measured as content grows.
   useEffect(() => {
     const parent = ref.current?.parentElement
-    if (!parent) return
+    if (!parent || !followsPointer()) return
     const measure = () => {
       const cols = Math.ceil(window.innerWidth / CELL) + 1
       const rows = Math.ceil(parent.scrollHeight / CELL) + 1
@@ -57,7 +83,7 @@ export const LandingBackground = () => {
   }, [])
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!dims.cols) return
     let raf = 0
     const onMove = (e: MouseEvent) => {
       const mx = e.clientX
@@ -68,16 +94,16 @@ export const LandingBackground = () => {
         if (!layer) return
         // The layer scrolls with the page, so offset icon positions by its live viewport rect.
         const rect = layer.getBoundingClientRect()
-        for (const node of Array.from(layer.children)) {
-          const el = node as HTMLElement
-          const cx = Number(el.dataset.cx) + rect.left
-          const cy = Number(el.dataset.cy) + rect.top
-          const t = Math.max(0, 1 - Math.hypot(cx - mx, cy - my) / RADIUS)
-          const px = (mx - cx) * t * PULL
-          const py = (my - cy) * t * PULL
-          el.style.transform = `translate(${px}px, ${py}px) scale(${1 + (MAX_SCALE - 1) * t})`
-          el.style.opacity = `${BASE_OPACITY + (PEAK_OPACITY - BASE_OPACITY) * t}`
+        const x = mx - rect.left
+        const y = my - rect.top
+        const next = new Set<HTMLElement>()
+        for (const { index, dx, dy } of cellsNear(x, y, dims)) {
+          const el = layer.children[index] as HTMLElement
+          place(el, dx, dy)
+          next.add(el)
         }
+        for (const el of lit.current) if (!next.has(el)) place(el, RADIUS, 0)
+        lit.current = next
       })
     }
     window.addEventListener("mousemove", onMove)
@@ -96,8 +122,6 @@ export const LandingBackground = () => {
       cells.push(
         <span
           key={`${r}-${c}`}
-          data-cx={x + CELL / 2}
-          data-cy={y + CELL / 2}
           className="absolute flex items-center justify-center text-foreground"
           style={{
             height: CELL,
