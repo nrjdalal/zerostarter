@@ -463,12 +463,19 @@ const readStops = (): Float32Array => {
   return new Float32Array(flat)
 }
 
-export const BackgroundGradient = ({ className }: { className?: string }) => {
+export const BackgroundGradient = ({
+  className,
+  resting = false,
+}: {
+  className?: string
+  resting?: boolean
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { resolvedTheme } = useTheme()
   const themeRef = useRef(resolvedTheme)
   themeRef.current = resolvedTheme
   const paintRef = useRef<() => void>(() => {})
+  const restRef = useRef<(resting: boolean) => void>(() => {})
 
   useEffect(() => {
     const visible = canvasRef.current
@@ -520,9 +527,11 @@ export const BackgroundGradient = ({ className }: { className?: string }) => {
 
     let shown = false
     let drawn = 0
+    let heldAt = 0
+    let held = 0
     const draw = (timeMs: number) => {
       applyColors()
-      gl.uniform1f(uTime, timeMs / 1000 + offset)
+      gl.uniform1f(uTime, (timeMs - held) / 1000 + offset)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       ctx.clearRect(0, 0, visible.width, visible.height)
@@ -545,6 +554,9 @@ export const BackgroundGradient = ({ className }: { className?: string }) => {
     let lastTime = 0
     let lastDraw = 0
     const loop = (timeMs: number) => {
+      // WHY: the time spent at rest is taken out, so the grain goes on from the frame it held
+      if (heldAt) held += timeMs - heldAt
+      heldAt = 0
       lastTime = timeMs
       if (timeMs - lastDraw >= frameGap) {
         lastDraw = timeMs
@@ -564,6 +576,11 @@ export const BackgroundGradient = ({ className }: { className?: string }) => {
     document.addEventListener("visibilitychange", onVisibility)
 
     paintRef.current = () => draw(lastTime)
+    restRef.current = (rest) => {
+      if (!rest) return start()
+      if (raf !== 0) heldAt = lastTime
+      stop()
+    }
     if (reduceMotion) {
       draw(0)
       draw(0)
@@ -572,6 +589,7 @@ export const BackgroundGradient = ({ className }: { className?: string }) => {
     return () => {
       stop()
       paintRef.current = () => {}
+      restRef.current = () => {}
       ro.disconnect()
       document.removeEventListener("visibilitychange", onVisibility)
       gl.deleteBuffer(buffer)
@@ -587,6 +605,10 @@ export const BackgroundGradient = ({ className }: { className?: string }) => {
   useEffect(() => {
     paintRef.current()
   }, [resolvedTheme])
+
+  useEffect(() => {
+    restRef.current(resting)
+  }, [resting])
 
   return (
     <canvas

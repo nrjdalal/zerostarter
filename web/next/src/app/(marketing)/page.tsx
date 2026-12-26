@@ -318,7 +318,7 @@ docker compose up --build`
             <div className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-linear-to-l from-sidebar to-transparent" />
             <style
               dangerouslySetInnerHTML={{
-                __html: `@media (prefers-reduced-motion: no-preference){@keyframes marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}[data-marquee] .animate-marquee{animation:marquee 50s linear infinite;will-change:transform}[data-marquee]:hover .animate-marquee,[data-marquee]:focus-within .animate-marquee{animation-play-state:paused}}`,
+                __html: `@media (prefers-reduced-motion: no-preference){@keyframes marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}[data-marquee] .animate-marquee{animation:marquee 50s linear infinite;will-change:transform}[data-marquee]:hover .animate-marquee,[data-marquee]:focus-within .animate-marquee,[data-resting] [data-marquee] .animate-marquee{animation-play-state:paused}}`,
               }}
             />
           </div>

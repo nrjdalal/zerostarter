@@ -152,7 +152,7 @@ export const ApiStatus = () => {
       <span
         className={cn(
           "size-2 shrink-0 rounded-full bg-success",
-          live && "motion-safe:animate-pulse",
+          live && "motion-safe:animate-pulse motion-safe:in-data-resting:animate-none",
         )}
       />
       <span className="min-w-48 text-center whitespace-nowrap">All systems are operational</span>
