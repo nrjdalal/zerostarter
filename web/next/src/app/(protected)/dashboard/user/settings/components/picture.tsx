@@ -69,7 +69,7 @@ export const Picture = ({ image }: { image: string | null | undefined }) => {
       <FieldTitle>Picture</FieldTitle>
       <div className="flex items-center gap-4">
         <Avatar className="size-16">
-          <AvatarImage src={shown ?? ""} alt="Your picture" />
+          <AvatarImage src={shown || undefined} alt="Your picture" />
           <AvatarFallback>{!shown && <RiAddLine />}</AvatarFallback>
         </Avatar>
         <input
