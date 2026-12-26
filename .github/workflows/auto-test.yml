@@ -60,8 +60,9 @@ jobs:
           bun packages/scripts/src/data-table-metrics.ts
           SECONDS=0
           bun test --timeout 30000 --parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }} ./.tests
+          # WHY: a test shard pays about 20 s of install and package build, so 120 s of tests keep it under 3 minutes
           shards=$((${{ strategy.job-total }} * SECONDS / 120 + 1))
-          [ $SECONDS -le 120 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 120s budget: set the repository variable TEST_SHARDS to [$(seq -s, $shards)], and a branch rule that requires auto-test-result then requires auto-test-result (1/$shards) to ($shards/$shards)"
+          [ $SECONDS -le 120 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 120s budget: set the repository variable TEST_SHARDS to [$(seq -s, $shards)], and a branch rule that requires this check then requires auto-test-result (1/$shards) to ($shards/$shards)"
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true

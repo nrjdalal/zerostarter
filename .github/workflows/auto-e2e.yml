@@ -71,8 +71,9 @@ jobs:
             echo "the e2e suite skipped tests"
             exit 1
           fi
+          # WHY: an e2e shard pays about 100 s of image build and start, so 90 s of tests keep it near 3 minutes
           shards=$((${{ strategy.job-total }} * SECONDS / 90 + 1))
-          [ $SECONDS -le 90 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 90s budget: set the repository variable E2E_SHARDS to [$(seq -s, $shards)], and a branch rule that requires auto-e2e-result then requires auto-e2e-result (1/$shards) to ($shards/$shards)"
+          [ $SECONDS -le 90 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 90s budget: set the repository variable E2E_SHARDS to [$(seq -s, $shards)], and a branch rule that requires this check then requires auto-e2e-result (1/$shards) to ($shards/$shards)"
 
       - name: Container logs
         if: failure()
