@@ -6,7 +6,7 @@ source: local
 
 # Release
 
-Releases ship by promoting `canary` to `main`. The release number is decided before the merge by `.github/workflows/auto-canary-into-main.yml`; everything after it (changelog, tag, GitHub release) is automated by `.github/workflows/auto-release.yml`, and `.github/workflows/cli-release.yml` publishes the CLI once its test matrix and `cli-check.yml` pass, from the tag once the release is cut and as a `canary` prerelease on pushes before it; cutting a release is one deliberate merge, because `main` deploys to production.
+Releases ship by promoting `canary` to `main`. The release number is decided before the merge by `.github/workflows/auto-canary-into-main.yml`; everything after it (changelog, tag, GitHub release) is automated by `.github/workflows/auto-release.yml`, and `.github/workflows/cli-release.yml` publishes the CLI once its test matrix and `cli-check.yml` pass, from the tag once the release is cut (where a green push run of the tag's commit stands in for the matrix) and as a `canary` prerelease on pushes before it; cutting a release is one deliberate merge, because `main` deploys to production.
 
 ## How it works
 
