@@ -127,7 +127,7 @@ const nextConfig: NextConfig = {
     // WHY: the first entry is Next's own default, which takes no picture with a query.
     localPatterns: [
       { pathname: "**", search: "" },
-      { pathname: "/og/home", search: `?v=${buildVersion}` },
+      { pathname: "/og", search: `?v=${buildVersion}` },
     ],
     maximumDiskCacheSize: 100_000_000,
   },
