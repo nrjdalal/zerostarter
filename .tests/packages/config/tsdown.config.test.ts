@@ -7,48 +7,53 @@ import { join } from "pathe"
 import { fromRoot } from "../../root"
 import { tmpDir } from "../../tmp"
 
-const HEAD = `import type { FeatureKey } from "./features"\nexport const site = {\n  name: "Acme",\n`
-const TAIL = `} as const\nexport const features: Partial<Record<FeatureKey, boolean>> = { blog: true }\n`
-
-const built = async (field: string) => {
+const build = async (text: string, more = "") => {
   const dir = tmpDir("config-")
-  for (const path of ["package.json", "src", "tsdown.config.ts"])
+  for (const path of ["package.json", "src", "tsconfig.json", "tsdown.config.ts"])
     cpSync(fromRoot(`packages/config/${path}`), join(dir, path), { recursive: true })
   symlinkSync(fromRoot("packages/config/node_modules"), join(dir, "node_modules"))
   await Bun.write(
-    join(dir, "tsconfig.json"),
-    await Bun.file(fromRoot("packages/config/tsconfig.json")).text(),
+    join(dir, "src/site.ts"),
+    `export const site = { name: "Acme", text: ${text} } as const\nexport const features = { blog: true }\n${more}`,
   )
-  await Bun.write(join(dir, "src/site.ts"), `${HEAD}${field}${TAIL}`)
   await $`bun run build`.cwd(dir).quiet()
+  return dir
+}
+
+const read = async (dir: string, value: string) => {
+  await Bun.write(
+    join(dir, "read.ts"),
+    `import * as all from "./dist/site.mjs"\nconsole.log(String(${value}))`,
+  )
+  return (
+    await $`bun read.ts`
+      .cwd(dir)
+      .env({ ...process.env, SITE_TEXT: "set later" })
+      .text()
+  ).trim()
+}
+
+test("a page that reads one field of site loads no other field", async () => {
+  const text = "a long text, known as site, with process.env and `ticks` in it"
+  const dir = await build(JSON.stringify(text), "export default site\n")
   await Bun.write(
     join(dir, "page.ts"),
     `import { features, site } from "./dist/site.mjs"\nconsole.log(site.name, features.blog)`,
   )
-  await Bun.write(
-    join(dir, "read.ts"),
-    `import { site } from "./dist/site.mjs"\nconsole.log(site.text)`,
-  )
   const page = await Bun.build({ entrypoints: [join(dir, "page.ts")], minify: true })
-  return {
-    page: (await page.outputs[0]?.text()) ?? "",
-    text: (
-      await $`bun read.ts`
-        .cwd(dir)
-        .env({ ...process.env, SITE_TEXT: "set later" })
-        .text()
-    ).trim(),
-  }
-}
-
-test("a page that reads one field of site loads no other field", async () => {
-  const { page, text } = await built('  text: "a long text, with `process.env` in it",\n')
-  expect(page).toContain("Acme")
-  expect(page).not.toContain("a long text")
-  expect(text).toBe("a long text, with `process.env` in it")
+  const code = await page.outputs[0]?.text()
+  expect(code).toContain("Acme")
+  expect(code).not.toContain("a long text")
+  expect(await read(dir, "all.site.text")).toBe(text)
+  expect(await read(dir, "all.default.text")).toBe(text)
 })
 
-test("a site that reads env ships whole, so its value is the one at run time", async () => {
-  expect((await built('  text: process.env.SITE_TEXT ?? "none",\n')).text).toBe("set later")
-  expect((await built("  text: `it is ${process.env.SITE_TEXT}`,\n")).text).toBe("it is set later")
+test.each([
+  ['process.env.SITE_TEXT ?? "none"', "set later"],
+  ["`it is ${process.env.SITE_TEXT}`", "it is set later"],
+  ['typeof process === "undefined" ? "none" : process.env.SITE_TEXT', "set later"],
+  ['new (class { toString() { return "a method" } })()', "a method"],
+  ["12n", "12"],
+])("a site that holds %s ships whole, so it reads as written", async (text, value) => {
+  expect(await read(await build(text), "all.site.text")).toBe(value)
 })
