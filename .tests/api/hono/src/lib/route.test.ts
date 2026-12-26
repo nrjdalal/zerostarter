@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../../root"
-
-const API = fromRoot("api", "hono")
+import { probe } from "../../../../probe"
 
 const PROBE = `
 import { Hono } from "hono"
@@ -53,30 +51,8 @@ console.log(JSON.stringify({
 }))
 `
 
-const exec = async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: API,
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
-  if (code !== 0) throw new Error(err)
-  return JSON.parse(out)
-}
-
-let cached: ReturnType<typeof exec> | undefined
-const run = () => (cached ??= exec())
+let cached: ReturnType<typeof probe> | undefined
+const run = async () => (await (cached ??= probe(PROBE))).answer
 
 test("route() returns the docs middleware, then one validator per target given", async () => {
   const { lengths } = await run()
