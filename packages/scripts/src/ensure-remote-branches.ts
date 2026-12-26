@@ -6,7 +6,6 @@ export const markerKey = (branch: string, remote: string): string => {
   return `zerostarter.seeded.${branch}.${/^[A-Za-z]/.test(safe) ? safe : `r-${safe}`}`
 }
 
-// Throws on a non-zero exit like execFileSync did, which every try/catch below relies on.
 const git = (args: string[]): string => {
   const proc = Bun.spawnSync(["git", ...args], { stderr: "pipe", stdin: "ignore", stdout: "pipe" })
   if (proc.exitCode !== 0) throw new Error(proc.stderr.toString().trim() || `git ${args[0]} failed`)

@@ -30,11 +30,13 @@ jobs:
       # and a release PR into main would carry that skip for the life of the PR
       - name: Decide whether this PR is labelled
         id: gate
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          if [ "${{ github.event.pull_request.base.ref }}" = "canary" ]; then
+          if [ "$BASE_REF" = "canary" ]; then
             echo "labelled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Base is ${{ github.event.pull_request.base.ref }}, not canary; nothing to label."
+            echo "Base is $BASE_REF, not canary; nothing to label."
           fi
 
       # a push makes a passing review score speak for code no review has read yet, so a 5/5 label comes off, while a lower score stays as a note of what is left to fix

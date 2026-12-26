@@ -15,7 +15,7 @@ jobs:
   update-changelog:
     name: Update changelog branch
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary'
+    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary' && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -104,7 +104,6 @@ jobs:
             fi
             # atomic: branch and tag land together or not at all, no corrupting middle state
             git push --atomic https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git canary "refs/tags/v$NEW_VERSION"
-            # publish a GitHub release whose notes mirror the changelog section
             NOTES=$(awk -v ver="## v$NEW_VERSION" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md)
             if ! gh release view "v$NEW_VERSION" > /dev/null 2>&1; then
               gh release create "v$NEW_VERSION" --title "v$NEW_VERSION" --notes "$NOTES" --latest
