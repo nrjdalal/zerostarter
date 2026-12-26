@@ -42,7 +42,7 @@ afterAll(async () => {
 
 const refused = (code: string, message: string) => () =>
   Promise.resolve(Response.json({ code, message }, { status: 403 }))
-const HELP = "An organization needs an owner. Ask the people who run this site to pass it on."
+const HELP = "Ask the site's team to pass it on."
 
 test.each([
   [

@@ -80,7 +80,7 @@ const listedPicture = (value: unknown) => {
     message:
       url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
         ? `Can't use pictures from ${url.hostname}.`
-        : "Can't use this picture. Choose another.",
+        : "Can't use this picture.",
   })
 }
 

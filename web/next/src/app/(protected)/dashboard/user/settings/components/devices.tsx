@@ -53,7 +53,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
     networkMode: "always",
     onError: (error) =>
       toast.add({
-        title: errorText(error, "That device is still signed in. Try again."),
+        title: errorText(error, "Log out failed. Try again."),
         type: "error",
       }),
     onSuccess: () => sessions.refetch(),
@@ -85,7 +85,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
       {sessions.isPending && <Spinner />}
       {sessions.isError && (
         <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-          {errorText(sessions.error, "Can't load your devices. Try again.")}
+          {errorText(sessions.error, "Can't load your devices.")}
           <RetryButton onRetry={() => sessions.refetch()} />
         </div>
       )}

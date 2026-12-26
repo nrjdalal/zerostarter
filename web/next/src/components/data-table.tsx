@@ -621,11 +621,7 @@ export const DataTable = <TData extends RowData>({
           rows.length === 0 &&
           // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
           (isError ? (
-            <ErrorState
-              description={errorMessage}
-              onRetry={onRetry}
-              title="Can't load this list."
-            />
+            <ErrorState description={errorMessage} onRetry={onRetry} title="Can't load this list" />
           ) : empty && !filtering ? (
             // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
             <Empty>
@@ -648,7 +644,7 @@ export const DataTable = <TData extends RowData>({
         )}
         {isError && rows.length > 0 && (
           <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-            Can't load more rows. Try again.
+            Can't load more rows.
             {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
         )}

@@ -77,7 +77,7 @@ if (features.organizations) {
           await click(trigger)
           await click(find("No organization selected"))
           await click(find("Toast Acme"))
-          expect(await readToast("Can't switch organization. Try again.")).toBe(true)
+          expect(await readToast("Can't switch. Try again.")).toBe(true)
           expect(await view.evaluate<string>("document.cookie")).not.toContain("last-active-org")
 
           await click(find("No organization selected"))
@@ -86,7 +86,7 @@ if (features.organizations) {
           await view.evaluate(until(`document.activeElement === ${input}`))
           await view.type("Initech")
           await click(`document.querySelector("#create-org [type=submit]")`)
-          expect(await readToast("The organization was not created. Try again.")).toBe(true)
+          expect(await readToast("Organization not created. Try again.")).toBe(true)
           expect(await view.evaluate(`!!${input}`)).toBe(true)
         } finally {
           await agent.send("POST", "/api/auth/organization/delete", { organizationId: org.id })

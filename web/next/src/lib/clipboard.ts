@@ -10,7 +10,7 @@ export const copyToClipboard = async (
     if (message) toast.add({ title: message, type: "success" })
     return true
   } catch {
-    toast.add({ title: "Can't copy. Select the text and copy it.", type: "error" })
+    toast.add({ title: "Can't copy. Copy it by hand.", type: "error" })
     return false
   }
 }

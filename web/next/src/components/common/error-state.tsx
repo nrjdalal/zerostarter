@@ -29,7 +29,7 @@ export const ErrorState = ({
   description,
   level,
   onRetry,
-  title = "Can't load this page.",
+  title = "Can't load this page",
 }: {
   className?: string
   description?: ReactNode
