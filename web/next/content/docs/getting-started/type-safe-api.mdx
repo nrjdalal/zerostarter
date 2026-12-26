@@ -57,7 +57,7 @@ export const v1Router = new Hono<{ Variables: Session }>().use("/*", authMiddlew
   "/session",
   ...route({
     description: "Get current session only",
-    errors: ["auth"],
+    errors: ["auth", "forbidden"],
     ok: sessionSchema,
     tags: ["v1"],
   }),
