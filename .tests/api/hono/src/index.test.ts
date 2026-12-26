@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test"
 
-import { probe } from "../../../probe"
+import { fromRoot } from "../../../root"
 
+const API = fromRoot("api/hono")
+
+// The api's default export served by Bun.serve() in a child process of its own, since env and server.ts read process.env once, when they load.
 const PROBE = `
 import options from "./src/index"
 
@@ -26,13 +29,30 @@ console.log(JSON.stringify(out))
 // WHY: the spec is not found while the API docs are off, so each probe turns them on.
 const API_DOCS_ON = 'import { features } from "@packages/config/site"\nfeatures.apiDocs = true\n'
 
-const runProbe = async (source: string) => {
-  const { answer, err } = await probe(API_DOCS_ON + source, {
-    HONO_TRUSTED_ORIGINS: "https://app.example,https://admin.example",
-    PORT: "0",
+const runProbe = async (probe: string) => {
+  const proc = Bun.spawn([process.execPath, "-e", API_DOCS_ON + probe], {
+    cwd: API,
+    env: {
+      ...process.env,
+      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
+      HONO_TRUSTED_ORIGINS: "https://app.example,https://admin.example",
+      NODE_ENV: "test",
+      PORT: "0",
+      SKIP_ENV_VALIDATION: "true",
+      VERCEL: "",
+    },
+    stderr: "pipe",
+    stdout: "pipe",
   })
+  const [out, err, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ])
   expect(err).toBe("")
-  return answer
+  expect(code).toBe(0)
+  // logger() prints each request Hono sees to stdout, so the probe's answer is the last line
+  return JSON.parse(out.trim().split("\n").at(-1)!)
 }
 
 test("Bun answers GET /api/health before Hono, as cors() would, and the preflight and other methods still reach Hono", async () => {
