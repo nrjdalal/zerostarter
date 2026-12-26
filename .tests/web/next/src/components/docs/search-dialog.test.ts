@@ -78,6 +78,7 @@ test("each answer is shown though more was typed since, and an older one never r
   asked[1]!.answer()
   await quiet()
   expect(get().data?.query).toBe("aut")
+  expect(get().data?.items[0].id).toBe("aut")
   root.unmount()
 })
 
