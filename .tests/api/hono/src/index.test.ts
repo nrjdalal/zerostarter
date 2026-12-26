@@ -29,7 +29,7 @@ console.log(JSON.stringify(out))
 // WHY: the spec is not found while the API docs are off, so each probe turns them on.
 const API_DOCS_ON = 'import { features } from "@packages/config/site"\nfeatures.apiDocs = true\n'
 
-const runProbe = async (probe: string) => {
+const linesOf = async (probe: string) => {
   const proc = Bun.spawn([process.execPath, "-e", API_DOCS_ON + probe], {
     cwd: API,
     env: {
@@ -51,9 +51,24 @@ const runProbe = async (probe: string) => {
   ])
   expect(err).toBe("")
   expect(code).toBe(0)
-  // logger() prints each request Hono sees to stdout, so the probe's answer is the last line
-  return JSON.parse(out.trim().split("\n").at(-1)!)
+  return out.trim().split("\n")
 }
+
+// logger() prints each request Hono sees to stdout, so the probe's answer is the last line
+const runProbe = async (probe: string) => JSON.parse((await linesOf(probe)).at(-1)!)
+
+test("the API's request log shows the path of each request, without its query", async () => {
+  const lines = await linesOf(`
+import options from "./src/index"
+
+const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
+await fetch(server.url + "api/none?page=2")
+server.stop(true)
+`)
+  expect(lines).toHaveLength(2)
+  expect(lines[0]).toBe("<-- GET /api/none")
+  expect(lines[1]).toMatch(/^--> GET \/api\/none \S*404\S* \d+m?s$/)
+})
 
 test("Bun answers GET /api/health before Hono, as cors() would, and the preflight and other methods still reach Hono", async () => {
   const { trusted, untrusted, none, head, preflight, post } = await runProbe(PROBE)

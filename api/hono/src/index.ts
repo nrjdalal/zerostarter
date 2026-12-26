@@ -36,7 +36,10 @@ app.use(
     origin: env.HONO_TRUSTED_ORIGINS,
   }),
   securityHeadersMiddleware,
-  logger(),
+  logger((message: string, ...rest: string[]) =>
+    // oxlint-disable-next-line no-console
+    console.log(message.replace(/\?\S*/, ""), ...rest),
+  ),
   rateLimiterMiddleware,
 )
 
