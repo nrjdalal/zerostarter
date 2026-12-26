@@ -7,6 +7,13 @@ sharp.unblock({
   operation: ["Heif", "Jpeg", "Png", "Webp"].map((kind) => `VipsForeignLoad${kind}Buffer`),
 })
 
+const FORMATS = {
+  "image/avif": "avif",
+  "image/jpeg": "jpeg",
+  "image/png": "png",
+  "image/webp": "webp",
+} as const satisfies Record<FileMimeType, string>
+
 type Rule = { height: number; mimeTypes: FileMimeType[]; width: number }
 
 export const toPictures = async (bytes: Uint8Array, { height, mimeTypes, width }: Rule) => {
@@ -19,7 +26,7 @@ export const toPictures = async (bytes: Uint8Array, { height, mimeTypes, width }
       bytes: await picture
         .clone()
         // WHY: sharp's own quality for each kind, and effort 2 makes an AVIF in about a tenth of the time at the same size.
-        .toFormat(type.slice("image/".length) as "avif", type === "image/avif" ? { effort: 2 } : {})
+        .toFormat(FORMATS[type], type === "image/avif" ? { effort: 2 } : {})
         .toBuffer(),
       type,
     })),

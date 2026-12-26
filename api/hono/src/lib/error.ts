@@ -78,6 +78,8 @@ export const errorHandler = (err: Error, c: Context) => {
     return jsonError(c, err.status, code, err.message)
   }
 
+  // WHY: the answer hides the cause in production, so the log is the one place that names it.
+  console.error(err)
   const message = isLocal(env.NODE_ENV) ? err.message : "Internal Server Error"
   return jsonError(c, 500, "INTERNAL_SERVER_ERROR", message)
 }
@@ -136,12 +138,15 @@ export const authErrorResponses: ResponsesWithResolver = {
 export const conflictErrorResponses: ResponsesWithResolver = {
   409: errorResponse("CONFLICT", "The value already exists"),
 }
-// Add to routes behind the console gate, the only thing that returns 403.
+// Add to routes behind authMiddleware, which answers 403 to an untrusted Origin, and so also to those behind the console gate.
 export const forbiddenErrorResponses: ResponsesWithResolver = {
   403: errorResponse("FORBIDDEN", "Forbidden"),
 }
 export const notFoundErrorResponses: ResponsesWithResolver = {
   404: errorResponse("NOT_FOUND", "Not found"),
+}
+export const tooLargeErrorResponses: ResponsesWithResolver = {
+  413: errorResponse("BAD_REQUEST", "The file is too large"),
 }
 // Add to routes with a request validator, the only thing that returns 400; the 400 also carries the per-field issues.
 export const validationErrorResponses: ResponsesWithResolver = {

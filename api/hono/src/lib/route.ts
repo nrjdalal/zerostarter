@@ -5,6 +5,8 @@ import {
   authErrorResponses,
   conflictErrorResponses,
   forbiddenErrorResponses,
+  notFoundErrorResponses,
+  tooLargeErrorResponses,
   validated,
   validationErrorResponses,
 } from "@/lib/error"
@@ -15,6 +17,8 @@ const ERRORS = {
   auth: authErrorResponses,
   conflict: conflictErrorResponses,
   forbidden: forbiddenErrorResponses,
+  notFound: notFoundErrorResponses,
+  tooLarge: tooLargeErrorResponses,
   validation: validationErrorResponses,
 }
 

@@ -4,6 +4,9 @@ import { Files } from "files-sdk"
 import { fs } from "files-sdk/fs"
 import { s3Fetch } from "files-sdk/s3-fetch"
 
+// WHY: a storage that takes the call and never answers would hold the request open.
+const timeout = 10_000
+
 export const createFiles = (config: typeof env) => {
   const { S3_ACCESS_KEY_ID, S3_BUCKET, S3_ENDPOINT, S3_REGION, S3_SECRET_ACCESS_KEY } = config
   if (S3_ACCESS_KEY_ID && S3_BUCKET && S3_SECRET_ACCESS_KEY) {
@@ -15,10 +18,10 @@ export const createFiles = (config: typeof env) => {
       region: S3_REGION,
       secretAccessKey: S3_SECRET_ACCESS_KEY,
     })
-    return new Files({ adapter })
+    return new Files({ adapter, timeout })
   }
   const root = config.FILES_DIR ?? (isLocal(config.NODE_ENV) ? "../../.uploads" : undefined)
-  return root ? new Files({ adapter: fs({ root }) }) : null
+  return root ? new Files({ adapter: fs({ root }), timeout }) : null
 }
 
 export const files = createFiles(env)
@@ -40,6 +43,9 @@ export const removeStored = async (
 ) => {
   const keys = rows.flatMap(({ key, mimeTypes }) => mimeTypes.map((type) => objectKey(key, type)))
   if (!storage || keys.length === 0) return
-  const { errors } = await storage.delete(keys).catch((error) => ({ errors: error }))
-  if (errors) console.error("[files] could not delete:", errors)
+  const failed = await storage.delete(keys).then(
+    ({ errors }) => errors?.[0]?.error,
+    (error) => error,
+  )
+  if (failed) console.error(`[files] could not delete ${keys.join(", ")}: ${failed.message}`)
 }

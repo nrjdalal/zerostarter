@@ -36,7 +36,7 @@ export const v1Router = new Hono<{
     "/session",
     ...route({
       description: "Get current session only",
-      errors: ["auth"],
+      errors: ["auth", "forbidden"],
       ok: sessionSchema,
       tags: ["v1"],
     }),
@@ -60,7 +60,7 @@ export const v1Router = new Hono<{
     "/user",
     ...route({
       description: "Get current user only",
-      errors: ["auth"],
+      errors: ["auth", "forbidden"],
       ok: userSchema,
       tags: ["v1"],
     }),

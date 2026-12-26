@@ -29,7 +29,7 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - \`packages/auth/\` - the Better Auth instance (shared server config + plugins).
 - \`packages/db/\` - Drizzle ORM schema + client (PostgreSQL via Bun's SQL driver).
 - \`packages/env/\` - type-safe environment variables (t3-oss/env + Zod); one validated entrypoint per consumer.
-- \`packages/config/\` - app data: \`site\` (brand identity + injectable content), the console's vocabulary, limits and feature flags.
+- \`packages/config/\` - app data: \`site\` (brand identity + injectable content), the console's vocabulary, limits, feature flags and upload presets.
 - \`packages/files/\` - where uploaded files are kept (files-sdk): S3, R2 or a folder, picked by env.
 
 ## Workspace Imports
@@ -37,7 +37,8 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - Backend RPC types: \`import type { AppType } from "@api/hono"\`
 - Auth instance: \`import { auth } from "@packages/auth"\`
 - DB client + schema tables: \`import { db, user, session } from "@packages/db"\`
-- Env, per consumer: \`import { env } from "@packages/env/web-next"\` (also \`/web-next-client\` for code the browser loads, \`/api-hono\`, \`/db\`, \`/auth\`)
+- Env, per consumer: \`import { env } from "@packages/env/web-next"\` (also \`/web-next-client\` for code the browser loads, \`/api-hono\`, \`/auth\`, \`/db\`, \`/files\`)
+- File storage: \`import { files } from "@packages/files"\`
 - Brand/site config: \`import { site } from "@packages/config/site"\`
 
 ## Tech Stack

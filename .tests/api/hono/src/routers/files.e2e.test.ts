@@ -22,7 +22,9 @@ import {
 
 const sharp = createRequire(fromRoot("api/hono/package.json"))("sharp")
 
-type Uploaded = { data: { id: string }; error: { code: string } }
+const FILE_ID = "3f8b1c2e-9a1b-4d5e-8f70-1a2b3c4d5e6f"
+
+type Uploaded = { data: { id: string }; error: { code: string; message: string } }
 
 const photo = (width: number, height: number): Promise<Buffer> =>
   sharp({
@@ -82,13 +84,17 @@ describe.skipIf(!enabled)("api/hono/src/routers/files.ts", () => {
       }
     }
     expect((await read(ids[0]!, "*/*")).status).toBe(404)
-  }, 30_000)
+  })
 
   test("a file that is not a picture, one too large and an unknown preset are refused, and the picture stays", async () => {
     const before = await image()
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'
     expect((await upload(agent, svg)).status).toBe(400)
-    expect((await upload(agent, "a".repeat(5 * 1024 * 1024))).status).toBe(413)
+    for (const size of [4 * 1024 * 1024 + 1, 5 * 1024 * 1024]) {
+      const { body, status } = await upload(agent, "a".repeat(size))
+      expect(status).toBe(413)
+      expect(body.error.message).toBe("The file is too large")
+    }
     expect((await upload(agent, "a", "nope")).status).toBe(400)
     expect(await image()).toBe(before)
   })
@@ -142,10 +148,10 @@ describe.skipIf(!enabled)("api/hono/src/routers/files.ts", () => {
     await seedUser()
     const sql = await openDisposable()
     try {
-      await sql`insert into file (id, user_id, key, mime_types, preset) values ('golden-file', ${SEEDED_ID}, 'golden', '{image/webp}', 'user-avatar')`
-      const { status } = await agent.json("/api/v1/files/golden-file", { method: "DELETE" })
+      await sql`insert into file (id, user_id, key, mime_types, preset) values (${FILE_ID}, ${SEEDED_ID}, 'golden', '{image/webp}', 'user-avatar')`
+      const { status } = await agent.json(`/api/v1/files/${FILE_ID}`, { method: "DELETE" })
       expect(status).toBe(404)
-      expect(await sql`select id from file where id = 'golden-file'`).toHaveLength(1)
+      expect(await sql`select id from file where id = ${FILE_ID}`).toHaveLength(1)
     } finally {
       await sql.end()
       await removeSeededUser()

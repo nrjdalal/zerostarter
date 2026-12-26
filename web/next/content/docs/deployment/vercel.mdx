@@ -20,7 +20,7 @@ Vercel's [Bun runtime](https://vercel.com/docs/functions/runtimes/bun) is in bet
 
 Both projects pin `"bunVersion": "1.4.x"` (Vercel accepts only `1.4.x` or `1.x` and manages patch versions itself). Why each app is on Bun differs:
 
-- **The api** runs its own self-contained bundle, built with `bun build --target bun`, so Bun is the runtime it is compiled for.
+- **The api** runs its own bundle, built with `bun build --target bun`, which leaves `hono` and `sharp` to the packages Vercel installs, so Bun is the runtime it is compiled for.
 - **The web** has to build under Bun as well as run under it. Vercel's Bun runtime requires the Next build itself to run under Bun, so its `build:vercel` script wraps the regular build in `bun run --bun`, which shims `node` to Bun for every binary the script spawns, `next build` included.
 
 <Callout type="warn" title="Bun at runtime needs Bun at build">

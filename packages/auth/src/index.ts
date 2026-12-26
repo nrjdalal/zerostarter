@@ -39,7 +39,7 @@ const nonApiOrigins = [
       } catch {
         return ""
       }
-    }).filter((o) => o && o !== apiOrigin),
+    }).filter((o) => o && o !== "null" && o !== apiOrigin),
   ),
 ]
 const webOrigin = isPrivate
@@ -47,6 +47,10 @@ const webOrigin = isPrivate
     ? new URL(env.HONO_WEB_URL).origin
     : nonApiOrigins[0]
   : undefined
+
+// WHY: the app's own addresses, for sign-in and for the API's signed-in routes. Each entry also stays as written, since a wildcard or an app scheme is no plain origin.
+const trustedOrigins = [apiOrigin, ...nonApiOrigins, ...env.HONO_TRUSTED_ORIGINS]
+if (env.HONO_WEB_URL) trustedOrigins.push(new URL(env.HONO_WEB_URL).origin)
 
 // HONO_WEB_URL names the web origin explicitly. Without it, a public-suffix host infers the first non-api HONO_TRUSTED_ORIGINS entry: with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
 if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
@@ -67,6 +71,24 @@ export const enabledSocialProviders: SocialProvider[] = [
   ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? (["github"] as const) : []),
   ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? (["google"] as const) : []),
 ]
+
+const PICTURE_FIELDS: Record<string, string> = {
+  "/organization/create": "logo",
+  "/organization/update": "logo",
+  "/sign-up/email": "image",
+  "/update-user": "image",
+}
+
+const listedPicture = (value: unknown) => {
+  const url = typeof value === "string" ? URL.parse(value) : null
+  if (url && AVATAR_ORIGINS.includes(`${url.protocol}//${url.host}`)) return url.href
+  throw new APIError("BAD_REQUEST", {
+    message:
+      url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
+        ? `Pictures from ${url.hostname} are not allowed.`
+        : "This picture address is not allowed.",
+  })
+}
 
 export const auth = betterAuth({
   baseURL: webOrigin ?? env.HONO_APP_URL,
@@ -93,17 +115,12 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async ({ body, path }) => {
-      if (path !== "/update-user" || (body?.image ?? "") === "") return
-      const url = typeof body.image === "string" ? URL.parse(body.image) : null
-      if (url && AVATAR_ORIGINS.includes(`${url.protocol}//${url.host}`)) {
-        return { context: { body: { image: url.href } } }
-      }
-      throw new APIError("BAD_REQUEST", {
-        message:
-          url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
-            ? `Pictures from ${url.hostname} are not allowed.`
-            : "This picture address is not allowed.",
-      })
+      const field = PICTURE_FIELDS[path]
+      const inData = path === "/organization/update"
+      const value = (inData ? body?.data : body)?.[field]
+      if (!field || (value ?? "") === "") return
+      const picture = { [field]: listedPicture(value) }
+      return { context: { body: inData ? { data: picture } : picture } }
     }),
   },
   onAPIError: {
@@ -117,7 +134,7 @@ export const auth = betterAuth({
     // WHY: Better Auth lists devices only for a sign-in younger than freshAge, a day by default, and a sign-in never gets younger, so the settings page would lose the list on its second day.
     freshAge: 0,
   },
-  trustedOrigins: env.HONO_TRUSTED_ORIGINS,
+  trustedOrigins,
   ...schemaOptions,
   advanced: {
     // The environment name-prefix isolates cookie names across envs; it applies independent of the cookie-mode switch below (a private-suffix env would still want it).

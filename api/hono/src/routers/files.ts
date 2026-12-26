@@ -17,21 +17,23 @@ import { toPictures } from "@/lib/picture"
 import { route } from "@/lib/route"
 import { authMiddleware, createRateLimiter, requireFeature } from "@/middlewares"
 
-const presets = Object.keys(FILE_PRESETS) as [FilePreset, ...FilePreset[]]
+// WHY: keyed by every preset, so a new one fails the type check until the spec lists it.
+const PRESETS = { "user-avatar": "user-avatar" } as const satisfies { [P in FilePreset]: P }
+const presets = Object.values(PRESETS)
 const largest = Math.max(...presets.map((preset) => FILE_PRESETS[preset].maxSize))
 
-const uploadSchema = z
-  .object({
-    file: z.file().meta({ example: "me.jpg" }),
-    preset: z.enum(presets).meta({ example: "user-avatar" }),
-  })
-  .refine(({ file, preset }) => file.size <= FILE_PRESETS[preset].maxSize, "The file is too large")
-
-const fileId = z.object({
-  id: z.string().meta({ example: "3f8b1c2e-9a1b-4d5e-8f70-1a2b3c4d5e6f" }),
+const uploadSchema = z.object({
+  file: z.file().meta({ example: "me.jpg" }),
+  preset: z.enum(PRESETS).meta({ example: "user-avatar" }),
 })
 
-const imagePath = (id: string) => `/api/v1/files/${id}`
+const fileId = z.object({
+  id: z.uuid().meta({ example: "3f8b1c2e-9a1b-4d5e-8f70-1a2b3c4d5e6f" }),
+})
+
+const tooLarge = () => {
+  throw new ApiError(413, "BAD_REQUEST", "The file is too large")
+}
 
 // WHY: the session cookie holds the user for 5 minutes, so it is written again with the new picture.
 const refreshSessionCookie = async (c: Context) => {
@@ -49,7 +51,7 @@ export const filesRouter = new Hono<{ Variables: Session }>()
     "/presets",
     ...route({
       description: "The presets a file can be uploaded under; 404 where no storage is set up",
-      ok: z.object({ presets: z.array(z.enum(presets)).meta({ example: presets }) }),
+      ok: z.object({ presets: z.array(z.enum(PRESETS)).meta({ example: presets }) }),
       tags: ["Files"],
     }),
     (c) => c.json({ data: { presets } }),
@@ -83,6 +85,8 @@ export const filesRouter = new Hono<{ Variables: Session }>()
       })
       if (!stored) return c.notFound()
       c.header("Vary", "Accept", { append: true })
+      // WHY: a web app on another address may show the picture too, since anyone may read it.
+      c.header("Cross-Origin-Resource-Policy", "cross-origin")
       // WHY: a new file has a new id, so what this one answers never changes.
       c.header("Cache-Control", "public, max-age=31536000, immutable")
       return c.body(stored.stream(), 200, {
@@ -97,12 +101,12 @@ export const filesRouter = new Hono<{ Variables: Session }>()
     ...route({
       description:
         "Upload a file under a preset, as multipart form data. user-avatar also sets the current user's picture and removes the one before it",
-      errors: ["auth", "forbidden", "validation"],
+      errors: ["auth", "forbidden", "tooLarge", "validation"],
       ok: fileId,
       sample: `const { data, error } = await unwrap(
   apiClient.v1.files.$post({ form: { file, preset: "user-avatar" } }),
 )`,
-      tags: ["v1"],
+      tags: ["Files"],
     }),
     createRateLimiter({
       getUserId: (c) => c.get("session")?.userId,
@@ -110,16 +114,12 @@ export const filesRouter = new Hono<{ Variables: Session }>()
       windowMs: 10 * 60 * 1000,
     }),
     // WHY: the form's own lines come on top of the file.
-    bodyLimit({
-      maxSize: largest + 64 * 1024,
-      onError: () => {
-        throw new ApiError(413, "BAD_REQUEST", "The file is too large")
-      },
-    }),
+    bodyLimit({ maxSize: largest + 64 * 1024, onError: tooLarge }),
     validated("form", uploadSchema),
     async (c) => {
       const { file, preset } = c.req.valid("form")
       const { id: userId } = c.get("user")
+      if (file.size > FILE_PRESETS[preset].maxSize) tooLarge()
       const pictures = await toPictures(await file.bytes(), FILE_PRESETS[preset]).catch(() => {
         throw new ApiError(400, "BAD_REQUEST", "This file is not a picture we can read")
       })
@@ -127,18 +127,20 @@ export const filesRouter = new Hono<{ Variables: Session }>()
       const id = crypto.randomUUID()
       const key = `user/${userId}/${preset}/${id}`
       const { mimeTypes } = FILE_PRESETS[preset]
-      await Promise.all(
-        pictures.map(({ bytes, type }) =>
-          storage!.upload(objectKey(key, type), bytes, { contentType: type }),
-        ),
-      )
-
-      const replaced = await db
-        .transaction(async (tx) => {
+      const save = async () => {
+        const { errors } = await storage!.upload(
+          pictures.map(({ bytes, type }) => ({
+            body: bytes,
+            contentType: type,
+            key: objectKey(key, type),
+          })),
+        )
+        if (errors?.[0]) throw errors[0].error
+        return db.transaction(async (tx) => {
           // WHY: first, since it locks the user's row: two uploads at once then run in turn, and neither removes the picture the other has set.
           await tx
             .update(users)
-            .set({ image: preset === "user-avatar" ? imagePath(id) : users.image })
+            .set({ image: preset === "user-avatar" ? `/api/v1/files/${id}` : users.image })
             .where(eq(users.id, userId))
           const old = await tx
             .delete(files)
@@ -147,11 +149,12 @@ export const filesRouter = new Hono<{ Variables: Session }>()
           await tx.insert(files).values({ id, userId, key, mimeTypes, preset })
           return old
         })
-        // WHY: an account deleted a moment ago has no row to point at, so the insert fails and the files just stored go too.
-        .catch(async (error) => {
-          await removeStored([{ key, mimeTypes }])
-          throw error
-        })
+      }
+      // WHY: with no row to point at them, the files just stored go too: the storage took only one, or the account was deleted a moment ago.
+      const replaced = await save().catch(async (error) => {
+        await removeStored([{ key, mimeTypes }])
+        throw error
+      })
       await Promise.all([refreshSessionCookie(c), removeStored(replaced)])
       return c.json({ data: { id } })
     },
@@ -161,9 +164,9 @@ export const filesRouter = new Hono<{ Variables: Session }>()
     ...route({
       description:
         "Delete a file of the current user's own, and clear their picture if it is that file",
-      errors: ["auth", "validation"],
+      errors: ["auth", "forbidden", "notFound", "validation"],
       ok: fileId,
-      tags: ["v1"],
+      tags: ["Files"],
     }),
     validated("param", fileId),
     async (c) => {
@@ -173,7 +176,7 @@ export const filesRouter = new Hono<{ Variables: Session }>()
         await tx
           .update(users)
           .set({ image: null })
-          .where(and(eq(users.id, userId), eq(users.image, imagePath(id))))
+          .where(and(eq(users.id, userId), eq(users.image, `/api/v1/files/${id}`)))
         return tx
           .delete(files)
           .where(and(eq(files.id, id), eq(files.userId, userId)))
