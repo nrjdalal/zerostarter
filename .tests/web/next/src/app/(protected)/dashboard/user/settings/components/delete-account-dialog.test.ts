@@ -18,7 +18,9 @@ let answer: () => Promise<Response>
 const fetch = spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(
     (url: string | URL | Request) =>
-      String(url).endsWith("/delete-user") ? answer() : Promise.resolve(Response.json(null)),
+      /\/(delete-user|sign-out)$/.test(String(url))
+        ? answer()
+        : Promise.resolve(Response.json(null)),
     { preconnect: globalThis.fetch.preconnect },
   ),
 )
@@ -84,4 +86,25 @@ test.each([
   )
   flushSync(() => root.unmount())
   expect(shown).toEqual(words)
+})
+
+test.each([
+  ["only once the server says so", () => Promise.resolve(Response.json({ success: true })), 1],
+  ["not on a refusal", refused("NO", "Internal words"), 0],
+  ["not on a lost call", () => Promise.reject(new TypeError("Failed to fetch")), 0],
+])("Sign in again leaves the page, %s", async (_, reply, left) => {
+  answer = reply
+  const assign = spyOn(window.location, "assign").mockImplementation(() => {})
+  const root = createRoot(document.createElement("div"))
+  const props = { userId: "jane", email: "jane@example.com", open: true, signInAgain: true }
+  flushSync(() => root.render(createElement(DeleteAccountDialog, { ...props, setOpen: () => {} })))
+  const button = [...document.querySelectorAll("button")].find(
+    (node) => node.textContent === "Sign in again",
+  )
+  button!.click()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const calls = assign.mock.calls.length
+  assign.mockRestore()
+  flushSync(() => root.unmount())
+  expect(calls).toBe(left)
 })
