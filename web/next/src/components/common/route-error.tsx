@@ -27,7 +27,6 @@ export const RouteError = ({
       description="Something went wrong. Try again."
       level={1}
       onRetry={retry}
-      title="Can't load this page."
     />
   )
 }

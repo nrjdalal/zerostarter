@@ -55,6 +55,25 @@ test("the dialog awaits onCreated inside its try, so the switcher keeps loading 
   expect(submit).toContain("await onCreated(result.data.id)\n        }\n      } finally {")
 })
 
+test("a name of spaces alone is too short", async () => {
+  const root = createRoot(document.createElement("div"))
+  const nothing = () => {}
+  const props = { onCreated: async () => {}, open: true, setOpen: nothing }
+  flushSync(() =>
+    root.render(createElement(CreateOrgDialog, { ...props, setOrgTransitioning: nothing })),
+  )
+  const input = document.querySelector<HTMLInputElement>("#create-org input")!
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "    ")
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+  document
+    .querySelector("#create-org")!
+    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const words = document.querySelector("#create-org [role=alert]")?.textContent
+  flushSync(() => root.unmount())
+  expect(words).toBe("Use at least 2 characters.")
+})
+
 const failed = {
   title: "Your organization is ready. Reload to open it.",
   type: "error",

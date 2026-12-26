@@ -68,8 +68,9 @@ describe("unwrap", () => {
       JSON.stringify({ error: { code: "500", message: "A server error has occurred" } }),
     ],
     ["another shape", JSON.stringify({ message: "ECONNREFUSED 127.0.0.1" })],
-  ])("%s reads as our fault", async (_, body) => {
+  ])("%s reads as our fault, and the console gets the answer", async (_, body) => {
     expect(errorText((await answer(body)).error)).toBe(OUR_FAULT)
+    expect(log).toHaveBeenCalledTimes(1)
   })
 
   test("a call that never arrived reads as no connection", async () => {

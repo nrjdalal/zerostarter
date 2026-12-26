@@ -52,12 +52,10 @@ export const unwrap = async <R extends RpcResponse>(
   if (isRecord(body) && isRecord(body.error)) {
     const { code, message } = body.error
     // WHY: a host answers a crashed function in this same shape, with a number for its code and words of its own.
-    const ours = typeof code === "string" && /^[A-Z]/.test(code)
-    return failed(
-      (ours ? code : "ERROR") as ApiError["code"],
-      ours && typeof message === "string" && message ? message : OUR_FAULT,
-      body.error,
-    )
+    if (typeof code === "string" && /^[A-Z]/.test(code) && typeof message === "string" && message)
+      return failed(code as ApiError["code"], message, body.error)
   }
+  // oxlint-disable-next-line no-console
+  console.error(res, body)
   return failed("UNKNOWN_ERROR", OUR_FAULT)
 }

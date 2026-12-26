@@ -23,7 +23,7 @@ export const ERROR_CODES = [
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
-// WHY: a person reads every message this API sends, so each is a sentence of 48 characters or fewer.
+// WHY: a person reads these in the web app, so each is a sentence of 48 characters or fewer; only the local agent routes answer in a developer's words.
 export const MESSAGES = {
   badRequest: "Some details are wrong. Check them.",
   forbidden: "Your role does not allow this.",
@@ -77,12 +77,12 @@ export const errorHandler = (err: Error, c: Context) => {
     return jsonError(c, err.status, err.code, err.message, err.extra)
   }
 
+  // WHY: nobody chose the words of any other error for a person to read, so they go to the log and the answer says one of ours.
+  logError(err)
+
   if (err instanceof z.ZodError) {
     return jsonError(c, 400, "VALIDATION_ERROR", MESSAGES.badRequest, { issues: err.issues })
   }
-
-  // WHY: nobody chose the words of any other error for a person to read, so they go to the log and the answer says one of ours.
-  logError(err)
 
   // Honor the status Hono already chose (e.g. malformed JSON is a 400, not a 500).
   if (err instanceof HTTPException) {

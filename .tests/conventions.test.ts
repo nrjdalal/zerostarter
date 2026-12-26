@@ -234,7 +234,7 @@ test.each([
   expect(wordsIn("web/a.ts", text).filter(misfit)).toHaveLength(1)
 })
 
-const RAW = /\b(?:e|err|error)\??\.message\b/
+const RAW = /\b(?:e|err|error)\b(?: as \w+\))?\??\.message\b/
 
 // WHY: og-image.tsx only writes it to the server's log.
 test("no web file but lib/error-text.ts reads an error's own message", async () => {
