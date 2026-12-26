@@ -386,7 +386,7 @@ export const ${pascal}DataTable = () => {
     () => ${camel}Columns((row) => remove.ask([row], { arg: undefined, fromSelection: false })),
     [],
   )
-  const { refresh, selected, table, tableProps } = useDataTable({
+  const { drop, selected, table, tableProps } = useDataTable({
     columnConfig: ${camel}ColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -398,7 +398,7 @@ export const ${pascal}DataTable = () => {
 
   const remove = useBulkAction<${pascal}Row>({
     message: (rows) => ({ singular: \`Removed \${rows[0].id}\`, verb: "removed" }),
-    onDone: refresh,
+    onDone: drop,
     run: (ids) => unwrap(${client}.$delete({ json: { ids } })),
     table,
   })
