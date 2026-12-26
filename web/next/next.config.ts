@@ -127,7 +127,13 @@ const nextConfig: NextConfig = {
   }),
   ...(appDevHost && { allowedDevOrigins: [appDevHost, `*.${appDevHost}`] }),
   ...(libc && {
-    outputFileTracingExcludes: { "*": libcExcludes[libc] },
+    outputFileTracingExcludes: {
+      "*": [
+        ...libcExcludes[libc],
+        // WHY: 4 MB of font sizes that only next/font/google reads, while it builds.
+        "../../node_modules/.bun/next@*/node_modules/next/dist/server/capsize-font-metrics.json",
+      ],
+    },
     // Kept for Vercel: /og is traced into its own function and needs the takumi core binary here; removing it 500s /og at runtime (redundant only in Docker standalone).
     outputFileTracingIncludes: {
       "/og": [`node_modules/@takumi-rs/core-linux-*-${{ glibc: "gnu", musl: "musl" }[libc]}/**`],

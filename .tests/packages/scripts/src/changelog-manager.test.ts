@@ -122,6 +122,23 @@ describe("processChangelog", () => {
     else process.env.GITHUB_TOKEN = env.token
   })
 
+  const rewrite = async (...section: string[]) => {
+    delete process.env.GITHUB_TOKEN
+    const changelog = [
+      "# Changelog",
+      "",
+      "## v0.2.0",
+      "",
+      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
+      "",
+      ...section,
+    ]
+    const file = join(dir, "CHANGELOG.md")
+    await Bun.write(file, changelog.join("\n"))
+    await processChangelog()
+    return { changelog, lines: (await Bun.file(file).text()).split("\n") }
+  }
+
   test("rewrites the newest contributors section one request at a time and leaves older sections alone", async () => {
     const changelog = [
       "# Changelog",
@@ -180,48 +197,21 @@ describe("processChangelog", () => {
     const feat = await commit("feat: add widget (#11)")
     await commit("fix: unrelated (#12)")
     await commit('Revert "feat: add widget (#11)" (#13)', revert(feat))
-    delete process.env.GITHUB_TOKEN
-    await Bun.write(
-      join(dir, "CHANGELOG.md"),
-      [
-        "# Changelog",
-        "",
-        "## v0.2.0",
-        "",
-        "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-        "",
-        "### 🚀 Enhancements",
-        "",
-        `- Add widget" (${pull(11)}, ${pull(13)})`,
-        `- Add widget (${pull(11)})`,
-        "",
-        "### 🩹 Fixes",
-        "",
-        `- Unrelated (${pull(12)})`,
-        "",
-        "## v0.1.0",
-        "",
-      ].join("\n"),
+    const { changelog, lines } = await rewrite(
+      "### 🚀 Enhancements",
+      "",
+      `- Add widget" (${pull(11)}, ${pull(13)})`,
+      `- Add widget (${pull(11)})`,
+      "",
+      "### 🩹 Fixes",
+      "",
+      `- Unrelated (${pull(12)})`,
+      "",
+      "## v0.1.0",
+      "",
     )
 
-    await processChangelog()
-
-    expect(await Bun.file(join(dir, "CHANGELOG.md")).text()).toBe(
-      [
-        "# Changelog",
-        "",
-        "## v0.2.0",
-        "",
-        "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-        "",
-        "### 🩹 Fixes",
-        "",
-        `- Unrelated (${pull(12)})`,
-        "",
-        "## v0.1.0",
-        "",
-      ].join("\n"),
-    )
+    expect(lines).toEqual([...changelog.slice(0, 6), ...changelog.slice(11)])
   })
 
   test("keeps the revert of a change an earlier version shipped, and a change whose revert was reverted", async () => {
@@ -230,14 +220,7 @@ describe("processChangelog", () => {
     const undo = await commit('Revert "feat: new thing (#31)" (#32)', revert(feat))
     await commit('Revert "feat: old thing (#21)" (#22)', revert(shipped))
     await commit('Revert "Revert "feat: new thing (#31)" (#32)" (#33)', revert(undo))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- New thing"" (${pull(31)}, ${pull(32)}, ${pull(33)})`,
@@ -251,12 +234,9 @@ describe("processChangelog", () => {
       "",
       `- Old thing (${pull(21)})`,
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
+    expect(lines).toEqual(
       changelog.filter((line) => !line.includes("/pull/32)") && !line.includes("/pull/33)")),
     )
   })
@@ -266,14 +246,7 @@ describe("processChangelog", () => {
     const feat = await commit("feat: add widget (#11)")
     await commit('Revert "feat: add widget (#11)"', revert(feat))
     await commit('Revert "feat: old thing (#21)"', revert(shipped))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- Old thing" (${pull(21)})`,
@@ -286,28 +259,16 @@ describe("processChangelog", () => {
       "",
       `- Old thing (${pull(21)})`,
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
-
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
-      changelog.filter((line) => !line.includes("Add widget")),
     )
+
+    expect(lines).toEqual(changelog.filter((line) => !line.includes("Add widget")))
   })
 
   test("drops a breaking change and its revert from the breaking changes list too", async () => {
     const feat = await commit("feat!: drop widget v1 (#11)")
     await commit("fix: unrelated (#12)")
     await commit('Revert "feat!: drop widget v1 (#11)" (#13)', revert(feat))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- ⚠️  Drop widget v1 (${pull(11)})`,
@@ -324,12 +285,9 @@ describe("processChangelog", () => {
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+    expect(lines).toEqual([
       ...changelog.slice(0, 6),
       ...changelog.slice(11, 15),
       ...changelog.slice(20),
@@ -339,14 +297,7 @@ describe("processChangelog", () => {
   test("keeps a revert with no PR of its own of a breaking change an earlier version shipped, in both places", async () => {
     const shipped = await commit("feat!: drop widget v1 (#21)")
     await commit('Revert "feat!: drop widget v1 (#21)"', revert(shipped))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- ⚠️  Drop widget v1 " (${pull(21)})`,
@@ -361,26 +312,16 @@ describe("processChangelog", () => {
       "",
       `- ⚠️  Drop widget v1 (${pull(21)})`,
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+    expect(lines).toEqual(changelog)
   })
 
   test("drops a change a revert-type commit reverts, since changelogen lists no revert type", async () => {
     const feat = await commit("feat(web): move the components (#26)")
     await commit("fix: unrelated (#12)")
     await commit("revert(web): move the components back (#26) (#35)", revert(feat))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- **web:** Move the components (${pull(26)})`,
@@ -391,28 +332,15 @@ describe("processChangelog", () => {
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
-      ...changelog.slice(0, 6),
-      ...changelog.slice(10),
-    ])
+    expect(lines).toEqual([...changelog.slice(0, 6), ...changelog.slice(10)])
   })
 
   test("keeps a squash whose body carries a revert line but whose subject is no revert, and its target", async () => {
     const old = await commit("feat: old (#40)")
     await commit("feat: redo old and add new (#41)", `* wip\n\n${revert(old)}`)
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- Old (${pull(40)})`,
@@ -420,12 +348,9 @@ describe("processChangelog", () => {
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+    expect(lines).toEqual(changelog)
   })
 
   test("pairs a revert-type commit with no sha by the PR numbers its subject names besides its own", async () => {
@@ -434,14 +359,7 @@ describe("processChangelog", () => {
     await commit("fix: unrelated (#12)")
     await commit("revert: format with oxfmt again (#15) (#16)")
     await commit("revert: back out #17 to re-merge it bundled (#18)")
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- **config:** Format with bun fmt (${pull(15)})`,
@@ -453,41 +371,25 @@ describe("processChangelog", () => {
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
-      ...changelog.slice(0, 6),
-      ...changelog.slice(11),
-    ])
+    expect(lines).toEqual([...changelog.slice(0, 6), ...changelog.slice(11)])
   })
 
   test("keeps a change whose revert-type revert was itself reverted, though neither revert has a line", async () => {
     const feat = await commit("feat(web): add widget (#4)")
     const undo = await commit("revert(web): undo the widget (#4) (#5)", revert(feat))
     await commit('Revert "revert(web): undo the widget (#4) (#5)" (#6)', revert(undo))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- **web:** Add widget (${pull(4)})`,
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+    expect(lines).toEqual(changelog)
   })
 
   test("pairs a revert-type commit that lists each target by its short sha on a body line", async () => {
@@ -505,14 +407,7 @@ describe("processChangelog", () => {
         `- ${baseline.slice(0, 8)} baseline, an exact copy (#87)`,
       ].join("\n"),
     )
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- **web-start:** Baseline, an exact copy (${pull(87)})`,
@@ -527,12 +422,9 @@ describe("processChangelog", () => {
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
+    expect(lines).toEqual([
       ...changelog.slice(0, 6),
       ...changelog.slice(10, 14),
       ...changelog.slice(18),
@@ -543,14 +435,7 @@ describe("processChangelog", () => {
     await commit("feat: new menu (#50)")
     await commit("feat: old menu redesign (#52)")
     await commit("revert: back out #52, the menu work moves to #50 (#53)")
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- New menu (${pull(50)})`,
@@ -558,54 +443,31 @@ describe("processChangelog", () => {
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(changelog)
+    expect(lines).toEqual(changelog)
   })
 
   test("pairs a revert-type commit by a short sha its body names after reverts", async () => {
     const feat = await commit("feat(web): migrate the data table (#80)")
     await commit("revert: back out the data table migration (#82)", `Reverts ${feat.slice(0, 8)}.`)
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- **web:** Migrate the data table (${pull(80)})`,
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
-      ...changelog.slice(0, 6),
-      ...changelog.slice(10),
-    ])
+    expect(lines).toEqual([...changelog.slice(0, 6), ...changelog.slice(10)])
   })
 
   test("drops both changes a listed revert reverts in one commit, and its own line", async () => {
     const a = await commit("feat: a (#60)")
     const b = await commit("feat: b (#61)")
     await commit('Revert "feat: a and b" (#62)', [revert(b), "", revert(a)].join("\n"))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- A (${pull(60)})`,
@@ -618,29 +480,16 @@ describe("processChangelog", () => {
       "",
       "## v0.1.0",
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
+    )
 
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual([
-      ...changelog.slice(0, 6),
-      ...changelog.slice(12),
-    ])
+    expect(lines).toEqual([...changelog.slice(0, 6), ...changelog.slice(12)])
   })
 
   test("keeps a listed revert that undoes one change an earlier version shipped and one in the window, and drops the in-window one", async () => {
     const old = await commit("feat: old (#1)")
     const b = await commit("feat: b (#2)")
     await commit('Revert "feat: old" and "feat: b" (#4)', [revert(b), "", revert(old)].join("\n"))
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- B (${pull(2)})`,
@@ -652,14 +501,9 @@ describe("processChangelog", () => {
       "",
       `- Old (${pull(1)})`,
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
-
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
-      changelog.filter((line) => !line.includes("/pull/2)")),
     )
+
+    expect(lines).toEqual(changelog.filter((line) => !line.includes("/pull/2)")))
   })
 
   test("drops a change and its squashed revert when the revert's body also reverts a commit that stayed on its branch", async () => {
@@ -669,27 +513,15 @@ describe("processChangelog", () => {
       'Revert "feat: a (#11)" (#13)',
       [revert(a), "", revert("0123456789abcdef0123456789abcdef01234567")].join("\n"),
     )
-    delete process.env.GITHUB_TOKEN
-    const changelog = [
-      "# Changelog",
-      "",
-      "## v0.2.0",
-      "",
-      "[compare changes](https://github.com/acme/widgets/compare/v0.1.0...v0.2.0)",
-      "",
+    const { changelog, lines } = await rewrite(
       "### 🚀 Enhancements",
       "",
       `- C (${pull(12)})`,
       `- A (${pull(11)})`,
       `- A" (${pull(11)}, ${pull(13)})`,
       "",
-    ]
-    await Bun.write(join(dir, "CHANGELOG.md"), changelog.join("\n"))
-
-    await processChangelog()
-
-    expect((await Bun.file(join(dir, "CHANGELOG.md")).text()).split("\n")).toEqual(
-      changelog.filter((line) => !line.includes("/pull/11)")),
     )
+
+    expect(lines).toEqual(changelog.filter((line) => !line.includes("/pull/11)")))
   })
 })
