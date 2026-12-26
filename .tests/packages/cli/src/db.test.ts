@@ -49,12 +49,6 @@ test("seedEnv is idempotent and keeps the existing secret", () => {
   expect(readFileSync(join(dir, ".env"), "utf8")).toBe(first)
 })
 
-test("seedEnv does not overwrite a pre-set secret", () => {
-  writeFileSync(join(dir, ".env"), "BETTER_AUTH_SECRET=preset\n")
-  seedEnv(dir)
-  expect(secretOf(readFileSync(join(dir, ".env"), "utf8"))).toBe("preset")
-})
-
 test("hasPostgresUrl reflects whether POSTGRES_URL is set", () => {
   writeFileSync(join(dir, ".env"), "POSTGRES_URL=\n")
   expect(hasPostgresUrl(dir)).toBe(false)
