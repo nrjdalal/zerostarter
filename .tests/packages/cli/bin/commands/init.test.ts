@@ -10,9 +10,8 @@ import { git } from "../../../../git"
 import { fromRoot } from "../../../../root"
 import { tmpDir } from "../../../../tmp"
 
-const chosen = (over: Partial<FeatureFlags>) => ({ ...DEFAULT_FEATURES, ...over })
 const planLine = (over: Partial<FeatureFlags> = {}) =>
-  `features: ${Object.entries(chosen(over))
+  `features: ${Object.entries({ ...DEFAULT_FEATURES, ...over })
     .filter(([, on]) => on)
     .map(([key]) => key)
     .sort()
@@ -80,21 +79,13 @@ describe("init --dry-run plan", () => {
     expect(out).not.toContain("waitlist")
   })
 
-  test("--organizations adds organizations to the plan", async () => {
-    const out = await planFor(["--organizations"])
-    expect(out).toContain(planLine({ organizations: true }))
-  })
-
-  test("--waitlist adds the waitlist to the plan", async () => {
-    const out = await planFor(["--waitlist"])
-    expect(out).toContain(planLine({ waitlist: true }))
-  })
-
   // --allowlist was in FEATURE_DEFS and in the docs while the parser had never heard of it, so the documented command died on "Unknown option". The parser and the help are now built from that list; these hold them to it.
-  test("--allowlist adds the allowlist to the plan", async () => {
-    const plan = await planFor(["--allowlist"])
-    expect(plan).toContain(planLine({ allowlist: true }))
-  })
+  test.each(["allowlist", "organizations", "waitlist"])(
+    "--%s adds it to the plan",
+    async (flag) => {
+      expect(await planFor([`--${flag}`])).toContain(planLine({ [flag]: true }))
+    },
+  )
 
   test("the parser accepts both forms of every feature flag", async () => {
     const exit = process.exit
