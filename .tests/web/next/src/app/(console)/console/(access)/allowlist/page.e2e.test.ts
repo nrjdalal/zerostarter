@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
 
-import { MAX_EMAIL_LENGTH } from "../../../../../../../../../packages/config/src/limits"
 import { features } from "../../../../../../../../../packages/config/src/site"
 import { enabled, WEB, withAgent } from "../../../../../../../../stack"
 import type { Client } from "../../../../../../../../stack"
@@ -10,10 +9,13 @@ const until = (condition: string) => `new Promise((resolve) => {
   read()
 })`
 
+// WHY: the longest address a rule can hold
+const LONGEST = 254
+
 // WHY: one unbroken word is what a box cannot wrap by itself, and a domain label holds at most 63 characters.
 const address = (length: number) => {
   const domain = [..."bcde"].map((letter) => letter.repeat(63)).join(".")
-  return length === MAX_EMAIL_LENGTH
+  return length === LONGEST
     ? `${"a".repeat(64)}@${domain.slice(0, length - 69)}.com`
     : `${"a".repeat(length - 12)}@example.com`
 }
@@ -76,7 +78,7 @@ if (features.allowlist) {
             )
             await view.evaluate(`${button("Add rule")}.click()`)
             await view.evaluate(until(INPUT))
-            for (const length of [48, 60, MAX_EMAIL_LENGTH]) {
+            for (const length of [48, 60, LONGEST]) {
               const typed = address(length)
               expect(typed).toHaveLength(length)
               await view.evaluate(`(${INPUT}.focus(), ${INPUT}.select())`)
@@ -92,7 +94,7 @@ if (features.allowlist) {
               })
             }
 
-            const added = address(MAX_EMAIL_LENGTH)
+            const added = address(LONGEST)
             try {
               await view.evaluate(`${INPUT}.form.requestSubmit()`)
               await view.evaluate(until(`${TOAST}?.textContent.includes(${JSON.stringify(added)})`))

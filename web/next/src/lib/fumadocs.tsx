@@ -48,7 +48,7 @@ export const renderPageContent = async <K extends ContentKind>(
 
   return (
     <>
-      {/* WHY: Fumadocs frees the right column from the column's own element, which the HTML holds after the article, so this frees it first */}
+      {/* WHY: Fumadocs reserves the right column from the column's own element, which the HTML holds after the article, so this reserves it first */}
       {!page.data.full && <div className="hidden xl:layout:[--fd-toc-width:268px]" />}
       <DocsPage
         toc={isBlogMainPage ? undefined : toc}
