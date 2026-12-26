@@ -85,7 +85,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
       {sessions.isPending && <Spinner />}
       {sessions.isError && (
         <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-          {errorText(sessions.error, "Can't load your devices.")}
+          {errorText(sessions.error, sessions.data ? undefined : "Can't load your devices.")}
           <RetryButton onRetry={() => sessions.refetch()} />
         </div>
       )}

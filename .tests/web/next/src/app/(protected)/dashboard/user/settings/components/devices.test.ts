@@ -186,6 +186,18 @@ test.each([
   expect(toasts).toEqual([{ title: "Log out failed. Try again.", type: "error" }])
 })
 
+test("a reload that fails after a log out keeps the list and shows its cause", async () => {
+  devices = [current, phone]
+  await withDevices(async (host) => {
+    refuse = "list-sessions"
+    host.querySelector<HTMLElement>('[aria-label="Log out Safari on iPhone"]')!.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(rows(host)).toHaveLength(2)
+    expect(host.textContent).toContain("Something went wrong. Try again.")
+    expect(host.textContent).not.toContain("Can't load your devices.")
+  })
+})
+
 test("a list that fails to load comes back on Try again", async () => {
   refuse = "list-sessions"
   await withDevices(async (host) => {
