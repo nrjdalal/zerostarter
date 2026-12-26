@@ -44,6 +44,14 @@ export const ApiStatus = () => {
     let reconnect: ReturnType<typeof setTimeout> | null = null
     let backoff = 0
 
+    const disconnect = () => {
+      if (watchdog) clearTimeout(watchdog)
+      if (reconnect) clearTimeout(reconnect)
+      const ws = socket
+      socket = null
+      ws?.close()
+    }
+
     const connect = () => {
       const ws = apiClient.health.ws.$ws()
       socket = ws
@@ -52,11 +60,8 @@ export const ApiStatus = () => {
       const drop = () => {
         if (!current()) return
         // Close it ourselves: on the watchdog path the socket is still OPEN, and closing lets the server's onClose clear its heartbeat instead of streaming to a dead peer (a no-op once close/error already fired).
-        ws.close()
-        socket = null
+        disconnect()
         setWsFrame(null)
-        if (watchdog) clearTimeout(watchdog)
-        watchdog = null
         // Capped backoff: a blip reconnects fast, a dead endpoint (serverless) settles into a gentle re-probe while REST carries the badge.
         reconnect = setTimeout(
           connect,
@@ -74,14 +79,6 @@ export const ApiStatus = () => {
       })
       ws.addEventListener("close", drop)
       ws.addEventListener("error", drop)
-    }
-
-    const disconnect = () => {
-      if (watchdog) clearTimeout(watchdog)
-      if (reconnect) clearTimeout(reconnect)
-      const ws = socket
-      socket = null
-      ws?.close()
     }
 
     // WHY: an open socket costs the server for a tab nobody looks at, so a hidden tab holds none and connects at once when it returns
