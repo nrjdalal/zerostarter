@@ -108,6 +108,17 @@ test("the owner's changes and deletions stay, each is named, and the project typ
   )
   await Bun.write(join(starter, "packages/extra/new.ts"), "export const isNew = true\n")
   await Bun.write(join(starter, TABLE), "export const file = 1\n")
+  await Bun.write(
+    join(starter, "packages/fresh/package.json"),
+    '{ "name": "@packages/fresh", "private": true }\n',
+  )
+  await Bun.write(
+    join(starter, "api/hono/package.json"),
+    readFileSync(join(starter, "api/hono/package.json"), "utf8").replace(
+      '"dependencies": {',
+      '"dependencies": { "@packages/fresh": "workspace:*",',
+    ),
+  )
   git(starter, "add", "-A")
   git(starter, "commit", "-q", "-m", "new")
 
@@ -170,6 +181,12 @@ test("the owner's changes and deletions stay, each is named, and the project typ
   }
   expect(git(project, "status", "--porcelain")).not.toContain(".zerostarter")
   for (const secret of secrets) expect(() => git(project, "cat-file", "-e", secret)).toThrow()
+
+  const { dependencies } = JSON.parse(readFileSync(join(project, "api/hono/package.json"), "utf8"))
+  expect(dependencies).toMatchObject({ "@packages/fresh": "workspace:*" })
+  expect(readFileSync(join(project, "bun.lock"), "utf8")).toContain(
+    '["@packages/fresh@workspace:packages/fresh"]',
+  )
 
   expect(
     Object.keys(JSON.parse(readFileSync(join(project, "package.json"), "utf8")).scripts)[0],

@@ -16,6 +16,6 @@ describe("sidebar log out", () => {
 
   test("leaves only once the server says so, and else says that the person is still signed in", () => {
     expect(logOut).toContain('if (data) return window.location.assign("/")')
-    expect(logOut).toContain('errorText(error, "You are still signed in. Try again.")')
+    expect(logOut).toContain("errorText(error, STILL_SIGNED_IN)")
   })
 })

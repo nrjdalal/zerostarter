@@ -22,7 +22,7 @@ Browser → Next.js (web) → typed RPC client → Hono (api) → Drizzle → Po
 
 - **`web/next`** renders the UI and calls the API through a client that infers its types from the backend.
 - **`api/hono`** owns the routes, validates input with Zod, and talks to the database.
-- **`packages/*`** hold the pieces both apps share: the Drizzle schema, the auth instance, validated env, and the brand config.
+- **`packages/*`** hold the pieces both apps share: the Drizzle schema, the auth instance, validated env, the brand config, and the error codes and sentences.
 
 Because it is one repository, there is one place to look, one version of every dependency (the Bun catalog), and one graph an agent or a new teammate can hold in their head.
 

@@ -1,4 +1,5 @@
-import type { AppType, ErrorCode } from "@api/hono"
+import type { AppType } from "@api/hono"
+import type { ErrorCode } from "@packages/shared/errors"
 import { hc } from "hono/client"
 
 import { config } from "@/lib/config"

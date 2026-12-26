@@ -20,10 +20,10 @@ import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
 import { errorText, NO_CONNECTION, UserError } from "@/lib/error-text"
-import { z } from "@/lib/zod"
+import { EMAIL_SHAPE, z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z.email({ error: "Enter an email like you@example.com." }),
+  email: z.email({ error: EMAIL_SHAPE }),
 })
 
 export const providersQuery = queryOptions({

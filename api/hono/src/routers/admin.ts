@@ -26,11 +26,20 @@ import {
   waitlistRemoveSummary,
 } from "@packages/db"
 import type { ActivityEvent, Transaction } from "@packages/db"
+import { EMAIL_OR_DOMAIN } from "@packages/shared/errors"
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 
-import { answerFor, batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
+import {
+  answerFor,
+  batchInput,
+  batchResponseSchema,
+  gone,
+  refused,
+  SELF_BAN,
+  uniqueIds,
+} from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
 import { ApiError } from "@/lib/error"
 import { countedTotal, listQueryShape, paging, pagingFields } from "@/lib/paging"
@@ -71,7 +80,7 @@ const ROLE_CHANGE_MESSAGES: Record<RoleChangeRefusal, string> = {
 
 const BAN_MESSAGES: Record<BanRefusal, string> = {
   outranked: "You can only ban people below your own role.",
-  self: "You can't ban yourself.",
+  self: SELF_BAN,
 }
 
 const allowlistSchema = z.object({
@@ -312,7 +321,7 @@ export const adminRouter = new Hono<{
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
-            outcomes.set(id, refused(id, "NOT_FOUND", "This account no longer exists."))
+            outcomes.set(id, gone(id))
             continue
           }
           const refusal = refuseRoleChange({
@@ -384,7 +393,7 @@ export const adminRouter = new Hono<{
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
-            outcomes.set(id, refused(id, "NOT_FOUND", "This account no longer exists."))
+            outcomes.set(id, gone(id))
             continue
           }
           const refusal = refuseBan({
@@ -569,7 +578,7 @@ export const adminRouter = new Hono<{
     async (c) => {
       const rule = parseAllowlistRule(c.req.valid("json").value)
       if (!rule) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Enter an email or a domain like @example.com.")
+        throw new ApiError(400, "VALIDATION_ERROR", EMAIL_OR_DOMAIN)
       }
       const [existing] = await db
         .select({ id: allowlist.id })

@@ -3,6 +3,7 @@
 import { parseAllowlistRule } from "@packages/auth/access"
 import type { AllowlistRule } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
+import { EMAIL_OR_DOMAIN } from "@packages/shared/errors"
 import { useForm } from "@tanstack/react-form"
 
 import { Form, SubmitButton } from "@/components/form/form"
@@ -21,13 +22,11 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
 
-const RULE_MAX = MAX_EMAIL_LENGTH
-
 const formSchema = z.object({
   value: z.string().check(
-    z.maxLength(RULE_MAX, `Use ${RULE_MAX} characters or fewer.`),
+    z.maxLength(MAX_EMAIL_LENGTH),
     z.refine((input) => parseAllowlistRule(input) !== null, {
-      message: "Enter an email or a domain like @example.com.",
+      message: EMAIL_OR_DOMAIN,
     }),
   ),
 })
