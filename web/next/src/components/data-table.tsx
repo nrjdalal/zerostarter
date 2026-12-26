@@ -325,7 +325,7 @@ export const useDataTable = <TRow extends RowData>({
     initialPageParam: 1,
     // The server says whether another page exists, so nothing here has to infer it from how many rows have accumulated against a total that may have moved.
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
-    // WHY: the query keeps its own copy of the old rows for as long as this is the same function, so a new one on each render lets a patched row show there too
+    // WHY: keepPreviousData is one function for good, so the query holds on to the rows it first gave, and a change patched into them would not show
     placeholderData: (previous) => previous,
   })
   // oxlint-enable perfectionist/sort-objects
@@ -343,14 +343,10 @@ export const useDataTable = <TRow extends RowData>({
   const total = query.data ? query.data.pages[query.data.pages.length - 1].total : undefined
 
   const queryClient = useQueryClient()
-  const [, redraw] = useState({})
   const refresh = () => {
     // WHY: invalidating joins a view's first load instead of cancelling it, and its answer from before the write would count as fresh
     void queryClient.cancelQueries({ queryKey: [queryKey] })
-    const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
-    // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
-    redraw({})
-    return reloaded
+    return queryClient.invalidateQueries({ queryKey: [queryKey] })
   }
   // WHY: a write's answer says what changed, so the loaded rows take it at once, not once every page has reloaded
   const patch = (change: (row: TRow) => TRow) => {

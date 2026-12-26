@@ -79,7 +79,7 @@ const mount = async () => {
   const statuses = () => data.table.getRowModel().rows.map((row) => row.original.status)
   return {
     asked,
-    patch: () => data.patch((row) => ({ ...row, status: "Banned" })),
+    patch: (change: (row: Row) => Row) => data.patch(change),
     refetch: () => data.refetch(),
     refresh: () => data.refresh(),
     reload,
@@ -216,7 +216,7 @@ test("a write saved while such a reload runs holds the next rows too", async () 
   flushSync(() => root.unmount())
 })
 
-test("a write saved before a new view has its first rows shows in the old rows that stay on screen", async () => {
+test("a write saved before a new view has its first rows shows at once, and that view loads again", async () => {
   const { patch, refresh, root, server, sort, statuses } = await mount()
 
   const answer = Promise.withResolvers<void>()
@@ -224,30 +224,15 @@ test("a write saved before a new view has its first rows shows in the old rows t
   sort()
   await settle()
   server.status = "Banned"
-  patch()
+  const fresh = Promise.withResolvers<void>()
+  server.hold = fresh.promise
+  patch((row) => ({ ...row, status: "Banned" }))
   const refreshed = refresh()
   await settle()
   expect(statuses()).toEqual(["Banned"])
   answer.resolve()
-  await refreshed
   await settle()
-
-  expect(statuses()).toEqual(["Banned"])
-  flushSync(() => root.unmount())
-})
-
-test("a write saved before a new view has its first rows reloads that view", async () => {
-  const { refresh, root, server, sort, statuses } = await mount()
-
-  const answer = Promise.withResolvers<void>()
-  server.hold = answer.promise
-  sort()
-  await settle()
-  server.status = "Banned"
-  server.hold = Promise.resolve()
-  const refreshed = refresh()
-  await settle()
-  answer.resolve()
+  fresh.resolve()
   await refreshed
   await settle()
 
