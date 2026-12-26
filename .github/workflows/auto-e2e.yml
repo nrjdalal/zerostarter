@@ -96,14 +96,15 @@ jobs:
       - name: Write the e2e .env
         run: bun packages/scripts/src/e2e-env.ts
 
-      - name: Start the database
-        run: $COMPOSE up -d --wait db
+      - name: Build the images while the database starts and migrates
+        run: |
+          $COMPOSE build api web &
+          $COMPOSE up -d --wait db
+          bun run db:migrate
+          wait $!
 
-      - name: Migrate
-        run: bun run db:migrate
-
-      - name: Build and start the stack
-        run: $COMPOSE up -d --build --wait api web
+      - name: Start the stack
+        run: $COMPOSE up -d --wait api web
 
       - name: Download the plan
         uses: actions/download-artifact@v8.0.2
