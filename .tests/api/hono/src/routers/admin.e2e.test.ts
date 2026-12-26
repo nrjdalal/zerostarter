@@ -389,10 +389,10 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
           ids,
         })
         // WHY: Postgres stamps each row with the transaction and the command that wrote it, so rows of one statement share both.
-        const rows = await sql`
+        const rows: { id: string; banned: boolean; role: string; write: string }[] = await sql`
           select id, role, coalesce(banned, false) as banned, xmin::text || ' ' || cmin::text as write
           from "user" where id in (${SEEDED_ID}, ${agentId}, ${SEEDED_OWNER_ID})`
-        const [first, refused, last] = ids.map((id) => rows.find((row) => row.id === id))
+        const [first, refused, last] = ids.map((id) => rows.find((row) => row.id === id)!)
         return {
           oneWrite: first.write === last.write,
           people: [first, refused, last].map(({ banned, role }) => [role, banned]),
