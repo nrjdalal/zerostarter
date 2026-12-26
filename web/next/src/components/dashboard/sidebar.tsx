@@ -132,7 +132,7 @@ export const OrgSwitcher = () => {
     orgTransitioning ||
     isRefreshingSession ||
     isFetchingUnlistedOrg ||
-    isPendingOrgs
+    (!!activeOrgId && isPendingOrgs)
   const notLoaded = !activeOrg && orgsError && (
     <span className="block text-xs leading-tight whitespace-normal">
       Can't load your organizations. Reload the page.

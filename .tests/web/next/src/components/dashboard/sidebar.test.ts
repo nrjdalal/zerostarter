@@ -282,6 +282,16 @@ describe("org switcher's name", () => {
     },
   )
 
+  test("with none active it says so at once, though the list is still on its way", async () => {
+    slow = "organization/list"
+    const stillOnTheWay = until(() =>
+      document.body.textContent.includes("Select Organization"),
+    ).then(() => inFlight)
+    await withSwitcher(async () => {
+      expect(await stillOnTheWay).toBe(1)
+    })
+  })
+
   test("a session slower than the list keeps it loading until the name is there", async () => {
     joined = [org("a")]
     cookie = row = "a"
