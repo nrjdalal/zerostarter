@@ -152,6 +152,9 @@
       --tw-exit-scale: 1 !important;
     }
   }
+  [data-slot="toast"] {
+    @apply wrap-anywhere;
+  }
 }
 
 /* fumadocs */

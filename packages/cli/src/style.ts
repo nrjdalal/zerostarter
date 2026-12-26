@@ -21,10 +21,8 @@ export const orange = paint("38;5;208", "39")
 // KEEP ORDER: spinner frames play in this order: hollow, then filled
 export const PULSE = ["◇", "◆"] as const
 
-export const pulseLabel = (frame: number, label: string): string => {
-  const i = ((frame % PULSE.length) + PULSE.length) % PULSE.length
-  return `${cyan(PULSE[i])}  ${label}`
-}
+export const pulseLabel = (frame: number, label: string): string =>
+  `${cyan(PULSE[frame % PULSE.length])}  ${label}`
 
 export const S = {
   active: "◆",
@@ -35,7 +33,6 @@ export const S = {
   checkboxOff: "◻",
   checkboxOn: "◼",
   connectL: "├",
-  cornerBL: "╰",
   cornerBR: "╯",
   cornerTR: "╮",
   error: "■",
