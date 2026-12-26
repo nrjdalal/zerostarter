@@ -13,4 +13,9 @@ describe("sidebar log out", () => {
     expect(logOut).toContain('window.location.assign("/")')
     expect(logOut).not.toContain("router.push")
   })
+
+  test("leaves only once the server says so, and else says that the person is still signed in", () => {
+    expect(logOut).toContain('if (result?.data) return window.location.assign("/")')
+    expect(logOut).toContain("You are still signed in. Try again.")
+  })
 })

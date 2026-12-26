@@ -93,3 +93,35 @@ test("a profile update takes a picture address only from a listed host, and a si
   // WHY: the person reads this answer, so it names no file and no constant
   for (const [, message] of out.updates) expect(message ?? "").not.toMatch(/[A-Z]_[A-Z]|\/|\.ts\b/)
 })
+
+test.each([
+  ["the first trusted origin that is not the API", "", "https://example.com/?error=state_mismatch"],
+  ["HONO_WEB_URL", "https://web.example.com", "https://web.example.com/?error=state_mismatch"],
+])("the library's error page sends a visitor home, to %s", async (_, webUrl, location) => {
+  const probe = `
+    import { auth } from "@packages/auth"
+    const url = "https://api.example.com/api/auth/error?error=state_mismatch"
+    const res = await auth.handler(new Request(url))
+    console.log(JSON.stringify([res.status, res.headers.get("location")]))
+  `
+  const proc = Bun.spawn([process.execPath, "-e", probe], {
+    cwd: fromRoot("packages/auth"),
+    env: {
+      ...process.env,
+      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
+      HONO_APP_URL: "https://api.example.com",
+      HONO_TRUSTED_ORIGINS: "https://api.example.com,https://example.com",
+      HONO_WEB_URL: webUrl,
+      NODE_ENV: "test",
+      POSTGRES_URL: "postgres://localhost/none",
+    },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [stdout, stderr] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ])
+  expect(await proc.exited, stderr).toBe(0)
+  expect(JSON.parse(stdout.trim().split("\n").at(-1)!)).toEqual([302, location])
+})

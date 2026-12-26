@@ -195,9 +195,9 @@ const wordsIn = (path: string, text: string) => {
     CallExpression: call,
     NewExpression: call,
     VariableDeclarator: ({ id, init }: any) => {
-      if (id.name?.endsWith("MESSAGES"))
-        for (const { value } of init?.properties ?? init?.expression?.properties ?? [])
-          strings(value)
+      if (!/(?:messages|words)$/i.test(id.name ?? "")) return
+      for (const { value } of init?.properties ?? init?.expression?.properties ?? []) strings(value)
+      for (const { elements } of init?.arguments?.[0]?.elements ?? []) strings(elements?.[1])
     },
   }).visit(program)
   return found

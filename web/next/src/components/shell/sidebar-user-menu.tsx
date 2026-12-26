@@ -95,13 +95,10 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           onClick={async () => {
             if (signingOut) return
             setSigningOut(true)
-            try {
-              await authClient.signOut()
-              window.location.assign("/")
-            } catch {
-              toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
-              setSigningOut(false)
-            }
+            const result = await authClient.signOut().catch(() => null)
+            if (result?.data) return window.location.assign("/")
+            toast.add({ title: "You are still signed in. Try again.", type: "error" })
+            setSigningOut(false)
           }}
         >
           <RiLogoutBoxLine />

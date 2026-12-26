@@ -121,7 +121,7 @@ export const DeleteAccountDialog = ({
               onClick={async () => {
                 const result = await authClient.signOut().catch(() => null)
                 if (result?.data) window.location.assign("/")
-                else toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
+                else toast.add({ title: "You are still signed in. Try again.", type: "error" })
               }}
             >
               Sign in again

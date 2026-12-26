@@ -1,6 +1,6 @@
 import { auth } from "@packages/auth"
 import { site } from "@packages/config/site"
-import { db, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
+import { db, logError, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
 import { env } from "@packages/env/api-hono"
 import { isAPIError } from "better-auth/api"
 import { makeSignature } from "better-auth/crypto"
@@ -52,7 +52,7 @@ export const agentsRouter = new Hono()
         )
         created = true
       } catch (err) {
-        console.error("POST /api/agents/sign-in-as createUser failed:", err)
+        logError("POST /api/agents/sign-in-as createUser failed:", err)
         const raced = await ctx.internalAdapter.findUserByEmail(AGENT_EMAIL)
         if (!raced) return fail("user creation failed")
         user = raced.user

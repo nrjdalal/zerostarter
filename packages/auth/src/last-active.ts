@@ -1,4 +1,4 @@
-import { db, user } from "@packages/db"
+import { db, logError, user } from "@packages/db"
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm"
 
 // WHY: the users list sorts on user.last_active_at instead of grouping sessions on every load, so every session write moves it forward to the session's own time; a sign-out or a ban deletes sessions and keeps the stamp.
@@ -23,6 +23,6 @@ export const recordLastActive = async (session: {
         ),
       )
   } catch (error) {
-    console.error("last active stamp failed:", error)
+    logError("last active stamp failed:", error)
   }
 }

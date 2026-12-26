@@ -23,7 +23,7 @@ import { errorText, NO_CONNECTION, UserError } from "@/lib/error-text"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z.email({ error: "Please enter a valid email address." }),
+  email: z.email({ error: "Enter an email like you@example.com." }),
 })
 
 export const providersQuery = queryOptions({
@@ -62,6 +62,23 @@ export const AccessDialog = ({
   useEffect(() => {
     setLoader(null)
   }, [pathname])
+
+  const signInWith = async (provider: "github" | "google", name: string) => {
+    setLoader(provider)
+    const { error } = await authClient.signIn
+      .social({
+        callbackURL: `${config.app.url}/dashboard`,
+        errorCallbackURL: `${config.app.url}${pathname}`,
+        provider,
+      })
+      .catch(() => ({ error: new UserError(NO_CONNECTION) }))
+    if (!error) return
+    toast.add({
+      title: errorText(error, `Can't start the ${name} sign-in. Try again.`),
+      type: "error",
+    })
+    setLoader(null)
+  }
 
   const form = useForm({
     defaultValues: {
@@ -135,21 +152,7 @@ export const AccessDialog = ({
                   variant="outline"
                   type="button"
                   className="w-full"
-                  onClick={async () => {
-                    setLoader("github")
-                    const res = await authClient.signIn.social({
-                      callbackURL: `${config.app.url}/dashboard`,
-                      errorCallbackURL: `${config.app.url}${pathname}`,
-                      provider: "github",
-                    })
-                    if (res.error) {
-                      toast.add({
-                        title: errorText(res.error, "Can't start the GitHub sign-in. Try again."),
-                        type: "error",
-                      })
-                      setLoader(null)
-                    }
-                  }}
+                  onClick={() => signInWith("github", "GitHub")}
                   disabled={loader === "github"}
                   focusableWhenDisabled
                 >
@@ -162,21 +165,7 @@ export const AccessDialog = ({
                   variant="outline"
                   type="button"
                   className="w-full"
-                  onClick={async () => {
-                    setLoader("google")
-                    const res = await authClient.signIn.social({
-                      callbackURL: `${config.app.url}/dashboard`,
-                      errorCallbackURL: `${config.app.url}${pathname}`,
-                      provider: "google",
-                    })
-                    if (res.error) {
-                      toast.add({
-                        title: errorText(res.error, "Can't start the Google sign-in. Try again."),
-                        type: "error",
-                      })
-                      setLoader(null)
-                    }
-                  }}
+                  onClick={() => signInWith("google", "Google")}
                   disabled={loader === "google"}
                   focusableWhenDisabled
                 >
@@ -196,11 +185,11 @@ export const AccessDialog = ({
               </div>
             ) : isError ? (
               <p className="text-center text-sm text-muted-foreground">
-                Could not load sign-in options. Refresh to try again.
+                Can't load sign-in options. Reload the page.
               </p>
             ) : (
               <p className="text-center text-sm text-muted-foreground">
-                No sign-in options are configured yet.
+                Sign-in is not open yet.
                 {isDev && " Set AGENT_SIGNIN_ENABLED=true in .env to enable local agent login."}
               </p>
             ))}

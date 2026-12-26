@@ -134,7 +134,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactCompiler: true,
   redirects: async () => [
-    { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },
+    {
+      destination: "/?error=signed_out",
+      missing: signedOut,
+      permanent: false,
+      source: "/dashboard/:path*",
+    },
   ],
   rewrites: async () => ({
     afterFiles: [

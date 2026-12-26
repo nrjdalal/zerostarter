@@ -43,11 +43,7 @@ const nonApiOrigins = [
     }).filter((o) => o && o !== apiOrigin),
   ),
 ]
-const webOrigin = isPrivate
-  ? env.HONO_WEB_URL
-    ? new URL(env.HONO_WEB_URL).origin
-    : nonApiOrigins[0]
-  : undefined
+const webOrigin = env.HONO_WEB_URL ? new URL(env.HONO_WEB_URL).origin : nonApiOrigins[0]
 
 // HONO_WEB_URL names the web origin explicitly. Without it, a public-suffix host infers the first non-api HONO_TRUSTED_ORIGINS entry: with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
 if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
@@ -70,7 +66,7 @@ export const enabledSocialProviders: SocialProvider[] = [
 ]
 
 export const auth = betterAuth({
-  baseURL: webOrigin ?? env.HONO_APP_URL,
+  baseURL: (isPrivate && webOrigin) || env.HONO_APP_URL,
   database: drizzleAdapter(db, {
     ...adapterConfig,
     schema: {
@@ -110,6 +106,8 @@ export const auth = betterAuth({
   // WHY: the library's own lines go through the same log as ours.
   logger: { log: (_level, message, ...parts) => logError(`[Better Auth] ${message}`, ...parts) },
   onAPIError: {
+    // WHY: with none, a sign-in that fails before its own page is known ends on the library's page.
+    errorURL: webOrigin,
     throw: true,
   },
   session: {
