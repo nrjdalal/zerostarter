@@ -43,7 +43,7 @@ The CSP allows only what the app loads:
 | ------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `connect-src` | `'self'`, the API origin and its `ws` form, PostHog                                | API calls, the health WebSocket and analytics                                                           |
 | `font-src`    | `'self'`                                                                           | Fonts are self-hosted with next/font                                                                    |
-| `img-src`     | `'self' blob: data:`, `avatars.githubusercontent.com`, `lh3.googleusercontent.com` | The GitHub or Google avatar of the signed-in user                                                       |
+| `img-src`     | `'self' blob: data:`, `avatars.githubusercontent.com`, `lh3.googleusercontent.com` | The signed-in user's avatar, from the hosts in `AVATAR_ORIGINS` (`packages/config/src/limits.ts`)       |
 | `script-src`  | `'self' 'unsafe-inline'`, PostHog                                                  | Next's inline bootstrap, the theme's head script in `app/layout.tsx`, and PostHog's lazy-loaded scripts |
 | `style-src`   | `'self' 'unsafe-inline'`                                                           | next/font and the theme write inline styles                                                             |
 | `worker-src`  | `'self' blob:`                                                                     | PostHog's recorder worker                                                                               |

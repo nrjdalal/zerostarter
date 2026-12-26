@@ -1,9 +1,9 @@
 import { features } from "@packages/config/site"
-import { allowlist, db, recordActivity, roleChangeSummary, user } from "@packages/db"
-import { and, eq, inArray, isNull, or } from "drizzle-orm"
+import { activity, allowlist, db, recordActivity, roleChangeSummary, user } from "@packages/db"
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 
-import { ALLOWLIST_KINDS, findAllowlistRule, roleAtLeast } from "@/access"
-import type { AllowlistRule } from "@/access"
+import { ALLOWLIST_KINDS, CONSOLE_ROLES, findAllowlistRule, roleAtLeast } from "@/access"
+import type { AllowlistRule, ConsoleRole } from "@/access"
 
 // Signing up and using the dashboard is open to everyone; the allowlist is only about the console. A matching address is lifted to the console's bottom rung on sign-in, so adding a domain covers colleagues who already have accounts rather than only future ones.
 // Best effort on purpose: this sits on the sign-in path, so a database failure must not stop anyone signing in. A missed grant is repaired by the next sign-in.
@@ -45,6 +45,19 @@ export const grantConsoleAccessOnSignIn = async (session: {
     // The rule that grants it, so the activity row can name the policy rather than a person: nobody acted here. Asked of the tested seam, which also decides which rule wins when an address and a domain rule both cover someone.
     const matched = findAllowlistRule(signingIn.email, rules)
     if (!matched) return
+    // WHY: an account made again after a delete has no roleSetAt, so the newest role the activity log holds for the address decides, and a person an admin set to user stays user.
+    const changesTo = (role: ConsoleRole) =>
+      [null, ...CONSOLE_ROLES].map((from) => roleChangeSummary(address, from, role).toLowerCase())
+    const summary = sql<string>`lower(${activity.summary})`
+    const [last] = await db
+      .select({ summary })
+      .from(activity)
+      .where(
+        and(eq(activity.action, "role.change"), inArray(summary, CONSOLE_ROLES.flatMap(changesTo))),
+      )
+      .orderBy(desc(activity.createdAt))
+      .limit(1)
+    if (last && changesTo("user").includes(last.summary)) return
     await db.transaction(async (tx) => {
       // Conditional on both the rung and the marker read above, so two sign-ins racing each other grant once between them.
       const [granted] = await tx
