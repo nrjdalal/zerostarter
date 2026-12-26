@@ -95,10 +95,13 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async ({ body, path }) => {
       if (path !== "/update-user" || (body?.image ?? "") === "") return
       const url = typeof body.image === "string" ? URL.parse(body.image) : null
-      const from = url?.host ? `${url.protocol}//${url.host}` : "this address"
-      if (url && AVATAR_ORIGINS.includes(from)) return { context: { body: { image: url.href } } }
+      if (url && AVATAR_ORIGINS.includes(`${url.protocol}//${url.host}`)) {
+        return { context: { body: { image: url.href } } }
+      }
       throw new APIError("BAD_REQUEST", {
-        message: `A profile picture cannot come from ${from}: AVATAR_ORIGINS in packages/config/src/limits.ts does not list it.`,
+        message: url?.hostname
+          ? `Pictures from ${url.hostname} are not allowed.`
+          : "This picture address is not allowed.",
       })
     }),
   },

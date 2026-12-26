@@ -50,25 +50,25 @@ const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
 test("a profile update takes a picture address only from a listed host, and a sign-in keeps its provider's", async () => {
-  const refused = (from: string) =>
-    `A profile picture cannot come from ${from}: AVATAR_ORIGINS in packages/config/src/limits.ts does not list it.`
+  const refused = (host: string) => `Pictures from ${host} are not allowed.`
+  const REFUSED = "This picture address is not allowed."
   // KEEP ORDER: each update sees the picture the one before it left
   const cases = [
     [{ name: "Ada L" }, 200, undefined, PROVIDER],
-    [{ image: PROVIDER }, 400, refused("https://pictures.example.com"), PROVIDER],
+    [{ image: PROVIDER }, 400, refused("pictures.example.com"), PROVIDER],
     [{ image: GITHUB }, 200, undefined, GITHUB],
     [{ image: GOOGLE }, 200, undefined, GOOGLE],
     [
       { image: "http://lh3.googleusercontent.com/a/x" },
       400,
-      refused("http://lh3.googleusercontent.com"),
+      refused("lh3.googleusercontent.com"),
       GOOGLE,
     ],
-    [{ image: `blob:${GOOGLE}` }, 400, refused("this address"), GOOGLE],
-    [{ image: "foo://bar/x" }, 400, refused("foo://bar"), GOOGLE],
+    [{ image: `blob:${GOOGLE}` }, 400, REFUSED, GOOGLE],
+    [{ image: "foo://bar/x" }, 400, refused("bar"), GOOGLE],
     [{ image: "https:avatars.githubusercontent.com/made-up.png" }, 200, undefined, GITHUB],
-    [{ image: "/me.png" }, 400, refused("this address"), GITHUB],
-    [{ image: [GOOGLE] }, 400, refused("this address"), GITHUB],
+    [{ image: "/me.png" }, 400, REFUSED, GITHUB],
+    [{ image: [GOOGLE] }, 400, REFUSED, GITHUB],
     [{ image: null }, 200, undefined, null],
   ] as const
   const proc = Bun.spawn([process.execPath, "-e", PROBE], {
@@ -94,4 +94,6 @@ test("a profile update takes a picture address only from a listed host, and a si
   expect(out.updates).toEqual(
     cases.map(([, status, message, image]) => [status, message ?? null, image]),
   )
+  // WHY: the person reads this answer, so it names no file and no constant
+  for (const [, message] of out.updates) expect(message ?? "").not.toMatch(/[A-Z]_[A-Z]|\/|\.ts\b/)
 })
