@@ -28,11 +28,11 @@ test("seedEnv copies .env.example and fills BETTER_AUTH_SECRET", () => {
   expect(secretOf(env).length).toBeGreaterThan(20)
 })
 
-test("seedEnv enables AGENT_SIGNIN_ENABLED", () => {
-  writeFileSync(join(dir, ".env.example"), "BETTER_AUTH_SECRET=\nAGENT_SIGNIN_ENABLED=\n")
+test("seedEnv enables AGENT_SIGNIN_ENABLED and leaves a set secret alone", () => {
+  writeFileSync(join(dir, ".env"), "BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=\n")
   seedEnv(dir)
   const env = readFileSync(join(dir, ".env"), "utf8")
-  expect(valueOf(env, "AGENT_SIGNIN_ENABLED")).toBe("true")
+  expect(env).toBe("BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=true\n")
 })
 
 test("seedEnv does not overwrite a pre-set secret or AGENT_SIGNIN_ENABLED", () => {

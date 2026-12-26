@@ -40,7 +40,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   const banSet = (ids: string[], client = agent) =>
     client.send<Batch>("PATCH", "/api/v1/admin/users/status", { banned: true, ids })
 
-  const withSecondOwner = (step: (sql: Bun.SQL) => Promise<void>) =>
+  const removingSecondOwner = (step: (sql: Bun.SQL) => Promise<void>) =>
     withSql(async (sql) => {
       try {
         await step(sql)
@@ -176,7 +176,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   test.skipIf(!POSTGRES_URL)(
     "a ban weighs a target made an owner while it waited on that target's lock",
     () =>
-      withSecondOwner(async (sql) => {
+      removingSecondOwner(async (sql) => {
         await seedUser()
         await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
         const [{ body }] = await racing(
@@ -195,7 +195,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   test.skipIf(!POSTGRES_URL)(
     "two sets racing a promotion between their reads and their locks both answer",
     () =>
-      withSecondOwner(async (sql) => {
+      removingSecondOwner(async (sql) => {
         await seedUser()
         await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"user"})`
         await withAgentAs("admin", async (admin) => {
@@ -224,7 +224,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   test.skipIf(!POSTGRES_URL)(
     "two sets racing a promotion stored ahead of an older owner both answer",
     () =>
-      withSecondOwner(async (sql) => {
+      removingSecondOwner(async (sql) => {
         const attempts = 10
         for (let attempt = 1; attempt <= attempts; attempt++) {
           await sql`delete from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
@@ -273,7 +273,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   test.skipIf(!POSTGRES_URL)(
     "an owner's set on the acting admin does not deadlock with the admin's set",
     () =>
-      withSecondOwner(async (sql) => {
+      removingSecondOwner(async (sql) => {
         await seedUser()
         const ownerId = `${agentId}z`
         await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${ownerId}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
@@ -303,7 +303,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   )
 
   test.skipIf(!POSTGRES_URL)("two bans on two different owners both answer", () =>
-    withSecondOwner(async (sql) => {
+    removingSecondOwner(async (sql) => {
       await seedUser()
       await sql`update "user" set role = 'owner' where id = ${SEEDED_ID}`
       await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
@@ -323,7 +323,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   test.skipIf(!POSTGRES_URL)(
     "a set is written in one statement, and a refused owner in the middle of it stays as they are",
     () =>
-      withSecondOwner(async (sql) => {
+      removingSecondOwner(async (sql) => {
         await seedUser()
         const ids = [SEEDED_ID, agentId, SEEDED_OWNER_ID]
         const set = async (path: string, change: object) => {
@@ -370,7 +370,7 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   test.skipIf(!POSTGRES_URL)(
     "two sets over the same targets asked in opposite orders both answer",
     () =>
-      withSecondOwner(async (sql) => {
+      removingSecondOwner(async (sql) => {
         await seedUser()
         await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"user"})`
         const answers = await racing(
