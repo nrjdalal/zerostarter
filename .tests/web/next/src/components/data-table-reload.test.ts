@@ -77,7 +77,14 @@ const mount = async () => {
     return refreshed
   }
   const statuses = () => data.table.getRowModel().rows.map((row) => row.original.status)
-  return { asked, refetch: () => data.refetch(), reload, root, server, statuses }
+  return {
+    asked,
+    refetch: () => data.refetch(),
+    reload,
+    root,
+    server,
+    statuses,
+  }
 }
 
 test("a scroll to the end while a reload runs does not cancel it", async () => {
@@ -184,5 +191,24 @@ test("a row a write answered ok for shows it before the reload ends, and a refus
   ])
   answer.resolve()
   await settle()
+  flushSync(() => root.unmount())
+})
+
+test("a write saved while such a reload runs holds the next rows too", async () => {
+  const { asked, refetch, reload, root, server, statuses } = await mount()
+
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  refetch()
+  await settle()
+  const reloaded = reload()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  expect(asked).toEqual([1, 1, 1])
+  answer.resolve()
+  await reloaded
+  await settle()
+
+  expect(statuses()).toEqual(["Banned", "Banned"])
+  expect(asked).toEqual([1, 1, 1, 2])
   flushSync(() => root.unmount())
 })

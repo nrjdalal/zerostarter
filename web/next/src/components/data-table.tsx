@@ -342,7 +342,13 @@ export const useDataTable = <TRow extends RowData>({
   const total = query.data ? query.data.pages[query.data.pages.length - 1].total : undefined
 
   const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [queryKey] })
+  const [, redraw] = useState({})
+  const refresh = () => {
+    const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
+    // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
+    redraw({})
+    return reloaded
+  }
   // WHY: a write's answer says what changed, so the loaded rows take it at once, not once every page has reloaded
   const patch = (change: (row: TRow) => TRow) => {
     queryClient.setQueriesData<InfiniteData<DataTablePage<TRow>>>(
