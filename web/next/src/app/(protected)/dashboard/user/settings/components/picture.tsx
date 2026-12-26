@@ -25,7 +25,7 @@ const upload = async (picked: File) => {
     apiClient.v1.files.$post({ form: { file, preset: "user-avatar" } }),
   )
   if (error?.code === "TOO_MANY_REQUESTS") {
-    throw new Error("Too many tries. Wait a minute.")
+    throw new Error("Too many tries. Try again later.")
   }
   if (error?.code === "NETWORK_ERROR") {
     throw new Error("Can't reach the server. Check your connection.")

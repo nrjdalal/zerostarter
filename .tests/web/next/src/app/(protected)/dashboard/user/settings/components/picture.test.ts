@@ -115,7 +115,7 @@ test.each([
     [],
     "Choose a JPEG, PNG, WebP or AVIF picture.",
   ],
-  ["too many tries are said", OWN, "me.jpg", 429, SEND, "Too many tries. Wait a minute."],
+  ["too many tries are said", OWN, "me.jpg", 429, SEND, "Too many tries. Try again later."],
   [
     "no connection is said",
     OWN,
