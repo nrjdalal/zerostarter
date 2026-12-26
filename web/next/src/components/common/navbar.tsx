@@ -133,7 +133,7 @@ export const Navbar = ({ active }: { active?: string }) => {
   const { data: session, isPending } = useQuery({
     queryFn: async () => {
       const { data, error } = await authClient.getSession({ query: { disableCookieCache: true } })
-      if (error) throw new Error(error.message)
+      if (error) throw error
       return data as Session | null
     },
     queryKey: ["navbar-session"],

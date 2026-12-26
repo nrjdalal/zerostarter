@@ -3,6 +3,12 @@ import { expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { manifestPaths } from "../packages/scripts/src/deps-manager"
+import {
+  ERROR_TEXT_LIMIT,
+  errorWords,
+  NO_CONNECTION,
+  OUR_FAULT,
+} from "../web/next/src/lib/error-text"
 import { routes } from "../web/next/src/lib/routes"
 import { git } from "./git"
 import { scan } from "./glob"
@@ -148,3 +154,95 @@ test.each(["app/(content)/blog/[[...slug]]/page.tsx", "app/(content)/docs/[[...s
     expect(await readWeb(page)).toMatch(/\n\/\/ WHY: [^\n]+\nexport const instant = false\n/)
   },
 )
+
+const { parseSync, Visitor } = await import(
+  Bun.resolveSync("oxc-parser", fromRoot("packages/scripts"))
+)
+
+// WHY: where a sentence for a person is written, by the call it goes to and its place there.
+const WORDS_AT: Record<string, number> = {
+  ApiError: 2,
+  errorText: 1,
+  jsonError: 3,
+  refused: 2,
+  UserError: 0,
+}
+
+const wordsIn = (path: string, text: string) => {
+  const found: string[] = []
+  const strings = (node: any) => {
+    if (!node || typeof node !== "object") return
+    if (node.type === "Literal" && typeof node.value === "string") found.push(node.value)
+    else if (node.type === "TemplateLiteral")
+      found.push(node.quasis.map((part: any) => part.value.cooked).join(""))
+    else if (node.type === "ConditionalExpression") [node.consequent, node.alternate].map(strings)
+    else if (node.type === "LogicalExpression") [node.left, node.right].map(strings)
+    else if (node.type === "ObjectExpression")
+      for (const { key, value } of node.properties)
+        if (["error", "message", "title"].includes(key?.name)) strings(value)
+  }
+  const call = ({ arguments: args, callee }: any) => {
+    const at = WORDS_AT[callee.name]
+    if (at !== undefined) strings(args[at])
+    else if (callee.name === "APIError") strings(args[1])
+    else if (callee.object?.name === "toast" && callee.property.name === "add") strings(args[0])
+    else if (callee.object?.name === "z" && path.startsWith("web/"))
+      if (!["enum", "literal"].includes(callee.property.name)) args.forEach(strings)
+  }
+  const { errors, program } = parseSync(path, text)
+  if (errors.length) throw new Error(`${path} does not parse`)
+  new Visitor({
+    CallExpression: call,
+    NewExpression: call,
+    VariableDeclarator: ({ id, init }: any) => {
+      if (id.name?.endsWith("MESSAGES"))
+        for (const { value } of init?.properties ?? init?.expression?.properties ?? [])
+          strings(value)
+    },
+  }).visit(program)
+  return found
+}
+
+const misfit = (words: string) =>
+  words.length > ERROR_TEXT_LIMIT || /[/\\_{}<>]|\b[A-Z]{3,}\b/.test(words)
+
+const errorSources = async () => {
+  const found: [string, string][] = []
+  for (const glob of [
+    "api/hono/src/**/*.ts",
+    "packages/auth/src/**/*.ts",
+    "web/next/src/**/*.{ts,tsx}",
+  ])
+    for await (const path of scan(glob, root))
+      if (!path.startsWith("web/next/src/components/ui/"))
+        found.push([path, await Bun.file(join(root, path)).text()])
+  return found
+}
+
+test("each sentence for a person fits the limit, a name in it not counted, and holds no path, constant or code", async () => {
+  const words = (await errorSources()).flatMap(([path, text]) => wordsIn(path, text))
+  expect(words.length).toBeGreaterThan(50)
+  expect([...words, NO_CONNECTION, OUR_FAULT, ...errorWords.values()].filter(misfit)).toEqual([])
+})
+
+test.each([
+  ["49 characters", `new UserError("${"a".repeat(49)}")`],
+  ["a path", `toast.add({ title: "Can't read /etc/hosts.", type: "error" })`],
+  ["a constant", `new ApiError(500, "X", "HONO_PORT is not set.")`],
+  ["a code", `errorText(error, "The server said ECONNREFUSED.")`],
+])("a sentence with %s is found", (_, text) => {
+  expect(wordsIn("web/a.ts", text).filter(misfit)).toHaveLength(1)
+})
+
+const RAW = /\b(?:e|err|error)\??\.message\b/
+
+// WHY: og-image.tsx only writes it to the server's log.
+test("no web file but lib/error-text.ts reads an error's own message", async () => {
+  const raw = (await errorSources())
+    .filter(([path, text]) => path.startsWith("web/") && RAW.test(text))
+    .map(([path]) => path)
+  expect(raw.toSorted()).toEqual([
+    "web/next/src/lib/error-text.ts",
+    "web/next/src/lib/og-image.tsx",
+  ])
+})

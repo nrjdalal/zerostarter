@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { toast } from "@/components/ui/toast"
+import { errorText } from "@/lib/error-text"
 
 export type BulkOutcome = {
   done: number
@@ -19,7 +20,7 @@ export const foldBatch = (attempted: number, result: BatchAnswer): BulkOutcome =
     return {
       done: 0,
       failed: attempted,
-      firstMessage: result.error ? result.error.message : "Request failed",
+      firstMessage: errorText(result.error),
       refused: 0,
     }
   }

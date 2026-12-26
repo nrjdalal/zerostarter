@@ -49,7 +49,7 @@ const lintTree = async (files: Record<string, string>, rule = "eslint(no-restric
     .sort()
 }
 
-const ZOD_HELP = "Import Zod from @/lib/zod, which sets English messages first."
+const ZOD_HELP = "Import Zod from @/lib/zod, which sets the short messages first."
 
 describe(".oxlintrc.jsonc", () => {
   test.each(["node:path", "path", "node:path/posix", "path/win32"])(

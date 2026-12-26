@@ -68,7 +68,7 @@ export const DocsSearchDialog = (props: DefaultSearchDialogProps) => {
     loadSearchDialog().then(setDialog, () => {
       if (!open) return
       onOpenChange(false)
-      toast.add({ title: "Failed to load. Please try again, or reload the page.", type: "error" })
+      toast.add({ title: "Can't open this. Reload the page.", type: "error" })
     })
   }, [onOpenChange, open])
 

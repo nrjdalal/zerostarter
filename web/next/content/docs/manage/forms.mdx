@@ -21,7 +21,7 @@ import { toast } from "@/components/ui/toast"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z.email("Enter a valid email address."),
+  email: z.email("Enter an email like you@example.com."),
   role: z.string().check(z.minLength(1, "Choose a role.")),
 })
 
@@ -35,7 +35,7 @@ export const InviteForm = () => {
     defaultValues: { email: "", role: "" },
     onSubmit: async ({ formApi, value }) => {
       const { error } = await send(value)
-      if (error) throw new Error(error.message)
+      if (error) throw error
       toast.add({ title: "Invite sent", type: "success" })
       formApi.reset()
     },
@@ -493,16 +493,16 @@ The form outlives the closed dialog, so a close resets it. A new dialog is a fil
 
 ### The server's answer
 
-A thrown error becomes a toast, as in [the whole form](#a-whole-form). One that belongs to a field goes on that field, with a `return` in place of the throw, and leaves with the next change:
+A thrown error becomes a toast in [words a person can read](#error-words), as in [the whole form](#a-whole-form). One that belongs to a field goes on that field, with a `return` in place of the throw, and leaves with the next change:
 
 ```tsx
 formApi.setFieldMeta("name", (previous) => ({
   ...previous,
-  errorMap: { ...previous.errorMap, onSubmit: { message: error.message } },
+  errorMap: { ...previous.errorMap, onSubmit: { message: errorText(error) } },
 }))
 ```
 
-One that should stay on the page is kept in a `useState`, with the same `return`. `onSubmit` clears it first, with `setError("")`:
+One that should stay on the page is kept in a `useState`, as `errorText(error)`, with the same `return`. `onSubmit` clears it first, with `setError("")`:
 
 ```tsx
 {
@@ -513,6 +513,23 @@ One that should stay on the page is kept in a `useState`, with the same `return`
   )
 }
 ```
+
+### Error words
+
+`errorText(error)` in `web/next/src/lib/error-text.ts` decides what a person reads. An error shows its own words only when this project wrote them: one that `unwrap` returns, since the API writes each message for a person, or a `UserError` you throw. Any other error, a library's or a bug's, goes to the console and shows "Something went wrong. Try again."
+
+```tsx
+const { error } = await authClient.updateUser({ name }).catch((error) => ({ error }))
+if (error) throw new UserError(errorText(error, "Your name was not saved. Try again."))
+```
+
+The second argument is your own sentence in place of the general one. To give one code of a library its words everywhere, add a line to `errorWords`:
+
+```ts
+["INVITATION_NOT_FOUND", "This invite has ended. Ask for a new one."],
+```
+
+Keep a sentence to 48 characters, `ERROR_TEXT_LIMIT` there, with a name or a number in it not counted. Say what happened and what to do next, with no code, path or library name. A schema rule with no words of its own takes them from `web/next/src/lib/zod.ts`: "Fill this in.", "Use at least 2 characters.", "Use 32 characters or fewer." or "Check this field."
 
 ### Two ways to send
 
@@ -582,7 +599,7 @@ This form then follows what it saved, so newer values from a query no longer sho
 
 ### Save without a button
 
-One mutation autosaves the form half a second after the last change. `settings` is what `useQuery(settingsQuery)` loaded, so draw the form once it is there. `saveSettings` throws what the server refused, as `onSubmit` does: `if (error) throw new Error(error.message)`. Without that, a refused save reads as saved. `scope` runs the saves in order. The form resets only when nothing was typed while the save ran; a reset without that check loses the text typed in between.
+One mutation autosaves the form half a second after the last change. `settings` is what `useQuery(settingsQuery)` loaded, so draw the form once it is there. `saveSettings` throws what the server refused, as `onSubmit` does: `if (error) throw error`. Without that, a refused save reads as saved. `scope` runs the saves in order. The form resets only when nothing was typed while the save ran; a reset without that check loses the text typed in between.
 
 ```tsx
 const save = useMutation({ mutationFn: saveSettings, scope: { id: "settings" } })

@@ -56,12 +56,11 @@ test("the dialog awaits onCreated inside its try, so the switcher keeps loading 
 })
 
 const failed = {
-  title:
-    "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
+  title: "Your organization is ready. Reload to open it.",
   type: "error",
 }
 const switched = { title: "Organization created!", type: "success" }
-const notCreated = { title: "Failed to create organization", type: "error" }
+const notCreated = { title: "The organization was not created. Try again.", type: "error" }
 
 test.each([
   { name: "a switch that passes", created: 1, shown: switched },
@@ -71,7 +70,7 @@ test.each([
     name: "a create that is refused",
     createAnswer: refused,
     open: true,
-    shown: { title: "no", type: "error" },
+    shown: notCreated,
   },
   { name: "a create that is dropped", createAnswer: dropped, open: true, shown: notCreated },
 ])(

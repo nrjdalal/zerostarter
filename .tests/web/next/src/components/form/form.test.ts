@@ -28,6 +28,7 @@ const { TextField } = await import("../../../../../../web/next/src/components/fo
 const { TextareaField } =
   await import("../../../../../../web/next/src/components/form/textarea-field")
 const { toast } = await import("../../../../../../web/next/src/components/ui/toast")
+const { UserError } = await import("../../../../../../web/next/src/lib/error-text")
 const { z } = await import("../../../../../../web/next/src/lib/zod")
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
@@ -327,7 +328,7 @@ test("a number field holds a number, and an empty one holds nothing, never 0", a
   expect(alerts()).toEqual(["Enter a number of seats."])
 })
 
-test("a send that throws shows the error's message and lets nothing escape", async () => {
+test("a send that throws shows our own sentence and lets nothing escape", async () => {
   const shown: unknown[] = []
   const { add } = toast
   toast.add = (options: { title?: unknown }) => {
@@ -339,7 +340,7 @@ test("a send that throws shows the error's message and lets nothing escape", asy
   })
   const { find, send } = mount({
     onSubmit: () => {
-      throw new Error("That rule is on the list.")
+      throw new UserError("That rule is on the list.")
     },
   })
   send()

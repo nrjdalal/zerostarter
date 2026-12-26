@@ -105,7 +105,7 @@ export const AllowlistDataTable = () => {
                 loadAddRuleDialog().then(setAddDialog, () => {
                   setAddOpen(false)
                   toast.add({
-                    title: "Failed to load. Please try again, or reload the page.",
+                    title: "Can't open this. Reload the page.",
                     type: "error",
                   })
                 })

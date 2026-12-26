@@ -41,10 +41,10 @@ test.each([
   { name: "254 characters passes", shown: undefined, value: `${"a".repeat(242)}@example.com` },
   {
     name: "255 characters names the limit",
-    shown: "Please enter an email address of at most 254 characters.",
+    shown: "Use 254 characters or fewer.",
     value: `${"a".repeat(243)}@example.com`,
   },
-  { name: "the wrong shape says so", shown: "Please enter a valid email address.", value: "ada" },
+  { name: "the wrong shape says so", shown: "Enter an email like you@example.com.", value: "ada" },
 ])("a waitlist email of $name", async ({ value, shown }) => {
   const container = document.createElement("div")
   const root = createRoot(container)

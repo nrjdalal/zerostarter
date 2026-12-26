@@ -70,6 +70,7 @@ import { features } from "@/lib/data-table-features"
 import type { Features } from "@/lib/data-table-features"
 import { applyColumnManager, growingColumnIds } from "@/lib/data-table-layout"
 import type { ColumnConfig } from "@/lib/data-table-layout"
+import { errorText } from "@/lib/error-text"
 
 // The whole data-table family as one module (the sidebar.tsx pattern: one file, many exports). Everything reading a table or column instance lives behind the module-level "use no memo": TanStack Table mutates one stable instance during render, and compiler-memoized consumers would freeze one render behind.
 // The layout math it composes (the column config contract, the font-metric widths, the slack rule) is pure and lives in @/lib/data-table-layout, and the registered features every table type is generic over live in @/lib/data-table-features; both are re-exported here so a table still has one import site.
@@ -382,7 +383,7 @@ export const useDataTable = <TRow extends RowData>({
     selected: table.getFilteredSelectedRowModel().rows.map((row) => row.original),
     table,
     tableProps: {
-      errorMessage: query.error ? query.error.message : undefined,
+      errorMessage: query.error ? errorText(query.error) : undefined,
       hasMore: query.hasNextPage,
       isError: query.isError,
       isLoading: query.isPending,

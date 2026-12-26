@@ -15,13 +15,8 @@ import { z } from "@/lib/zod"
 
 const formSchema = z.object({
   email: z
-    .email({ error: "Please enter a valid email address." })
-    .check(
-      z.maxLength(
-        MAX_EMAIL_LENGTH,
-        `Please enter an email address of at most ${MAX_EMAIL_LENGTH} characters.`,
-      ),
-    ),
+    .email({ error: "Enter an email like you@example.com." })
+    .check(z.maxLength(MAX_EMAIL_LENGTH, `Use ${MAX_EMAIL_LENGTH} characters or fewer.`)),
   // honeypot: unconstrained so it never blocks submission; the server silently drops bots
   subject: z.string(),
 })
@@ -74,7 +69,7 @@ const WaitlistPage = () => {
     defaultValues: { email: "", subject: "" },
     onSubmit: async ({ value }) => {
       const { error } = await unwrap(apiClient.waitlist.$post({ json: value }))
-      if (error) throw new Error(error.message)
+      if (error) throw error
       setJoined(true)
       queryClient.invalidateQueries({ queryKey: ["waitlist-count"] })
     },

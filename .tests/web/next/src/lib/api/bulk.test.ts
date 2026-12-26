@@ -12,6 +12,7 @@ import {
   runBatched,
   useBulkAction,
 } from "../../../../../../web/next/src/lib/api/bulk"
+import { UserError } from "../../../../../../web/next/src/lib/error-text"
 import { fromRoot } from "../../../../../root"
 
 const web = createRequire(fromRoot("web/next/package.json"))
@@ -40,6 +41,8 @@ const no = (id: string, code: BatchRefusalCode, message: string): BatchOutcome =
   message,
   ok: false,
 })
+const refusedCall = (code: string, message: string) =>
+  Object.assign(new UserError(message), { code })
 const answered = (results: BatchOutcome[]) => ({ data: { results }, error: null })
 
 describe("foldBatch", () => {
@@ -84,14 +87,14 @@ describe("foldBatch", () => {
     // One request now carries the whole selection: a 429 or a dead connection is not a partial result.
     const outcome = foldBatch(3, {
       data: null,
-      error: { code: "TOO_MANY_REQUESTS", message: "Slow down." },
+      error: refusedCall("TOO_MANY_REQUESTS", "Slow down."),
     })
     expect(outcome).toEqual({ done: 0, failed: 3, firstMessage: "Slow down.", refused: 0 })
   })
 
   test("says something even when the failure carried no message", () => {
     const outcome = foldBatch(1, { data: null, error: null })
-    expect(outcome.firstMessage).toBe("Request failed")
+    expect(outcome.firstMessage).toBe("Something went wrong. Try again.")
   })
 
   test("an empty selection folds to nothing rather than throwing", () => {
@@ -132,7 +135,7 @@ describe("runBatched", () => {
     const ids = Array.from({ length: MAX_BATCH * 3 }, (_, index) => `id${index}`)
     const outcome = await runBatched(ids, async () => {
       calls += 1
-      return { data: null, error: { code: "TOO_MANY_REQUESTS", message: "Slow down." } }
+      return { data: null, error: refusedCall("TOO_MANY_REQUESTS", "Slow down.") }
     })
     expect(calls).toBe(1)
     expect(outcome).toEqual({
@@ -157,7 +160,7 @@ describe("runBatched", () => {
             },
             error: null,
           }
-        : { data: null, error: { code: "NETWORK_ERROR", message: "second" } },
+        : { data: null, error: refusedCall("NETWORK_ERROR", "second") },
     )
     expect(outcome).toEqual({
       done: MAX_BATCH - 1,

@@ -72,7 +72,7 @@ export const OrgSwitcher = () => {
     queryFn: async () => {
       if (!session || !readLastOrgId(session.user.id)) return false
       const { error } = await authClient.getSession({ query: { disableCookieCache: true } })
-      if (error) throw new Error(error.message)
+      if (error) throw error
       await refetchActiveOrg()
       return true
     },
@@ -91,7 +91,7 @@ export const OrgSwitcher = () => {
     try {
       setOrgTransitioning(true)
       const { error } = await authClient.organization.setActive({ organizationId })
-      if (error) throw new Error(error.message)
+      if (error) throw error
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch {
@@ -155,7 +155,7 @@ export const OrgSwitcher = () => {
             loadCreateOrgDialog().then(setCreateDialog, () => {
               setCreateDialogOpen(false)
               toast.add({
-                title: "Failed to load. Please try again, or reload the page.",
+                title: "Can't open this. Reload the page.",
                 type: "error",
               })
             })

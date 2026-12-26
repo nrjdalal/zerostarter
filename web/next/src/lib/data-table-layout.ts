@@ -165,7 +165,7 @@ export const createListFetcher = <
       },
       input,
     )
-    if (error) throw new Error(error.message)
+    if (error) throw error
     return { hasNextPage: data.hasNextPage, page: data.page, rows: rows(data), total: data.total }
   }
 }

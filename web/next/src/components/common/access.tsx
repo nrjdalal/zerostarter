@@ -55,7 +55,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
           loadAccessDialog().then(setDialog, () => {
             setOpen(false)
             toast.add({
-              title: "Failed to load. Please try again, or reload the page.",
+              title: "Can't open this. Reload the page.",
               type: "error",
             })
           })

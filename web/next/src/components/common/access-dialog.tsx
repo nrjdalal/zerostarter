@@ -19,6 +19,7 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
+import { errorText, NO_CONNECTION, UserError } from "@/lib/error-text"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
@@ -28,7 +29,7 @@ const formSchema = z.object({
 export const providersQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await unwrap(apiClient.auth.providers.$get())
-    if (error) throw new Error(error.message)
+    if (error) throw error
     return data
   },
   queryKey: ["auth-providers"],
@@ -67,11 +68,12 @@ export const AccessDialog = ({
       email: "",
     },
     onSubmit: async ({ value }) => {
-      const result = await authClient.signIn
+      const { error } = await authClient.signIn
         .magicLink({ callbackURL: `${config.app.url}/dashboard`, email: value.email })
-        .catch(() => null)
-      if (!result) throw new Error("Network request failed")
-      if (result.error) throw new Error(result.error.message || "Provider Not Found")
+        .catch(() => {
+          throw new UserError(NO_CONNECTION)
+        })
+      if (error) throw new UserError(errorText(error, "The link was not sent. Try again."))
       toast.add({ title: "Check your email for the magic link!", type: "success" })
       form.reset()
     },
@@ -142,7 +144,7 @@ export const AccessDialog = ({
                     })
                     if (res.error) {
                       toast.add({
-                        title: res.error.message || "Could not sign in with GitHub",
+                        title: errorText(res.error, "Can't start the GitHub sign-in. Try again."),
                         type: "error",
                       })
                       setLoader(null)
@@ -169,7 +171,7 @@ export const AccessDialog = ({
                     })
                     if (res.error) {
                       toast.add({
-                        title: res.error.message || "Could not sign in with Google",
+                        title: errorText(res.error, "Can't start the Google sign-in. Try again."),
                         type: "error",
                       })
                       setLoader(null)

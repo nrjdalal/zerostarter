@@ -8,7 +8,7 @@ const until = (condition: string) => `new Promise((resolve) => {
   read()
 })`
 
-const SHOWN = `document.body.innerText.match(/Failed to load|Something went wrong/)?.[0]`
+const SHOWN = `document.body.innerText.match(/Can't open this|Something went wrong/)?.[0]`
 
 // WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
 const LOSE_CHUNKS = `{
@@ -77,7 +77,7 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
         await view.evaluate("window.lost = true")
         await open()
         await view.evaluate(until(SHOWN))
-        expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
+        expect(await view.evaluate<string>(SHOWN)).toBe("Can't open this")
         await view.evaluate("window.lost = false")
         // WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
         await view.evaluate(until("window.failing === 0"))

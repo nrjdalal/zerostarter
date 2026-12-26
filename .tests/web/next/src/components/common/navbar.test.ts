@@ -47,7 +47,7 @@ describe("navbar session read", () => {
 
   test("reads the session through useQuery", () => {
     expect(navbar).toContain("const { data: session, isPending } = useQuery({")
-    expect(navbar).toContain("if (error) throw new Error(error.message)")
+    expect(navbar).toContain("if (error) throw error")
   })
 
   test("shows Login to a banned account, whose session a ban written by hand keeps", () => {

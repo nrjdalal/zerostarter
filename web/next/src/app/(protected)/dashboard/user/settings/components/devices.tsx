@@ -35,7 +35,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
   const sessions = useQuery({
     queryFn: async () => {
       const { data, error } = await authClient.listSessions()
-      if (error) throw new Error(error.message)
+      if (error) throw error
       return data
     },
     queryKey: ["user-sessions"],
@@ -46,7 +46,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
       const { error } = token
         ? await authClient.revokeSession({ token })
         : await authClient.revokeOtherSessions()
-      if (error) throw new Error(error.message)
+      if (error) throw error
     },
     // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
     networkMode: "always",

@@ -7,7 +7,7 @@ const until = (condition: string) => `new Promise((resolve) => {
   read()
 })`
 
-const SHOWN = `document.body.innerText.match(/Failed to load|Something went wrong/)?.[0]`
+const SHOWN = `document.body.innerText.match(/Can't open this|Something went wrong/)?.[0]`
 
 test.skipIf(!enabled)(
   "the home page and the docs stay when a part they load later fails, and a later search opens",
@@ -55,7 +55,7 @@ test.skipIf(!enabled)(
     const search = `[...document.querySelectorAll("button")].find((node) => node.textContent.startsWith("Search")).click()`
     await view.evaluate(search)
     await view.evaluate(until(SHOWN))
-    expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
+    expect(await view.evaluate<string>(SHOWN)).toBe("Can't open this")
     await view.evaluate("window.lost = false")
     await view.evaluate(until("window.failing === 0"))
     await view.evaluate(search)
