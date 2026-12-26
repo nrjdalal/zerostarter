@@ -5,6 +5,7 @@ export type Pkg = {
   dependencies?: Record<string, unknown>
   devDependencies?: Record<string, unknown>
   overrides?: Record<string, unknown>
+  patchedDependencies?: Record<string, string>
   catalog?: Record<string, unknown>
   [key: string]: unknown
 }
@@ -53,4 +54,20 @@ export const mergePkg = (fork: Pkg, starter: Pkg, isRoot: boolean): Pkg => {
     }
   }
   return next
+}
+
+// WHY: a patch is the fork's own work, so its line wins, and bun install stops at a line whose patch file is gone
+export const mergePatches = (fork: Pkg, starter: Pkg, hasFile: (path: string) => boolean) => {
+  const entries = (pkg: Pkg) => Object.entries(pkg.patchedDependencies ?? {})
+  const present = (pkg: Pkg) => Object.fromEntries(entries(pkg).filter(([, path]) => hasFile(path)))
+  const own = present(fork)
+  const theirs = present(starter)
+  const missing = [...entries(starter), ...entries(fork)].filter(([, path]) => !hasFile(path))
+  return {
+    kept: Object.entries(own)
+      .filter(([key, path]) => theirs[key] && theirs[key] !== path)
+      .map(([key, path]) => `${key}: ${path}, not ${theirs[key]}`),
+    left: [...new Set(missing.map(([key, path]) => `${key}: ${path}`))],
+    lines: merge(theirs, own),
+  }
 }
