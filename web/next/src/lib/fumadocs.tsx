@@ -47,33 +47,37 @@ export const renderPageContent = async <K extends ContentKind>(
   const publishedAt = article?.data.publishedAt
 
   return (
-    <DocsPage
-      toc={isBlogMainPage ? undefined : toc}
-      full={page.data.full}
-      footer={isBlogMainPage ? { enabled: false } : undefined}
-    >
-      <DocsTitle>
-        {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}
-      </DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
-      <DocsBody>
-        <MDX
-          components={getMDXComponents({
-            a: cs.relativeLink(page),
-          })}
-        />
-      </DocsBody>
-      {article && publishedAt && (
-        <div className="not-prose mt-4 flex flex-wrap justify-end gap-x-3 gap-y-1 text-right text-sm text-muted-foreground">
-          <time dateTime={publishedAt}>Published {formatBlogDate(publishedAt)}</time>
-          {article.data.updatedAt && article.data.updatedAt !== publishedAt && (
-            <time dateTime={article.data.updatedAt}>
-              Updated {formatBlogDate(article.data.updatedAt)}
-            </time>
-          )}
-        </div>
-      )}
-    </DocsPage>
+    <>
+      {/* WHY: Fumadocs frees the right column from the column's own element, which the HTML holds after the article, so this frees it first */}
+      {!page.data.full && <div className="hidden xl:layout:[--fd-toc-width:268px]" />}
+      <DocsPage
+        toc={isBlogMainPage ? undefined : toc}
+        full={page.data.full}
+        footer={isBlogMainPage ? { enabled: false } : undefined}
+      >
+        <DocsTitle>
+          {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}
+        </DocsTitle>
+        <DocsDescription>{page.data.description}</DocsDescription>
+        <DocsBody>
+          <MDX
+            components={getMDXComponents({
+              a: cs.relativeLink(page),
+            })}
+          />
+        </DocsBody>
+        {article && publishedAt && (
+          <div className="not-prose mt-4 flex flex-wrap justify-end gap-x-3 gap-y-1 text-right text-sm text-muted-foreground">
+            <time dateTime={publishedAt}>Published {formatBlogDate(publishedAt)}</time>
+            {article.data.updatedAt && article.data.updatedAt !== publishedAt && (
+              <time dateTime={article.data.updatedAt}>
+                Updated {formatBlogDate(article.data.updatedAt)}
+              </time>
+            )}
+          </div>
+        )}
+      </DocsPage>
+    </>
   )
 }
 
