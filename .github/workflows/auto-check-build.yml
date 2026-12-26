@@ -46,7 +46,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      # WHY: each bun run new also runs bun run sync in write mode, so a stale generated file or a badly formatted one is checked here, before any sample exists
+      # WHY: each bun run new also formats what it writes and runs bun run sync:config in write mode, so a stale generated file or a badly formatted one is checked here, before any sample exists
       - name: Check generated files and formatting before any sample is written
         run: |
           bun run format:check
