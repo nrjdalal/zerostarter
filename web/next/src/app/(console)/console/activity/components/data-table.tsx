@@ -37,7 +37,6 @@ const fetchActivity = createListFetcher({
   rows: (data) => data.events,
 })
 
-// Server-driven activity list: search and the action filter resolve on the API, batches stream in on scroll.
 export const ActivityDataTable = () => {
   const { selected, table, tableProps } = useDataTable({
     columnConfig: activityColumnConfig,

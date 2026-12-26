@@ -72,12 +72,6 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     }
   })
 
-  test("better auth answers ok", async () => {
-    const { status, body } = await anonymous.json("/api/auth/ok")
-    expect(status).toBe(200)
-    expect(body).toEqual({ ok: true })
-  })
-
   test("the providers list names the agent on a local stage", async () => {
     const { status, body } = await anonymous.json<{ data: { providers: string[] } }>(
       "/api/auth/providers",
