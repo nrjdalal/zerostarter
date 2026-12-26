@@ -144,6 +144,10 @@ jobs:
             # same-repo only: this builds and publishes the PR's own code with the job able to publish, so a fork's install scripts and build must never run here (a fork head is not even fetched today, but the gate must not rest on that)
             [[ $HEAD_REPO == "$GITHUB_REPOSITORY" ]] || { echo "::error::/release publishes same-repo PRs only; #$PR_NUMBER comes from ${HEAD_REPO:-an unknown repo}"; exit 1; }
             LATEST_COMMIT_SHA=$(echo "$PR" | jq -r .head.sha)
+            # WHY: the job builds the commit that was approved, so the branch's newest push is that commit and is older than the comment, both by GitHub's own clock
+            HEAD_REF=$(echo "$PR" | jq -r .head.ref)
+            PUSH=$(curl -fsSL --get -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" --data-urlencode "ref=refs/heads/$HEAD_REF" --data-urlencode "per_page=1" "https://api.github.com/repos/$GITHUB_REPOSITORY/activity" | jq -r --arg sha "$LATEST_COMMIT_SHA" --arg at "$COMMENT_AT" 'if .[0].after == $sha and .[0].timestamp < $at then "approved" else empty end')
+            [[ $PUSH == approved ]] || { echo "::error::could not confirm that the newest push of #$PR_NUMBER is older than the comment; comment again"; exit 1; }
             git checkout $LATEST_COMMIT_SHA
             TAG="test"
             RELEASE_VERSION="0.0.0-${LATEST_COMMIT_SHA:0:7}"
@@ -192,6 +196,7 @@ jobs:
           fi
         # event values reach the script through env, never inline in run, so a payload field is data rather than shell
         env:
+          COMMENT_AT: ${{ github.event.comment.created_at }}
           COMMENT_ID: ${{ github.event.comment.id }}
           PR_URL: ${{ github.event.issue.pull_request.url }}
           RELEASE_SHA: ${{ needs.tag.outputs.sha }}

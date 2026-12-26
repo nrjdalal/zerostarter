@@ -17,7 +17,6 @@ workflows:
     '.github/workflows/auto-labeler.yml':
         - 'actions/checkout@v7'
         - 'actions/github-script@v9'
-        - 'oven-sh/setup-bun@v2'
     '.github/workflows/auto-release.yml':
         - 'actions/checkout@v7'
         - 'oven-sh/setup-bun@v2'
