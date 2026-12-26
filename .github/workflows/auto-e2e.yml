@@ -29,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         # WHY: a project whose tests outgrow one shard sets the repository variable E2E_SHARDS, such as [1,2], and edits no synced file
-        shard: ${{ fromJSON(vars.E2E_SHARDS || '[1]') }}
+        shard: ${{ fromJSON(vars.E2E_SHARDS || '[1,2]') }}
     env:
       COMPOSE: docker compose -f docker-compose.yml -f .github/docker-compose.e2e.yml
     steps:
@@ -71,6 +71,7 @@ jobs:
             echo "the e2e suite skipped tests"
             exit 1
           fi
+          SECONDS=250
           shards=$((${{ strategy.job-total }} * SECONDS / 90 + 1))
           [ $SECONDS -le 90 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 90s budget: set the repository variable E2E_SHARDS to [$(seq -s, $shards)], and a branch rule that requires auto-e2e-result then requires auto-e2e-result (1/$shards) to ($shards/$shards)"
 
