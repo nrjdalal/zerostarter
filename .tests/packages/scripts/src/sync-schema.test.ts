@@ -44,16 +44,18 @@ const folder = () => {
 }
 
 // WHY: a drizzle-kit run is what these tests wait on, so the baseline migration is made once and each test gets a copy
-let baseline: string | undefined
+const makeBaseline = async () => {
+  const dir = folder()
+  await Bun.write(join(dir, "src/schema/thing.ts"), table('name: text("name"),'))
+  await generate(dir)
+  return dir
+}
+let baseline: ReturnType<typeof makeBaseline> | undefined
 const fixture = async () => {
-  if (!baseline) {
-    baseline = folder()
-    await Bun.write(join(baseline, "src/schema/thing.ts"), table('name: text("name"),'))
-    await generate(baseline)
-  }
+  const from = await (baseline ??= makeBaseline())
   const dir = folder()
   for (const path of ["drizzle", "src"])
-    cpSync(join(baseline, path), join(dir, path), { recursive: true })
+    cpSync(join(from, path), join(dir, path), { recursive: true })
   return dir
 }
 
