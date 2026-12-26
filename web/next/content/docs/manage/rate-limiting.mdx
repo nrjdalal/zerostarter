@@ -62,7 +62,7 @@ The key resolver has an API-key branch, but nothing supplies it: no limiter pass
 
 ## The visitor's address at sign-in
 
-Sign-in has a limit of its own, which Better Auth keeps for each visitor's address. It reads that address from `x-forwarded-for`. On Fly, Railway and Render it also knows the host's own header, so there is nothing to set.
+Sign-in has a limit of its own, which Better Auth keeps for each visitor's address. It reads that address from `x-forwarded-for`. On Fly, Railway and Render it also knows the host's own header.
 
 Behind a CDN, a load balancer or two proxies in a row, name the header that carries the visitor's address:
 
@@ -70,7 +70,7 @@ Behind a CDN, a load balancer or two proxies in a row, name the header that carr
 HONO_CLIENT_IP_HEADER=cf-connecting-ip
 ```
 
-Name a header only if your host always writes it, and only if nobody can reach the API past your host. Otherwise a visitor can choose the address. If the API logs "Rate limiting could not determine a client IP", this is the setting to write. The limits above do not read it.
+Name a header only if your host always writes it, and only if nobody can reach the API past your host. Otherwise a visitor can choose the address. If the API logs "Rate limiting could not determine a client IP" behind a CDN, a load balancer or two proxies, this is the setting to write. The limits above do not read it.
 
 ## Next
 
