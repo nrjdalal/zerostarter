@@ -6,8 +6,8 @@ import { syncFiles } from "./lib/generated"
 
 const GIT_TAIL = "# git overrides"
 // .git stays out of the context: the images build from turbo prune's output, which holds none.
-// KEEP ORDER: lines of .dockerignore's tail: its heading first, and !**/.env.example after the rules it overrides
-const DOCKER_TAIL = ["# docker overrides", ".git", "!**/.env.example"]
+// KEEP ORDER: lines of .dockerignore's tail: its heading first, and !.env.example after the rules it overrides
+const DOCKER_TAIL = ["# docker overrides", ".git", "!.env.example"]
 // The patterns with no trailing slash that hold at any depth: env files, and the folder Vercel's CLI adds this way.
 const ANY_DEPTH = new Set([".env*", ".vercel"])
 

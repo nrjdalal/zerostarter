@@ -61,4 +61,4 @@ web/next/content/docs/meta.json
 
 # docker overrides
 .git
-!**/.env.example
+!.env.example

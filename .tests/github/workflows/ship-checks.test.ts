@@ -129,13 +129,19 @@ const run = async (script: string, env: Record<string, string>) => {
 }
 
 steps("auto-canary-into-main", () => {
-  const listed = (label: string, number: number) => ({ head: { label }, number })
   test.each([
-    ["this repo's canary", [listed("acme:canary", 7)], "#7 already exists"],
-    ["a fork's canary", [listed("someone:canary", 8)], "created a pull request"],
+    ["this repo's canary", [{ head: { label: "acme:canary" }, number: 7 }], "#7 already exists"],
+    [
+      "a fork's canary",
+      [{ head: { label: "someone:canary" }, number: 8 }],
+      "created a pull request",
+    ],
     [
       "a fork's canary and this repo's",
-      [listed("someone:canary", 8), listed("acme:canary", 7)],
+      [
+        { head: { label: "someone:canary" }, number: 8 },
+        { head: { label: "acme:canary" }, number: 7 },
+      ],
       "#7 already exists",
     ],
     ["none", [], "created a pull request"],
@@ -181,7 +187,6 @@ steps("the publish job builds the commit that was approved", () => {
   const LATER = "b".repeat(40)
   const COMMENT_AT = "2026-01-02T10:00:00Z"
   const ref = "feat/a&b"
-  const push = (after: string, timestamp: string) => [{ after, timestamp }]
   const approve = async (head: string, activity: object[] | number) => {
     const { jobs } = await import(join(root, ".github/workflows/cli-release.yml"))
     const step = jobs.release.steps.find(({ name }: { name: string }) => name === "Release Package")
@@ -189,6 +194,7 @@ steps("the publish job builds the commit that was approved", () => {
     const to = step.run.indexOf('TAG="test"')
     expect(from).toBeGreaterThan(-1)
     expect(to).toBeGreaterThan(from)
+    expect(step.env.COMMENT_AT).toBe("${{ github.event.comment.created_at }}")
     await using server = Bun.serve({
       fetch: (request) => {
         const url = new URL(request.url)
@@ -213,14 +219,14 @@ steps("the publish job builds the commit that was approved", () => {
   }
 
   test("a push before the comment is built", async () => {
-    const out = await approve(SEEN, push(SEEN, "2026-01-02T09:59:59Z"))
+    const out = await approve(SEEN, [{ after: SEEN, timestamp: "2026-01-02T09:59:59Z" }])
     expect(out).toEqual({ code: 0, stdout: `checkout ${SEEN}\n` })
   })
 
   test.each([
-    ["a push after the comment", LATER, push(LATER, "2026-01-02T10:01:00Z")],
-    ["a push in the comment's own second", LATER, push(LATER, COMMENT_AT)],
-    ["a push list behind the head", LATER, push(SEEN, "2026-01-02T09:59:59Z")],
+    ["a push after the comment", LATER, [{ after: LATER, timestamp: "2026-01-02T10:01:00Z" }]],
+    ["a push in the comment's own second", LATER, [{ after: LATER, timestamp: COMMENT_AT }]],
+    ["a push list behind the head", LATER, [{ after: SEEN, timestamp: "2026-01-02T09:59:59Z" }]],
     ["an empty push list", SEEN, []],
     ["a push list the job may not read", SEEN, 403],
   ])("%s stops the job", async (_, head, activity) => {
@@ -241,7 +247,7 @@ test("event values reach a script as variables", async () => {
       for (const step of job.steps ?? [])
         for (const script of [step.run, step.with?.script])
           for (const [value] of script?.matchAll(
-            /\$\{\{[^}]*github\.(event\.|head_ref|ref_name|base_ref)[^}]*\}\}/g,
+            /\$\{\{.*?github(\.(event|head_ref|ref|ref_name|base_ref)\b|\[).*?\}\}/g,
           ) ?? [])
             inline.push(`${file}: ${value}`)
   }

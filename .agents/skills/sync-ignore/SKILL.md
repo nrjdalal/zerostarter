@@ -15,7 +15,7 @@ source: local
 The script writes two sanctioned divergences:
 
 - **The `**/` prefix.** Docker matches each pattern from the build context's root, while git matches a pattern with no slash before its end at any depth ([Build context](https://docs.docker.com/build/concepts/context/)). So `.dockerignore` writes each folder pattern git matches at any depth with a `**/` prefix (`node_modules/` becomes `**/node_modules/`), which keeps every workspace's `.next`, `dist` and `node_modules` out of the context. A pattern git anchors to the root, one with a slash before its end (`web/next/content/docs/meta.json`), stays as written, and so does a file pattern (`next-env.d.ts`). A pattern with no trailing slash gets the prefix only when the script's `ANY_DEPTH` names it: `.env*`, so env files in subfolders stay out of the Docker build, and the folder `.vercel`.
-- **The labeled tail** at the end of each file, for a git-only or docker-only override. The script drops `.gitignore`'s tail, from its `# git overrides` line on, and writes its own `DOCKER_TAIL`: `# docker overrides`, `.git`, and `!**/.env.example`. `.git` stays out of the context since the images build from `turbo prune`'s output, which holds none. A docker-only override goes in `DOCKER_TAIL`.
+- **The labeled tail** at the end of each file, for a git-only or docker-only override. The script drops `.gitignore`'s tail, from its `# git overrides` line on, and writes its own `DOCKER_TAIL`: `# docker overrides`, `.git`, and `!.env.example`. `.git` stays out of the context since the images build from `turbo prune`'s output, which holds none. A docker-only override goes in `DOCKER_TAIL`.
 
 ## .env stays out of the context
 
