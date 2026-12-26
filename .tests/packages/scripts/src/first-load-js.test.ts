@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "bun:test"
 
 import { join } from "pathe"
 
+import { checkJson } from "../../../../packages/scripts/src/sort-check"
 import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
@@ -30,14 +31,26 @@ beforeEach(async () => {
   await write(".next/static/root.js", noise(1000))
   await write(".next/static/board.js", noise(2000))
   await write(".next/static/site.css", noise(500))
+  await write(
+    ".next/server/app-paths-manifest.json",
+    JSON.stringify({ "/(app)/page": "app/(app)/page.js", "/api/route": "app/api/route.js" }),
+  )
+  const page = {
+    entryCSSFiles: { error: [{ path: "static/site.css" }], layout: [{ path: "static/site.css" }] },
+  }
+  await write(
+    ".next/server/app/(app)/page_client-reference-manifest.js",
+    `globalThis.__RSC_MANIFEST["/(app)/page"] = ${JSON.stringify(page)}`,
+  )
 })
 
-test("prints each route's first-load JS and the CSS, and passes with no numbers recorded", () => {
+test("prints each route's first-load JS and the CSS, and passes with no numbers recorded", async () => {
+  await write(".next/static/board.js", noise(9000))
   const { exitCode, lines, stderr } = run("--check")
   expect({ exitCode, stderr }).toEqual({ exitCode: 0, stderr: "" })
   expect(lines).toHaveLength(3)
   expect(lines[0]).toMatch(/^\/ +1\.0 KB +new$/)
-  expect(lines[1]).toMatch(/^\/board +3\.\d KB +new$/)
+  expect(lines[1]).toMatch(/^\/board +10\.\d KB +new$/)
   expect(lines[2]).toMatch(/^all CSS +0\.5 KB +new$/)
 })
 
@@ -54,12 +67,45 @@ test("fails on a route more than 8 KB over its number, and names that route alon
   expect(stderr).toContain(`bun run first-load-js --write "<reason>"`)
 })
 
+test("counts each stylesheet once, and none that another build left behind", async () => {
+  await write(".next/static/left.css", noise(9000))
+  expect(run().lines.at(-1)).toMatch(/^all CSS +0\.5 KB +new$/)
+})
+
+test("prints a recorded route that the build no longer has as gone, beside the new one", async () => {
+  run("--write", "the first sizes")
+  const routes = [{ firstLoadChunkPaths: [".next/static/root.js"], route: "/desk" }]
+  await write(".next/diagnostics/route-bundle-stats.json", JSON.stringify(routes))
+  const { exitCode, lines } = run("--check")
+  expect(exitCode).toBe(0)
+  expect(lines[1]).toMatch(/^\/board +gone +3\.\d KB$/)
+  expect(lines[2]).toMatch(/^\/desk +1\.0 KB +new$/)
+})
+
 test("records the sizes with their reason, and refuses with none", async () => {
   const numbers = Bun.file(join(root, "web/next/first-load.json"))
-  expect(run("--write").exitCode).toBe(1)
+  for (const args of [
+    ["--write"],
+    ["--write", " "],
+    ["--write", "--check"],
+    ["--write", "--other"],
+    ["--check", "--write", "why"],
+  ])
+    expect(run(...args).exitCode).toBe(1)
   expect(await numbers.exists()).toBe(false)
   run("--write", "a chart on the board")
   const { reason, sizes } = await Bun.file(join(root, "web/next/first-load.json")).json()
   expect(reason).toBe("a chart on the board")
   expect(Object.keys(sizes)).toEqual(["/", "/board", "all CSS"])
+})
+
+test("records the sizes in the order that lint:sort asks for", async () => {
+  const routes = ["/[slug]", "/_not-found", "/a"].map((route) => ({
+    firstLoadChunkPaths: [".next/static/root.js"],
+    route,
+  }))
+  await write(".next/diagnostics/route-bundle-stats.json", JSON.stringify(routes))
+  run("--write", "the first sizes")
+  const text = await Bun.file(join(root, "web/next/first-load.json")).text()
+  expect(checkJson("web/next/first-load.json", text)).toEqual([])
 })
