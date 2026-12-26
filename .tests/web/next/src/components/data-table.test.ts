@@ -1,15 +1,10 @@
-import { afterAll, describe, expect, setSystemTime, test } from "bun:test"
+import { describe, expect, setSystemTime, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
+import { openDom } from "../../../../dom"
 import { fromRoot, web } from "../../../../root"
 
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
+const { createElement, createRoot, flushSync } = await openDom()
 
-const { createElement } = await import(web.resolve("react"))
-const { flushSync } = await import(web.resolve("react-dom"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 const { flexRender, useTable } = await import(web.resolve("@tanstack/react-table"))
 // WHY: the table imports the ESM builds, and a context lives per build, so its providers come from the same ones.
@@ -21,12 +16,6 @@ const { NuqsTestingAdapter } = await import(
 )
 const { DataTable, features, keepSelection, selectionKey, textColumn, useDataTable } =
   await import("../../../../../web/next/src/components/data-table")
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 

@@ -1,48 +1,26 @@
-import { afterAll, expect, mock, spyOn, test } from "bun:test"
+import { expect, mock, spyOn, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
+import { openDom, submit } from "../../../../../../../../../dom"
 import { web } from "../../../../../../../../../root"
-
-process.env.SKIP_ENV_VALIDATION = "true"
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
 
 let held: Promise<void> | undefined
 let status = 200
 const names: string[] = []
 
-// WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the form's import.
-const fetch = spyOn(globalThis, "fetch").mockImplementation(
-  Object.assign(
-    async (url: string | URL | Request, init?: RequestInit) => {
-      if (!String(url).endsWith("/update-user")) return Response.json(null)
-      names.push(JSON.parse(String(init?.body)).name)
-      await held
-      if (!status) throw new TypeError("Failed to fetch")
-      return Response.json({}, { status })
-    },
-    { preconnect: globalThis.fetch.preconnect },
-  ),
-)
+const { createElement, createRoot, flushSync, typeInto } = await openDom(async (url, init) => {
+  if (!url.endsWith("/update-user")) return Response.json(null)
+  names.push(JSON.parse(String(init?.body)).name)
+  await held
+  if (!status) throw new TypeError("Failed to fetch")
+  return Response.json({}, { status })
+})
 
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
 const { AppRouterContext } = await import(
   web.resolve("next/dist/shared/lib/app-router-context.shared-runtime")
 )
 const { toast } = await import("../../../../../../../../../../web/next/src/components/ui/toast")
 const { NameForm } =
   await import("../../../../../../../../../../web/next/src/app/(protected)/dashboard/user/settings/components/name-form")
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  fetch.mockRestore()
-  await GlobalRegistrator.unregister()
-})
 
 const mount = (refresh = () => {}) => {
   const host = document.body.appendChild(document.createElement("div"))
@@ -64,15 +42,8 @@ const mount = (refresh = () => {}) => {
     },
     host,
     input,
-    send: () =>
-      host
-        .querySelector("form")!
-        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
-    type: (text: string) => {
-      // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, text)
-      input.dispatchEvent(new Event("input", { bubbles: true }))
-    },
+    send: () => submit(host.querySelector("form")),
+    type: (text: string) => typeInto(input, text),
   }
 }
 

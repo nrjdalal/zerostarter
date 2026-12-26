@@ -1,17 +1,6 @@
-import { afterAll, expect, mock, spyOn, test } from "bun:test"
+import { expect, mock, spyOn, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
-import { fromRoot, web } from "../../../../../root"
-
-process.env.SKIP_ENV_VALIDATION = "true"
-
-const source = await Bun.file(
-  fromRoot("web/next/src/components/dashboard/create-org-dialog.tsx"),
-).text()
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
+import { openDom, submit, waitFor } from "../../../../../dom"
 
 const ok = () => Promise.resolve(Response.json({ id: "org-1" }))
 const refused = () => Promise.resolve(Response.json({ message: "no" }, { status: 500 }))
@@ -20,54 +9,47 @@ const dropped = () => Promise.reject(new TypeError("Failed to fetch"))
 let create = ok
 let setActive = ok
 
-// WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the dialog's import.
-const fetch = spyOn(globalThis, "fetch").mockImplementation(
-  Object.assign(
-    (url: string | URL | Request) =>
-      String(url).endsWith("/organization/set-active") ? setActive() : create(),
-    { preconnect: globalThis.fetch.preconnect },
-  ),
+const { createElement, createRoot, flushSync, typeInto } = await openDom((url) =>
+  url.endsWith("/organization/set-active") ? setActive() : create(),
 )
 
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
 const { toast } = await import("../../../../../../web/next/src/components/ui/toast")
 const { CreateOrgDialog } =
   await import("../../../../../../web/next/src/components/dashboard/create-org-dialog")
 
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  fetch.mockRestore()
-  await GlobalRegistrator.unregister()
-})
+const send = (name: string, props: object = {}) => {
+  const root = createRoot(document.createElement("div"))
+  const nothing = () => {}
+  const all = { onCreated: nothing, open: true, setOpen: nothing, setOrgTransitioning: nothing }
+  flushSync(() => root.render(createElement(CreateOrgDialog, { ...all, ...props })))
+  typeInto(document.querySelector("#create-org input")!, name)
+  submit(document.querySelector("#create-org"))
+  return () => flushSync(() => root.unmount())
+}
 
-test("the dialog awaits onCreated inside its try, so the switcher keeps loading until the refetch settles", () => {
-  expect(source).toContain("onCreated: (organizationId: string) => Promise<unknown>")
-  const submit = source.slice(
-    source.indexOf("setOrgTransitioning(true)"),
-    source.indexOf("setOrgTransitioning(false)"),
-  )
-  expect(submit).toContain("await onCreated(result.data.id)\n        }\n      } finally {")
+test("the switcher keeps loading until onCreated settles, which ends its refetch", async () => {
+  create = ok
+  setActive = ok
+  const refetch = Promise.withResolvers<void>()
+  const loading: boolean[] = []
+  const onCreated = mock(() => refetch.promise)
+  const end = send("Acme", {
+    onCreated,
+    setOrgTransitioning: (transitioning: boolean) => loading.push(transitioning),
+  })
+  await waitFor(() => onCreated.mock.calls.length)
+  const during = [...loading]
+  refetch.resolve()
+  await waitFor(() => !loading.at(-1))
+  end()
+  expect({ during, loading }).toEqual({ during: [true], loading: [true, false] })
 })
 
 test("a name of spaces alone is too short", async () => {
-  const root = createRoot(document.createElement("div"))
-  const nothing = () => {}
-  const props = { onCreated: async () => {}, open: true, setOpen: nothing }
-  flushSync(() =>
-    root.render(createElement(CreateOrgDialog, { ...props, setOrgTransitioning: nothing })),
-  )
-  const input = document.querySelector<HTMLInputElement>("#create-org input")!
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "    ")
-  input.dispatchEvent(new Event("input", { bubbles: true }))
-  document
-    .querySelector("#create-org")!
-    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  const end = send("    ")
   await new Promise((resolve) => setTimeout(resolve, 20))
   const words = document.querySelector("#create-org [role=alert]")?.textContent
-  flushSync(() => root.unmount())
+  end()
   expect(words).toBe("Use at least 2 characters.")
 })
 
@@ -102,23 +84,15 @@ test.each([
     const setOrgTransitioning = (transitioning: boolean) => {
       if (!transitioning) settled.resolve()
     }
-    const props = { onCreated, open: true, setOpen, setOrgTransitioning }
-    const root = createRoot(document.createElement("div"))
-    flushSync(() => root.render(createElement(CreateOrgDialog, props)))
+    const end = send("Acme", { onCreated, setOpen, setOrgTransitioning })
     const input = document.querySelector<HTMLInputElement>("#create-org input")!
     const button = document.querySelector("#create-org [type=submit]")!
-    // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Acme")
-    input.dispatchEvent(new Event("input", { bubbles: true }))
-    document
-      .querySelector("#create-org")!
-      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     await settled.promise
     await new Promise((resolve) => setTimeout(resolve))
     const toasts = add.mock.calls.map(([options]) => options)
     const stuck = input.readOnly || button.getAttribute("aria-disabled") === "true"
     const { value } = input
-    flushSync(() => root.unmount())
+    end()
     add.mockRestore()
     const reasons = log.mock.calls.length
     log.mockRestore()

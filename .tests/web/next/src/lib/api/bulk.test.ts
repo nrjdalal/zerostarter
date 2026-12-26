@@ -1,6 +1,4 @@
-import { afterAll, describe, expect, spyOn, test } from "bun:test"
-
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { describe, expect, spyOn, test } from "bun:test"
 
 import type { BatchOutcome, BatchRefusalCode } from "../../../../../../api/hono/src/lib/batch"
 import { MAX_BATCH } from "../../../../../../packages/config/src/console"
@@ -12,24 +10,15 @@ import {
   useBulkAction,
 } from "../../../../../../web/next/src/lib/api/bulk"
 import { UserError } from "../../../../../../web/next/src/lib/error-text"
-import { fromRoot, web } from "../../../../../root"
+import { openDom, waitFor } from "../../../../../dom"
+import { fromRoot } from "../../../../../root"
 
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
+const { createElement, createRoot, flushSync } = await openDom()
 
 // WHY: the hook imports the ESM build, and the context lives per build, so the provider comes from the same one.
 const { QueryClient, QueryClientProvider } = await import(
   Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
 )
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 const ok = (id: string): BatchOutcome => ({ id, ok: true })
 const no = (id: string, code: BatchRefusalCode, message: string): BatchOutcome => ({
@@ -220,7 +209,7 @@ describe("useBulkAction", () => {
     flushSync(() => root.render(tree))
     const confirm = async () => {
       flushSync(() => bulk.dialog.onConfirm())
-      while (done === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      await waitFor(() => done)
       flushSync(() => root.render(tree))
     }
     return { bulk: () => bulk, calls, confirm, done: () => done, resets }
