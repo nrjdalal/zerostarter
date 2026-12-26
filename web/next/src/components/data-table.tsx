@@ -28,7 +28,7 @@ import type {
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { ErrorState, RetryButton } from "@/components/common/error-state"
@@ -309,9 +309,10 @@ export const useDataTable = <TRow extends RowData>({
     return record
   }, [columnFilters])
 
+  const pagesKey = [queryKey, search, sorting, filters]
   // oxlint-disable perfectionist/sort-objects -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
   const query = useInfiniteQuery({
-    queryKey: [queryKey, search, sorting, filters],
+    queryKey: pagesKey,
     queryFn: ({ pageParam }) =>
       fetchPage({
         filters,
@@ -340,7 +341,16 @@ export const useDataTable = <TRow extends RowData>({
   const total = query.data ? query.data.pages[query.data.pages.length - 1].total : undefined
 
   const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [queryKey] })
+  const [, redraw] = useState({})
+  const refresh = () => {
+    const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
+    // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
+    redraw({})
+    return reloaded
+  }
+  // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
+  const refreshing =
+    query.fetchStatus !== "idle" && queryClient.getQueryState(pagesKey)?.isInvalidated
 
   const scope = selectionKey(filters, search, sorting)
   const [stored, setStored] = useState<ScopedSelection>({ key: scope, rows: {} })
@@ -383,7 +393,7 @@ export const useDataTable = <TRow extends RowData>({
     table,
     tableProps: {
       errorMessage: query.error ? query.error.message : undefined,
-      hasMore: query.hasNextPage,
+      hasMore: query.hasNextPage && !refreshing,
       isError: query.isError,
       isLoading: query.isPending,
       isLoadingMore: query.isFetchingNextPage,
@@ -397,6 +407,12 @@ export const useDataTable = <TRow extends RowData>({
 
 // Estimated data-row height for the virtualizer's scrollbar math; rows self-measure after render.
 const ROW_ESTIMATE_PX = 45
+
+// WHY: memoized by hand, since this file is "use no memo" and React Compiler skips any component that calls useVirtualizer. useTable returns a new object when its options or state change, and a scroll changes neither, so the cells on screen skip it. The minute keeps a time such as "3 min. ago" true on a long scroll.
+const DataTableCells = memo(
+  ({ children }: { children: () => ReactNode; minute: number; table: object }) => children(),
+  (previous, next) => previous.table === next.table && previous.minute === next.minute,
+)
 
 // Renders a table instance the page owns as a virtualized infinite-scroll region, following TanStack Table's virtualized-infinite-scrolling example: semantic table tags flipped to grid/flex so absolutely positioned virtual rows work, a sticky header, onLoadMore fired within 500px of the bottom, a spinner while loading, and an Empty fallback. The wrapper is the scroll container, focusable and named so keyboard users can reach the overflow; the inner shadcn container is flattened via its data-slot.
 export const DataTable = <TData extends RowData>({
@@ -557,19 +573,23 @@ export const DataTable = <TData extends RowData>({
                     className="absolute flex w-full"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
-                    {row.getVisibleCells().map((cell) => {
-                      const layout = columnLayout(cell.column)
-                      return (
-                        <TableCell
-                          key={cell.id}
-                          role="cell"
-                          className={cn("flex items-center overflow-hidden", layout.className)}
-                          style={layout.style}
-                        >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      )
-                    })}
+                    <DataTableCells minute={Math.floor(Date.now() / 60_000)} table={table}>
+                      {() =>
+                        row.getVisibleCells().map((cell) => {
+                          const layout = columnLayout(cell.column)
+                          return (
+                            <TableCell
+                              key={cell.id}
+                              role="cell"
+                              className={cn("flex items-center overflow-hidden", layout.className)}
+                              style={layout.style}
+                            >
+                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            </TableCell>
+                          )
+                        })
+                      }
+                    </DataTableCells>
                   </TableRow>
                 )
               })}

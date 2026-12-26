@@ -7,14 +7,17 @@ const PROBE = `
 import { auth } from "@packages/auth"
 import { betterAuth } from "better-auth"
 import { memoryAdapter } from "better-auth/adapters/memory"
+import { organization } from "better-auth/plugins"
 
 const picture = "https://pictures.example.com/ada.png"
-const db = { account: [], session: [], user: [], verification: [] }
+const db = { account: [], member: [], organization: [], session: [], user: [], verification: [] }
 const app = betterAuth({
   baseURL: "http://localhost:4000",
   database: memoryAdapter(db),
   databaseHooks: { user: auth.options.databaseHooks.user },
+  emailAndPassword: { enabled: true },
   hooks: auth.options.hooks,
+  plugins: [organization()],
   secret: "test-only-made-up-secret-0123456789abcdef",
   socialProviders: {
     discord: {
@@ -37,10 +40,12 @@ const post = async (path, body, cookie = "") => {
 
 const signIn = await post("/sign-in/social", { idToken: { token: "token" }, provider: "discord" })
 const cookie = signIn.headers.getSetCookie().map((line) => line.split(";")[0]).join("; ")
-const out = { signIn: [signIn.status, db.user[0]?.image], updates: [] }
-for (const body of JSON.parse(process.env.UPDATES)) {
-  const res = await post("/update-user", body, cookie)
-  out.updates.push([res.status, (await res.json()).message, db.user[0].image])
+const out = { answers: [], signIn: [signIn.status, db.user[0]?.image] }
+for (const [path, body] of JSON.parse(process.env.REQUESTS)) {
+  const res = await post(path, body, cookie)
+  const organizations = db.organization.map(({ logo, name }) => [name, logo ?? null])
+  const users = db.user.map(({ image, name }) => [name, image ?? null])
+  out.answers.push([res.status, (await res.json()).message ?? null, { organizations, users }])
 }
 console.log(JSON.stringify(out))
 `
@@ -49,9 +54,40 @@ const GITHUB = "https://avatars.githubusercontent.com/made-up.png"
 const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
+const refusedHost = (host: string) => `Pictures from ${host} are not allowed.`
+const REFUSED_ADDRESS = "This picture address is not allowed."
+
+type Rows = [name: string, picture: string | null][]
+type Post = [path: string, body: object]
+type Answer = [status: number, message: string | null, { organizations: Rows; users: Rows }]
+
+const run = async (requests: Post[]) => {
+  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
+    cwd: fromRoot("packages/auth"),
+    env: {
+      ...process.env,
+      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
+      NODE_ENV: "test",
+      REQUESTS: JSON.stringify(requests),
+      SKIP_ENV_VALIDATION: "true",
+      VERCEL: "",
+    },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [stdout, stderr] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ])
+  expect(await proc.exited, stderr).toBe(0)
+  const out: { answers: Answer[]; signIn: [number, string] } = JSON.parse(
+    stdout.trim().split("\n").at(-1)!,
+  )
+  expect(out.signIn).toEqual([200, PROVIDER])
+  return out.answers
+}
+
 test("a profile update takes a picture address only from a listed host, and a sign-in keeps its provider's", async () => {
-  const refusedHost = (host: string) => `Pictures from ${host} are not allowed.`
-  const REFUSED_ADDRESS = "This picture address is not allowed."
   // KEEP ORDER: each update sees the picture the one before it left
   const cases = [
     [{ name: "Ada L" }, 200, undefined, PROVIDER],
@@ -67,14 +103,94 @@ test("a profile update takes a picture address only from a listed host, and a si
     [{ image: [GOOGLE] }, 400, REFUSED_ADDRESS, GITHUB],
     [{ image: null }, 200, undefined, null],
   ] as const
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
+  const answers = await run(cases.map(([body]) => ["/update-user", body]))
+  expect(answers.map(([status, message, { users }]) => [status, message, users[0]?.[1]])).toEqual(
+    cases.map(([, status, message, image]) => [status, message ?? null, image]),
+  )
+  // WHY: the person reads this answer, so it names no file and no constant
+  for (const [, message] of answers) expect(message ?? "").not.toMatch(/[A-Z]_[A-Z]|\/|\.ts\b/)
+})
+
+test("an email sign-up takes a picture address only from a listed host", async () => {
+  const signUp = (name: string, image?: string): Post => [
+    "/sign-up/email",
+    { name, email: `${name}@example.com`, image, password: "made-up-password" },
+  ]
+  const answers = await run([
+    signUp("unlisted", PROVIDER),
+    signUp("path", "/me.png"),
+    signUp("listed", "https:avatars.githubusercontent.com/made-up.png"),
+    signUp("none"),
+  ])
+  expect(answers.map(([status, message]) => [status, message])).toEqual([
+    [400, refusedHost("pictures.example.com")],
+    [400, REFUSED_ADDRESS],
+    [200, null],
+    [200, null],
+  ])
+  expect(answers.at(-1)![2].users).toEqual([
+    ["Ada", PROVIDER],
+    ["listed", GITHUB],
+    ["none", null],
+  ])
+})
+
+test("an organization takes a logo address only from a listed host", async () => {
+  const create = (logo: string): Post => [
+    "/organization/create",
+    { name: "Team", logo, slug: "team" },
+  ]
+  const update = (data: object): Post => ["/organization/update", { data }]
+  // KEEP ORDER: each request sees the logo the one before it left
+  const cases: [Post, status: number, message: string | null, organizations: Rows][] = [
+    [create(PROVIDER), 400, refusedHost("pictures.example.com"), []],
+    [create("data:image/png;base64,AA=="), 400, REFUSED_ADDRESS, []],
+    [create(GITHUB), 200, null, [["Team", GITHUB]]],
+    [update({ logo: PROVIDER }), 400, refusedHost("pictures.example.com"), [["Team", GITHUB]]],
+    [update({ logo: "/logo.png" }), 400, REFUSED_ADDRESS, [["Team", GITHUB]]],
+    [update({ name: "Team 2" }), 200, null, [["Team 2", GITHUB]]],
+    [
+      update({ name: "Team 3", logo: "https:lh3.googleusercontent.com/a/x" }),
+      200,
+      null,
+      [["Team 3", GOOGLE]],
+    ],
+    [update({ logo: null }), 200, null, [["Team 3", null]]],
+    [update({ logo: "" }), 200, null, [["Team 3", ""]]],
+  ]
+  const answers = await run(cases.map(([request]) => request))
+  expect(
+    answers.map(([status, message, { organizations }]) => [status, message, organizations]),
+  ).toEqual(cases.map(([, ...answer]) => answer))
+})
+
+// WHY: the app's own auth and driver, with the one call that reaches Postgres answering no rows and keeping its statement
+const STATEMENTS = `
+import { auth } from "@packages/auth"
+import { db } from "@packages/db"
+import { makeSignature } from "better-auth/crypto"
+
+const statements = []
+db.$client.unsafe = (statement) => {
+  statements.push(statement)
+  const rows = Promise.resolve([])
+  return Object.assign(rows, { values: () => rows })
+}
+const { authCookies, secret } = await auth.$context
+const signed = encodeURIComponent("token." + (await makeSignature("token", secret)))
+const headers = new Headers({ cookie: authCookies.sessionToken.name + "=" + signed })
+await auth.api.getSession({ headers })
+console.log(JSON.stringify(statements))
+`
+
+test("a session read asks for the session and its person in one statement", async () => {
+  const proc = Bun.spawn([process.execPath, "-e", STATEMENTS], {
     cwd: fromRoot("packages/auth"),
     env: {
       ...process.env,
       BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
       NODE_ENV: "test",
       SKIP_ENV_VALIDATION: "true",
-      UPDATES: JSON.stringify(cases.map(([body]) => body)),
       VERCEL: "",
     },
     stderr: "pipe",
@@ -85,11 +201,8 @@ test("a profile update takes a picture address only from a listed host, and a si
     new Response(proc.stderr).text(),
   ])
   expect(await proc.exited, stderr).toBe(0)
-  const out = JSON.parse(stdout.trim().split("\n").at(-1)!)
-  expect(out.signIn).toEqual([200, PROVIDER])
-  expect(out.updates).toEqual(
-    cases.map(([, status, message, image]) => [status, message ?? null, image]),
-  )
-  // WHY: the person reads this answer, so it names no file and no constant
-  for (const [, message] of out.updates) expect(message ?? "").not.toMatch(/[A-Z]_[A-Z]|\/|\.ts\b/)
+  const statements: string[] = JSON.parse(stdout.trim().split("\n").at(-1)!)
+  expect(statements).toHaveLength(1)
+  expect(statements[0]).toContain('from "session"')
+  expect(statements[0]).toContain('from "user"')
 })

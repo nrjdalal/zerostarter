@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 
+import { probe } from "../../../../probe"
 import { fromRoot } from "../../../../root"
 
 const API = fromRoot("api/hono")
@@ -19,7 +20,7 @@ const ws = new WebSocket("ws://127.0.0.1:" + port + "/ws")
 const message = await new Promise<string>((resolve, reject) => {
   ws.onmessage = (event) => resolve(String(event.data))
   ws.onerror = () => reject(new Error("the upgrade failed"))
-  setTimeout(() => reject(new Error("no message in 3s")), 3000)
+  setTimeout(() => reject(new Error("no message in 3s")), 3000).unref()
 })
 ws.close()
 server.close()
@@ -27,21 +28,10 @@ console.log(JSON.stringify({ listening, message }))
 `
 
 test("on Vercel, createServer returns a server that has not listened, whose WebSocket route still upgrades", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: API,
-    env: { ...process.env, PORT: "0", SKIP_ENV_VALIDATION: "true", VERCEL: "1" },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
+  const { answer, err } = await probe(PROBE, { PORT: "0", VERCEL: "1" })
   expect(err).toBe("")
-  expect(code).toBe(0)
   // Vercel hangs a function whose default export already listens, so the platform must be the one to listen
-  expect(JSON.parse(out)).toEqual({ listening: false, message: "hello" })
+  expect(answer).toEqual({ listening: false, message: "hello" })
 })
 
 const HOSTNAME_PROBE = `

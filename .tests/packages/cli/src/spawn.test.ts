@@ -1,19 +1,6 @@
-import { afterAll, expect, test } from "bun:test"
-import { writeFileSync } from "node:fs"
-
-import { delimiter, join } from "pathe"
+import { expect, test } from "bun:test"
 
 import { ok, printError, run, runTail } from "../../../../packages/cli/src/spawn"
-import { tmpDir } from "../../../tmp"
-
-// WHY: a node on PATH that answers after a minute stands in for a cold binary under load; every spawn here runs process.execPath, so none waits on one.
-const slowBin = tmpDir("slow-node")
-writeFileSync(join(slowBin, "node"), "#!/bin/sh\nsleep 60\n", { mode: 0o755 })
-const path = process.env.PATH
-process.env.PATH = `${slowBin}${delimiter}${path}`
-afterAll(() => {
-  process.env.PATH = path
-})
 
 const captureStream = async (
   stream: NodeJS.WriteStream,
@@ -49,47 +36,26 @@ test("ok is true for a command that exits 0, false for a missing binary", async 
 
 test("run captures stdout and rejects (with stdout/stderr) on a non-zero exit", async () => {
   expect((await run(process.execPath, ["-e", "process.stdout.write('hi')"])).trim()).toBe("hi")
-  try {
-    await run(process.execPath, ["-e", "process.stderr.write('boom'); process.exit(3)"])
-    throw new Error("expected run to reject")
-  } catch (err) {
-    const e = err as { exitCode?: number; stderr?: string }
-    expect(e.exitCode).toBe(3)
-    expect(e.stderr).toContain("boom")
-  }
+  await expect(
+    run(process.execPath, ["-e", "process.stderr.write('boom'); process.exit(3)"]),
+  ).rejects.toMatchObject({ exitCode: 3, stderr: expect.stringContaining("boom") })
 })
 
 test("runTail draws a rolling window on a TTY, then collapses to the summary", async () => {
-  const stdout = process.stdout
-  const writes: string[] = []
-  const origWrite = stdout.write.bind(stdout)
-  const origIsTTY = stdout.isTTY
-  const origCols = stdout.columns
-  stdout.write = (chunk: unknown): boolean => {
-    writes.push(String(chunk))
-    return true
-  }
-  Object.defineProperty(stdout, "isTTY", { configurable: true, value: true })
-  Object.defineProperty(stdout, "columns", { configurable: true, value: 80 })
-  try {
-    await runTail(
-      process.execPath,
-      [
-        "-e",
-        "for (let i = 0; i < 8; i++) console.log('pkg ' + i); console.log('42 packages installed')",
-      ],
-      {
-        done: "Installed dependencies",
-        label: "Installing",
-        lines: 5,
-      },
-    )
-  } finally {
-    stdout.write = origWrite
-    Object.defineProperty(stdout, "isTTY", { configurable: true, value: origIsTTY })
-    Object.defineProperty(stdout, "columns", { configurable: true, value: origCols })
-  }
-  const all = writes.join("")
+  const all = await captureStream(
+    process.stdout,
+    async () => {
+      await runTail(
+        process.execPath,
+        [
+          "-e",
+          "for (let i = 0; i < 8; i++) console.log('pkg ' + i); console.log('42 packages installed')",
+        ],
+        { done: "Installed dependencies", label: "Installing", lines: 5 },
+      )
+    },
+    { columns: 80 },
+  )
   // oxlint-disable-next-line no-control-regex -- the redraw is an ANSI escape, ESC by design
   expect(all).toMatch(/\[\d+A/) // cursor-up: the window was redrawn in place
   expect(all).toContain("[?7l") // auto-wrap disabled so a wide/long line can't wrap and grow the window
@@ -158,23 +124,16 @@ test("printError's tail is guarded on stderr's TTY state, not stdout's", async (
   const se = process.stderr
   const soTTY = so.isTTY
   const seTTY = se.isTTY
-  const writes: string[] = []
-  const origWrite = se.write.bind(se)
-  se.write = (chunk: unknown): boolean => {
-    writes.push(String(chunk))
-    return true
-  }
+  let out = ""
   // stdout a TTY, stderr piped: the stderr-bound dimErr must emit no codes (a stdout-bound dim would).
   Object.defineProperty(so, "isTTY", { configurable: true, value: true })
   Object.defineProperty(se, "isTTY", { configurable: true, value: false })
   try {
-    printError(caught)
+    out = await captureStream(se, () => printError(caught))
   } finally {
-    se.write = origWrite
     Object.defineProperty(so, "isTTY", { configurable: true, value: soTTY })
     Object.defineProperty(se, "isTTY", { configurable: true, value: seTTY })
   }
-  const out = writes.join("")
   expect(out).toContain("guarded-tail-marker") // the tail still prints
   expect(out).not.toContain("\x1b[2m") // but with no dim escape, since stderr isn't a TTY
 })

@@ -28,6 +28,21 @@ describe("relativeTime", () => {
     expect(relativeTime(ago(HOUR), NOW, "en")).toBe("1 hr. ago")
   })
 
+  test("a count that rounds up to the next unit reads in that unit", () => {
+    expect(relativeTime(ago(HOUR - SECOND), NOW, "en")).toBe("1 hr. ago")
+    expect(relativeTime(ago(DAY - SECOND), NOW, "en")).toBe("yesterday")
+    expect(relativeTime(ago(30 * DAY - SECOND), NOW, "en")).toBe("last mo.")
+    expect(relativeTime(ago(364 * DAY), NOW, "en")).toBe("last yr.")
+    expect(relativeTime(new Date(NOW.getTime() + HOUR - SECOND), NOW, "en")).toBe("in 1 hr.")
+  })
+
+  test("a count that rounds down stays in its own unit", () => {
+    expect(relativeTime(ago(59 * MINUTE), NOW, "en")).toBe("59 min. ago")
+    expect(relativeTime(ago(23 * HOUR), NOW, "en")).toBe("23 hr. ago")
+    expect(relativeTime(ago(29 * DAY), NOW, "en")).toBe("29 days ago")
+    expect(relativeTime(ago(11 * 30 * DAY), NOW, "en")).toBe("11 mo. ago")
+  })
+
   test("takes the string an API sends as readily as a Date", () => {
     expect(relativeTime(ago(5 * MINUTE).toISOString(), NOW, "en")).toBe("5 min. ago")
   })

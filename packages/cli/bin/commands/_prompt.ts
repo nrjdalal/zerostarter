@@ -1,6 +1,7 @@
 import { emitKeypressEvents } from "node:readline"
 import { createInterface } from "node:readline/promises"
 
+import { ESC, stripAnsi } from "@/spawn"
 import { cyan, dim, gray, green, PAD as P, pulseLabel, red, S, yellow } from "@/style"
 
 export { cyan, dim, gray, green, orange, PAD, red, yellow } from "@/style"
@@ -26,14 +27,11 @@ export const cancel = (message = "Cancelled"): void => {
   process.stdout.write(`${P}${gray(S.barEnd)}  ${red(message)}\n`)
 }
 
-const ESC = "\x1b"
 const noteVisibleLen = (s: string): number =>
-  s
-    .replace(new RegExp(`${ESC}\\[[0-9;?]*[a-zA-Z]`, "g"), "")
-    .replace(new RegExp(`${ESC}\\]8;;.*?\\x07`, "g"), "").length
+  stripAnsi(s).replace(new RegExp(`${ESC}\\]8;;.*?\\x07`, "g"), "").length
 
-// clack note: a box hanging off the gutter with a titled top border and the message lines inside, sitting tight against the surrounding steps. When `last`, the gutter closes with a rounded corner (╰) instead of the ├ tee that continues it.
-export const note = (message: string, title = "", last = false): void => {
+// clack note: a box hanging off the gutter with a titled top border and the message lines inside, sitting tight against the surrounding steps.
+export const note = (message: string, title = ""): void => {
   const lines = `\n${message}\n`.split("\n")
   const titleLen = noteVisibleLen(title)
   const content = lines.reduce((m, ln) => Math.max(m, noteVisibleLen(ln)), titleLen)
@@ -41,9 +39,8 @@ export const note = (message: string, title = "", last = false): void => {
   const body = lines
     .map((ln) => `${P}${gray(S.bar)}  ${ln}${" ".repeat(len - noteVisibleLen(ln))}${gray(S.bar)}`)
     .join("\n")
-  const bottomLeft = last ? S.cornerBL : S.connectL
   process.stdout.write(
-    `${P}${cyan(S.active)}  ${title} ${gray(S.barH.repeat(Math.max(len - titleLen - 1, 1)) + S.cornerTR)}\n${body}\n${P}${gray(bottomLeft + S.barH.repeat(len + 2) + S.cornerBR)}\n`,
+    `${P}${cyan(S.active)}  ${title} ${gray(S.barH.repeat(Math.max(len - titleLen - 1, 1)) + S.cornerTR)}\n${body}\n${P}${gray(S.connectL + S.barH.repeat(len + 2) + S.cornerBR)}\n`,
   )
 }
 
@@ -54,10 +51,6 @@ export const logStep = (message: string, detail: string[] = []): void => {
 
 export const logSuccess = (message: string): void => {
   process.stdout.write(`${P}${green(S.active)}  ${green(message)}\n`)
-}
-
-export const logInfo = (message: string): void => {
-  process.stdout.write(`${P}${cyan(S.active)}  ${message}\n`)
 }
 
 export const logWarn = (message: string, detail: string[] = []): void => {
@@ -84,9 +77,7 @@ export const withSpinner = async <T>(
   try {
     const result = await fn()
     if (timer) clearInterval(timer)
-    out.write(
-      out.isTTY ? `\r\x1b[K${P}${cyan(S.active)}  ${done}\n` : `${P}${cyan(S.active)}  ${done}\n`,
-    )
+    out.write(`${out.isTTY ? "\r\x1b[K" : ""}${P}${cyan(S.active)}  ${done}\n`)
     return result
   } catch (err) {
     if (timer) clearInterval(timer)
@@ -96,6 +87,20 @@ export const withSpinner = async <T>(
 }
 
 type Key = { ctrl?: boolean; name?: string }
+
+const listenKeys = (onKey: (str: string | undefined, key?: Key) => void): (() => void) => {
+  const stdin = process.stdin
+  emitKeypressEvents(stdin)
+  stdin.setRawMode(true)
+  stdin.resume()
+  stdin.setEncoding("utf8")
+  stdin.on("keypress", onKey)
+  return () => {
+    stdin.setRawMode(false)
+    stdin.pause()
+    stdin.removeListener("keypress", onKey)
+  }
+}
 
 const renderOptions = (value: boolean): string => {
   const yes = value ? `${green(S.radioOn)} Yes` : dim(`${S.radioOff} Yes`)
@@ -112,33 +117,22 @@ export const promptConfirm = async (question: string, def = true): Promise<boole
   }
   return new Promise<boolean>((resolve) => {
     let value = def
-    const stdin = process.stdin
     // rows the "◆  <question>" line occupies once it wraps at the terminal width (PAD + ◆ + two spaces = 5), so the collapse clears all of them, not just one
     const qRows = Math.max(1, Math.ceil((5 + noteVisibleLen(question)) / (out.columns || 80)))
     out.write(`${P}${cyan(S.submit)}  ${question}\n`)
     out.write(renderOptions(value))
-    emitKeypressEvents(stdin)
-    stdin.setRawMode(true)
-    stdin.resume()
-    stdin.setEncoding("utf8")
     const cleanup = (): void => {
-      stdin.setRawMode(false)
-      stdin.pause()
-      stdin.removeListener("keypress", onKey)
-    }
-    // clear the options line, then the (possibly wrapped) question line and everything below
-    const clearPrompt = (): void => {
+      stopKeys()
+      // clear the options line, then the (possibly wrapped) question line and everything below
       out.write(`\r\x1b[K\x1b[${qRows}A\r\x1b[0J`)
     }
     const submit = (): void => {
       cleanup()
-      clearPrompt()
       resolve(value)
     }
     const onKey = (str: string | undefined, key: Key = {}): void => {
       if (key.ctrl && key.name === "c") {
         cleanup()
-        clearPrompt()
         out.write(`${P}${cyan(S.submit)}  ${dim(question)}\n`)
         cancel()
         process.exit(130)
@@ -155,7 +149,7 @@ export const promptConfirm = async (question: string, def = true): Promise<boole
         out.write(`\r\x1b[K${renderOptions(value)}`)
       }
     }
-    stdin.on("keypress", onKey)
+    const stopKeys = listenKeys(onKey)
   })
 }
 
@@ -164,8 +158,6 @@ export const promptMultiselect = async (
   question: string,
   options: { value: string; label: string; checked: boolean }[],
 ): Promise<string[]> => {
-  // Nothing to pick: return before any cursor math (avoids the empty-list divide/`\x1b[0A` edge).
-  if (options.length === 0) return []
   const out = process.stdout
   const selected = new Set(options.filter((o) => o.checked).map((o) => o.value))
 
@@ -181,7 +173,6 @@ export const promptMultiselect = async (
   }
 
   return new Promise<string[]>((resolve) => {
-    const stdin = process.stdin
     let cursor = 0
 
     const renderOption = (index: number): string => {
@@ -198,16 +189,6 @@ export const promptMultiselect = async (
 
     out.write(`${P}${cyan(S.submit)}  ${question}\n`)
     draw(true)
-    emitKeypressEvents(stdin)
-    stdin.setRawMode(true)
-    stdin.resume()
-    stdin.setEncoding("utf8")
-
-    const cleanup = (): void => {
-      stdin.setRawMode(false)
-      stdin.pause()
-      stdin.removeListener("keypress", onKey)
-    }
 
     const onKey = (str: string | undefined, key: Key = {}): void => {
       if (key.ctrl && key.name === "c") {
@@ -234,16 +215,15 @@ export const promptMultiselect = async (
         draw(false)
       }
     }
-    stdin.on("keypress", onKey)
+    const cleanup = listenKeys(onKey)
   })
 }
 
-export const promptText = async (question: string, def = ""): Promise<string> => {
-  process.stdout.write(`${P}${cyan(S.submit)}  ${question}${def ? ` ${dim(`(${def})`)}` : ""}\n`)
+export const promptText = async (question: string): Promise<string> => {
+  process.stdout.write(`${P}${cyan(S.submit)}  ${question}\n`)
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   try {
-    const answer = (await rl.question(`${P}${gray(S.bar)}  `)).trim()
-    return answer || def
+    return (await rl.question(`${P}${gray(S.bar)}  `)).trim()
   } finally {
     rl.close()
   }

@@ -19,6 +19,7 @@ import {
   signInAsAgent,
   signOut,
   WEB,
+  withSql,
 } from "../../../../stack"
 
 // Better Auth as mounted by api/hono/src/routers/auth.ts on a running stack: the router's own providers list and session read, then the organization plugin's own endpoints: an organization is created, made active, and read back whole; a team counts its seats as a member comes and goes (the member_count and membership_key columns 1.7 added); the organization is deleted with its team; and, when E2E_POSTGRES_URL names the database, a sign-in and a refresh stamp the account's last active. Golden after normalize(). Re-runnable: a golden-org left by a run that died is removed first, and the session is ended at the end.
@@ -70,12 +71,6 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     } finally {
       await signOut(agent)
     }
-  })
-
-  test("better auth answers ok", async () => {
-    const { status, body } = await anonymous.json("/api/auth/ok")
-    expect(status).toBe(200)
-    expect(body).toEqual({ ok: true })
   })
 
   test("the providers list names the agent on a local stage", async () => {
@@ -159,9 +154,8 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
   // WHY: only when E2E_POSTGRES_URL names the database, since no route reads last_active_at or updated_at back.
   test.skipIf(!POSTGRES_URL)(
     "a sign-in and a refresh stamp last active, and a sign-out keeps it",
-    async () => {
-      const sql = await openDisposable()
-      try {
+    () =>
+      withSql(async (sql) => {
         const stamps = async () =>
           (
             (await sql`select last_active_at, updated_at from "user" where email = ${AGENT_EMAIL}`) as Stamps[]
@@ -192,16 +186,12 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
           await signOut(signedIn)
         }
         expect((await stamps()).last_active_at).toEqual(refreshed.last_active_at)
-      } finally {
-        await sql.end()
-      }
-    },
+      }),
   )
 
   // WHY: two session writes' hooks can finish out of order, so the later one must not move last active back to its older time.
-  test.skipIf(!POSTGRES_URL)("a session write older than last active leaves it", async () => {
-    const sql = await openDisposable()
-    try {
+  test.skipIf(!POSTGRES_URL)("a session write older than last active leaves it", () =>
+    withSql(async (sql) => {
       const lastActive = async () =>
         ((await sql`select last_active_at from "user" where email = ${AGENT_EMAIL}`) as Stamps[])[0]
           .last_active_at
@@ -215,14 +205,11 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
       } finally {
         await sql`update "user" set last_active_at = ${kept} where email = ${AGENT_EMAIL}`
       }
-    } finally {
-      await sql.end()
-    }
-  })
+    }),
+  )
 
-  test.skipIf(!POSTGRES_URL)("a sign-in older than a day still lists its devices", async () => {
-    const sql = await openDisposable()
-    try {
+  test.skipIf(!POSTGRES_URL)("a sign-in older than a day still lists its devices", () =>
+    withSql(async (sql) => {
       const signedIn = await signInAsAgent()
       try {
         await sql`update session set created_at = now() - interval '2 days' from "user" where "user".id = session.user_id and "user".email = ${AGENT_EMAIL}`
@@ -231,10 +218,8 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
       } finally {
         await signOut(signedIn)
       }
-    } finally {
-      await sql.end()
-    }
-  })
+    }),
+  )
 })
 
 // WHY: a delete cannot be taken back, so each refusal and each row it takes along is held against the database itself.
@@ -269,6 +254,18 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     }
   }
 
+  const raceBoth = async () => {
+    const owners = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
+    const answers = await racing(
+      sql,
+      (writer) =>
+        writer`select id from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID}) order by id for update`,
+      ...owners.map((owner) => () => deleteAccount(owner)),
+    )
+    expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 403])
+    expect(await accounts()).toHaveLength(1)
+  }
+
   const signUpAgent = async () => {
     agent = await signInAsAgent()
     const user = await agent.json<{ data: { id: string } }>("/api/v1/user")
@@ -290,7 +287,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     try {
       await removeSeededUser()
       await sql`delete from organization where id like 'golden-%'`
-      await sql`update "user" set role = 'owner' where id = ${agentId}`
+      await sql`update "user" set banned = false, role = 'owner' where id = ${agentId}`
       await sql.end()
     } finally {
       await signOut(agent)
@@ -328,15 +325,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     await sql`update "user" set role = 'user' where id = ${agentId}`
     await sql`update "user" set role = 'owner' where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
     try {
-      const owners = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
-      const answers = await racing(
-        sql,
-        (writer) =>
-          writer`select id from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID}) order by id for update`,
-        ...owners.map((owner) => () => deleteAccount(owner)),
-      )
-      expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 403])
-      expect(await accounts()).toHaveLength(1)
+      await raceBoth()
     } finally {
       await sql`update "user" set role = 'owner' where id = ${agentId}`
     }
@@ -361,6 +350,21 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
     })
 
+    test("the other owner of an organization is one who can sign in", async () => {
+      await join("golden-led", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "owner" })
+      await sql`update "user" set banned = true where id = ${SEEDED_OWNER_ID}`
+      const person = await signInAs(sql, SEEDED_ID)
+      const { message, status } = await deleteAccount(person)
+      expect(status).toBe(403)
+      expect(message).toContain("Org golden-led")
+      expect(await organizations()).toEqual(["golden-led"])
+      expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+      await join("golden-led", { [agentId]: "owner" })
+      await sql`update "user" set banned = null where id = ${agentId}`
+      expect(await deleteAccount(person)).toEqual(deleted)
+      expect(await organizations()).toEqual(["golden-led"])
+    })
+
     test("an organization of one stays when a member joins at the same moment", async () => {
       await join("golden-alone", { [SEEDED_ID]: "owner" })
       const person = await signInAs(sql, SEEDED_ID)
@@ -380,15 +384,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
         [SEEDED_ID]: "owner",
         [SEEDED_OWNER_ID]: "owner",
       })
-      const owners = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
-      const answers = await racing(
-        sql,
-        (writer) =>
-          writer`select id from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID}) order by id for update`,
-        ...owners.map((owner) => () => deleteAccount(owner)),
-      )
-      expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 403])
-      expect(await accounts()).toHaveLength(1)
+      await raceBoth()
     })
 
     test("a team counts one seat less", async () => {

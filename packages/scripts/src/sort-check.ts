@@ -13,14 +13,13 @@ export type Finding = {
 }
 
 type Node = { [key: string]: unknown; end: number; start: number; type: string }
-type Element = { end: number; key: string; node: Node; start: number }
 
 const SKIPPED = [".tests/", "packages/db/drizzle/meta/"]
 const JSON_FILE = /\.jsonc?$/
 const CODE_FILE = /\.tsx?$/
 const EXCEPTIONS = "packages/scripts/src/sort-exceptions.json"
 
-const compare = (a: string, b: string) =>
+export const compare = (a: string, b: string) =>
   a.localeCompare(b, "en", { numeric: true, sensitivity: "base" })
 
 const sorted = (items: string[]) => items.toSorted(compare)
@@ -41,7 +40,7 @@ export const reasonless = (text: string) =>
 export const miscased = (text: string) =>
   text.split("\n").flatMap((line, i) => (ANY_CASE.test(line) && !MARKER.test(line) ? [i + 1] : []))
 
-// WHY: the AST below is ESTree, so each check names the TypeScript node it stood for before: a destructuring assignment's pattern was an array or object literal there, a binding pattern was not, and a ChainExpression had no node at all.
+// WHY: the AST below is ESTree, so a ChainExpression sits between a node and the parent the checks look for, and parentOf steps over it.
 type Tree = {
   isLiteral: (node: Node) => boolean
   isProperty: (node: Node) => boolean
@@ -50,46 +49,23 @@ type Tree = {
   parentOf: (node: Node) => Node | undefined
 }
 
-const PATTERNS = new Set([
-  "ArrayPattern",
-  "AssignmentPattern",
-  "ObjectPattern",
-  "Property",
-  "RestElement",
-])
-
 const parse = (path: string, text: string): Tree => {
   const { program } = parseSync(path, text, { lang: path.endsWith(".tsx") ? "tsx" : "ts" })
   const nodes: Node[] = []
   const parents = new Map<Node, Node>()
-  const assigned = new Set<Node>()
   const visit = (node: Node) => {
     nodes.push(node)
-    const target = assigned.has(node)
     const children: Node[] = []
-    let ordered = true
     for (const key in node) {
       const value = node[key]
       if (!value || typeof value !== "object") continue
       for (const child of (Array.isArray(value) ? value : [value]) as (Node | null)[]) {
         if (typeof child?.type !== "string") continue
         parents.set(child, node)
-        if (
-          (key === "left" &&
-            (node.type === "AssignmentExpression" ||
-              ((node.type === "ForInStatement" || node.type === "ForOfStatement") &&
-                child.type !== "VariableDeclaration"))) ||
-          (target &&
-            PATTERNS.has(node.type) &&
-            !(node.type === "AssignmentPattern" && key === "right"))
-        )
-          assigned.add(child)
-        if (children.length && children.at(-1)!.start > child.start) ordered = false
         children.push(child)
       }
     }
-    if (!ordered) children.sort((a, b) => a.start - b.start)
-    for (const child of children) visit(child)
+    for (const child of children.sort((a, b) => a.start - b.start)) visit(child)
   }
   visit(program as unknown as Node)
   const starts = [0]
@@ -110,19 +86,13 @@ const parse = (path: string, text: string): Tree => {
     return parent
   }
   return {
-    isLiteral: (node) =>
-      node.type === "ArrayExpression" ||
-      node.type === "ObjectExpression" ||
-      ((node.type === "ArrayPattern" || node.type === "ObjectPattern") && assigned.has(node)),
-    isProperty: (node) => {
-      if (node.type !== "Property" || node.kind !== "init" || node.method || node.shorthand)
-        return false
-      const parent = parents.get(node)
-      return (
-        parent?.type === "ObjectExpression" ||
-        (parent?.type === "ObjectPattern" && assigned.has(parent))
-      )
-    },
+    isLiteral: (node) => node.type === "ArrayExpression" || node.type === "ObjectExpression",
+    isProperty: (node) =>
+      node.type === "Property" &&
+      node.kind === "init" &&
+      !node.method &&
+      !node.shorthand &&
+      parents.get(node)?.type === "ObjectExpression",
     lineOf,
     nodes,
     parentOf,
@@ -141,8 +111,6 @@ const WRAPPERS = new Set([
 const isWrapper = (node: Node) =>
   WRAPPERS.has(node.type) || (node.type === "MemberExpression" && !node.computed)
 
-const LOOPS = new Set(["ForInStatement", "ForOfStatement", "ForStatement"])
-
 // WHY: a marker covers one level, so the outermost list or object below it claims it, and a child starting on the same line is still checked.
 const claims = (lines: string[], tree: Tree) => {
   const claimed = new Set<number>()
@@ -152,17 +120,12 @@ const claims = (lines: string[], tree: Tree) => {
     while (owner && isWrapper(owner)) owner = tree.parentOf(owner)
     if (owner && tree.isProperty(owner)) starts.push(tree.lineOf(owner.start))
     if (owner?.type === "VariableDeclarator") {
-      const declaration = tree.parentOf(owner)
-      const statement = declaration && tree.parentOf(declaration)
+      const declaration = tree.parentOf(owner)!
+      const statement = tree.parentOf(declaration)
       starts.push(
-        !declaration ||
-          (statement &&
-            LOOPS.has(statement.type) &&
-            (statement.init === declaration || statement.left === declaration))
-          ? 0
-          : tree.lineOf(
-              statement?.type === "ExportNamedDeclaration" ? statement.start : declaration.start,
-            ),
+        tree.lineOf(
+          statement?.type === "ExportNamedDeclaration" ? statement.start : declaration.start,
+        ),
       )
     }
     const line = starts.find((start) => MARKER.test(lines[start - 2] ?? ""))
@@ -296,13 +259,10 @@ const isArgv = (tree: Tree, node: Node, text: string) => {
   const parent = tree.parentOf(node)
   if (parent?.type !== "CallExpression") return false
   const callee = parent.callee as Node
-  return (
-    (parent.arguments as Node[]).includes(node) &&
-    !text.slice(callee.start, callee.end).endsWith(".enum")
-  )
+  return !text.slice(callee.start, callee.end).endsWith(".enum")
 }
 
-export const checkCode = (path: string, text: string): (Finding & { elements: Element[] })[] => {
+export const checkCode = (path: string, text: string): (Finding & { elements: Node[] })[] => {
   const tree = parse(path, text)
   const marked = claims(text.split("\n"), tree)
   return tree.nodes
@@ -317,13 +277,8 @@ export const checkCode = (path: string, text: string): (Finding & { elements: El
         isArgv(tree, array, text)
       )
         return []
-      const elements = (nodes as Node[]).map((e) => ({
-        end: e.end,
-        key: textOf(e, text),
-        node: e,
-        start: e.start,
-      }))
-      const items = elements.map((e) => e.key)
+      const elements = nodes as Node[]
+      const items = elements.map((e) => textOf(e, text))
       if (isSorted(items)) return []
       const fixable = !/\/[*/]/.test(
         elements.reduce(
@@ -349,7 +304,7 @@ export const fixCode = (path: string, text: string, keep: (anchor: string) => bo
   for (const finding of checkCode(path, text).reverse()) {
     if (keep(finding.anchor) || !finding.fixable) continue
     const texts = finding.elements
-      .map((e) => ({ key: textOf(e.node, out), text: out.slice(e.start, e.end) }))
+      .map((e) => ({ key: textOf(e, out), text: out.slice(e.start, e.end) }))
       .toSorted((a, b) => compare(a.key, b.key))
     for (let i = finding.elements.length - 1; i >= 0; i--) {
       const { end, start } = finding.elements[i]!

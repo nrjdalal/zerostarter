@@ -42,6 +42,7 @@ web/next/public/
 .tests/web/next/content/
 .tests/web/next/next.config.e2e.test.ts
 .tests/web/next/src/app/(marketing)/
+.tests/web/next/src/app/global-error.test.ts
 .tests/web/next/src/app/globals.test.ts
 .tests/web/next/src/app/layout.e2e.test.ts
 .tests/web/next/src/components/blog/blog-post-list.test.ts
@@ -66,4 +67,6 @@ packages/config/src/site.ts
 # sync:config patch for the excluded packages/cli above
 packages/scripts/src/sync-config/packages-cli.json
 README.md
+# the starter's own page sizes: a project records its own with `bun run first-load-js --write`
+web/next/first-load.json
 web/next/src/app/icon.svg

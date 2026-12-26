@@ -12,7 +12,7 @@ Releases ship by promoting `canary` to `main`. The release number is decided bef
 
 - Work reaches `canary` through squash-merged PRs (`canary` is the default branch).
 - Every push to `canary` runs `auto-canary-into-main.yml`, which opens (or reuses) a **draft** PR `canary -> main` titled `ci(release): 🚀 merge canary into main`, and then moves the root `package.json` version forward to what the window has earned so far (`bun run release:version --write`: changelogen's bump applied to the last tag's version, kept if the tree is already ahead), committing `ci(version): bump to vX.Y.Z` when it moves. It skips when `main` is missing or `canary` is not ahead of it.
-- Merging that PR into `main` with a **merge commit** fires `auto-release.yml` (trigger: a PR into `main` whose head branch is `canary`, merged). It then, working on `canary`:
+- Merging that PR into `main` with a **merge commit** fires `auto-release.yml` (trigger: a PR into `main` from this repo's own `canary`, merged). It then, working on `canary`:
   - takes the version from the tree (`bun run release:version` prints the decision: the larger of the tree and what the window earned from the last tag) and runs `changelogen` from the last `v*` tag for the changelog section,
   - regenerates `.github/assets/graph-build.svg` and `web/next/public/marketing/graph-build.svg` from one render of a fresh production build,
   - commits `ci(changelog): update changelog and bump version` directly to `canary`,
@@ -44,7 +44,7 @@ For anything bigger than the window earns, set `version` in the root `package.js
 ### 3. Find the release PR
 
 ```bash
-gh pr list --head canary --base main --state open
+gh api 'repos/{owner}/{repo}/pulls?state=open&base=main&head={owner}:canary' --jq '.[] | "#\(.number) \(.title)"'
 ```
 
 If it is missing (canary just became ahead, or the workflow has not run yet), trigger it and re-list:
@@ -67,7 +67,7 @@ gh pr review <n> --approve
 gh pr merge <n> --merge
 ```
 
-When the release PR's head is a commit the workflow pushed, the `ci(version)` bump or the changelog commit, its `pull_request` build lands as `action_required` and never runs on its own, and without it the PR merges with no build check at all. Approving the run starts it. When the last push was a human merge that moved no version, the head is that merge, its push to `canary` runs every check by itself, the PR's own runs of them skip and `auto-clean-skipped.yml` deletes them, and the lookup above finds nothing to approve: `gh run list --commit <head> --event push` lists the runs to wait for. The merge that opened the PR has both: its push runs every check, and the PR's first runs are held too, since the workflow opened it, so the lookup finds them. The build, `test` (`auto-test.yml`) and `e2e` (`auto-e2e.yml`) each hold their own run, and so does `cli-check` (`cli-check.yml`) in the canonical starter, so the loop approves every held run at the head. Wait for every one to pass before merging: the merge state reads `CLEAN` once they do. If `canary` moves while the release PR is open, the new head brings a new held run and a stale approval, so run the step again.
+When the release PR's head is a commit the workflow pushed, the `ci(version)` bump or the changelog commit, its `pull_request` build lands as `action_required` and never runs on its own, and without it the PR merges with no build check at all. Approving the run starts it. When the last push was a human merge that moved no version, the head is that merge, its push to `canary` runs every check by itself, the PR's own runs of them skip and `auto-clean-skipped.yml` deletes them, and the lookup above finds nothing to approve: `gh run list --commit <head> --event push` lists the runs to wait for. The merge that opened the PR has both: its push runs every check, and the PR's first runs are held too, since the workflow opened it, so the lookup finds them. The build, `auto-test-result` (`auto-test.yml`) and `auto-e2e-result` (`auto-e2e.yml`) each hold their own run, and so does `cli-check` (`cli-check.yml`) in the canonical starter, so the loop approves every held run at the head. Wait for every one to pass before merging: the merge state reads `CLEAN` once they do. If `canary` moves while the release PR is open, the new head brings a new held run and a stale approval, so run the step again.
 
 ### 5. Verify
 

@@ -84,13 +84,13 @@ docker rm -f t-offline
 
 Health alone proves nothing about sign-in: the telemetry import fires on the first Better Auth call, not at boot. Before `--no-install`, this container fetched `@opentelemetry/api` (some 640 files) on that call whenever it had a network, and stalled on it when it did not. Run the same `docker diff` on the online container after the golden suite; entries under `.bun/install/cache` mean a runtime install got past the flag (history: `--external hono` in the bundle build fetched hono from npm at cold start).
 
-## Single-libc check (web image, catches silent re-bloat)
+## Pruned files check (web image, catches silent re-bloat)
 
-The web build prunes the unused libc stack from standalone (libc is auto-detected at build; an alpine base means musl). Store-layout or dep-rename drift regresses it back into bloat silently, so assert after any web image build:
+The web build prunes the unused libc stack from standalone (libc is auto-detected at build; an alpine base means musl), and Next's `capsize-font-metrics.json`, which only a build reads. Store-layout or dep-rename drift regresses it back into bloat silently, so assert after any web image build:
 
 ```bash
 docker run --rm --entrypoint sh zerostarter-web -c \
-  'find /app/node_modules \( -name "*linux-*-gnu*" -o -name "*sharp-linux-*" -o -name "*libvips-linux-*" \) ! -type l | grep . && echo "FAIL: glibc stack shipped" && exit 1; echo OK'
+  'find /app/node_modules \( -name "*linux-*-gnu*" -o -name "*sharp-linux-*" -o -name "*libvips-linux-*" -o -name "capsize-font-metrics.json" \) ! -type l | grep . && echo "FAIL: pruned files shipped" && exit 1; echo OK'
 ```
 
 Expect `OK`. `! -type l` skips dangling glibc-named symlinks (expected leftovers); only real files count. Any hit means the excludes in `web/next/next.config.ts` stopped matching, so fix the patterns, never delete the assertion.
@@ -115,7 +115,7 @@ document.body.appendChild(Object.assign(document.createElement("form"), { method
 
 ### In CI
 
-The `auto-e2e` workflow runs this recipe on every pull request into `canary` or `main` and on each push to `canary` (the `canary` to `main` pull request skips it where that push already ran it), through `.github/docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. It splits the suite into shards, one compose stack each, as many as the time budget in `packages/scripts/src/test-shards.ts` needs, and `e2e` is the one check over every shard. Reproduce one shard locally in a scratch checkout with the workflow's commands.
+The `auto-e2e` workflow runs this recipe on every pull request into `canary` or `main` and on each push to `canary` (the `canary` to `main` pull request skips it where that push already ran it), through `.github/docker-compose.e2e.yml` and `packages/scripts/src/e2e-env.ts`. It runs in one shard on one compose stack, whose check is `auto-e2e-result`. With the repository variable `E2E_SHARDS` set to `[1,2]` it runs in two, `auto-e2e-result (1/2)` and `auto-e2e-result (2/2)`. Reproduce one shard locally in a scratch checkout with the workflow's commands.
 
 ## Notes
 
