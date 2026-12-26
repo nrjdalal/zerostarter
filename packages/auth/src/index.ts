@@ -1,3 +1,4 @@
+import { AVATAR_ORIGINS } from "@packages/config/limits"
 import {
   account,
   db,
@@ -12,6 +13,7 @@ import {
 } from "@packages/db"
 import { env } from "@packages/env/auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
@@ -88,6 +90,21 @@ export const auth = betterAuth({
       update: { after: recordLastActive },
     },
     user: { delete: { before: deleteUser } },
+  },
+  hooks: {
+    before: createAuthMiddleware(async ({ body, path }) => {
+      if (path !== "/update-user" || (body?.image ?? "") === "") return
+      const url = typeof body.image === "string" ? URL.parse(body.image) : null
+      if (url && AVATAR_ORIGINS.includes(`${url.protocol}//${url.host}`)) {
+        return { context: { body: { image: url.href } } }
+      }
+      throw new APIError("BAD_REQUEST", {
+        message:
+          url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
+            ? `Pictures from ${url.hostname} are not allowed.`
+            : "This picture address is not allowed.",
+      })
+    }),
   },
   onAPIError: {
     throw: true,
