@@ -75,8 +75,6 @@ export const OrgSwitcher = () => {
   const [switched, setSwitched] = useState<{ organizationId: string; session: typeof session }>()
   const activeOrgId =
     switched?.session === session ? switched?.organizationId : session?.session.activeOrganizationId
-  const showSwitched = (organizationId: string) =>
-    setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
   const listedOrg = orgs?.find((org) => org.id === activeOrgId)
 
   // WHY: the list stops at 100, and this read also clears an active organization that the person has left
@@ -117,7 +115,7 @@ export const OrgSwitcher = () => {
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       // WHY: a session read from before this switch can still land and name an older one, so a new read stops it now; it also stands in for the auth client's own, 10 ms later
       authClient.$store.notify("$sessionSignal")
-      showSwitched(organizationId)
+      setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
     } catch (error) {
       toast.add({
         title: errorText(error, "Can't switch organization. Try again."),
@@ -209,7 +207,7 @@ export const OrgSwitcher = () => {
           onCreated={async (organizationId) => {
             if (session?.user.id) setLastOrgId(session.user.id, organizationId)
             await refetchOrgs()
-            showSwitched(organizationId)
+            setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
           }}
           open={createDialogOpen}
           setOpen={setCreateDialogOpen}

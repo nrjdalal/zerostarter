@@ -282,6 +282,15 @@ describe("org switcher's name", () => {
     },
   )
 
+  test("a session slower than the list keeps it loading until the name is there", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    slow = "get-session"
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual([LOADING, "Org a"])
+    })
+  })
+
   test("a switch shows the new one when the read after it fails", async () => {
     joined = [org("a"), org("b")]
     cookie = row = "a"
