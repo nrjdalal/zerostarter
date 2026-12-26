@@ -90,11 +90,12 @@ const scanUsedDeps = async (pkgPaths: string[]) => {
   const usedVersions = new Map<string, Set<string>>()
 
   for (const relPath of pkgPaths) {
-    const pkg: PackageJson = await Bun.file(relPath)
-      .json()
-      .catch((cause) => {
-        throw new Error(`${relPath} is not valid JSON`, { cause })
-      })
+    let pkg: PackageJson
+    try {
+      pkg = await Bun.file(relPath).json()
+    } catch {
+      continue
+    }
 
     for (const section of DEP_SECTIONS) {
       const deps = pkg[section]
@@ -172,8 +173,15 @@ const main = async () => {
   await writeJsonFileIfChanged(rootPkgPath, rootPkg, rootRaw)
 
   for (const relPath of pkgPaths) {
-    const raw = await Bun.file(relPath).text()
-    const pkg: PackageJson = JSON.parse(raw)
+    let raw: string
+    let pkg: PackageJson
+
+    try {
+      raw = await Bun.file(relPath).text()
+      pkg = JSON.parse(raw) as PackageJson
+    } catch {
+      continue
+    }
 
     let mutated = false
     for (const section of DEP_SECTIONS) {
