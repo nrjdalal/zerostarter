@@ -11,7 +11,7 @@ const web = createRequire(fromRoot("web/next/package.json"))
 GlobalRegistrator.register()
 
 // WHY: the table imports the ESM builds, and the context lives per build, so the providers come from the same ones.
-const { QueryClient, QueryClientProvider } = await import(
+const { onlineManager, QueryClient, QueryClientProvider } = await import(
   Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
 )
 const { NuqsTestingAdapter } = await import(
@@ -33,14 +33,14 @@ type Row = { id: string; status: string }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
-test("a scroll to the end while a reload runs does not cancel it", async () => {
+// WHY: page 1 of 2 is loaded and the end is far off; reload() writes, refreshes, and scrolls to the end while that reload is out.
+const mount = async () => {
+  const server = { hold: Promise.resolve(), status: "Active" }
   const asked: number[] = []
-  let status = "Active"
-  let hold = Promise.resolve()
   const fetchPage = async ({ page }: { page: number }) => {
     asked.push(page)
-    const answer = { id: `${page}`, status }
-    await hold
+    const answer = { id: `${page}`, status: server.status }
+    await server.hold
     return { hasNextPage: page < 2, page, rows: [answer], total: 2 }
   }
   const columns = [textColumn<Row, "status">("status", "Status")]
@@ -65,24 +65,46 @@ test("a scroll to the end while a reload runs does not cancel it", async () => {
   let height = 1000
   Object.defineProperty(region, "scrollHeight", { get: () => height })
   await settle()
+
+  const reload = async () => {
+    server.status = "Banned"
+    const refreshed = data.refresh()
+    await settle()
+    height = 0
+    region.dispatchEvent(new Event("scroll"))
+    await settle()
+    return refreshed
+  }
+  const statuses = () => data.table.getRowModel().rows.map((row) => row.original.status)
+  return { asked, reload, root, server, statuses }
+}
+
+test("a scroll to the end while a reload runs does not cancel it", async () => {
+  const { asked, reload, root, server, statuses } = await mount()
   expect(asked).toEqual([1])
 
-  status = "Banned"
-  const reload = Promise.withResolvers<void>()
-  hold = reload.promise
-  const refreshed = data.refresh()
-  await settle()
-  height = 0
-  region.dispatchEvent(new Event("scroll"))
-  await settle()
-  reload.resolve()
-  await refreshed
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  const reloaded = reload()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  answer.resolve()
+  await reloaded
   await settle()
 
-  expect(data.table.getRowModel().rows.map((row) => row.original.status)).toEqual([
-    "Banned",
-    "Banned",
-  ])
+  expect(statuses()).toEqual(["Banned", "Banned"])
+  expect(asked).toEqual([1, 1, 2])
+  flushSync(() => root.unmount())
+})
+
+test("a scroll to the end while a reload waits for the network does not cancel it", async () => {
+  const { asked, reload, root, statuses } = await mount()
+
+  onlineManager.setOnline(false)
+  await reload()
+  onlineManager.setOnline(true)
+  await settle()
+
+  expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 2])
   flushSync(() => root.unmount())
 })
