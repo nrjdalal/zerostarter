@@ -32,6 +32,18 @@ test("copies .next/static and public beside the standalone server", () => {
   )
 })
 
+test("takes the trace lists out of the standalone server and leaves the build's own", () => {
+  const trace = ".next/server/app/page.js.nft.json"
+  const server = join(app, ".next/standalone/web/next")
+  put(join(app, trace))
+  put(join(server, trace))
+  put(join(server, ".next/server/app/page.js"))
+  copyStandaloneAssets(app, root)
+  expect(existsSync(join(server, trace))).toBe(false)
+  expect(existsSync(join(server, ".next/server/app/page.js"))).toBe(true)
+  expect(existsSync(join(app, trace))).toBe(true)
+})
+
 test("leaves a build with no standalone output as it is", () => {
   expect(copyStandaloneAssets(app, root)).toBe(false)
   expect(existsSync(join(app, ".next/standalone"))).toBe(false)
