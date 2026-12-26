@@ -398,6 +398,8 @@ export const useDataTable = <TRow extends RowData>({
     state: { columnFilters, globalFilter, rowSelection, sorting },
   })
 
+  const failure = query.error ? errorText(query.error) : undefined
+
   return {
     error: query.error,
     isError: query.isError,
@@ -408,7 +410,7 @@ export const useDataTable = <TRow extends RowData>({
     selected: table.getFilteredSelectedRowModel().rows.map((row) => row.original),
     table,
     tableProps: {
-      errorMessage: query.error ? errorText(query.error) : undefined,
+      errorMessage: query.isFetchNextPageError ? "Can't load more rows." : failure,
       hasMore: query.hasNextPage && !refreshing,
       isError: query.isError,
       isLoading: query.isPending,
@@ -644,7 +646,7 @@ export const DataTable = <TData extends RowData>({
         )}
         {isError && rows.length > 0 && (
           <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-            Can't load more rows.
+            {errorMessage}
             {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
         )}
