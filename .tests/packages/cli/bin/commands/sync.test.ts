@@ -413,19 +413,29 @@ describe("a sync against a local copy of the starter", () => {
     expect(
       Object.keys(JSON.parse(readFileSync(join(project, "package.json"), "utf8")).scripts)[0],
     ).toBe("a-new-script")
-    const checks = [
-      ["bun", "fmt", "--check", "package.json", "api/hono/package.json"],
-      ["bun", "run", "turbo", "run", "check-types"],
-    ]
-    for (const cmd of checks) {
-      const run = Bun.spawnSync(cmd, { cwd: project })
-      expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({ exitCode: 0 })
+    const site = readFileSync(join(project, SITE), "utf8")
+    // KEEP ORDER: the project as synced first, then with the text for /llms-full.txt in neither file
+    const openings = [
+      [site, "Acme sells tickets."],
+      [site.replace(/^ {2}llmsFullPreamble: .*\n/m, ""), ""],
+    ] as const
+    const env = { ...process.env, SKIP_ENV_VALIDATION: "true" }
+    const print = 'console.log((await import("@/lib/llms")).llmsFullPreamble)'
+    for (const [content, opening] of openings) {
+      await Bun.write(join(project, SITE), content)
+      const checks = [
+        ["bun", "fmt", "--check", "package.json", "api/hono/package.json"],
+        ["bun", "run", "turbo", "run", "check-types"],
+      ]
+      for (const cmd of checks) {
+        const run = Bun.spawnSync(cmd, { cwd: project })
+        expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({
+          exitCode: 0,
+        })
+      }
+      const text = Bun.spawnSync(["bun", "-e", print], { cwd: join(project, "web/next"), env })
+      expect(text.stdout.toString(), text.stderr.toString()).toBe(`${opening}\n`)
     }
-    const text = Bun.spawnSync(
-      ["bun", "-e", 'console.log((await import("@/lib/llms")).llmsFullPreamble)'],
-      { cwd: join(project, "web/next"), env: { ...process.env, SKIP_ENV_VALIDATION: "true" } },
-    )
-    expect(text.stdout.toString(), text.stderr.toString()).toBe("Acme sells tickets.\n")
   }, 300_000)
 
   test("a file the owner kept gets a diff of the starter's change alone, and a file the starter removed is named", async () => {
