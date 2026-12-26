@@ -26,10 +26,10 @@ const CELL = 80
 const RADIUS = 192
 const grid = { cols: 19, rows: 60 }
 
-const byHand = (x: number, y: number) =>
-  Array.from({ length: grid.cols * grid.rows }, (_, index) => index).filter((index) => {
-    const cx = ((index % grid.cols) + 0.5) * CELL
-    const cy = (Math.floor(index / grid.cols) + 0.5) * CELL
+const byHand = (x: number, y: number, { cols, rows } = grid) =>
+  Array.from({ length: cols * rows }, (_, index) => index).filter((index) => {
+    const cx = ((index % cols) + 0.5) * CELL
+    const cy = (Math.floor(index / cols) + 0.5) * CELL
     return Math.hypot(x - cx, y - cy) < RADIUS
   })
 
@@ -45,6 +45,38 @@ describe("cellsNear", () => {
     expect(counts[0]).toBeLessThanOrEqual(25)
     expect(counts[1]).toBe(counts[0])
   })
+})
+
+test("only the icons near the mouse are lit, and those it has left go out", async () => {
+  const ask = spyOn(window, "requestAnimationFrame").mockImplementation((asked) => {
+    asked(0)
+    return 1 as never
+  })
+  const page = document.createElement("main")
+  Object.defineProperty(page, "scrollHeight", { value: 4000 })
+  const root = createRoot(page)
+  try {
+    flushSync(() => root.render(createElement(LandingBackground)))
+    const layer = page.firstElementChild!
+    while (!layer.childElementCount) await Bun.sleep(1)
+    layer.getBoundingClientRect = () => new DOMRect(0, -1000)
+    const icons = Array.from(layer.children) as HTMLElement[]
+    const cols = Math.ceil(window.innerWidth / CELL) + 1
+    for (const [clientX, clientY] of [
+      [440, 320],
+      [470, 320],
+      [900, 700],
+    ]) {
+      window.dispatchEvent(new MouseEvent("mousemove", { clientX, clientY }))
+      const lit = icons.flatMap((icon, index) => (Number(icon.style.opacity) > 0 ? [index] : []))
+      expect(lit).toEqual(byHand(clientX, clientY + 1000, { cols, rows: icons.length / cols }))
+    }
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 470, clientY: 320 }))
+    expect(icons[16 * cols + 5].style.transform).toMatch(/^translate\(10\.\d+px, 0px\) scale\(2\.0/)
+  } finally {
+    flushSync(() => root.unmount())
+    ask.mockRestore()
+  }
 })
 
 test("a frame that waits while the page gets shorter reaches no icon that is gone", async () => {
@@ -79,7 +111,7 @@ test("a frame that waits while the page gets shorter reaches no icon that is gon
       frame?.(0)
     }
     const icons = layer.childElementCount
-    // WHY: React leaves room for a frame between its removal of the icons and its effects only when the removal is slow, so the first one sleeps past React's 5 ms.
+    // WHY: React leaves room for a frame between its removal of the icons and a plain effect only when the removal is slow, so the first one sleeps past React's 5 ms.
     const shorter = Promise.withResolvers<void>()
     const removeChild = layer.removeChild.bind(layer)
     layer.removeChild = (icon) => {

@@ -41,7 +41,7 @@ export const cellsNear = (x: number, y: number, { cols, rows }: { cols: number; 
   const span = (offset: number, count: number) => {
     const first = Math.max(0, Math.ceil((offset - RADIUS) / CELL - 0.5))
     const last = Math.min(count - 1, Math.floor((offset + RADIUS) / CELL - 0.5))
-    return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i)
+    return Array.from({ length: last - first + 1 }, (_, i) => first + i)
   }
   return span(y, rows).flatMap((r) =>
     span(x, cols).flatMap((c) => {
@@ -89,7 +89,7 @@ export const LandingBackground = () => {
       raf = requestAnimationFrame(() => {
         const layer = ref.current
         if (!layer) return
-        // The layer scrolls with the page, so offset icon positions by its live viewport rect.
+        // WHY: the layer scrolls with the page, so its live viewport rect turns the mouse's place into one on the grid.
         const rect = layer.getBoundingClientRect()
         const x = mx - rect.left
         const y = my - rect.top
