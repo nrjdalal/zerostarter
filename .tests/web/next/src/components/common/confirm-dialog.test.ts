@@ -1,11 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 
-import { fromRoot } from "../../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
+import { web } from "../../../../../root"
 
 type Props = Record<string, unknown>
 

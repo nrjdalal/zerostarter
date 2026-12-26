@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 
@@ -13,9 +12,7 @@ import {
   useBulkAction,
 } from "../../../../../../web/next/src/lib/api/bulk"
 import { UserError } from "../../../../../../web/next/src/lib/error-text"
-import { fromRoot } from "../../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
+import { fromRoot, web } from "../../../../../root"
 
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()

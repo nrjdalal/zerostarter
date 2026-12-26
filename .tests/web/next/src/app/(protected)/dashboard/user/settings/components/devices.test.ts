@@ -1,11 +1,8 @@
 import { afterAll, beforeEach, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 
-import { fromRoot } from "../../../../../../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
+import { fromRoot, web } from "../../../../../../../../../root"
 
 process.env.SKIP_ENV_VALIDATION = "true"
 

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import type { DataTablePageInput } from "../../../../../web/next/src/components/data-table"
 import type { ApiError } from "../../../../../web/next/src/lib/api/client"
@@ -12,9 +11,8 @@ import {
 } from "../../../../../web/next/src/lib/data-table-layout"
 import type { ColumnConfig } from "../../../../../web/next/src/lib/data-table-layout"
 import { UserError } from "../../../../../web/next/src/lib/user-error"
-import { fromRoot } from "../../../../root"
+import { web } from "../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const { MAX_EMAIL_LENGTH } = await import(web.resolve("@packages/config/limits"))
 
 describe("measureLabelPx", () => {
