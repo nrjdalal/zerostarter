@@ -5,22 +5,13 @@ import { basename, dirname, join, normalize, parse, resolve } from "pathe"
 
 import { convertRepo } from "@/convert"
 import { dockerRunning, hasPostgresUrl, provisionDatabase, seedEnv } from "@/db"
-import {
-  bunInstall,
-  fetchZerostarter,
-  gitBranch,
-  gitCommitAll,
-  gitInit,
-  requireGitIdentity,
-} from "@/git"
+import { fetchZerostarter, gitBranch, gitCommitAll, gitInit, requireGitIdentity } from "@/git"
 import { exists } from "@/io"
-import { regenerateSkillTables } from "@/skills"
-import { run } from "@/spawn"
 import { DEFAULT_FEATURES } from "@/templates"
 import type { FeatureFlags } from "@/templates"
 
 import { parseArgsOrExit } from "./_args"
-import { ensureBun } from "./_bun"
+import { ensureBun, installAndFormat } from "./_bun"
 import {
   cancel,
   intro,
@@ -131,11 +122,8 @@ export const init = async (argv: string[]) => {
   const anyFeatureFlag = FEATURE_DEFS.some((f) => flags[f.flag] || flags[`no-${f.flag}`])
   const chosenFeatures: FeatureFlags = { ...DEFAULT_FEATURES }
   for (const f of FEATURE_DEFS) {
-    chosenFeatures[f.value] = flags[`no-${f.flag}`]
-      ? false
-      : flags[f.flag]
-        ? true
-        : DEFAULT_FEATURES[f.value]
+    if (flags[`no-${f.flag}`]) chosenFeatures[f.value] = false
+    else if (flags[f.flag]) chosenFeatures[f.value] = true
   }
 
   let dir = positionals[0] ?? "."
@@ -242,13 +230,7 @@ export const init = async (argv: string[]) => {
     convertRepo(target, brand, chosenFeatures),
   )
 
-  await bunInstall(target)
-
-  // Fill the generated skills tables in the AGENTS.md the rebrand just wrote, so the fork's first commit does not trip its own pre-commit hook on empty ones.
-  await regenerateSkillTables(target)
-
-  // WHY: a long project name wraps a line of site.ts, which the templates cannot know; an older bun has no fmt, and the project still stands without it
-  await run("bun", ["fmt"], target).catch(() => "")
+  await installAndFormat(target)
 
   await gitCommitAll(target, `ci(init): re-baseline as ${name}`)
 
@@ -281,11 +263,9 @@ export const init = async (argv: string[]) => {
         logWarn(
           "Database setup failed; set POSTGRES_URL in .env yourself.",
           detail
-            ? detail
-                .split("\n")
-                .filter((l) => l.trim())
-                .slice(-5)
-            : [],
+            .split("\n")
+            .filter((l) => l.trim())
+            .slice(-5),
         )
       }
     }
