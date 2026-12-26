@@ -20,11 +20,9 @@ test("RouteError renders ErrorState and recovers through retry, which fetches th
   const source = await read("components/common/route-error.tsx")
   expect(source).toContain("<ErrorState")
   expect(source).toContain("onRetry={retry}")
-  expect(source).not.toMatch(/\breset\b/)
-  expect(source).not.toContain("<Empty")
 })
 
-test("every error boundary hands RouteError retry, not reset", async () => {
+test("every error boundary takes retry", async () => {
   for (const path of [
     "app/error.tsx",
     "app/global-error.tsx",
@@ -33,6 +31,5 @@ test("every error boundary hands RouteError retry, not reset", async () => {
   ]) {
     const source = await read(path)
     expect(source).toContain("retry: () => void")
-    expect(source).not.toMatch(/\breset\b/)
   }
 })

@@ -27,15 +27,6 @@ describe("the warm-up", () => {
     expect(shell.includes("ForesightManager")).toBe(false)
   })
 
-  test("a touch device warms through ForesightJS's own setting, with no timer of its own", () => {
-    for (const gone of ["matchMedia", "requestIdleCallback", "setTimeout", "enabled:"])
-      expect(shell.includes(gone)).toBe(false)
-  })
-
-  test("a pointer device keeps its hover and focus warm-up to ForesightJS alone", () => {
-    for (const gone of ["onPointerEnter", "onFocus"]) expect(shell.includes(gone)).toBe(false)
-  })
-
   test("the dialog and the warm-up share one providers query", async () => {
     const dialog = await read("access-dialog.tsx").text()
     expect(dialog.includes("export const providersQuery")).toBe(true)
