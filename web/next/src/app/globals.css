@@ -159,6 +159,7 @@
 
 /* fumadocs */
 #nd-page {
+  /* WHY: WebKit 16.4 paints no plain block inside the overflow-x: clip of Fumadocs' layout, so the article is positioned. */
   @apply relative mt-10;
 }
 

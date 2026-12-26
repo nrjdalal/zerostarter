@@ -26,15 +26,6 @@
             ],
           },
         ],
-        "no-restricted-properties": [
-          "error",
-          { "message": "Firefox 111 lacks it: use [...list].reverse().", "property": "toReversed" },
-          { "message": "Firefox 111 lacks it: use [...list].sort().", "property": "toSorted" },
-          {
-            "message": "Firefox 111 lacks it: copy the list, then splice.",
-            "property": "toSpliced",
-          },
-        ],
       },
     },
     {

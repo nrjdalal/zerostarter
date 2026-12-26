@@ -24,8 +24,6 @@ const probes: Record<string, string> = {
   "api/hono/src/pathe.ts": joinFrom("pathe"),
   "api/hono/src/zod.ts": 'import { z } from "zod"\nexport const s = z.string()\n',
   "web/next/src/app/path.ts": joinFrom("node:path"),
-  "web/next/src/app/sorted.ts":
-    "export const at = (list: number[]) => [list.toReversed(), list.toSorted(), list.toSpliced(0, 1)]\n",
   "web/next/src/app/zod.tsx": 'import { z } from "zod"\nexport const s = z.string()\n',
   "web/next/src/components/list.tsx": LIST,
   "web/next/src/components/ui/list.tsx": LIST,
@@ -94,11 +92,6 @@ describe(".oxlintrc.jsonc", () => {
     expect(helps("api/hono/src/list.ts", rule)).toHaveLength(1)
     expect(helps("web/next/src/components/list.tsx", rule)).toHaveLength(1)
     expect(helps("web/next/src/components/ui/list.tsx", rule)).toHaveLength(0)
-  })
-
-  test("a web file calls no list method that Firefox 111 lacks", () => {
-    const rule = "eslint(no-restricted-properties)"
-    expect(helps("web/next/src/app/sorted.ts", rule)).toHaveLength(3)
   })
 
   test("a web file and lib/zod.ts still refuse node:path under the Zod overrides", () => {

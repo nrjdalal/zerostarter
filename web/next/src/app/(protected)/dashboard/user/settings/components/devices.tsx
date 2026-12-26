@@ -57,7 +57,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
   const current = sessions.data?.filter((session) => session.id === currentSessionId) ?? []
   const others = (sessions.data ?? [])
     .filter((session) => session.id !== currentSessionId)
-    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+    .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
 
   return (
     <section aria-labelledby="devices" className="flex flex-col gap-2">
