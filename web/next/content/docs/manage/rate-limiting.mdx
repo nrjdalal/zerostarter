@@ -60,6 +60,18 @@ Each limiter uses an in-memory store scoped to one server instance, so limits ar
 
 The key resolver has an API-key branch, but nothing supplies it: no limiter passes a key resolver, and the starter has no API-key authentication at all. Auth is session-based (a cookie or session token resolved by Better Auth), so in practice requests key by user id or IP. To add API-key auth, validate the key in a middleware and pass a resolver into the limiter so the `apikey:` tier starts firing.
 
+## The visitor's address at sign-in
+
+Sign-in has a limit of its own, which Better Auth keeps for each visitor's address. It reads that address from `x-forwarded-for`. On Fly, Railway and Render it also knows the host's own header, so there is nothing to set.
+
+Behind a CDN, a load balancer or two proxies in a row, name the header that carries the visitor's address:
+
+```bash
+HONO_CLIENT_IP_HEADER=cf-connecting-ip
+```
+
+Name a header only if your host always writes it, and only if nobody can reach the API past your host. Otherwise a visitor can choose the address. If the API logs "Rate limiting could not determine a client IP", this is the setting to write. The limits above do not read it.
+
 ## Next
 
 - [API Conventions](/docs/manage/api-conventions): the error envelope the `429` uses, and the rest of the middleware chain.

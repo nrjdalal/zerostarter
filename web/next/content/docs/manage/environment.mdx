@@ -5,7 +5,7 @@ title: Environment Variables
 description: One validated .env, read per-consumer so client code can never touch server secrets.
 ---
 
-There is one `.env` at the repo root, and no code outside `packages/env` reads `process.env` directly, with two exceptions. A variable the hosting platform injects rather than you configuring (`PORT`, `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_*`) is read at the point of use and belongs in neither the schema nor `.env.example`. The server-only `INTERNAL_API_URL` is read in `web/next/src/lib/config.ts`, since the browser loads that file too. Each consumer imports a validated, typed slice of the environment from `@packages/env/<name>`, so there is one place to set a variable, every variable is checked at boot instead of surfacing as `undefined` mid-request, and server secrets are structurally unable to reach the browser.
+There is one `.env` at the repo root, and no code outside `packages/env` reads `process.env` directly, with two exceptions. A variable the hosting platform injects rather than you configuring (`FLY_APP_NAME`, `PORT`, `RAILWAY_PROJECT_ID`, `RENDER`, `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_*`) is read at the point of use and belongs in neither the schema nor `.env.example`. The server-only `INTERNAL_API_URL` is read in `web/next/src/lib/config.ts`, since the browser loads that file too. Each consumer imports a validated, typed slice of the environment from `@packages/env/<name>`, so there is one place to set a variable, every variable is checked at boot instead of surfacing as `undefined` mid-request, and server secrets are structurally unable to reach the browser.
 
 ## One file, read per consumer
 
@@ -23,7 +23,7 @@ At runtime the api binds `process.env.PORT` when the host injects one (portless 
 The four slices, each a Zod schema that validates only what that consumer needs:
 
 - **`@packages/env/api-hono`**: `HONO_APP_URL`, `HONO_PORT`, the rate-limit knobs, `HONO_TRUSTED_ORIGINS`, the optional `HOST` (the interface it listens on), and the optional `AGENT_SIGNIN_ENABLED` (gates the local agent sign-in)
-- **`@packages/env/auth`**: `BETTER_AUTH_SECRET`, `HONO_APP_URL`, `HONO_TRUSTED_ORIGINS`, the optional OAuth pairs, and the optional `HONO_WEB_URL` (names the web origin on a public hosting suffix when `HONO_TRUSTED_ORIGINS` holds more than one; otherwise inferred)
+- **`@packages/env/auth`**: `BETTER_AUTH_SECRET`, `HONO_APP_URL`, `HONO_TRUSTED_ORIGINS`, the optional OAuth pairs, the optional `HONO_CLIENT_IP_HEADER`, and the optional `HONO_WEB_URL` (names the web origin on a public hosting suffix when `HONO_TRUSTED_ORIGINS` holds more than one; otherwise inferred)
 - **`@packages/env/db`**: `POSTGRES_URL`
 - **`@packages/env/web-next`**: the server-only `INTERNAL_API_URL` plus the client `NEXT_PUBLIC_*` vars
 
@@ -43,6 +43,7 @@ A variable that is missing or malformed at startup fails validation with a messa
 | `GITHUB_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on GitHub sign-in when both are set                                                                         |
 | `GOOGLE_CLIENT_ID` / `_SECRET`      | `auth`              | optional | Turns on Google sign-in when both are set                                                                         |
 | `HONO_APP_URL`                      | `api-hono`, `auth`  | required | The api's public origin; the cookie scope and Better Auth's `baseURL` derive from it                              |
+| `HONO_CLIENT_IP_HEADER`             | `auth`              | none     | The [header](/docs/manage/rate-limiting) in which your host sends the visitor's address                           |
 | `HONO_PORT`                         | `api-hono`          | `4000`   | The port the api binds when the host injects no `PORT`                                                            |
 | `HONO_RATE_LIMIT`                   | `api-hono`          | `60`     | [Requests per window](/docs/manage/rate-limiting); signed-in users get twice this                                 |
 | `HONO_RATE_LIMIT_WINDOW_MS`         | `api-hono`          | `60000`  | The window, in milliseconds                                                                                       |

@@ -23,6 +23,8 @@ Inside the Compose network the web container can't reach the api at `localhost`:
 
 External clients still use the mapped ports (`localhost:3000`, `localhost:4000`). You don't set `INTERNAL_API_URL` by hand for Compose: it's already wired.
 
+For a deploy, put one reverse proxy in front of the web and the API, let it write `x-forwarded-for`, and publish only its ports.
+
 ## The images
 
 Both Dockerfiles share one shape, on `oven/bun:1.5.0-alpine`:
