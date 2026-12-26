@@ -21,9 +21,8 @@ const message = await new Promise<string>((resolve, reject) => {
   ws.onerror = () => reject(new Error("the upgrade failed"))
   setTimeout(() => reject(new Error("no message in 3s")), 3000)
 })
-ws.close()
-server.close()
 console.log(JSON.stringify({ listening, message }))
+process.exit(0)
 `
 
 test("on Vercel, createServer returns a server that has not listened, whose WebSocket route still upgrades", async () => {
