@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { readdirSync, readFileSync, statSync } from "node:fs"
 
 import { basename, join, normalize } from "pathe"
 
@@ -14,15 +14,18 @@ const unusedUi = {
     const files = ["content", "src"].flatMap((dir) =>
       readdirSync(join(web, dir), { recursive: true })
         .filter((file) => /\.(mdx?|[cm]?[jt]sx?)$/.test(file))
-        .map((file) => join(dir, file)),
+        .map((file) => join(dir, file))
+        .filter((file) => statSync(join(web, file), { throwIfNoEntry: false })?.isFile()),
     )
     const unused = new Set(files.filter((file) => file.startsWith(ui) && nameOf(file) !== "index"))
     const read = (file) => {
-      // WHY: any quoted path that ends in a part's name counts, so import(), a re-export and a relative path do too, and a path with a variable after @/, ./ or ui/ counts for every part
+      // WHY: any quoted path that ends in a part's name counts, so import(), a re-export and a relative path do too, and a path with a variable after @/, ./ or ui/, import.meta.glob and require.context count for every part
       const text = readFileSync(join(web, file), "utf8")
       const paths = text.matchAll(/["'`](?=([^"'`\s]*\/[^"'`\s]*)["'`])/g)
       const names = new Set([...paths].map(([, path]) => nameOf(path)))
-      const any = /(\bui|[@.])\/[\w./-]*(\$\{|["'`]\s*\+)/.test(text)
+      const any = /(\bui|[@.])\/[\w./-]*(\$\{|["'`]\s*\+)|import\.meta\.glob|require\.context/.test(
+        text,
+      )
       for (const part of unused)
         if (any || names.has(nameOf(part))) {
           unused.delete(part)
