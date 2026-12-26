@@ -152,12 +152,14 @@ test.each([
   if (picked) pick(picked)
   else remove()!.click()
   await settle()
+  const stillOffersRemove = remove() !== undefined
   const alert = host.querySelector('[role="alert"]')?.textContent ?? ""
   const toasts = add.mock.calls.map(([options]) => String(options.title))
   const refreshes = refresh.mock.calls.length
   end()
   add.mockRestore()
   expect({ offersRemove, sent }).toEqual({ offersRemove: image !== null, sent: requests })
+  if (alert) expect(stillOffersRemove).toBe(offersRemove)
   expect({ alert, refreshes, toasts }).toEqual(
     said.startsWith("Picture ")
       ? { alert: "", refreshes: 1, toasts: [said] }
