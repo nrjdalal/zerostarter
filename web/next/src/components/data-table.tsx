@@ -369,8 +369,8 @@ export const useDataTable = <TRow extends RowData>({
     redraw({})
   }
   const drop = (ids: string[]) => {
-    const gone = new Set(ids)
-    patch((row) => (getRowId && gone.has(getRowId(row)) ? undefined : row))
+    const removed = new Set(ids)
+    patch((row) => (getRowId && removed.has(getRowId(row)) ? undefined : row))
     void refresh()
   }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it

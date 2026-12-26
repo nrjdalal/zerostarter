@@ -288,6 +288,32 @@ test.each([
   },
 )
 
+test("with every loaded row removed, a reload that fails ends on its cause and Try again", async () => {
+  const { container, drop, ids, refetch, root, server, text } = await mount()
+  const cause = "You are offline."
+
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  drop(["1"])
+  await settle()
+  expect(container.querySelector('[role="status"]')).not.toBeNull()
+  answer.reject(new UserError(cause))
+  await settle()
+
+  expect(ids()).toEqual([])
+  expect(container.querySelector('[role="status"]')).toBeNull()
+  expect(text()).toContain(cause)
+  expect(text()).toContain("Try again")
+  expect(text()).not.toContain("No results")
+
+  server.hold = Promise.resolve()
+  await refetch()
+  await settle()
+  expect(ids()).toEqual(["1"])
+  expect(text()).not.toContain(cause)
+  flushSync(() => root.unmount())
+})
+
 test("a write saved before a new view has its first rows shows at once, and that view loads again", async () => {
   const { patch, refresh, root, server, sort, statuses } = await mount()
 
