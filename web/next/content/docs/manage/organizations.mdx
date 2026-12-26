@@ -21,6 +21,8 @@ Five tables in `packages/db/src/schema/auth.ts` hold the tenancy, cascading from
 | `teamMember`   | A user's membership in a team (flat, no per-team role).                                 |
 | `invitation`   | A pending invite: `email`, target `role`, optional `teamId`, `status`, and `expiresAt`. |
 
+A `logo` takes an address from [GitHub, Google or a host you add](/docs/manage/authentication#sign-in-methods).
+
 The active organization and team ride on the session row itself as `session.activeOrganizationId` and `session.activeTeamId`, so every request knows the current tenant without a second lookup.
 
 ## Roles

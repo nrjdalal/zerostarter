@@ -68,6 +68,24 @@ export const enabledSocialProviders: SocialProvider[] = [
   ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? (["google"] as const) : []),
 ]
 
+const PICTURE_FIELDS: Record<string, string> = {
+  "/organization/create": "logo",
+  "/organization/update": "logo",
+  "/sign-up/email": "image",
+  "/update-user": "image",
+}
+
+const listedPicture = (value: unknown) => {
+  const url = typeof value === "string" ? URL.parse(value) : null
+  if (url && AVATAR_ORIGINS.includes(`${url.protocol}//${url.host}`)) return url.href
+  throw new APIError("BAD_REQUEST", {
+    message:
+      url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
+        ? `Pictures from ${url.hostname} are not allowed.`
+        : "This picture address is not allowed.",
+  })
+}
+
 export const auth = betterAuth({
   baseURL: webOrigin ?? env.HONO_APP_URL,
   database: drizzleAdapter(db, {
@@ -93,17 +111,12 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async ({ body, path }) => {
-      if (path !== "/update-user" || (body?.image ?? "") === "") return
-      const url = typeof body.image === "string" ? URL.parse(body.image) : null
-      if (url && AVATAR_ORIGINS.includes(`${url.protocol}//${url.host}`)) {
-        return { context: { body: { image: url.href } } }
-      }
-      throw new APIError("BAD_REQUEST", {
-        message:
-          url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
-            ? `Pictures from ${url.hostname} are not allowed.`
-            : "This picture address is not allowed.",
-      })
+      const field = PICTURE_FIELDS[path]
+      const inData = path === "/organization/update"
+      const value = (inData ? body?.data : body)?.[field]
+      if (!field || (value ?? "") === "") return
+      const picture = { [field]: listedPicture(value) }
+      return { context: { body: inData ? { data: picture } : picture } }
     }),
   },
   onAPIError: {

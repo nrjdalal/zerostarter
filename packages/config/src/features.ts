@@ -16,8 +16,9 @@ export const FEATURES = [
     help: "The /api/docs API reference",
     key: "apiDocs",
     label: "API docs",
-    off: 'both 404 and the navbar "API Docs" link is hidden',
-    surface: "`/api/docs` Scalar reference UI + the `/api/openapi.json` spec",
+    off: 'all 404 and the navbar "API Docs" link is hidden',
+    surface:
+      "`/api/docs` Scalar reference UI, the `/api/openapi.json` spec, `/api/auth/reference` and `/api/auth/open-api/*`",
   },
   {
     name: "blog",
