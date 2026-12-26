@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/toast"
+import { openLazy } from "@/lib/open-lazy"
 
 const loadAccessDialog = () => import("./access-dialog")
 // WHY: a lost file must leave the page as it is, where React.lazy alone would show the error page.
@@ -57,14 +57,7 @@ export const Access = ({ labelClassName }: { labelClassName?: string }) => {
         aria-expanded={open}
         onClick={() => {
           if (error !== null) clearError()
-          setOpen(true)
-          loadAccessDialog().then(setDialog, () => {
-            setOpen(false)
-            toast.add({
-              title: "Can't open this. Reload the page.",
-              type: "error",
-            })
-          })
+          openLazy(loadAccessDialog, setDialog, setOpen)
         }}
       >
         <span className={labelClassName}>Login</span>

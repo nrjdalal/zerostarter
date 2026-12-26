@@ -1,0 +1,26 @@
+{
+  "name": "@packages/shared",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    "./errors": {
+      "types": "./dist/errors.d.mts",
+      "default": "./dist/errors.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "bun check"
+  },
+  "devDependencies": {
+    "@packages/tooling": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

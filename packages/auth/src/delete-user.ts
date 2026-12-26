@@ -1,5 +1,6 @@
 import { DELETE_ACCOUNT_SIGN_IN_AGE } from "@packages/config/limits"
 import { db, member, organization, team, teamMember, user } from "@packages/db"
+import { SIGN_IN_AGAIN } from "@packages/shared/errors"
 import type { GenericEndpointContext } from "better-auth"
 import { APIError } from "better-auth/api"
 import { and, asc, eq, gt, inArray, ne, or, sql } from "drizzle-orm"
@@ -25,7 +26,7 @@ export const deleteUser = async (
   ) {
     throw new APIError("FORBIDDEN", {
       code: "SESSION_NOT_FRESH",
-      message: "Sign in again to delete your account.",
+      message: SIGN_IN_AGAIN,
     })
   }
   await db.transaction(async (tx) => {

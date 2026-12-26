@@ -3,12 +3,7 @@ import { expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { manifestPaths } from "../packages/scripts/src/deps-manager"
-import {
-  ERROR_TEXT_LIMIT,
-  errorWords,
-  NO_CONNECTION,
-  OUR_FAULT,
-} from "../web/next/src/lib/error-text"
+import { ERROR_TEXT_LIMIT } from "../web/next/src/lib/error-text"
 import { routes } from "../web/next/src/lib/routes"
 import { git } from "./git"
 import { scan } from "./glob"
@@ -168,6 +163,8 @@ const WORDS_AT: Record<string, number> = {
   UserError: 0,
 }
 
+const SENTENCE = /^[A-Z].* .*\.$/
+
 const wordsIn = (path: string, text: string) => {
   const found: string[] = []
   const strings = (node: any) => {
@@ -195,6 +192,7 @@ const wordsIn = (path: string, text: string) => {
     CallExpression: call,
     NewExpression: call,
     VariableDeclarator: ({ id, init }: any) => {
+      if (init?.type === "Literal" && SENTENCE.test(init.value)) strings(init)
       if (!/(?:messages|words)$/i.test(id.name ?? "")) return
       for (const { value } of init?.properties ?? init?.expression?.properties ?? []) strings(value)
       for (const { elements } of init?.arguments?.[0]?.elements ?? []) strings(elements?.[1])
@@ -210,7 +208,7 @@ const errorSources = async () => {
   const found: [string, string][] = []
   for (const glob of [
     "api/hono/src/**/*.ts",
-    "packages/auth/src/**/*.ts",
+    "packages/{auth,shared}/src/**/*.ts",
     "web/next/src/**/*.{ts,tsx}",
   ])
     for await (const path of scan(glob, root))
@@ -222,7 +220,7 @@ const errorSources = async () => {
 test("each sentence for a person fits the limit, a name in it not counted, and holds no path, constant or code", async () => {
   const words = (await errorSources()).flatMap(([path, text]) => wordsIn(path, text))
   expect(words.length).toBeGreaterThan(50)
-  expect([...words, NO_CONNECTION, OUR_FAULT, ...errorWords.values()].filter(misfit)).toEqual([])
+  expect(words.filter(misfit)).toEqual([])
 })
 
 test.each([
@@ -230,8 +228,41 @@ test.each([
   ["a path", `toast.add({ title: "Can't read /etc/hosts.", type: "error" })`],
   ["a constant", `new ApiError(500, "X", "HONO_PORT is not set.")`],
   ["a code", `errorText(error, "The server said ECONNREFUSED.")`],
+  ["a path in a constant", `export const GONE = "Can't read /etc/hosts."`],
 ])("a sentence with %s is found", (_, text) => {
   expect(wordsIn("web/a.ts", text).filter(misfit)).toHaveLength(1)
+})
+
+const repeated = (files: [string, string][]) => {
+  const places: Record<string, string[]> = {}
+  for (const [path, text] of files) {
+    const add = (words: string) => {
+      if (SENTENCE.test(words)) (places[words] ??= []).push(path)
+    }
+    new Visitor({
+      JSXText: ({ value }: any) => add(value.replace(/\s+/g, " ").trim()),
+      Literal: ({ value }: any) => add(String(value)),
+      TemplateLiteral: ({ quasis }: any) =>
+        add(quasis.map((part: any) => part.value.cooked).join("…")),
+    }).visit(parseSync(path, text).program)
+  }
+  return Object.entries(places).filter(([, paths]) => paths.length > 1)
+}
+
+test("each sentence is written once, so two places that say it read one constant", async () => {
+  expect(repeated(await errorSources())).toEqual([])
+})
+
+test("a sentence in two files, or twice in one, is found", () => {
+  const api = `throw new ApiError(404, "NOT_FOUND", "This list is gone.")`
+  const page = `const page = <p>This list is gone.</p>`
+  expect(
+    repeated([
+      ["api/a.ts", api],
+      ["web/b.tsx", page],
+    ]),
+  ).toEqual([["This list is gone.", ["api/a.ts", "web/b.tsx"]]])
+  expect(repeated([["api/a.ts", `${api};${api}`]])).toHaveLength(1)
 })
 
 const RAW = /\b(?:e|err|error)\b(?: as \w+\))?\??\.message\b/

@@ -11,12 +11,10 @@ import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
 import { Avatar, AvatarFallback, AvatarGroup } from "@/components/ui/avatar"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { z } from "@/lib/zod"
+import { EMAIL_SHAPE, z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z
-    .email({ error: "Enter an email like you@example.com." })
-    .check(z.maxLength(MAX_EMAIL_LENGTH, `Use ${MAX_EMAIL_LENGTH} characters or fewer.`)),
+  email: z.email({ error: EMAIL_SHAPE }).check(z.maxLength(MAX_EMAIL_LENGTH)),
   // honeypot: unconstrained so it never blocks submission; the server silently drops bots
   subject: z.string(),
 })

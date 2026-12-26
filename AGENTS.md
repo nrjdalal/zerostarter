@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents working in this repository, a Bun monorepo: the `web/next` app, the `api/hono` service, and shared `packages/*` (auth, config, db, env), with build-only tooling in `packages/scripts` and `packages/tooling`. The canonical starter also carries the `packages/cli` npm binary, which a fork does not take, and tests of its own beside the ones a fork gets in `.tests/`; this guide and every skill ship to a fork whole, rebranded to its name. Load the `codebase-map` skill when a task reaches an area you do not know, and load the task skill that fits (see [Skills](#skills)).
+Guidance for AI coding agents working in this repository, a Bun monorepo: the `web/next` app, the `api/hono` service, and shared `packages/*` (auth, config, db, env, shared), with build-only tooling in `packages/scripts` and `packages/tooling`. The canonical starter also carries the `packages/cli` npm binary, which a fork does not take, and tests of its own beside the ones a fork gets in `.tests/`; this guide and every skill ship to a fork whole, rebranded to its name. Load the `codebase-map` skill when a task reaches an area you do not know, and load the task skill that fits (see [Skills](#skills)).
 
 ## Workflow
 

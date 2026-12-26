@@ -1,6 +1,7 @@
 "use client"
 
 import { features } from "@packages/config/site"
+import { SIGN_IN_AGAIN } from "@packages/shared/errors"
 import { useForm, useSelector } from "@tanstack/react-form"
 import { useState } from "react"
 
@@ -19,10 +20,8 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { errorText } from "@/lib/error-text"
+import { errorText, STILL_SIGNED_IN } from "@/lib/error-text"
 import { z } from "@/lib/zod"
-
-const SIGN_IN_AGAIN = "Sign in again to delete your account."
 
 // WHY: the codes packages/auth/src/delete-user.ts refuses with, whose sentences are ours to show.
 const OURS = ["DELETE_REFUSED", "ONLY_ORGANIZATION_OWNER"]
@@ -137,7 +136,7 @@ export const DeleteAccountDialog = ({
                   .catch((error) => ({ data: null, error }))
                 if (data) return window.location.assign("/")
                 toast.add({
-                  title: errorText(error, "You are still signed in. Try again."),
+                  title: errorText(error, STILL_SIGNED_IN),
                   type: "error",
                 })
               }}

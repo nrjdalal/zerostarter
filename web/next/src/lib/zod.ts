@@ -1,11 +1,14 @@
 import { config } from "zod/mini"
 
+export const EMAIL_SHAPE = "Enter an email like you@example.com."
+const EMPTY = "Fill this in."
+
 // WHY: Mini ships no locale, so a rule with no words of its own takes one of these. Every web file but a docs collection imports Zod from here, as .oxlintrc.jsonc refuses a direct import.
 config({
   customError: ({ code, input, maximum, minimum, origin }) => {
-    if (code === "invalid_type" && (input ?? "") === "") return "Fill this in."
+    if (code === "invalid_type" && (input ?? "") === "") return EMPTY
     if (origin === "string" && code === "too_small")
-      return minimum === 1 ? "Fill this in." : `Use at least ${minimum} characters.`
+      return minimum === 1 ? EMPTY : `Use at least ${minimum} characters.`
     if (origin === "string" && code === "too_big") return `Use ${maximum} characters or fewer.`
     return "Check this field."
   },

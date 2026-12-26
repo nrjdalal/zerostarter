@@ -1,4 +1,6 @@
 import { logError } from "@packages/db"
+import { ERROR_CODES, OUR_FAULT, SIGNED_OUT, TOO_MANY_TRIES } from "@packages/shared/errors"
+import type { ErrorCode } from "@packages/shared/errors"
 import type { Context, TypedResponse, ValidationTargets } from "hono"
 import { resolver, validator } from "hono-openapi"
 import type { ResponsesWithResolver } from "hono-openapi"
@@ -7,30 +9,14 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 import type { JSONParsed } from "hono/utils/types"
 import { z } from "zod"
 
-// Every code the API can put in the { error } envelope. Single source of truth: the TS union, the OpenAPI schema, and the web client all derive from this list. "ERROR" is the catch-all for an HTTPException whose status isn't mapped below.
-export const ERROR_CODES = [
-  "AGENT_LOGIN_FAILED",
-  "BAD_REQUEST",
-  "CONFLICT",
-  "ERROR",
-  "FORBIDDEN",
-  "INTERNAL_SERVER_ERROR",
-  "NOT_FOUND",
-  "TOO_MANY_REQUESTS",
-  "UNAUTHORIZED",
-  "VALIDATION_ERROR",
-] as const
-
-export type ErrorCode = (typeof ERROR_CODES)[number]
-
 // WHY: a person reads these in the web app, so each is a sentence of 48 characters or fewer; only a route for local use answers in a developer's words.
 export const MESSAGES = {
   badRequest: "Some details are wrong. Check them.",
   forbidden: "Your role does not allow this.",
   notFound: "Not found. Check the address.",
-  serverError: "Something went wrong. Try again.",
-  tooManyRequests: "Too many tries. Wait a minute.",
-  unauthorized: "You are signed out. Sign in again.",
+  serverError: OUR_FAULT,
+  tooManyRequests: TOO_MANY_TRIES,
+  unauthorized: SIGNED_OUT,
 }
 
 // Spelled out as hono's own JSONRespondReturn is, from the types it exports: the inferred return names an alias hono's d.ts bundle keeps private, which the api's declaration emit cannot reference (TS2883 since hono 4.13.11).
