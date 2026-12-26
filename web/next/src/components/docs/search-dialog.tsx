@@ -14,7 +14,7 @@ import {
   SearchDialogOverlay,
 } from "fumadocs-ui/components/dialog/search"
 import type { DefaultSearchDialogProps } from "fumadocs-ui/components/dialog/search-default"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 
 const cache = new Map<string, SortedResult[]>()
 
@@ -32,41 +32,41 @@ const ask = async (url: string) => {
 export const useSearchAsYouType = (api: string): UseSearchReturn => {
   const [text, setText] = useState("")
   const [answer, setAnswer] = useState(() => new Promise<SortedResult[]>(() => {}))
-  const turns = useRef({ asked: 0, shown: 0, askedAt: 0 })
+  const turns = useRef({ asked: 0, shown: 0, timer: 0, askedAt: 0 })
   const run = useCallback(() => answer, [answer])
   const answered = useSearch(run, { delayMs: 0 })
-  const { onSearchChange } = answered
-  useEffect(() => {
+  const onSearchChange = (next: string) => {
     const state = turns.current
-    if (!text) {
+    window.clearTimeout(state.timer)
+    setText(next)
+    if (!next) {
       state.shown = state.asked
-      onSearchChange("")
+      answered.onSearchChange("")
       return
     }
-    const timer = setTimeout(
+    state.timer = window.setTimeout(
       () => {
         state.askedAt = Date.now()
         state.asked += 1
         const turn = state.asked
-        const asked = ask(`${api}?query=${encodeURIComponent(text)}`)
+        const asked = ask(`${api}?query=${encodeURIComponent(next)}`)
         // WHY: the hook loads its parser on its first run, so it waits beside the first request, not after it
-        if (turn === 1) onSearchChange(text)
+        if (turn === 1) answered.onSearchChange(next)
         const show = () => {
           if (turn <= state.shown) return
           state.shown = turn
           setAnswer(asked)
-          onSearchChange(text)
+          answered.onSearchChange(next)
         }
         asked.then(show, () => turn === state.asked && show())
       },
       Math.max(0, state.askedAt + 100 - Date.now()),
     )
-    return () => clearTimeout(timer)
-  }, [api, onSearchChange, text])
+  }
   return {
     ...answered,
     isLoading: answered.isLoading || answered.search !== text,
-    onSearchChange: setText,
+    onSearchChange,
     search: text,
   }
 }

@@ -103,8 +103,8 @@ test("an emptied box shows nothing, and an answer still on its way stays away", 
   root.unmount()
 })
 
-test("a failed answer shows only for the newest text, and the same text asks again later", async () => {
-  const { ask, asked, get, queries, root } = await mount("/error")
+test("a failed answer shows only for the newest text, and its text asks again until it is answered", async () => {
+  const { ask, asked, get, queries, root, type } = await mount("/error")
   await ask("a")
   await ask("au")
   asked[0]!.answer(500)
@@ -118,5 +118,11 @@ test("a failed answer shows only for the newest text, and the same text asks aga
   asked[3]!.answer()
   await until(() => get().data?.query === "au")
   expect(get().error).toBeUndefined()
+
+  // WHY: an answer that came once is kept, so the same text sends nothing
+  await ask("auth")
+  type("au")
+  await until(() => get().data?.query === "au" && !get().isLoading)
+  expect(queries()).toEqual(["a", "au", "aut", "au", "auth"])
   root.unmount()
 })
