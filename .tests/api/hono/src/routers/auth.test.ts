@@ -126,7 +126,13 @@ test("a known host's header is read after x-forwarded-for", async () => {
       host: await countedApart("host", (n) => ({ peer: PROXY, "x-forwarded-for": "203.0.113." + n + ", 198.51.100.7", "${header}": "203.0.113." + n })),
       oneAddress: await countedApart("one-address", (n) => ({ peer: PROXY, "x-forwarded-for": "203.0.113." + n, "${header}": "203.0.113.1" })),
     `
-    expect(await signIn(cases, { [variable]: "made-up" })).toEqual({ host: true, oneAddress: true })
+    const alone = `alone: await countedApart("alone", (n) => ({ "${header}": "203.0.113." + n })),`
+    expect(await signIn(cases + alone, { [variable]: "made-up" })).toEqual({
+      alone: true,
+      host: true,
+      oneAddress: true,
+    })
+    expect(await signIn(alone)).toEqual({ alone: false })
   }
 })
 
