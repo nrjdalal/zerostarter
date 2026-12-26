@@ -10,29 +10,34 @@ import { tmpDir } from "./tmp"
 const config = join(root, ".oxlintrc.jsonc")
 const dir = tmpDir("oxlintrc")
 
-const matching = (stdout: Buffer, rule: string) => {
-  const { diagnostics } = JSON.parse(stdout.toString()) as {
-    diagnostics: { code: string; filename: string; help: string }[]
-  }
-  return diagnostics.filter(({ code }) => code === rule)
+const BANNED = ["node:path", "path", "node:path/posix", "path/win32"]
+const joinFrom = (from: string) =>
+  `import { join } from "${from}"\nexport const at = join("a", "b")\n`
+const LIST = "const Card = () => null\nexport { Card }\n"
+const ZOD_HELP = "Import Zod from @/lib/zod, which sets English messages first."
+
+const probes: Record<string, string> = {
+  ...Object.fromEntries(BANNED.map((from, i) => [`api/hono/src/banned-${i}.ts`, joinFrom(from)])),
+  "api/hono/src/keys-mixed.ts": `export const row = { title: "t", id: "1" }\n`,
+  "api/hono/src/keys-sorted.ts": `export const row = { id: "1", userId: "u", title: "t", name: "n", value: "v", createdAt: 0, updatedAt: 0 }\n`,
+  "api/hono/src/list.ts": LIST,
+  "api/hono/src/pathe.ts": joinFrom("pathe"),
+  "api/hono/src/zod.ts": 'import { z } from "zod"\nexport const s = z.string()\n',
+  "web/next/src/app/path.ts": joinFrom("node:path"),
+  "web/next/src/app/zod.tsx": 'import { z } from "zod"\nexport const s = z.string()\n',
+  "web/next/src/components/list.tsx": LIST,
+  "web/next/src/components/ui/list.tsx": LIST,
+  "web/next/src/components/zod-mini.tsx":
+    'import * as z from "zod/mini"\nexport const s = z.string()\n',
+  "web/next/src/lib/zod.ts": `${joinFrom("node:path")}export * from "zod"\n`,
 }
 
-const lint = async (source: string, rule: string) => {
-  const file = join(dir, `${crypto.randomUUID()}.ts`)
-  await Bun.write(file, source)
-  const proc = Bun.spawnSync(
-    [process.execPath, "x", "oxlint", "-c", config, "--format", "json", file],
-    { cwd: root, stderr: "pipe", stdout: "pipe" },
-  )
-  return matching(proc.stdout, rule)
-}
-
-const lintTree = async (files: Record<string, string>, rule = "eslint(no-restricted-imports)") => {
-  const tree = join(dir, crypto.randomUUID())
-  await Bun.write(join(tree, ".oxlintrc.jsonc"), Bun.file(config))
-  symlinkSync(join(root, "node_modules"), join(tree, "node_modules"))
-  symlinkSync(join(root, "packages"), join(tree, "packages"))
-  for (const [path, text] of Object.entries(files)) await Bun.write(join(tree, path), text)
+// WHY: starting the linter is what costs the time here, so one run reads every probe
+const diagnostics = await (async () => {
+  await Bun.write(join(dir, ".oxlintrc.jsonc"), Bun.file(config))
+  symlinkSync(join(root, "node_modules"), join(dir, "node_modules"))
+  symlinkSync(join(root, "packages"), join(dir, "packages"))
+  for (const [path, text] of Object.entries(probes)) await Bun.write(join(dir, path), text)
   const proc = Bun.spawnSync(
     [
       join(root, "node_modules/.bin/oxlint"),
@@ -40,88 +45,61 @@ const lintTree = async (files: Record<string, string>, rule = "eslint(no-restric
       ".oxlintrc.jsonc",
       "--format",
       "json",
-      ...Object.keys(files),
+      ...Object.keys(probes),
     ],
-    { cwd: tree, stderr: "pipe", stdout: "pipe" },
+    { cwd: dir, stderr: "pipe", stdout: "pipe" },
   )
-  return matching(proc.stdout, rule)
-    .map(({ filename, help }) => `${filename}: ${help}`)
-    .sort()
+  return (
+    JSON.parse(proc.stdout.toString()) as {
+      diagnostics: { code: string; filename: string; help: string }[]
+    }
+  ).diagnostics
+})()
+
+const IMPORTS = "eslint(no-restricted-imports)"
+
+const helps = (file: string, rule: string) => {
+  expect(Object.keys(probes)).toContain(file)
+  return diagnostics
+    .filter(({ code, filename }) => code === rule && filename === file)
+    .map(({ help }) => help)
 }
 
-const ZOD_HELP = "Import Zod from @/lib/zod, which sets English messages first."
-
 describe(".oxlintrc.jsonc", () => {
-  test.each(["node:path", "path", "node:path/posix", "path/win32"])(
+  test.each(BANNED.map((from, i) => [from, i] as const))(
     "refuses an import from %s with the message use pathe",
-    async (from) => {
-      const found = await lint(
-        `import { join } from "${from}"\nexport const at = join("a", "b")\n`,
-        "eslint(no-restricted-imports)",
-      )
-      expect(found.map(({ help }) => help)).toEqual(["use pathe"])
+    (_, i) => {
+      expect(helps(`api/hono/src/banned-${i}.ts`, IMPORTS)).toEqual(["use pathe"])
     },
   )
 
-  test("takes an import from pathe", async () => {
-    expect(
-      await lint(
-        `import { join } from "pathe"\nexport const at = join("a", "b")\n`,
-        "eslint(no-restricted-imports)",
-      ),
-    ).toEqual([])
+  test("takes an import from pathe", () => {
+    expect(helps("api/hono/src/pathe.ts", IMPORTS)).toEqual([])
   })
 
-  test("object keys read id, the ids it points at, title, name, the rest A to Z, then timestamps", async () => {
+  test("object keys read id, the ids it points at, title, name, the rest A to Z, then timestamps", () => {
     const rule = "perfectionist(sort-objects)"
-    expect(await lint(`export const row = { title: "t", id: "1" }\n`, rule)).toHaveLength(1)
-    expect(
-      await lint(
-        `export const row = { id: "1", userId: "u", title: "t", name: "n", value: "v", createdAt: 0, updatedAt: 0 }\n`,
-        rule,
-      ),
-    ).toEqual([])
+    expect(helps("api/hono/src/keys-mixed.ts", rule)).toHaveLength(1)
+    expect(helps("api/hono/src/keys-sorted.ts", rule)).toEqual([])
   })
 
-  test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", async () => {
-    expect(
-      await lintTree({
-        "api/hono/src/probe.ts": 'import { z } from "zod"\nexport const s = z.string()\n',
-        "web/next/src/app/probe.tsx": 'import { z } from "zod"\nexport const s = z.string()\n',
-        "web/next/src/components/probe-mini.tsx":
-          'import * as z from "zod/mini"\nexport const s = z.string()\n',
-        "web/next/src/lib/zod.ts": 'export * from "zod"\n',
-      }),
-    ).toEqual([
-      `web/next/src/app/probe.tsx: ${ZOD_HELP}`,
-      `web/next/src/components/probe-mini.tsx: ${ZOD_HELP}`,
-    ])
+  test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", () => {
+    expect(helps("web/next/src/app/zod.tsx", IMPORTS)).toEqual([ZOD_HELP])
+    expect(helps("web/next/src/components/zod-mini.tsx", IMPORTS)).toEqual([ZOD_HELP])
+    expect(helps("api/hono/src/zod.ts", IMPORTS)).toEqual([])
+    expect(helps("web/next/src/lib/zod.ts", IMPORTS)).not.toContain(ZOD_HELP)
   })
 
-  test("ui/ keeps shadcn's export lists, and every other file exports at the declaration", async () => {
-    const source = "const Card = () => null\nexport { Card }\n"
-    const found = await lintTree(
-      {
-        "api/hono/src/probe.ts": source,
-        "web/next/src/components/probe.tsx": source,
-        "web/next/src/components/ui/probe.tsx": source,
-      },
-      "local(export-at-declaration)",
-    )
-    expect(found.map((line) => line.split(":")[0])).toEqual([
-      "api/hono/src/probe.ts",
-      "web/next/src/components/probe.tsx",
-    ])
+  test("ui/ keeps shadcn's export lists, and every other file exports at the declaration", () => {
+    const rule = "local(export-at-declaration)"
+    expect(helps("api/hono/src/list.ts", rule)).toHaveLength(1)
+    expect(helps("web/next/src/components/list.tsx", rule)).toHaveLength(1)
+    expect(helps("web/next/src/components/ui/list.tsx", rule)).toEqual([])
   })
 
-  test("a web file and lib/zod.ts still refuse node:path under the Zod overrides", async () => {
-    const source = 'import { join } from "node:path"\nexport const at = join("a", "b")\n'
-    expect(
-      await lintTree({
-        "web/next/src/app/probe.ts": source,
-        "web/next/src/lib/zod.ts": `${source}export * from "zod"\n`,
-      }),
-    ).toEqual(["web/next/src/app/probe.ts: use pathe", "web/next/src/lib/zod.ts: use pathe"])
+  test("a web file and lib/zod.ts still refuse node:path under the Zod overrides", () => {
+    expect(helps("web/next/src/app/path.ts", IMPORTS)).toEqual(["use pathe"])
+    expect(helps("web/next/src/lib/zod.ts", IMPORTS)).toEqual(["use pathe"])
   })
 })
 
