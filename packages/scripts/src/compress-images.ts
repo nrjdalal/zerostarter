@@ -21,14 +21,12 @@ if (
   process.exit(0)
 }
 
-const rasterGlob = new Glob("**/*.{png,jpg,jpeg,webp,avif}")
-const svgGlob = new Glob("**/*.svg")
+const PATTERNS = ["**/*.{png,jpg,jpeg,webp,avif}", "**/*.svg"]
 
 type Result = { file: string; before: number; after: number }
 const results: Result[] = []
-let total = 0
 
-const compressRaster = async (file: string): Promise<Result | null> => {
+const compress = async (file: string): Promise<Result | null> => {
   const filePath = `${publicDir}/${file}`
 
   try {
@@ -52,6 +50,9 @@ const compressRaster = async (file: string): Promise<Result | null> => {
       case "avif":
         output = await sharp(buffer).avif({ quality: 65 }).toBuffer()
         break
+      case "svg":
+        output = Buffer.from(optimize(buffer.toString(), svgoConfig).data)
+        break
       default:
         return null
     }
@@ -66,57 +67,22 @@ const compressRaster = async (file: string): Promise<Result | null> => {
   return null
 }
 
-const compressSvg = async (file: string): Promise<Result | null> => {
-  const filePath = `${publicDir}/${file}`
-
-  try {
-    const content = await Bun.file(filePath).text()
-    const originalSize = Buffer.byteLength(content)
-
-    const result = optimize(content, svgoConfig)
-    const optimizedSize = Buffer.byteLength(result.data)
-
-    if (optimizedSize < originalSize) {
-      await Bun.write(filePath, result.data)
-      return { after: optimizedSize, before: originalSize, file }
-    }
-  } catch (err) {
-    console.warn(`  WARN: failed to optimize ${file}: ${err}`)
-  }
-  return null
-}
-
 const formatSize = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-const rasterFiles: string[] = []
-const svgFiles: string[] = []
-
-for await (const file of rasterGlob.scan({ cwd: publicDir })) {
-  rasterFiles.push(normalize(file))
+const files: string[] = []
+for (const pattern of PATTERNS) {
+  for await (const file of new Glob(pattern).scan({ cwd: publicDir })) files.push(normalize(file))
 }
-for await (const file of svgGlob.scan({ cwd: publicDir })) {
-  svgFiles.push(normalize(file))
-}
-
-total = rasterFiles.length + svgFiles.length
+const total = files.length
 
 if (!isCI) process.stdout.write(`compressing ${total} images...`)
 
-for (let i = 0; i < rasterFiles.length; i += CONCURRENCY) {
-  const batch = rasterFiles.slice(i, i + CONCURRENCY)
-  const batchResults = await Promise.all(batch.map(compressRaster))
-  for (const r of batchResults) {
-    if (r) results.push(r)
-  }
-}
-
-for (let i = 0; i < svgFiles.length; i += CONCURRENCY) {
-  const batch = svgFiles.slice(i, i + CONCURRENCY)
-  const batchResults = await Promise.all(batch.map(compressSvg))
+for (let i = 0; i < files.length; i += CONCURRENCY) {
+  const batchResults = await Promise.all(files.slice(i, i + CONCURRENCY).map(compress))
   for (const r of batchResults) {
     if (r) results.push(r)
   }
