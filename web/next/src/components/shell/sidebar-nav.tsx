@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 
+import { WarmLink } from "@/components/common/warm-link"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   SidebarGroup,
@@ -35,22 +36,23 @@ type NodeProps = {
   active: (item: NavItem) => boolean
   close: () => void
   sub: boolean
+  warm: boolean
 }
 
-export const SidebarNav = ({ groups }: { groups: NavGroup[] }) => {
+export const SidebarNav = ({ groups, warm }: { groups: NavGroup[]; warm?: boolean }) => {
   return (
     <>
       {groups.map((group) => (
         <SidebarGroup key={group.label}>
           <SidebarGroupLabel className="pl-2.5">{group.label}</SidebarGroupLabel>
-          <SidebarNavMenu items={group.items} />
+          <SidebarNavMenu items={group.items} warm={warm} />
         </SidebarGroup>
       ))}
     </>
   )
 }
 
-export const SidebarNavMenu = ({ items }: { items: NavNode[] }) => {
+export const SidebarNavMenu = ({ items, warm = false }: { items: NavNode[]; warm?: boolean }) => {
   const pathname = usePathname()
   const close = useSidebarClose()
   const active = (item: NavItem) => isActive(pathname, item.url, { exact: item.exact })
@@ -64,6 +66,7 @@ export const SidebarNavMenu = ({ items }: { items: NavNode[] }) => {
           active={active}
           close={close}
           sub={false}
+          warm={warm}
         />
       ))}
     </SidebarMenu>
@@ -73,12 +76,14 @@ export const SidebarNavMenu = ({ items }: { items: NavNode[] }) => {
 const NavTreeNode = ({ node, ...props }: NodeProps & { node: NavNode }) => {
   if (!isNavItem(node)) return <NavTreeGroup group={node} {...props} />
 
+  const NavLink = props.warm ? WarmLink : Link
+
   if (props.sub) {
     return (
       <SidebarMenuSubItem>
         <SidebarMenuSubButton
           isActive={props.active(node)}
-          render={<Link href={node.url} onClick={props.close} />}
+          render={<NavLink href={node.url} onClick={props.close} />}
         >
           <span>{node.title}</span>
         </SidebarMenuSubButton>
@@ -92,7 +97,7 @@ const NavTreeNode = ({ node, ...props }: NodeProps & { node: NavNode }) => {
         isActive={props.active(node)}
         tooltip={node.title}
         className={node.outline ? "border data-active:font-normal" : "data-active:font-normal"}
-        render={<Link href={node.url} onClick={props.close} />}
+        render={<NavLink href={node.url} onClick={props.close} />}
       >
         {node.icon && <node.icon />}
         <span>{node.title}</span>

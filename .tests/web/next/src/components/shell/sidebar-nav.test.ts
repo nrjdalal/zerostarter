@@ -23,6 +23,11 @@ describe("SidebarNav", () => {
     expect(await read("app/(content)/docs/layout.tsx")).toContain("<SidebarNav ")
   })
 
+  test("the public docs alone load a page as the mouse reaches its link", async () => {
+    expect(await read("app/(content)/docs/layout.tsx")).toMatch(/<SidebarNav [^>]*\bwarm \/>/)
+    expect(await read("components/console/sidebar.tsx")).not.toMatch(/\bwarm\b/)
+  })
+
   test("opens a group that turns active during render, with no effect", async () => {
     const nav = await read("components/shell/sidebar-nav.tsx")
     expect(nav).toContain("if (active !== wasActive) {")
