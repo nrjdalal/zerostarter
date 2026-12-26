@@ -68,7 +68,7 @@ A preset in `packages/config/src/files.ts` says what a kind of file may be:
 
 `accept` is what the web's file picker offers, and `mimeTypes` is what the API keeps. The API crops to `width` and `height`. The web reads them too, to make a photo small before it sends it. Keep `maxSize` under 4.5 MB, the most Vercel lets a request carry.
 
-To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what an upload of that kind changes. Only `user-avatar` sets `user.image`. Each person keeps one file under each preset: a new upload deletes the one before it. A new preset brings the columns it needs in the same pull request.
+To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what an upload of that kind changes. Only `user-avatar` sets `user.image`. Each person keeps one file under each preset: a new upload deletes the one before it. The `file` table says only which person a file belongs to. When a new preset is for something else, such as an organization, add that column in the same pull request.
 
 Your own code on the API can use `files` too. Build the whole key on the server, from ids that your API made.
 
