@@ -1,0 +1,22 @@
+{
+  "reason": "Zod and two fonts load only where a page uses them, and unused UI parts bring no styles",
+  "sizes": {
+    "/": 285239,
+    "/_not-found": 274304,
+    "/blog/[[...slug]]": 338691,
+    "/console": 318636,
+    "/console/[...unmatched]": 318636,
+    "/console/activity": 400131,
+    "/console/allowlist": 404298,
+    "/console/docs/[[...slug]]": 365051,
+    "/console/users": 417858,
+    "/console/waitlist": 403662,
+    "/dashboard": 322108,
+    "/dashboard/user/settings": 360376,
+    "/docs/[[...slug]]": 350295,
+    "/hire": 274304,
+    "/resume": 274304,
+    "/waitlist": 315467,
+    "all CSS": 31980
+  }
+}
