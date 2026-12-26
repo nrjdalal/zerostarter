@@ -113,7 +113,7 @@ Only an `ApiError` answers with its own message. An `HTTPException` answers with
 
 ### Error codes
 
-The codes are the `ErrorCode` union in `packages/shared/src/errors.ts`: the single source of truth, which the API and the web client both import, so both ends share one closed set. Adding a code means extending `ERROR_CODES` there, which keeps the throw site, the client type, and the OpenAPI schema in sync.
+The codes are the `ErrorCode` union in `packages/shared/src/errors.ts`: the single source of truth, which the API imports and hands on to the web client, so both ends share one closed set. Adding a code means extending `ERROR_CODES` there, which keeps the throw site, the client type, and the OpenAPI schema in sync.
 
 A sentence is exported from there too, each from a small file of its own in `packages/shared/src/errors/`, only when the API answers with it and the web also says it by itself: a page broke, a form checks before it sends, a sign-in comes back with only a code in the address, or Better Auth answered in its own words. The web shows any other sentence as the API sent it, so it holds no copy.
 
