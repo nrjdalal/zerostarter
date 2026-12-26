@@ -97,14 +97,14 @@ const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-
 - **Answer 200 with a per-id outcome** (`batchResponseSchema`), never 207: the envelope is uniform, and a `2xx` reads the same to `unwrap` either way. An `{ error }` from a set route still means nothing happened.
 - **Refuse per row, throw for the request.** A guard saying no about one target is `refused(id, "FORBIDDEN", message)` pushed onto the results; a bad body or a failed gate is still `throw new ApiError(...)`.
 - **One transaction for the set**, and run the ids through `uniqueIds` so a repeat cannot be acted on twice.
-- **Guards that count** (the last owner, for example) must count once under the lock and stay in step as the loop writes, since a set can hold several rows the single-row guard would each judge in isolation.
+- **Guards that count** (the last owner, for example) must count once under the lock and stay in step as the loop passes each row, since a set can hold several rows the single-row guard would each judge in isolation.
 
 - **Drop the by-id error responses.** A set route has no `notFoundErrorResponses` or `conflictErrorResponses`: those arrive per row inside `{ data }`, so listing them in `responses` would document statuses the route never returns.
-- **Record once for the set.** `recordActivity` takes an array, so collect the events in the loop and insert them in one statement after it, rather than one insert per row inside the transaction.
+- **Write and record once for the set.** A loop that judges each row only checks: it collects the ids that pass and their events, then one `update ... where id in (...)` and one `recordActivity`, which takes an array, write them after it, rather than statements per row inside the transaction.
 
 Two rules the routes depend on and a reader will not guess:
 
-- **Write in sorted id order.** The ids are client-supplied, so two admins acting on overlapping selections in opposite orders would deadlock. Answer in the order asked (`answerFor`), write in sorted order.
+- **Check in sorted id order, answer in the order asked** (`answerFor`), so a guard that counts always refuses the same row of one set. The write after the loop needs no order, since the lock below already holds every row.
 - **Lock the guard's rows, the actor and the targets in one statement, in id order**, on every set over accounts. The owner lock is the live example: `lockTargets` locks every owner, the acting admin and every target in one `select ... order by id for update`, so every set takes its locks in one global order. Owners locked in a statement of their own deadlocked two sets when an account was made an owner between their locks, and an actor left out deadlocked when its activity row key-shared the actor's row.
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.
