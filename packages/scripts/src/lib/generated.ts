@@ -22,8 +22,7 @@ export const syncFiles = async (targets: Target[], { fix }: { fix: string }): Pr
 }
 
 export const replaceRegion = (doc: string, open: string, close: string, body: string): string => {
-  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  const re = new RegExp(`(${escape(open)})[\\s\\S]*?(${escape(close)})`)
+  const re = new RegExp(`(${RegExp.escape(open)})[\\s\\S]*?(${RegExp.escape(close)})`)
   if (!re.test(doc)) throw new Error(`missing the ${open} and ${close} markers`)
   return doc.replace(re, (_, start: string, end: string) => `${start}\n\n${body}\n\n${end}`)
 }

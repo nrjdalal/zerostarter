@@ -74,7 +74,11 @@ export const FieldRow = <T,>({
       {isInvalid ? (
         <FieldError id={noteId} errors={errors} />
       ) : (
-        description && <FieldDescription id={noteId}>{description}</FieldDescription>
+        description && (
+          <FieldDescription id={noteId} className="wrap-anywhere">
+            {description}
+          </FieldDescription>
+        )
       )}
     </Field>
   )

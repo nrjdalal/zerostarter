@@ -78,22 +78,14 @@ Both `${GITHUB_TOKEN}` and `${SLACK_MCP_XOXP_TOKEN}` are read from the environme
 #   ~/acme/      → gh: acme       slack: SLACK_MCP_XOXP_TOKEN_ACME
 #   ~/nrjdalal/  → gh: nrjdalal   slack: SLACK_MCP_XOXP_TOKEN_NRJDALAL
 __claude_resolve_identity() {
-  local ws
+  local ws="" gh_user="" slack_svc=""                # all empty outside a mapped workspace
   case "${PWD}/" in
-    "$HOME/acme/"*)     ws=acme ;;
-    "$HOME/nrjdalal/"*) ws=nrjdalal ;;
-    *)                  ws="" ;;
+    "$HOME/acme/"*)     ws=acme;     gh_user=acme;     slack_svc=SLACK_MCP_XOXP_TOKEN_ACME ;;
+    "$HOME/nrjdalal/"*) ws=nrjdalal; gh_user=nrjdalal; slack_svc=SLACK_MCP_XOXP_TOKEN_NRJDALAL ;;
   esac
   [[ "$ws" == "$__claude_ws" ]] && return            # workspace unchanged, skip the lookups
   __claude_ws="$ws"
   unset GITHUB_TOKEN GH_TOKEN SLACK_MCP_XOXP_TOKEN    # clear the previous (and any inherited) tokens
-
-  local gh_user="" slack_svc=""
-  case "$ws" in
-    acme)     gh_user=acme;     slack_svc=SLACK_MCP_XOXP_TOKEN_ACME ;;
-    nrjdalal) gh_user=nrjdalal; slack_svc=SLACK_MCP_XOXP_TOKEN_NRJDALAL ;;
-    *)        return ;;                              # outside a mapped workspace: nothing set
-  esac
 
   local tok
   if [[ -n "$gh_user" ]]; then

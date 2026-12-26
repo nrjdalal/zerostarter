@@ -40,12 +40,7 @@ const rows = [
   ["@web/next", "standalone *", formatSize(standaloneSize)],
 ]
 
-const widths = [0, 0, 0]
-for (const row of rows) {
-  for (let i = 0; i < row.length; i++) {
-    widths[i] = Math.max(widths[i], row[i].length)
-  }
-}
+const widths = rows[0].map((_, i) => Math.max(...rows.map((row) => row[i].length)))
 
 const line = (l: string, m: string, r: string) =>
   `${l}${"─".repeat(widths[0] + 2)}${m}${"─".repeat(widths[1] + 2)}${m}${"─".repeat(widths[2] + 2)}${r}`
@@ -54,16 +49,12 @@ const fmtRow = (row: string[]) =>
   `│ ${row[0].padEnd(widths[0])} │ ${row[1].padEnd(widths[1])} │ ${row[2].padStart(widths[2])} │`
 
 console.log(line("┌", "┬", "┐"))
-console.log(
-  `│ ${"App".padEnd(widths[0])} │ ${"Serve".padEnd(widths[1])} │ ${"Size".padStart(widths[2])} │`,
-)
+console.log(fmtRow(["App", "Serve", "Size"]))
 console.log(line("├", "┼", "┤"))
 console.log(fmtRow(rows[0]))
 console.log(fmtRow(rows[1]))
 console.log(line("├", "┼", "┤"))
-for (let i = 2; i < rows.length; i++) {
-  console.log(fmtRow(rows[i]))
-}
+console.log(fmtRow(rows[2]))
 console.log(line("└", "┴", "┘"))
 
 // Build graph with sizes in node labels: opt-in via --graph so the svg stops regenerating (and churning diffs) on every commit; run manually to refresh it
@@ -112,9 +103,7 @@ const svg = rendered
   .replaceAll("[root] ", "")
   .replaceAll("#build", "")
   .replaceAll("___ROOT___", rootName)
-  .replaceAll('fill="white"', 'fill="none"')
-  .replaceAll('fill="#ffffff"', 'fill="none"')
-  .replaceAll('fill="#fff"', 'fill="none"')
+  .replace(/fill="(?:white|#ffffff|#fff)"/g, 'fill="none"')
   .replaceAll('fill="black"', 'fill="#3b82f6"')
   .replace(/stroke="[^"]*"/g, 'stroke="#3b82f6"')
   .replace(/stroke:[^;]*;/g, "stroke:#3b82f6;")

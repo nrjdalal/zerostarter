@@ -58,6 +58,15 @@ test("gitCommitAll stages everything and no-ops on a clean tree", async () => {
   expect(git(dir, "log", "--oneline").trim().split("\n")).toHaveLength(1)
 })
 
+test("gitCommitAll says so when git refuses the commit, and leaves the files staged", async () => {
+  git(dir, "config", "commit.gpgsign", "true")
+  git(dir, "config", "gpg.program", "false")
+  writeFileSync(join(dir, "a.txt"), "1")
+  await expect(gitCommitAll(dir, "one")).rejects.toThrow("git commit")
+  expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("1")
+  expect(git(dir, "status", "--porcelain").trim()).toBe("A  a.txt")
+})
+
 test("gitBranch creates a branch at HEAD without checking it out", async () => {
   writeFileSync(join(dir, "a.txt"), "1")
   await gitCommitAll(dir, "init")

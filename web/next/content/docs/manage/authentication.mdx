@@ -19,7 +19,7 @@ A failed OAuth sign-in (the provider refused the code or was briefly down) comes
 
 `packages/auth/src/index.ts` builds `socialProviders` conditionally from those vars and exports the resulting `enabledSocialProviders`. Adding a brand-new provider is a small code change: register it conditionally there, then add a button in `web/next/src/components/common/access-dialog.tsx`.
 
-**A profile update takes a picture address only from GitHub, Google or a host you add.** Put a new provider's picture host in `AVATAR_ORIGINS` (`packages/config/src/limits.ts`) as `https://pictures.example.com`, with no slash at the end, since the web's [`img-src`](/docs/manage/security-headers) reads the same list. Addresses already stored stay as they are.
+**A profile update, an email sign-up and an organization logo take a picture address only from GitHub, Google or a host you add.** A sign-in through a provider keeps the provider's picture. Put a new provider's picture host in `AVATAR_ORIGINS` (`packages/config/src/limits.ts`) as `https://pictures.example.com`, with no slash at the end, since the web's [`img-src`](/docs/manage/security-headers) reads the same list. Addresses already stored stay as they are.
 
 **Magic link is off by default.** The client plugin is registered but the server `magicLink` plugin is not, so the email field stays hidden rather than showing a dead control. To turn it on, register the server plugin in the `plugins` array in `packages/auth/src/schema.ts` and implement `sendMagicLink` to deliver the email:
 
@@ -194,7 +194,7 @@ A person deletes their own account at the end of [Settings](/docs/manage/dashboa
 `packages/auth/src/delete-user.ts` runs the delete in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. It refuses, with a sentence the dialog shows:
 
 - **The last console owner** who can still sign in.
-- **The only owner of an organization with other members.** The sentence names it. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
+- **The only owner of an organization with other members.** Another owner who can sign in is needed. The sentence names the organization. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
 - **A banned person**, since a new sign-up would clear the ban.
 - **An admin acting as that person** (a session with `impersonatedBy` set).
 - **A person who signed in more than a day ago.** Signing in again is all it takes.

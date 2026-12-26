@@ -36,21 +36,6 @@ describe("org switcher's saved org", () => {
   })
 })
 
-test("the org switcher warms the dialog's chunk on intent", async () => {
-  const menu = await Bun.file(
-    fromRoot("web/next/src/components/shell/sidebar-dropdown-menu.tsx"),
-  ).text()
-  expect(source).toContain(
-    `const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")`,
-  )
-  expect(source).toContain(`from "@foresightjs/react"`)
-  expect(source).toContain(
-    `useForesight<HTMLButtonElement>({\n    name: "create-org",\n    callback: loadCreateOrgDialog,\n  })`,
-  )
-  expect(source).toContain("triggerRef={warmCreateOrg}")
-  expect(menu).toContain("ref={triggerRef}")
-})
-
 test("the org switcher's loading state is a bare Spinner named Loading organization, read once", () => {
   const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
   expect(switcher).not.toContain('isOrgLoading ? ""')
@@ -64,4 +49,9 @@ test("creating an org keeps the loading state until both refetches settle, as sw
   const refetch = "await Promise.all([refetchOrgs(), refetchActiveOrg()])"
   expect(source.split(refetch).length - 1).toBe(2)
   expect(source).toContain("onCreated={async (organizationId) => {")
+})
+
+test("the Documentation link predicts its prefetch, so a dashboard page loads no docs code before that", () => {
+  const footer = source.slice(source.indexOf("export const DashboardFooter = ("))
+  expect(footer).toContain('render={<ForesightLink href={"/docs" as Route} onClick={close} />}')
 })

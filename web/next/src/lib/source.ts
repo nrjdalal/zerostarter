@@ -67,7 +67,6 @@ export const blogSource = loader({
   source: blog.toFumadocsSource(),
 })
 
-// Served only under the access-protected /console area. Intentionally not referenced by any public route (search, sitemap, llms.txt, og).
 export const consoleSource = loader({
   baseUrl: "/console/docs",
   source: consoleDocs.toFumadocsSource(),
