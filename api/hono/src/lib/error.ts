@@ -23,7 +23,7 @@ export const ERROR_CODES = [
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
-// WHY: a person reads these in the web app, so each is a sentence of 48 characters or fewer; only the local agent routes answer in a developer's words.
+// WHY: a person reads these in the web app, so each is a sentence of 48 characters or fewer; only a route for local use answers in a developer's words.
 export const MESSAGES = {
   badRequest: "Some details are wrong. Check them.",
   forbidden: "Your role does not allow this.",

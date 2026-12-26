@@ -96,6 +96,8 @@ test("a person reads only our sentences, and the log keeps each unknown error wi
     "Malformed JSON in request body",
   ])
     expect(log).toContain(reason)
+  // WHY: an error with no reason at all still shows its name and where it was thrown.
+  expect(log).toMatch(/^Error\n +at /m)
   for (const value of ["ada@example.com", "a-token", "at secret", "typed-value", "Already on"])
     expect(log).not.toContain(value)
 })

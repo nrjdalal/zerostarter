@@ -4,17 +4,18 @@ import { fromRoot } from "../../../../../root"
 
 const dialog = await Bun.file(fromRoot("web/next/src/components/common/access-dialog.tsx")).text()
 
-describe("social sign-in", () => {
-  test("sends a failed callback back to the page it started on, not to the API root", () => {
-    const calls = dialog.split(".social({").slice(1)
+test.each(["magicLink", "social"])(
+  "a %s sign-in that fails comes back to the page it started on, not to the API root",
+  (method) => {
+    const calls = dialog.split(`.${method}({`).slice(1)
     expect(calls.length).toBe(1)
     for (const call of calls) {
       expect(call.slice(0, call.indexOf("})"))).toContain(
         "errorCallbackURL: `${config.app.url}${pathname}`",
       )
     }
-  })
-})
+  },
+)
 
 test("a social sign-in that fails says why and frees its button", () => {
   const start = dialog.indexOf("const signInWith")

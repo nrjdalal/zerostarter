@@ -10,7 +10,7 @@ const withoutValues = (value: unknown, depth = 0): unknown => {
   const frames = stack.replace(message, "").match(/\n +at [^]*/) ?? ""
   const causes = depth < 5 ? [cause].concat(errors).filter(Boolean) : []
   return [
-    `${name}: ${reason}${frames}`,
+    `${[name, reason].filter(Boolean).join(": ")}${frames}`,
     ...causes.map((each) => `caused by ${withoutValues(each, depth + 1)}`),
   ].join("\n")
 }

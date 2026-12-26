@@ -86,7 +86,11 @@ export const AccessDialog = ({
     },
     onSubmit: async ({ value }) => {
       const { error } = await authClient.signIn
-        .magicLink({ callbackURL: `${config.app.url}/dashboard`, email: value.email })
+        .magicLink({
+          callbackURL: `${config.app.url}/dashboard`,
+          email: value.email,
+          errorCallbackURL: `${config.app.url}${pathname}`,
+        })
         .catch(() => {
           throw new UserError(NO_CONNECTION)
         })
