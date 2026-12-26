@@ -29,6 +29,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/scripts/src/sync-schema.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync) |
 | `packages/scripts/src/sync-shadcn.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/sync.ts` | Bun | `node:fs` (readdirSync) |
+| `packages/shared/tsdown.config.ts` | Build | `node:fs/promises` (writeFile); `node:util` (isDeepStrictEqual) |
 | `.tests/api/hono/src/lib/server.test.ts` | Bun | `node:http` (Server, type only) |
 | `.tests/github/patches/next@16.5.3.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/github/workflows/auto-labeler.test.ts` | Bun | `node:module` (createRequire) |
@@ -64,6 +65,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/sync-features.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/sync-schema.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync) |
 | `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, writeFileSync) |
+| `.tests/packages/shared/tsdown.config.test.ts` | Bun | `node:fs` (cpSync, symlinkSync) |
 | `.tests/root.test.ts` | Bun | `node:fs` (existsSync) |
 | `.tests/tmp.test.ts` | Bun | `node:fs` (existsSync, writeFileSync) |
 | `.tests/tmp.ts` | Bun | `node:fs` (mkdtempSync, realpathSync, rmSync); `node:os` (tmpdir) |

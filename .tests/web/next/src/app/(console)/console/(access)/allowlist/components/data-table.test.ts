@@ -32,6 +32,6 @@ test("the allowlist table imports none of the add-rule dialog's form code", asyn
 
 test("the allowlist has its Add rule button, which opens the dialog", async () => {
   expect(await Bun.file(TABLE).text()).toMatch(
-    /<Button\s[\s\S]*?loadAddRuleDialog\(\)\.then\(setAddDialog/,
+    /<Button\s[\s\S]*?openLazy\(loadAddRuleDialog, setAddDialog, setAddOpen\)/,
   )
 })
