@@ -17,9 +17,10 @@ declare module "@tanstack/react-table" {
     label?: string
     wrap?: boolean
   }
-  // WHY: a cell that writes, such as the users role select, reaches useDataTable's refresh here, since its columns are built before the hook runs.
+  // WHY: a cell that writes, such as the users role select, reaches useDataTable's patch and refresh here, since its columns are built before the hook runs.
   // oxlint-disable-next-line typescript/consistent-type-definitions -- only an interface can merge into TanStack's TableMeta
   interface TableMeta<TFeatures extends TableFeatures, TData extends RowData> {
+    patch: (change: (row: TData) => TData) => void
     refresh: () => Promise<void>
   }
 }
