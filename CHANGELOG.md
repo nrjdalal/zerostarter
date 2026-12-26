@@ -1,3 +1,22 @@
+## v0.1.69
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.68...v0.1.69)
+
+### 🚀 Enhancements
+
+- A person can delete their own account ([#1289](https://github.com/nrjdalal/zerostarter/pull/1289))
+- **cli:** Sync brings a schema file the starter added to an older project ([#1292](https://github.com/nrjdalal/zerostarter/pull/1292))
+- **auth:** A profile update takes a picture only from GitHub, Google or a host you add ([#1294](https://github.com/nrjdalal/zerostarter/pull/1294))
+
+### 🩹 Fixes
+
+- **ci:** The publish trusts the tests its commit has already passed ([#1290](https://github.com/nrjdalal/zerostarter/pull/1290))
+- **scripts:** A sync keeps the tables in a schema subfolder on the list ([#1293](https://github.com/nrjdalal/zerostarter/pull/1293))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.68
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.67...v0.1.68)
