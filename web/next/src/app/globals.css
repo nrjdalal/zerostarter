@@ -159,7 +159,7 @@
 
 /* fumadocs */
 #nd-page {
-  @apply mt-10;
+  @apply relative mt-10;
 }
 
 .console-docs {
