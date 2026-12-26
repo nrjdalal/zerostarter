@@ -645,7 +645,8 @@ export const DataTable = <TData extends RowData>({
           </div>
         )}
         {isError && rows.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
+          // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
+          <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
             {errorMessage}
             {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
