@@ -14,10 +14,10 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   cacheLife("blog")
   const baseUrl = config.app.url
 
+  // WHY: a docs page and the home hold no date of their own, and the time of this run would tell a search engine that they just changed
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       changeFrequency: "weekly" as const,
-      lastModified: new Date(),
       priority: 1,
       url: baseUrl,
     },
@@ -26,7 +26,6 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   // Docs pages (empty when the docs feature is off)
   const docsRoutes: MetadataRoute.Sitemap = docs.pages().map((page) => ({
     changeFrequency: "weekly" as const,
-    lastModified: new Date(),
     priority: 0.9,
     url: `${baseUrl}${page.url}`,
   }))

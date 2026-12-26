@@ -22,4 +22,13 @@ describe.skipIf(!enabled)("web/next/src/app/sitemap.ts", () => {
     expect(locs.some((path) => path.startsWith("/blog/"))).toBe(features.blog)
     expect(locs.slice(1)).toEqual(locs.slice(1).toSorted((a, b) => a.localeCompare(b)))
   })
+
+  test("the home and the docs pages name no day they last changed, since they hold no date, and blog posts do", async () => {
+    const xml = await (await new Client(WEB).fetch("/sitemap.xml")).text()
+    const dated = [...xml.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>/g)].map(
+      (m) => new URL(m[1]).pathname,
+    )
+    expect(dated.filter((path) => path === "/" || /^\/docs(\/|$)/.test(path))).toEqual([])
+    expect(dated.some((path) => path.startsWith("/blog/"))).toBe(features.blog)
+  })
 })
