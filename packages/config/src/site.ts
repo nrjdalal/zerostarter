@@ -37,7 +37,8 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - Backend RPC types: \`import type { AppType } from "@api/hono"\`
 - Auth instance: \`import { auth } from "@packages/auth"\`
 - DB client + schema tables: \`import { db, user, session } from "@packages/db"\`
-- Env, per consumer: \`import { env } from "@packages/env/web-next"\` (also \`/web-next-client\` for code the browser loads, \`/api-hono\`, \`/db\`, \`/auth\`)
+- Env, per consumer: \`import { env } from "@packages/env/web-next"\` (also \`/web-next-client\` for code the browser loads, \`/api-hono\`, \`/auth\`, \`/db\`, \`/files\`)
+- File storage: \`import { files } from "@packages/files"\`
 - Brand/site config: \`import { site } from "@packages/config/site"\`
 
 ## Tech Stack

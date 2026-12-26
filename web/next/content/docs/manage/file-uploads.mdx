@@ -66,6 +66,8 @@ A preset in `packages/config/src/files.ts` says what a kind of file may be, and 
 
 To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what an upload of that kind changes. Only `user-avatar` sets `user.image`. A new preset brings the columns it needs in the same pull request.
 
+Your own code on the API can use `files` too. Build the whole key on the server, from ids that your API made.
+
 ## The API
 
 | Route                       | Who                | What it does                                                                      |
