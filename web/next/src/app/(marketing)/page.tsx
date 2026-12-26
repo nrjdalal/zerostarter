@@ -515,12 +515,13 @@ docker compose up --build`
                   </p>
                 </div>
                 <div className="relative overflow-hidden rounded-md border">
+                  {/* WHY: /og with no title draws the same card as /og/home, and Vercel makes no picture smaller that was made at build time, as /og/home is. */}
                   <Image
-                    src="/og/home"
+                    src={`/og?v=${process.env.BUILD_VERSION}`}
                     alt="Open Graph preview for this page"
                     width={1200}
                     height={630}
-                    unoptimized
+                    sizes="(min-width: 1200px) 521px, (min-width: 640px) 45vw, 80vw"
                     className="h-auto w-full"
                   />
                 </div>
