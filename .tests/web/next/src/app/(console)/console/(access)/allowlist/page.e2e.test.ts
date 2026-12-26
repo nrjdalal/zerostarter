@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { MAX_EMAIL_LENGTH } from "../../../../../../../../../packages/config/src/limits"
 import { features } from "../../../../../../../../../packages/config/src/site"
 import { enabled, WEB, withAgent } from "../../../../../../../../stack"
+import type { Client } from "../../../../../../../../stack"
 
 const until = (condition: string) => `new Promise((resolve) => {
   const read = () => ((${condition}) ? resolve(true) : requestAnimationFrame(read))
@@ -17,16 +18,28 @@ const address = (length: number) => {
     : `${"a".repeat(length - 12)}@example.com`
 }
 
-const ADD = `[...document.querySelectorAll("button")].find((node) => node.textContent.includes("Add rule"))`
+const button = (label: string) =>
+  `[...document.querySelectorAll("button")].find((node) => node.textContent.trim() === "${label}")`
+const DIALOG = `document.querySelector("[data-slot=dialog-content]")`
+const CONFIRM = `document.querySelector("[data-slot=alert-dialog-content]")`
 const INPUT = `document.querySelector("[data-slot=dialog-content] input[name=value]")`
+const TOAST = `document.querySelector("[data-slot=toast-title]")`
 
-// Zero while the dialog's content and its buttons end inside it
-const OVERRUN = `(() => {
-  const box = document.querySelector("[data-slot=dialog-content]")
-  const { right } = box.getBoundingClientRect()
-  const past = [...box.querySelectorAll("button")].map((node) => node.getBoundingClientRect().right - right)
-  return Math.max(0, box.scrollWidth - box.clientWidth, ...past)
+// WHY: zero means a box's content and its buttons end inside it
+const overrun = (box: string) => `(() => {
+  const node = ${box}
+  const { right } = node.getBoundingClientRect()
+  const past = [...node.querySelectorAll("button")].map((button) => button.getBoundingClientRect().right - right)
+  return Math.max(0, node.scrollWidth - node.clientWidth, ...past)
 })()`
+
+const removeRule = async (agent: Client, value: string) => {
+  const { body } = await agent.json<{ rules: { id: string; value: string }[] }>(
+    `/api/v1/admin/allowlist?page=1&perPage=100`,
+  )
+  const ids = body.rules.filter((rule) => rule.value === value).map((rule) => rule.id)
+  if (ids.length > 0) await agent.send("DELETE", "/api/v1/admin/allowlist", { ids })
+}
 
 if (features.allowlist) {
   describe.skipIf(!enabled)(
@@ -41,7 +54,7 @@ if (features.allowlist) {
       })
 
       test.each([1280, 414])(
-        "a long address stays inside the Add rule dialog at %i px",
+        "a long address stays inside the Add rule dialog, its toast and the Remove dialog at %i px",
         async (width) => {
           await withAgent(async (agent) => {
             // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
@@ -57,9 +70,11 @@ if (features.allowlist) {
             await view.navigate(`${WEB}/console/allowlist`)
             // WHY: a server-rendered button ignores a click until React hydrates it, which is when it gets its props key.
             await view.evaluate(
-              until(`Object.keys(${ADD} ?? {}).some((key) => key.startsWith("__reactProps"))`),
+              until(
+                `Object.keys(${button("Add rule")} ?? {}).some((key) => key.startsWith("__reactProps"))`,
+              ),
             )
-            await view.evaluate(`${ADD}.click()`)
+            await view.evaluate(`${button("Add rule")}.click()`)
             await view.evaluate(until(INPUT))
             for (const length of [48, 60, MAX_EMAIL_LENGTH]) {
               const typed = address(length)
@@ -68,13 +83,32 @@ if (features.allowlist) {
               await view.cdp("Input.insertText", { text: typed })
               await view.evaluate(
                 until(
-                  `document.querySelector("[data-slot=dialog-content]").textContent.includes(${JSON.stringify(`${typed} gets console access`)})`,
+                  `${DIALOG}.textContent.includes(${JSON.stringify(`${typed} gets console access`)})`,
                 ),
               )
-              expect({ length, overrun: await view.evaluate<number>(OVERRUN) }).toEqual({
+              expect({ length, overrun: await view.evaluate<number>(overrun(DIALOG)) }).toEqual({
                 length,
                 overrun: 0,
               })
+            }
+
+            const added = address(MAX_EMAIL_LENGTH)
+            try {
+              await view.evaluate(`${INPUT}.form.requestSubmit()`)
+              await view.evaluate(until(TOAST))
+              expect(
+                await view.evaluate<number>(`${TOAST}.scrollWidth - ${TOAST}.clientWidth`),
+              ).toBe(0)
+
+              const row = `[...document.querySelectorAll("tbody tr")].find((node) => node.textContent.includes(${JSON.stringify(added)}))`
+              await view.evaluate(until(row))
+              await view.evaluate(`${row}.querySelector("[role=checkbox]").click()`)
+              await view.evaluate(until(button("Remove")))
+              await view.evaluate(`${button("Remove")}.click()`)
+              await view.evaluate(until(CONFIRM))
+              expect(await view.evaluate<number>(overrun(CONFIRM))).toBe(0)
+            } finally {
+              await removeRule(agent, added)
             }
           })
         },
