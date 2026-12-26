@@ -78,9 +78,9 @@ test("applyForceShell is a passthrough off Windows", async () => {
 })
 
 test("applyForceShell shells and escapes a non-exe file on Windows", async () => {
-  const [file, args, options] = await applyForceShell("some.cmd", ["a b", "x&y"], {}, true)
+  const [file, args, options] = await applyForceShell("some file.cmd", ["a b", "x&y"], {}, true)
   expect(options.shell).toBe(true)
-  expect(file).toBe(escapeFile("some.cmd"))
+  expect(file).toBe("some^ file.cmd")
   expect(args).toEqual([escapeArgument("a b"), escapeArgument("x&y")])
 })
 

@@ -87,8 +87,8 @@ test("sync-features --check passes in a fork layout with no docs or README, and 
   for (const file of ["features.mdx", "cli.mdx", "README.md"]) expect(run.out).toContain(file)
 })
 
-test("sync-features skips, with one printed line, a site.ts from an older CLI", async () => {
+test("sync-features skips a site.ts from an older CLI, and says so", async () => {
   const run = await check(inFork("export const features = {\n  blog: true,\n}\n"))
   expect(run.code).toBe(0)
-  expect(run.out).toContain("skipped")
+  expect(run.out).toContain("sync-features: skipped packages/config/src/site.ts")
 })
