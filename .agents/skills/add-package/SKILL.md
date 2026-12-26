@@ -10,8 +10,10 @@ The root `package.json` globs workspaces as `api/*`, `packages/*`, `web/*`. A sh
 
 ## Pick the shape
 
-- **Library** (`env`, `db`, `auth`, `config`): tsdown-built to `dist/` and imported by other workspaces through an `exports` map. Use it when code is consumed at runtime.
+- **Library** (`env`, `db`, `auth`, `config`, `shared`): tsdown-built to `dist/` and imported by other workspaces through an `exports` map. Use it when code is consumed at runtime.
 - **Build-only script** (`scripts`): never bundled, never imported at runtime. Its `.ts` files run via `bun src/<x>.ts`, either during another package's build (`@packages/auth`'s `build` runs `bun ../scripts/src/generate-env.ts auth` first) or on demand from a root script (`bun run sync:auth-schema` runs `sync-auth-schema.ts`). Use it for build-time codegen, for regenerators of committed source, and for every build, CI, or repo tooling script (`release-version.ts` decides the release number for the workflows from here), as `AGENTS.md` requires.
+
+A package may not be needed. `@packages/shared` takes a file that both the API and the web app import, as an entry of its own, and nothing that only one of them imports.
 
 ## Common skeleton (both shapes)
 

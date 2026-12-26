@@ -98,7 +98,7 @@ A selection larger than `MAX_BATCH` is split by the client into that many reques
 
 A route signals failure by throwing:
 
-- `throw new ApiError(status, code, message, extra?)`: a domain code from `api/hono/src/lib/error.ts`, and a message that the person reads as it is, so write it as [a short sentence](/docs/manage/forms#error-words).
+- `throw new ApiError(status, code, message, extra?)`: a domain code from `packages/shared/src/errors.ts`, and a message that the person reads as it is, so write it as [a short sentence](/docs/manage/forms#error-words).
 - `throw new HTTPException(status, { message })`: what Hono itself throws, such as a 400 on malformed JSON. App code throws `ApiError`, so the code is named where the error is raised.
 
 Two handlers return `jsonError(c, ...)` instead, since a handler must return its response: `app.notFound` and the rate limiter's 429.
@@ -113,7 +113,9 @@ Only an `ApiError` answers with its own message. An `HTTPException` answers with
 
 ### Error codes
 
-The codes are the `ErrorCode` union in `api/hono/src/lib/error.ts`: the single source of truth, re-exported to the web client so both ends share one closed set. Adding a code means extending that union, which keeps the throw site, the client type, and this table in sync.
+The codes are the `ErrorCode` union in `packages/shared/src/errors.ts`: the single source of truth, which the API and the web client both import, so both ends share one closed set. Adding a code means extending `ERROR_CODES` there, which keeps the throw site, the client type, and the OpenAPI schema in sync.
+
+A sentence is exported from there too, each from a small file of its own in `packages/shared/src/errors/`, only when the API answers with it and the web also says it by itself: a page broke, a form checks before it sends, a sign-in comes back with only a code in the address, or Better Auth answered in its own words. The web shows any other sentence as the API sent it, so it holds no copy.
 
 | Code                    | Status   | When                                                         |
 | ----------------------- | -------- | ------------------------------------------------------------ |
