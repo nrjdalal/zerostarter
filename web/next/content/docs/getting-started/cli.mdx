@@ -128,6 +128,10 @@ A fork scaffolded before the guide shipped has the short stub older CLIs wrote. 
 
 The starter's suite moved from `tests/` to `.tests/`. The sync that brings the starter's tests puts them there too. A suite of your own needs a move: sync takes the starter's root `package.json` scripts, and their `test`, `test:e2e` and `check-types:tests` look in `.tests/` alone. Until you move it, a `tests/` folder of yours stops running and type-checking, with no error. Move each file to the same path under `.tests/` with `git mv`, and commit that with the sync.
 
+### A check you made required has a new name
+
+The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test` is `auto-test-result`, and `e2e` is `auto-e2e-result`. If a branch rule of yours requires `test` or `e2e`, require the new name in its place when you sync. Until then each pull request waits for a check that never comes.
+
 ### New feature flags in `site.ts`
 
 Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, in its A to Z place, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
