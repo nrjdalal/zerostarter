@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 
 import { fromRoot } from "../../../root"
 
-// WHY: the app's own hooks on an instance with a database in memory, and a provider the app does not have
+// WHY: the app's own hooks, with `databaseHooks.user` so a check on every new account fails here, a database in memory, and a provider the app does not have
 const PROBE = `
 import { auth } from "@packages/auth"
 import { betterAuth } from "better-auth"
@@ -45,7 +45,7 @@ for (const body of JSON.parse(process.env.UPDATES)) {
 console.log(JSON.stringify(out))
 `
 
-const GITHUB = "https://avatars.githubusercontent.com/u/1"
+const GITHUB = "https://avatars.githubusercontent.com/made-up.png"
 const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
@@ -66,7 +66,7 @@ test("a profile update takes a picture address only from a listed host, and a si
     ],
     [{ image: `blob:${GOOGLE}` }, 400, refused("this address"), GOOGLE],
     [{ image: "foo://bar/x" }, 400, refused("foo://bar"), GOOGLE],
-    [{ image: "https:avatars.githubusercontent.com/u/1" }, 200, undefined, GITHUB],
+    [{ image: "https:avatars.githubusercontent.com/made-up.png" }, 200, undefined, GITHUB],
     [{ image: "/me.png" }, 400, refused("this address"), GITHUB],
     [{ image: [GOOGLE] }, 400, refused("this address"), GITHUB],
     [{ image: null }, 200, undefined, null],
