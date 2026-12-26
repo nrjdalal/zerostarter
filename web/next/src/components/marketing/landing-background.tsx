@@ -58,10 +58,6 @@ const place = (el: HTMLElement, dx: number, dy: number) => {
   el.style.opacity = `${BASE_OPACITY + (PEAK_OPACITY - BASE_OPACITY) * t}`
 }
 
-// WHY: every icon is invisible until a pointer comes near, so a touch screen or reduced motion gets no grid at all.
-const followsPointer = () =>
-  window.matchMedia("(any-hover: hover) and (prefers-reduced-motion: no-preference)").matches
-
 export const LandingBackground = () => {
   const [dims, setDims] = useState({ cols: 0, rows: 0 })
   const ref = useRef<HTMLDivElement>(null)
@@ -70,7 +66,7 @@ export const LandingBackground = () => {
   // Fill the full page height (the layer is absolute inside main), re-measured as content grows.
   useEffect(() => {
     const parent = ref.current?.parentElement
-    if (!parent || !followsPointer()) return
+    if (!parent) return
     const measure = () => {
       const cols = Math.ceil(window.innerWidth / CELL) + 1
       const rows = Math.ceil(parent.scrollHeight / CELL) + 1
@@ -83,7 +79,7 @@ export const LandingBackground = () => {
   }, [])
 
   useEffect(() => {
-    if (!dims.cols) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let raf = 0
     const onMove = (e: MouseEvent) => {
       const mx = e.clientX
