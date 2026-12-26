@@ -99,9 +99,10 @@ export const auth = betterAuth({
         return { context: { body: { image: url.href } } }
       }
       throw new APIError("BAD_REQUEST", {
-        message: url?.hostname
-          ? `Pictures from ${url.hostname} are not allowed.`
-          : "This picture address is not allowed.",
+        message:
+          url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.host}`)
+            ? `Pictures from ${url.hostname} are not allowed.`
+            : "This picture address is not allowed.",
       })
     }),
   },

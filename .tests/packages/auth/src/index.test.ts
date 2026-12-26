@@ -58,12 +58,7 @@ test("a profile update takes a picture address only from a listed host, and a si
     [{ image: PROVIDER }, 400, refused("pictures.example.com"), PROVIDER],
     [{ image: GITHUB }, 200, undefined, GITHUB],
     [{ image: GOOGLE }, 200, undefined, GOOGLE],
-    [
-      { image: "http://lh3.googleusercontent.com/a/x" },
-      400,
-      refused("lh3.googleusercontent.com"),
-      GOOGLE,
-    ],
+    [{ image: "http://lh3.googleusercontent.com/a/x" }, 400, REFUSED, GOOGLE],
     [{ image: `blob:${GOOGLE}` }, 400, REFUSED, GOOGLE],
     [{ image: "foo://bar/x" }, 400, refused("bar"), GOOGLE],
     [{ image: "https:avatars.githubusercontent.com/made-up.png" }, 200, undefined, GITHUB],
