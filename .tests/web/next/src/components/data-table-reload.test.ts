@@ -33,7 +33,7 @@ type Row = { id: string; status: string }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
-// WHY: page 1 of 2 is loaded and the end is far off; reload() writes, refreshes, and scrolls to the end while that reload is out.
+// WHY: page 1 of 2 is loaded and the end is far off; reload() starts a reload, after a write unless told otherwise, and scrolls to the end while it is out.
 const mount = async () => {
   const server = { hold: Promise.resolve(), status: "Active" }
   const asked: number[] = []
@@ -66,9 +66,9 @@ const mount = async () => {
   Object.defineProperty(region, "scrollHeight", { get: () => height })
   await settle()
 
-  const reload = async () => {
+  const reload = async (start: () => Promise<unknown> = () => data.refresh()) => {
     server.status = "Banned"
-    const refreshed = data.refresh()
+    const refreshed = start()
     await settle()
     height = 0
     region.dispatchEvent(new Event("scroll"))
@@ -76,7 +76,7 @@ const mount = async () => {
     return refreshed
   }
   const statuses = () => data.table.getRowModel().rows.map((row) => row.original.status)
-  return { asked, reload, root, server, statuses }
+  return { asked, refetch: () => data.refetch(), reload, root, server, statuses }
 }
 
 test("a scroll to the end while a reload runs does not cancel it", async () => {
@@ -106,5 +106,19 @@ test("a scroll to the end while a reload waits for the network does not cancel i
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 2])
+  flushSync(() => root.unmount())
+})
+
+test("the next rows do not wait for a reload that no write started, such as a return to the tab", async () => {
+  const { asked, refetch, reload, root, server } = await mount()
+
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  const reloaded = reload(refetch)
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  expect(asked).toEqual([1, 1, 2])
+  answer.resolve()
+  await reloaded
+  await settle()
   flushSync(() => root.unmount())
 })
