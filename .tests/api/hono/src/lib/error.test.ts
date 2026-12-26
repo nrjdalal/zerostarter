@@ -15,6 +15,8 @@ import { ApiError, errorHandler } from "./src/lib/error"
 
 const taken = new Error('duplicate key value violates unique constraint "user_email_unique"')
 const typed = new Error('invalid input syntax for type uuid: "typed-value"')
+const range = new Error('value "9990001" is out of range for type integer')
+const single = new Error("no such value: 'typed-single'")
 const query = 'insert into "account" values ($1, $2)'
 const planted: [string, unknown][] = [
   ["object", { reason: "boom" }],
@@ -26,6 +28,8 @@ const planted: [string, unknown][] = [
   ["several", new AggregateError([Object.assign(new Error(), { code: "ECONNREFUSED" })])],
   ["plain-cause", new Error("no answer", { cause: { code: "EPIPE", sent: "typed-value" } })],
   ["parse", z.object({ rows: z.array(z.number()) }).safeParse({ rows: ["typed-value"] }).error],
+  ["range", new DrizzleQueryError(query, [], range)],
+  ["single", new DrizzleQueryError(query, [], single)],
   ["ours", new ApiError(409, "CONFLICT", "Already on the list: @example.com.")],
   ...[400, 401, 403, 404, 413, 429, 503].map((status) => [
     "http-" + status,
@@ -89,6 +93,7 @@ test("a person reads only our sentences, and the log keeps each unknown error wi
     'insert into "account" values ($1, $2)',
     'caused by Error: duplicate key value violates unique constraint "user_email_unique"',
     "invalid input syntax for type uuid",
+    "caused by Error: no such value",
     "APIError: BAD_GATEWAY",
     "caused by Error: ECONNREFUSED",
     "caused by EPIPE",
@@ -96,8 +101,16 @@ test("a person reads only our sentences, and the log keeps each unknown error wi
     "Malformed JSON in request body",
   ])
     expect(log).toContain(reason)
+  expect(log.split("\n")).toContain("caused by Error: value is out of range for type integer")
   // WHY: an error with no reason at all still shows its name and where it was thrown.
   expect(log).toMatch(/^Error\n +at /m)
-  for (const value of ["ada@example.com", "a-token", "at secret", "typed-value", "Already on"])
+  for (const value of [
+    "ada@example.com",
+    "a-token",
+    "at secret",
+    "typed-",
+    "9990001",
+    "Already on",
+  ])
     expect(log).not.toContain(value)
 })
