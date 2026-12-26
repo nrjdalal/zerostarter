@@ -4,7 +4,7 @@ import { hash, randomUUIDv7 } from "bun"
 import type { Context } from "hono"
 import { rateLimiter } from "hono-rate-limiter"
 
-import { jsonError } from "@/lib/error"
+import { jsonError, MESSAGES } from "@/lib/error"
 
 const generateRateLimitKey = (
   c: Context,
@@ -31,7 +31,7 @@ export const createRateLimiter = (config: RateLimiterConfig = {}) => {
   const { limit = 60, windowMs = 60000, getUserId, getApiKey } = config
 
   return rateLimiter({
-    handler: (c) => jsonError(c, 429, "TOO_MANY_REQUESTS", "Too Many Requests"),
+    handler: (c) => jsonError(c, 429, "TOO_MANY_REQUESTS", MESSAGES.tooManyRequests),
     keyGenerator: (c) => generateRateLimitKey(c, getUserId, getApiKey),
     limit,
     windowMs,

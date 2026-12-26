@@ -40,7 +40,7 @@ export const batchOutcomeSchema = z.discriminatedUnion("ok", [
   z.object({
     id: outcomeId,
     code: z.enum(BATCH_REFUSAL_CODES).meta({ example: "FORBIDDEN" }),
-    message: z.string().meta({ example: "You cannot ban yourself." }),
+    message: z.string().meta({ example: "You can't ban yourself." }),
     ok: z.literal(false).meta({ example: false }),
   }),
 ])
@@ -61,7 +61,7 @@ export const refused = (id: string, code: BatchRefusalCode, message: string): Ba
 
 // A row that changed under the request. Said the same way everywhere, because a reader meeting it in two tables should not have to wonder whether the two mean different things.
 export const raced = (id: string) =>
-  refused(id, "CONFLICT", "This account changed while you were acting on it. Try again.")
+  refused(id, "CONFLICT", "This account just changed. Try again.")
 
 // The answer a set route assembles: the order the caller asked for, with a raced row standing in for anything a branch forgot to record, so a missing outcome cannot reach the reader as null.
 export const answerFor = (targets: string[], outcomes: Map<string, BatchOutcome>) =>

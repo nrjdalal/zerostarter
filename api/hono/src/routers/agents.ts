@@ -76,7 +76,7 @@ export const agentsRouter = new Hono()
 
     const session = await ctx.internalAdapter.createSession(user.id).catch((err: unknown) => {
       if (isAPIError(err) && err.body?.code === "BANNED_USER") {
-        throw new ApiError(403, "FORBIDDEN", err.message)
+        throw new ApiError(403, "FORBIDDEN", "This account is blocked.")
       }
       throw err
     })

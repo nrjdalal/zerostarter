@@ -13,7 +13,7 @@ exports[`api/hono/src/routers/agents.ts a banned agent is refused with no sessio
 {
   "error": {
     "code": "FORBIDDEN",
-    "message": "You have been banned from this application. Please contact support if you believe this is an error.",
+    "message": "This account is blocked.",
   },
 }
 `;

@@ -50,8 +50,8 @@ const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
 test("a profile update takes a picture address only from a listed host, and a sign-in keeps its provider's", async () => {
-  const refusedHost = (host: string) => `Pictures from ${host} are not allowed.`
-  const REFUSED_ADDRESS = "This picture address is not allowed."
+  const refusedHost = (host: string) => `Can't use pictures from ${host}.`
+  const REFUSED_ADDRESS = "Can't use this picture. Choose another."
   // KEEP ORDER: each update sees the picture the one before it left
   const cases = [
     [{ name: "Ada L" }, 200, undefined, PROVIDER],

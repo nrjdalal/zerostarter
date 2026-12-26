@@ -67,7 +67,7 @@ exports[`the OpenAPI document is the contract 1`] = `
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -109,7 +109,7 @@ exports[`the OpenAPI document is the contract 1`] = `
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -117,7 +117,7 @@ exports[`the OpenAPI document is the contract 1`] = `
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -159,7 +159,7 @@ exports[`the OpenAPI document is the contract 1`] = `
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -235,7 +235,7 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -277,7 +277,7 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -285,7 +285,7 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -327,7 +327,7 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -538,7 +538,7 @@ socket.addEventListener("message", (event) => {
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -605,7 +605,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -613,7 +613,7 @@ socket.addEventListener("message", (event) => {
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -655,7 +655,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -663,7 +663,7 @@ socket.addEventListener("message", (event) => {
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -705,7 +705,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -713,7 +713,7 @@ socket.addEventListener("message", (event) => {
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -755,7 +755,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -763,7 +763,7 @@ socket.addEventListener("message", (event) => {
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -805,7 +805,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -906,7 +906,7 @@ const { data, error } = await unwrap(
                                     "type": "string",
                                   },
                                   "message": {
-                                    "example": "You cannot ban yourself.",
+                                    "example": "You can't ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
@@ -957,7 +957,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -1024,7 +1024,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -1032,7 +1032,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -1074,7 +1074,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -1082,7 +1082,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -1124,7 +1124,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -1132,7 +1132,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -1174,7 +1174,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -1182,7 +1182,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -1224,7 +1224,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -1429,7 +1429,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -1496,7 +1496,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -1504,7 +1504,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -1546,7 +1546,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -1554,7 +1554,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -1596,7 +1596,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -1604,7 +1604,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -1646,7 +1646,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -1654,7 +1654,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -1696,7 +1696,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -1829,7 +1829,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -1896,7 +1896,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -1904,7 +1904,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -1946,7 +1946,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -1954,7 +1954,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -1996,7 +1996,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "409": {
             "content": {
@@ -2004,7 +2004,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "CONFLICT",
-                    "message": "The value already exists",
+                    "message": "Already on the list: @example.com.",
                   },
                 },
                 "schema": {
@@ -2046,7 +2046,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "The value already exists",
+            "description": "Already on the list: @example.com.",
           },
           "429": {
             "content": {
@@ -2054,7 +2054,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -2096,7 +2096,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -2104,7 +2104,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -2146,7 +2146,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -2376,7 +2376,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -2443,7 +2443,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -2451,7 +2451,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -2493,7 +2493,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -2501,7 +2501,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -2543,7 +2543,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -2551,7 +2551,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -2593,7 +2593,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -2601,7 +2601,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -2643,7 +2643,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -2755,7 +2755,7 @@ const { data, error } = await unwrap(
                                     "type": "string",
                                   },
                                   "message": {
-                                    "example": "You cannot ban yourself.",
+                                    "example": "You can't ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
@@ -2806,7 +2806,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -2873,7 +2873,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -2881,7 +2881,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -2923,7 +2923,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -2931,7 +2931,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -2973,7 +2973,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -2981,7 +2981,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -3023,7 +3023,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -3031,7 +3031,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -3073,7 +3073,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -3179,7 +3179,7 @@ const { data, error } = await unwrap(
                                     "type": "string",
                                   },
                                   "message": {
-                                    "example": "You cannot ban yourself.",
+                                    "example": "You can't ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
@@ -3230,7 +3230,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -3297,7 +3297,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -3305,7 +3305,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -3347,7 +3347,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -3355,7 +3355,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -3397,7 +3397,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -3405,7 +3405,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -3447,7 +3447,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -3455,7 +3455,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -3497,7 +3497,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -3598,7 +3598,7 @@ const { data, error } = await unwrap(
                                     "type": "string",
                                   },
                                   "message": {
-                                    "example": "You cannot ban yourself.",
+                                    "example": "You can't ban yourself.",
                                     "type": "string",
                                   },
                                   "ok": {
@@ -3649,7 +3649,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -3716,7 +3716,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -3724,7 +3724,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -3766,7 +3766,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -3774,7 +3774,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -3816,7 +3816,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -3824,7 +3824,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -3866,7 +3866,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -3874,7 +3874,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -3916,7 +3916,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -4084,7 +4084,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -4151,7 +4151,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "401": {
             "content": {
@@ -4159,7 +4159,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -4201,7 +4201,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -4209,7 +4209,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Forbidden",
+                    "message": "Your role does not allow this.",
                   },
                 },
                 "schema": {
@@ -4251,7 +4251,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "Forbidden",
+            "description": "Your role does not allow this.",
           },
           "429": {
             "content": {
@@ -4259,7 +4259,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -4301,7 +4301,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -4309,7 +4309,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -4351,7 +4351,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -4456,7 +4456,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -4498,7 +4498,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "429": {
             "content": {
@@ -4506,7 +4506,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -4548,7 +4548,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -4556,7 +4556,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -4598,7 +4598,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -4692,7 +4692,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "Unauthorized",
+                    "message": "You are signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -4734,7 +4734,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 },
               },
             },
-            "description": "Unauthorized",
+            "description": "You are signed out. Sign in again.",
           },
           "429": {
             "content": {
@@ -4742,7 +4742,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -4784,7 +4784,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -4792,7 +4792,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -4834,7 +4834,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -4893,7 +4893,7 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -4935,7 +4935,7 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -4943,7 +4943,7 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -4985,7 +4985,7 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [
@@ -5073,7 +5073,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                         ],
                       },
                     ],
-                    "message": "Invalid request payload",
+                    "message": "Some details are wrong. Check them.",
                   },
                 },
                 "schema": {
@@ -5140,7 +5140,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                 },
               },
             },
-            "description": "Invalid request payload",
+            "description": "Some details are wrong. Check them.",
           },
           "429": {
             "content": {
@@ -5148,7 +5148,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                 "example": {
                   "error": {
                     "code": "TOO_MANY_REQUESTS",
-                    "message": "Too Many Requests",
+                    "message": "Too many tries. Wait a minute.",
                   },
                 },
                 "schema": {
@@ -5190,7 +5190,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                 },
               },
             },
-            "description": "Too Many Requests",
+            "description": "Too many tries. Wait a minute.",
           },
           "500": {
             "content": {
@@ -5198,7 +5198,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                 "example": {
                   "error": {
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": "Internal Server Error",
+                    "message": "Something went wrong. Try again.",
                   },
                 },
                 "schema": {
@@ -5240,7 +5240,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                 },
               },
             },
-            "description": "Internal Server Error",
+            "description": "Something went wrong. Try again.",
           },
         },
         "tags": [

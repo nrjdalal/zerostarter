@@ -87,7 +87,9 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
 
   // a method the route does not hold falls through to Hono: its 404 envelope, behind the rate limiter
   expect(post.status).toBe(404)
-  expect(JSON.parse(post.body)).toEqual({ error: { code: "NOT_FOUND", message: "Not Found" } })
+  expect(JSON.parse(post.body)).toEqual({
+    error: { code: "NOT_FOUND", message: "Not found. Check the address." },
+  })
   expect(post.headers["ratelimit-limit"]).toBeDefined()
 })
 

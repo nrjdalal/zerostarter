@@ -62,16 +62,16 @@ const usersQuerySchema = z.object({
 
 // Refusals reach the user, so each says what to do rather than that something was forbidden.
 const ROLE_CHANGE_MESSAGES: Record<RoleChangeRefusal, string> = {
-  "last-owner": "This is the last owner. Promote someone else to owner first.",
+  "last-owner": "Make someone else an owner first.",
   outranked: "You can only change people below your own role.",
   "owner-only": "Only an owner can make someone an owner.",
-  self: "You cannot change your own role.",
-  "unknown-role": "That is not a console role.",
+  self: "You can't change your own role.",
+  "unknown-role": "Choose a role from the list.",
 }
 
 const BAN_MESSAGES: Record<BanRefusal, string> = {
   outranked: "You can only ban people below your own role.",
-  self: "You cannot ban yourself.",
+  self: "You can't ban yourself.",
 }
 
 const allowlistSchema = z.object({
@@ -160,7 +160,7 @@ const lockTargets = async (tx: Transaction, actorId: string, targets: string[]) 
   }
 }
 
-const alreadyListed = (value: string) => `${value} is already on the list.`
+const alreadyListed = (value: string) => `Already on the list: ${value}.`
 
 const asUserResponse = (row: {
   banned: boolean | null
@@ -311,7 +311,7 @@ export const adminRouter = new Hono<{
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
-            outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
+            outcomes.set(id, refused(id, "NOT_FOUND", "This account no longer exists."))
             continue
           }
           const refusal = refuseRoleChange({
@@ -380,7 +380,7 @@ export const adminRouter = new Hono<{
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
-            outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
+            outcomes.set(id, refused(id, "NOT_FOUND", "This account no longer exists."))
             continue
           }
           const refusal = refuseBan({
@@ -393,14 +393,7 @@ export const adminRouter = new Hono<{
             continue
           }
           if (banned && target.role === "owner" && !target.banned && active <= 1) {
-            outcomes.set(
-              id,
-              refused(
-                id,
-                "FORBIDDEN",
-                "This is the last owner who can still sign in. Promote someone else to owner first.",
-              ),
-            )
+            outcomes.set(id, refused(id, "FORBIDDEN", "No other owner can sign in. Add one first."))
             continue
           }
           await tx
@@ -572,11 +565,7 @@ export const adminRouter = new Hono<{
     async (c) => {
       const rule = parseAllowlistRule(c.req.valid("json").value)
       if (!rule) {
-        throw new ApiError(
-          400,
-          "VALIDATION_ERROR",
-          "Enter a domain like @example.com or a full email address.",
-        )
+        throw new ApiError(400, "VALIDATION_ERROR", "Enter an email or a domain like @example.com.")
       }
       const [existing] = await db
         .select({ id: allowlist.id })
@@ -611,7 +600,7 @@ export const adminRouter = new Hono<{
       }
       if (!created) {
         // Not a duplicate: the insert above either returns its row, throws, or the constraint path caught it. Reporting this as a conflict would name a cause that cannot be the cause.
-        throw new ApiError(500, "INTERNAL_SERVER_ERROR", "The rule could not be saved.")
+        throw new ApiError(500, "INTERNAL_SERVER_ERROR", "The rule was not saved. Try again.")
       }
       return c.json({
         data: {
@@ -662,7 +651,9 @@ export const adminRouter = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Rule not found"),
+          byId.has(id)
+            ? { id, ok: true }
+            : refused(id, "NOT_FOUND", "This rule was already removed."),
         )
       })
       return c.json({ data: { results } })
@@ -750,7 +741,9 @@ export const adminRouter = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Signup not found"),
+          byId.has(id)
+            ? { id, ok: true }
+            : refused(id, "NOT_FOUND", "This signup was already removed."),
         )
       })
       return c.json({ data: { results } })

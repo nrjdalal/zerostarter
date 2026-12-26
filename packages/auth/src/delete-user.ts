@@ -14,7 +14,7 @@ export const deleteUser = async (
   const session = context?.context.session?.session
   if (session?.impersonatedBy) {
     throw new APIError("FORBIDDEN", {
-      message: "You are acting as this person, so you cannot delete their account.",
+      message: "Only this person can delete their account.",
     })
   }
   // WHY: freshAge is 0 for the device list, which turns off Better Auth's own check of the sign-in's age here.
@@ -39,13 +39,13 @@ export const deleteUser = async (
     if (!self) return
     if (isBanned(self)) {
       throw new APIError("FORBIDDEN", {
-        message: "This account is banned, so it cannot be deleted.",
+        message: "A blocked account can't be deleted.",
       })
     }
     const owners = accounts.filter((account) => account.role === "owner" && !isBanned(account))
     if (owners.length === 1 && owners[0].id === id) {
       throw new APIError("FORBIDDEN", {
-        message: "You are the last console owner. Make someone else an owner first.",
+        message: "Make someone else a console owner first.",
       })
     }
 
@@ -78,7 +78,7 @@ export const deleteUser = async (
     if (led.length > 0) {
       const names = led.map((row) => row.name).join(", ")
       throw new APIError("FORBIDDEN", {
-        message: `You are the only owner of ${names}, so make another member an owner first.`,
+        message: `You are the only owner of ${names}.`,
       })
     }
     const alone = organizations.filter((row) => !owned.has(row.id)).map((row) => row.id)

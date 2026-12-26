@@ -3,6 +3,7 @@ import {
   account,
   db,
   invitation,
+  logError,
   member,
   organization,
   session,
@@ -101,11 +102,13 @@ export const auth = betterAuth({
       throw new APIError("BAD_REQUEST", {
         message:
           url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
-            ? `Pictures from ${url.hostname} are not allowed.`
-            : "This picture address is not allowed.",
+            ? `Can't use pictures from ${url.hostname}.`
+            : "Can't use this picture. Choose another.",
       })
     }),
   },
+  // WHY: the library's own lines go through the same log as ours.
+  logger: { log: (_level, message, ...parts) => logError(`[Better Auth] ${message}`, ...parts) },
   onAPIError: {
     throw: true,
   },

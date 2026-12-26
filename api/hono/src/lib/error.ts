@@ -1,5 +1,4 @@
-import { isLocal } from "@packages/env"
-import { env } from "@packages/env/api-hono"
+import { logError } from "@packages/db"
 import type { Context, TypedResponse, ValidationTargets } from "hono"
 import { resolver, validator } from "hono-openapi"
 import type { ResponsesWithResolver } from "hono-openapi"
@@ -23,6 +22,16 @@ export const ERROR_CODES = [
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
+
+// WHY: a person reads every message this API sends, so each is a sentence of 48 characters or fewer.
+export const MESSAGES = {
+  badRequest: "Some details are wrong. Check them.",
+  forbidden: "Your role does not allow this.",
+  notFound: "Not found. Check the address.",
+  serverError: "Something went wrong. Try again.",
+  tooManyRequests: "Too many tries. Wait a minute.",
+  unauthorized: "You are signed out. Sign in again.",
+}
 
 // Spelled out as hono's own JSONRespondReturn is, from the types it exports: the inferred return names an alias hono's d.ts bundle keeps private, which the api's declaration emit cannot reference (TS2883 since hono 4.13.11).
 export const jsonError = <S extends ContentfulStatusCode>(
@@ -53,13 +62,13 @@ export class ApiError extends HTTPException {
   }
 }
 
-// Code for an HTTPException, by status; Hono throws these for client errors (e.g. 400 on malformed JSON).
-const httpExceptionCodes: Record<number, ErrorCode> = {
-  400: "BAD_REQUEST",
-  401: "UNAUTHORIZED",
-  403: "FORBIDDEN",
-  404: "NOT_FOUND",
-  429: "TOO_MANY_REQUESTS",
+// Code and message for an HTTPException, by status; Hono throws these for client errors (e.g. 400 on malformed JSON).
+const httpExceptions: Record<number, [ErrorCode, string]> = {
+  400: ["BAD_REQUEST", MESSAGES.badRequest],
+  401: ["UNAUTHORIZED", MESSAGES.unauthorized],
+  403: ["FORBIDDEN", MESSAGES.forbidden],
+  404: ["NOT_FOUND", MESSAGES.notFound],
+  429: ["TOO_MANY_REQUESTS", MESSAGES.tooManyRequests],
 }
 
 export const errorHandler = (err: Error, c: Context) => {
@@ -69,17 +78,19 @@ export const errorHandler = (err: Error, c: Context) => {
   }
 
   if (err instanceof z.ZodError) {
-    return jsonError(c, 400, "VALIDATION_ERROR", "Invalid request payload", { issues: err.issues })
+    return jsonError(c, 400, "VALIDATION_ERROR", MESSAGES.badRequest, { issues: err.issues })
   }
 
-  // Honor the status Hono already chose (e.g. malformed JSON is a 400, not a 500); messages are dev-set and safe to surface.
+  // WHY: nobody chose the words of any other error for a person to read, so they go to the log and the answer says one of ours.
+  logError(err)
+
+  // Honor the status Hono already chose (e.g. malformed JSON is a 400, not a 500).
   if (err instanceof HTTPException) {
-    const code = httpExceptionCodes[err.status] ? httpExceptionCodes[err.status] : "ERROR"
-    return jsonError(c, err.status, code, err.message)
+    const [code, message] = httpExceptions[err.status] ?? ["ERROR", MESSAGES.serverError]
+    return jsonError(c, err.status, code, message)
   }
 
-  const message = isLocal(env.NODE_ENV) ? err.message : "Internal Server Error"
-  return jsonError(c, 500, "INTERNAL_SERVER_ERROR", message)
+  return jsonError(c, 500, "INTERNAL_SERVER_ERROR", MESSAGES.serverError)
 }
 
 // WHY: every route validates through this one hook, so a failed request answers the same 400 VALIDATION_ERROR with its issues, shaped by onError, and hono-openapi still writes the target into the spec.
@@ -92,7 +103,7 @@ export const validated = <
 ) =>
   validator(target, schema, (result) => {
     if (!result.success) {
-      throw new ApiError(400, "VALIDATION_ERROR", "Invalid request payload", {
+      throw new ApiError(400, "VALIDATION_ERROR", MESSAGES.badRequest, {
         issues: result.error,
       })
     }
@@ -125,23 +136,23 @@ const errorResponse = (code: string, message: string) => ({
 
 // 429 + 500 can hit any matched route (global rate limiter + onError), so they apply everywhere.
 export const globalErrorResponses: ResponsesWithResolver = {
-  429: errorResponse("TOO_MANY_REQUESTS", "Too Many Requests"),
-  500: errorResponse("INTERNAL_SERVER_ERROR", "Internal Server Error"),
+  429: errorResponse("TOO_MANY_REQUESTS", MESSAGES.tooManyRequests),
+  500: errorResponse("INTERNAL_SERVER_ERROR", MESSAGES.serverError),
 }
 
 // Add to routes behind authMiddleware, the only thing that returns 401.
 export const authErrorResponses: ResponsesWithResolver = {
-  401: errorResponse("UNAUTHORIZED", "Unauthorized"),
+  401: errorResponse("UNAUTHORIZED", MESSAGES.unauthorized),
 }
 export const conflictErrorResponses: ResponsesWithResolver = {
-  409: errorResponse("CONFLICT", "The value already exists"),
+  409: errorResponse("CONFLICT", "Already on the list: @example.com."),
 }
 // Add to routes behind the console gate, the only thing that returns 403.
 export const forbiddenErrorResponses: ResponsesWithResolver = {
-  403: errorResponse("FORBIDDEN", "Forbidden"),
+  403: errorResponse("FORBIDDEN", MESSAGES.forbidden),
 }
 export const notFoundErrorResponses: ResponsesWithResolver = {
-  404: errorResponse("NOT_FOUND", "Not found"),
+  404: errorResponse("NOT_FOUND", MESSAGES.notFound),
 }
 // Add to routes with a request validator, the only thing that returns 400; the 400 also carries the per-field issues.
 export const validationErrorResponses: ResponsesWithResolver = {
@@ -152,12 +163,12 @@ export const validationErrorResponses: ResponsesWithResolver = {
           error: {
             code: "VALIDATION_ERROR",
             issues: [{ message: "Invalid email address", path: ["email"] }],
-            message: "Invalid request payload",
+            message: MESSAGES.badRequest,
           },
         },
         schema: resolver(validationErrorEnvelope),
       },
     },
-    description: "Invalid request payload",
+    description: MESSAGES.badRequest,
   },
 }

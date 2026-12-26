@@ -321,7 +321,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     await sql`update "user" set role = 'owner', banned = true where id = ${SEEDED_ID}`
     const { message, status } = await deleteAccount(agent)
     expect(status).toBe(403)
-    expect(message).toContain("last console owner")
+    expect(message).toBe("Make someone else a console owner first.")
   })
 
   test("of the last two owners at once, one stays", async () => {
@@ -356,7 +356,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       await join("golden-led", { [SEEDED_ID]: "admin,owner", [SEEDED_OWNER_ID]: "admin" })
       const { message, status } = await deleteAccount(await signInAs(sql, SEEDED_ID))
       expect(status).toBe(403)
-      expect(message).toContain("Org golden-led")
+      expect(message).toBe("You are the only owner of Org golden-led.")
       expect(await organizations()).toEqual(["golden-alone", "golden-led"])
       expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
     })
@@ -420,14 +420,14 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     await sql`update "user" set banned = true where id = ${SEEDED_ID}`
     const { message, status } = await deleteAccount(person)
     expect(status).toBe(403)
-    expect(message).toContain("banned")
+    expect(message).toBe("A blocked account can't be deleted.")
     expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
   })
 
   test("an admin acting as someone cannot delete that account", async () => {
     const { message, status } = await deleteAccount(await signInAs(sql, SEEDED_ID, agentId))
     expect(status).toBe(403)
-    expect(message).toContain("acting as")
+    expect(message).toBe("Only this person can delete their account.")
     expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
   })
 
