@@ -214,7 +214,7 @@ user: {
   ...schemaOptions.user,
   deleteUser: {
     afterDelete: async (user) => {
-      await deleteFiles(user.id)
+      await deletePaymentCustomer(user.id)
     },
     enabled: true,
   },
