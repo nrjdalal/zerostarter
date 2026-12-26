@@ -17,6 +17,7 @@ const taken = new Error('duplicate key value violates unique constraint "user_em
 const typed = new Error('invalid input syntax for type uuid: "typed-value"')
 const range = new Error('value "9990001" is out of range for type integer')
 const single = new Error("no such value: 'typed-single'")
+const inner = new Error('invalid input syntax for type integer: "7"typed-inside\\nparams: typed-after"7"')
 const query = 'insert into "account" values ($1, $2)'
 const planted: [string, unknown][] = [
   ["object", { reason: "boom" }],
@@ -30,6 +31,7 @@ const planted: [string, unknown][] = [
   ["parse", z.object({ rows: z.array(z.number()) }).safeParse({ rows: ["typed-value"] }).error],
   ["range", new DrizzleQueryError(query, [], range)],
   ["single", new DrizzleQueryError(query, [], single)],
+  ["inner", new DrizzleQueryError(query, [], inner)],
   ["ours", new ApiError(409, "CONFLICT", "Already on the list: @example.com.")],
   ...[400, 401, 403, 404, 413, 429, 503].map((status) => [
     "http-" + status,
@@ -101,7 +103,11 @@ test("a person reads only our sentences, and the log keeps each unknown error wi
     "Malformed JSON in request body",
   ])
     expect(log).toContain(reason)
-  expect(log.split("\n")).toContain("caused by Error: value is out of range for type integer")
+  for (const line of [
+    "invalid input syntax for type integer",
+    "value is out of range for type integer",
+  ])
+    expect(log.split("\n")).toContain("caused by Error: " + line)
   // WHY: an error with no reason at all still shows its name and where it was thrown.
   expect(log).toMatch(/^Error\n +at /m)
   for (const value of [

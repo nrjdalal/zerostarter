@@ -6,7 +6,9 @@ const withoutValues = (value: unknown, depth = 0): unknown => {
   const { message } = value
   const reason = Array.isArray(issues)
     ? issues.map((issue) => `${issue.path?.join(".")} ${issue.code}`).join(", ")
-    : message.split("\nparams: ")[0].replace(/(?::|(?<=\bvalue)) (["'])[^]*\1/, "") || status
+    : message
+        .replace(/(Failed query: [^]*?)\nparams: [^]*/, "$1")
+        .replace(/(?::|(?<=\bvalue)) (["'])[^]*\1/, "") || status
   const frames = stack.replace(message, "").match(/\n +at [^]*/) ?? ""
   const causes = depth < 5 ? [cause].concat(errors).filter(Boolean) : []
   return [
