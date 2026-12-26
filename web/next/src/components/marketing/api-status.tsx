@@ -147,7 +147,7 @@ export const ApiStatus = () => {
       variant="outline"
       role="status"
       aria-label="API status"
-      className="h-8 gap-2 rounded-full border border-success/20 bg-success/10 px-4 py-1.5 text-sm text-success duration-2000 motion-safe:animate-in motion-safe:fade-in"
+      className="h-8 gap-2 rounded-full border border-success/20 bg-success/10 px-4 py-1.5 text-sm duration-2000 motion-safe:animate-in motion-safe:fade-in"
     >
       <span
         className={cn(
