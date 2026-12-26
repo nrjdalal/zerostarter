@@ -118,7 +118,7 @@ The codes are the `ErrorCode` union in `api/hono/src/lib/error.ts`: the single s
 | Code                    | Status   | When                                                         |
 | ----------------------- | -------- | ------------------------------------------------------------ |
 | `AGENT_LOGIN_FAILED`    | 500      | Local agent sign-in failed (`agents.ts`)                     |
-| `BAD_REQUEST`           | 400      | Malformed JSON / form-data body (Hono `HTTPException`)       |
+| `BAD_REQUEST`           | 400, 413 | A malformed body, an unreadable picture, or one too large    |
 | `CONFLICT`              | 409      | The value already exists, or the row changed mid-request     |
 | `ERROR`                 | (varies) | `HTTPException` whose status isn't mapped to a code          |
 | `FORBIDDEN`             | 403      | Insufficient permissions (e.g. `/headers` outside local/dev) |
@@ -164,7 +164,7 @@ The limiter keys each request by user id, then API key, then IP, and gives authe
 
 ### Auth
 
-`authMiddleware` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter. A signed-in route takes a request from the app's own addresses (`HONO_TRUSTED_ORIGINS`, `HONO_WEB_URL` and the API itself), or with no `Origin`, as a phone app sends. A web app on another address gets 403.
+`authMiddleware` (on every signed-in route under `/api/v1`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter. A signed-in route takes a request from the app's own addresses (`HONO_TRUSTED_ORIGINS`, `HONO_WEB_URL` and the API itself), or with no `Origin`, as a phone app sends. A web app on another address gets 403.
 
 ### The console gate
 

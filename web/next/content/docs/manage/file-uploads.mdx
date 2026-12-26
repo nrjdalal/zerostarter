@@ -68,7 +68,7 @@ A preset in `packages/config/src/files.ts` says what a kind of file may be:
 
 `accept` is what the web's file picker offers, and `mimeTypes` is what the API keeps. The web also reads `width` and `height`, to make a photo small before it sends it. Keep `maxSize` under 4.5 MB, the most Vercel lets a request carry.
 
-To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what an upload of that kind changes. Only `user-avatar` sets `user.image`. A new preset brings the columns it needs in the same pull request.
+To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what an upload of that kind changes. Only `user-avatar` sets `user.image`. Each person keeps one file under each preset: a new upload deletes the one before it. A new preset brings the columns it needs in the same pull request.
 
 Your own code on the API can use `files` too. Build the whole key on the server, from ids that your API made.
 
@@ -84,7 +84,7 @@ Your own code on the API can use `files` too. Build the whole key on the server,
 A phone app sends the same request. The browser's shrinking saves time, and lets a photo over `maxSize` through. An app can send a photo under `maxSize`, up to 50 megapixels, as it is and get the same result.
 
 - **The server checks what a file really is**, by its bytes and never by its name. It takes AVIF, JPEG, PNG and WebP up to 50 megapixels, and drops all metadata, a photo's place included.
-- **A new picture gets a new id**, so a read is cached for good. The one before it is deleted in the same request.
+- **A new picture gets a new id**, so a read is cached for good. The one before it is deleted in the same request. A browser that has shown a picture can still show its own copy after that.
 - **`user.image` holds a path**, `/api/v1/files/<id>`, so it outlives a change of domain. The web passes `/api` on to the API; an app on another host reads it with `new URL(image, apiUrl)`, which leaves a GitHub or Google address as it is.
 - **An upload is taken only from the app's own addresses**, `HONO_TRUSTED_ORIGINS`, `HONO_WEB_URL` and the API itself.
 - **Stored files go with the account** when a person deletes it. A storage that fails then never stops the deletion: the API writes one log line.

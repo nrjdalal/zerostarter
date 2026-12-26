@@ -26,7 +26,7 @@ const FILE_ID = "3f8b1c2e-9a1b-4d5e-8f70-1a2b3c4d5e6f"
 
 type Uploaded = { data: { id: string }; error: { code: string; message: string } }
 
-const photo = (width: number, height: number): Promise<Buffer> =>
+const photo = (width: number, height: number): Promise<BlobPart> =>
   sharp({
     create: {
       background: "#000",
@@ -42,10 +42,10 @@ const photo = (width: number, height: number): Promise<Buffer> =>
 describe.skipIf(!enabled)("api/hono/src/routers/files.ts", () => {
   let agent: Client
 
-  const upload = (client: Client, bytes: Buffer | string, preset = "user-avatar") => {
+  const upload = (client: Client, bytes: BlobPart, preset = "user-avatar") => {
     const body = new FormData()
     body.set("preset", preset)
-    body.set("file", new Blob([bytes as BlobPart]), "me")
+    body.set("file", new Blob([bytes]), "me")
     return client.json<Uploaded>("/api/v1/files", { body, method: "POST" })
   }
   const read = (id: string, accept: string) =>
@@ -121,28 +121,42 @@ describe.skipIf(!enabled)("api/hono/src/routers/files.ts", () => {
     expect(await image()).toBe(path)
   })
 
-  test.skipIf(!POSTGRES_URL)("a deleted account takes its stored files with it", async () => {
-    await seedUser()
-    const sql = await openDisposable()
-    try {
-      const person = await signInAs(sql, SEEDED_ID)
-      await person.json("/api/auth/get-session?disableCookieCache=true")
-      const { id } = (await upload(person, await photo(40, 40))).body.data
-      const [stored] = await sql`select * from file where id = ${id}`
-      expect(stored.user_id).toBe(SEEDED_ID)
-      expect((await person.send("POST", "/api/auth/delete-user", {})).status).toBe(200)
-      expect(await sql`select id from file where id = ${id}`).toHaveLength(0)
-      // WHY: the row comes back under the agent, so a read answers from the storage alone.
-      await sql`insert into file (id, user_id, key, mime_types, preset) select ${id}, id, ${stored.key}, '{image/avif,image/webp}', 'golden' from "user" where email = ${AGENT_EMAIL}`
-      for (const type of ["image/avif", "image/webp"]) {
-        expect((await read(id, type)).status).toBe(404)
+  test.skipIf(!POSTGRES_URL)(
+    "a replaced picture, a deleted one and a deleted account's all leave the storage",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      const keys: string[] = []
+      try {
+        const person = await signInAs(sql, SEEDED_ID)
+        await person.json("/api/auth/get-session?disableCookieCache=true")
+        const store = async () => {
+          const { id } = (await upload(person, await photo(40, 40))).body.data
+          const [stored] = await sql`select * from file where id = ${id}`
+          expect(stored.user_id).toBe(SEEDED_ID)
+          keys.push(stored.key)
+          return id
+        }
+        await store()
+        await person.json(`/api/v1/files/${await store()}`, { method: "DELETE" })
+        await store()
+        expect((await person.send("POST", "/api/auth/delete-user", {})).status).toBe(200)
+        expect(await sql`select id from file where user_id = ${SEEDED_ID}`).toHaveLength(0)
+        for (const key of keys) {
+          const id = crypto.randomUUID()
+          // WHY: the row comes back under the agent, so a read answers from the storage alone.
+          await sql`insert into file (id, user_id, key, mime_types, preset) select ${id}, id, ${key}, '{image/avif,image/webp}', 'golden' from "user" where email = ${AGENT_EMAIL}`
+          for (const type of ["image/avif", "image/webp"]) {
+            expect((await read(id, type)).status).toBe(404)
+          }
+        }
+      } finally {
+        await sql`delete from file where preset = 'golden'`
+        await sql.end()
+        await removeSeededUser()
       }
-    } finally {
-      await sql`delete from file where preset = 'golden'`
-      await sql.end()
-      await removeSeededUser()
-    }
-  })
+    },
+  )
 
   test.skipIf(!POSTGRES_URL)("a person cannot delete another person's file", async () => {
     await seedUser()
