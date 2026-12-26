@@ -166,12 +166,8 @@ export const reconcileForkSkills = (
       }
       const prevRepo = repoOf(prevSource)
       // Anything whose provenance is not this repo belongs to the fork: one it authored (`local`), one it vendored from a tool (a bare name, re-synced by re-running that tool), or one it took from another upstream. Only a skill sourced from here is ours to rewrite.
-      if (prevSource !== "" && prevRepo !== UPSTREAM_REPO) {
-        keep(result.forkOwned)
-        continue
-      }
       // The note is the documented opt-out, so a fork that dropped it owns the skill.
-      if (prevRepo === UPSTREAM_REPO && !prev.includes(NOTE_MARKER)) {
+      if (prevSource !== "" && (prevRepo !== UPSTREAM_REPO || !prev.includes(NOTE_MARKER))) {
         keep(result.forkOwned)
         continue
       }
@@ -214,7 +210,6 @@ export const reconcileForkGuide = (
   sync?: { before: string | undefined; upstream: string | undefined },
 ): GuideReconcile => {
   const file = join(root, GUIDE)
-  const ledgerPath = join(root, SKILL_LEDGER)
   const ledger = readLedger(root)
   const slug = slugify(brand.name)
   const adopt = (upstream: string, written: string): GuideReconcile => {
@@ -224,7 +219,7 @@ export const reconcileForkGuide = (
       upstream: digest(upstream),
       written: digest(blankTables(written)),
     }
-    writeJson(ledgerPath, ledger)
+    writeJson(join(root, SKILL_LEDGER), ledger)
     return "adopted"
   }
   if (sync === undefined) {
@@ -251,9 +246,8 @@ export const reconcileForkGuide = (
 
 // True when the fork's AGENTS.md predates the generated skills tables. Its own skills-manager (and the pre-commit hook calling it) throws without these markers, and sync cannot just add them: a guide the fork has edited is the fork's own.
 export const missingSkillTableMarkers = (root: string): boolean => {
-  const path = join(root, "AGENTS.md")
-  if (!exists(path)) return false
-  const text = read(path)
+  const text = readGuide(root)
+  if (text === undefined) return false
   return !text.includes("<!-- skills:custom -->") || !text.includes("<!-- skills:vendored -->")
 }
 
@@ -289,7 +283,7 @@ export const reconcileForkGuideFromRoot = (
   return reconcileForkGuide(root, { name }, sync)
 }
 
-// The fork's guide as it stands, or undefined when it has none. Sync reads it twice, before the overlay and after it.
+// The fork's guide as it stands, or undefined when it has none. Sync reads it before the overlay and after it.
 export const readGuide = (root: string): string | undefined => {
   const file = join(root, GUIDE)
   return exists(file) ? read(file) : undefined
