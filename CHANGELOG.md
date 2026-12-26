@@ -1,3 +1,15 @@
+## v0.1.72
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.71...v0.1.72)
+
+### 🔥 Performance
+
+- **web:** Pages load the stand-in for URL.canParse alone ([#1351](https://github.com/nrjdalal/zerostarter/pull/1351))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.71
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.70...v0.1.71)
