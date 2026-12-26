@@ -597,6 +597,21 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
       expect(body.map(({ token }) => token)).toContain("golden-token")
     })
 
+    test("Log out others logs out every other device of the person alone", async () => {
+      const tokens = async (id: string): Promise<string[]> =>
+        (await sql`select token from session where user_id = ${id} order by id`).map(
+          ({ token }: { token: string }) => token,
+        )
+      const current = (await tokens(SEEDED_ID)).filter((token) => token !== "golden-token")
+      expect(current).toHaveLength(1)
+      await sql`insert into session (id, token, user_id, expires_at, updated_at) select 'golden-' || "user".id || n, 'golden-' || "user".id || n, "user".id, now() + interval '1 day', now() from "user", generate_series(1, 250) n where "user".id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
+      const others = await tokens(SEEDED_OWNER_ID)
+      expect(others).toHaveLength(250)
+      expect((await live.send("POST", "/api/auth/revoke-other-sessions", {})).status).toBe(200)
+      expect(await tokens(SEEDED_ID)).toEqual(current)
+      expect(await tokens(SEEDED_OWNER_ID)).toEqual(others)
+    })
+
     test("/update-user and /get-session", async () => {
       for (const image of [null, "https://avatars.githubusercontent.com/".padEnd(3000, "a")]) {
         await live.send("POST", "/api/auth/update-user", { image })

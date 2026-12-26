@@ -21,6 +21,7 @@ import { deleteUser } from "@/delete-user"
 import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
+import { logOutOthers } from "@/log-out-others"
 import { adapterConfig, schemaOptions } from "@/schema"
 
 // The app host's tldts breakdown, inlined at build by @packages/scripts/src/generate-env.ts (see tsdown.config.ts define), so no Public Suffix List ships at runtime. A runtime .localhost host (portless dev, injected after the build) overrides it so web and api share the cookie.
@@ -110,6 +111,7 @@ export const auth = betterAuth({
     user: { delete: { before: deleteUser } },
   },
   hooks: {
+    after: logOutOthers,
     before: createAuthMiddleware(async ({ body, path }) => {
       const field = PICTURE_FIELDS[path]
       const inData = path === "/organization/update"
