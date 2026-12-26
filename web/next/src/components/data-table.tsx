@@ -325,6 +325,8 @@ export const useDataTable = <TRow extends RowData>({
     // The server says whether another page exists, so nothing here has to infer it from how many rows have accumulated against a total that may have moved.
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
     placeholderData: keepPreviousData,
+    // WHY: a return to the tab asks for every loaded batch again, so a quick one keeps the rows; a staleTime would also show old rows on a page opened after a change.
+    refetchOnWindowFocus: (query) => Date.now() - query.state.dataUpdatedAt > 30_000,
   })
   // oxlint-enable perfectionist/sort-objects
 

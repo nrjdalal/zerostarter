@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, setSystemTime, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
@@ -15,7 +15,14 @@ const { flushSync } = await import(web.resolve("react-dom"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 const { flexRender, useTable } = await import(web.resolve("@tanstack/react-table"))
-const { DataTable, features, keepSelection, selectionKey, textColumn } =
+// WHY: the table imports the ESM builds, and a context lives per build, so its providers come from the same ones.
+const { QueryClient, QueryClientProvider } = await import(
+  Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
+)
+const { NuqsTestingAdapter } = await import(
+  Bun.resolveSync("nuqs/adapters/testing", fromRoot("web/next"))
+)
+const { DataTable, features, keepSelection, selectionKey, textColumn, useDataTable } =
   await import("../../../../../web/next/src/components/data-table")
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
@@ -218,5 +225,81 @@ describe("row selection", () => {
   test("the table reads its selection in render, with no effect to clear it", async () => {
     const family = await read("components/data-table.tsx")
     expect(family).not.toMatch(/useEffect\(\(\) => \{\s*setRowSelection/)
+  })
+})
+
+describe("how often a table asks for its rows", () => {
+  const columns = [textColumn<{ id: string }, "id">("id", "ID")]
+
+  const open = async (rows: number, batchSize?: number) => {
+    const client = new QueryClient()
+    let calls = 0
+    let latest: ReturnType<typeof useDataTable<{ id: string }>>
+    const Table = () => {
+      latest = useDataTable<{ id: string }>({
+        batchSize,
+        columns,
+        fetchPage: async ({ page, perPage }) => {
+          calls += 1
+          const start = (page - 1) * perPage
+          return {
+            hasNextPage: page * perPage < rows,
+            page,
+            rows: Array.from({ length: Math.min(perPage, rows - start) }, (_, index) => ({
+              id: String(start + index),
+            })),
+            total: rows,
+          }
+        },
+        getRowId: (row) => row.id,
+        queryKey: "people",
+      })
+      return null
+    }
+    const show = async () => {
+      const root = createRoot(document.createElement("div"))
+      const provided = createElement(QueryClientProvider, { client }, createElement(Table))
+      root.render(createElement(NuqsTestingAdapter, null, provided))
+      await Bun.sleep(20)
+      return root
+    }
+    const callsOf = async (act: () => unknown) => {
+      calls = 0
+      await act()
+      await Bun.sleep(20)
+      return calls
+    }
+    const root = await show()
+    while (latest!.tableProps.hasMore) await callsOf(latest!.tableProps.onLoadMore)
+    return {
+      callsOf,
+      ids: () => latest.table.getRowModel().rows.map((row) => row.id),
+      refresh: () => latest.refresh(),
+      root,
+      show,
+    }
+  }
+
+  test("a return to the tab within 30 seconds asks for nothing, and a later one for each batch", async () => {
+    const { callsOf, root } = await open(250, 25)
+    const back = () => window.dispatchEvent(new Event("visibilitychange"))
+    const opened = Date.now()
+    try {
+      setSystemTime(opened + 29_000)
+      expect(await callsOf(back)).toBe(0)
+      setSystemTime(opened + 31_000)
+      expect(await callsOf(back)).toBe(10)
+    } finally {
+      setSystemTime()
+      root.unmount()
+    }
+  })
+
+  test("a page opened again asks at once, so it shows no old rows", async () => {
+    const { callsOf, root, show } = await open(250, 25)
+    root.unmount()
+    let again = root
+    expect(await callsOf(async () => (again = await show()))).toBe(10)
+    again.unmount()
   })
 })
