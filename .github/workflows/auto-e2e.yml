@@ -83,4 +83,4 @@ jobs:
 
       - name: Stop the stack
         if: always()
-        run: $COMPOSE down -v
+        run: $COMPOSE down -v -t 0
