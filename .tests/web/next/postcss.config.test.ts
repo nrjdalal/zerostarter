@@ -81,8 +81,19 @@ test.if(!!unusedUi)(
       "one.tsx",
     ])
 
-    const parts = { "one.tsx": "", "two.tsx": "" }
-    const page = "const Part = lazy(() => import(`@/components/ui/${name}`))"
-    expect((await build(parts, page)).styled).toEqual(["one.tsx", "two.tsx"])
+    const parts = { "charts/one.tsx": "", "icon-two.tsx": "" }
+    for (const path of [
+      "`@/components/ui/${name}`",
+      "`@/components/ui/charts/${name}`",
+      "`@/components/ui/icon-${name}`",
+      "`@/components/ui/${big ? 'a' : 'b'}`",
+      "`@/components/${folder}/${name}`",
+      '"@/components/ui/" + name',
+    ])
+      expect({ path, styled: (await build(parts, `import(${path})`)).styled }).toEqual({
+        path,
+        styled: Object.keys(parts),
+      })
+    expect((await build(parts, "fetch(`/files/${name}`)")).styled).toEqual([])
   },
 )

@@ -18,14 +18,16 @@ const unusedUi = {
     )
     const unused = new Set(files.filter((file) => file.startsWith(ui) && nameOf(file) !== "index"))
     const read = (file) => {
-      // WHY: any quoted path that ends in a part's name counts, so import(), a re-export and a relative path do too, and a path with a variable after ui/ or ./ counts for every part
-      const paths = /["'`](?=([^"'`\s]*\/[^"'`\s]*)["'`])/g
-      for (const [, path] of readFileSync(join(web, file), "utf8").matchAll(paths))
-        for (const part of unused)
-          if (nameOf(part) === nameOf(path) || /(ui|\.)\/\$\{/.test(path)) {
-            unused.delete(part)
-            read(part)
-          }
+      // WHY: any quoted path that ends in a part's name counts, so import(), a re-export and a relative path do too, and a path with a variable after @/, ./ or ui/ counts for every part
+      const text = readFileSync(join(web, file), "utf8")
+      const paths = text.matchAll(/["'`](?=([^"'`\s]*\/[^"'`\s]*)["'`])/g)
+      const names = new Set([...paths].map(([, path]) => nameOf(path)))
+      const any = /(\bui|[@.])\/[\w./-]*(\$\{|["'`]\s*\+)/.test(text)
+      for (const part of unused)
+        if (any || names.has(nameOf(part))) {
+          unused.delete(part)
+          read(part)
+        }
     }
     for (const file of files) if (!unused.has(file)) read(file)
     for (const file of unused) root.append({ name: "source", params: `not "../../${file}"` })
