@@ -2,11 +2,7 @@ import { expect, test } from "bun:test"
 
 import { features } from "../../../../../../packages/config/src/site"
 import { enabled, signInAsAgent, signOut, WEB, withAgent } from "../../../../../stack"
-
-const until = (condition: string) => `new Promise((resolve) => {
-  const read = () => ((${condition}) ? resolve(true) : requestAnimationFrame(read))
-  read()
-})`
+import { openView, until } from "../../../../../view"
 
 const find = (label: string) =>
   `[...document.querySelectorAll("button, [role=menuitem]")].find((node) => node.textContent.includes(${JSON.stringify(label)}))`
@@ -30,17 +26,7 @@ if (features.organizations) {
       await signOut(maker)
       await withAgent(async (agent) => {
         try {
-          // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-          await using view = new Bun.WebView({
-            backend: { type: "chrome", url: false },
-            height: 844,
-            width: 390,
-          })
-          await view.navigate("about:blank")
-          await view.cdp("Network.enable", {})
-          await view.cdp("Network.setCookies", {
-            cookies: [...agent.cookies].map(([key, value]) => ({ name: key, url: WEB, value })),
-          })
+          await using view = await openView({ client: agent, height: 844, width: 390 })
           await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
             source: `{
             const send = window.fetch

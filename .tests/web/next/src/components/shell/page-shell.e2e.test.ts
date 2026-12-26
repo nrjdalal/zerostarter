@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { features } from "../../../../../../packages/config/src/site"
 import { routes } from "../../../../../../web/next/src/lib/routes"
 import { enabled, WEB, withAgent } from "../../../../../stack"
+import { openView } from "../../../../../view"
 
 type Box = { left: number; top: number; width: number }
 
@@ -29,16 +30,7 @@ describe.skipIf(!enabled)("web/next/src/components/shell/page-shell.tsx", () => 
     "on %s every page places its header where the Users table page does",
     async (_, width, height) => {
       await withAgent(async (agent) => {
-        // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-        await using view = new Bun.WebView({
-          backend: { type: "chrome", url: false },
-          height,
-          width,
-        })
-        await view.navigate("about:blank")
-        await view.cdp("Network.setCookies", {
-          cookies: [...agent.cookies].map(([name, value]) => ({ name, url: WEB, value })),
-        })
+        await using view = await openView({ client: agent, height, width })
         const boxes: Record<string, Box> = {}
         for (const path of paths) {
           await view.navigate(`${WEB}${path}`)
