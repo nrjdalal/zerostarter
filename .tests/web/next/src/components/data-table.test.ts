@@ -85,6 +85,17 @@ describe("refresh after a write", () => {
     }
   })
 
+  test("a ban and a role change are written into the rows of the people they reached", async () => {
+    const table = await read(`${TABLES.users}/data-table.tsx`)
+    for (const field of ["banned", "role"]) {
+      expect(table).toContain(`patch((row) => (ids.includes(row.id) ? { ...row, ${field} } : row))`)
+    }
+    expect(await read(`${TABLES.users}/user-role-select.tsx`)).toContain("patch(changed)")
+    expect(await read(`${TABLES.users}/data-columns.tsx`)).toContain(
+      "user.id === row.original.id ? { ...user, role } : user",
+    )
+  })
+
   test("useDataTable returns refresh, invalidating every page of its own key", async () => {
     const family = await read("components/data-table.tsx")
     expect(family).toContain("queryClient.invalidateQueries({ queryKey: [queryKey] })")

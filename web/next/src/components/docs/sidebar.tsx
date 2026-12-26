@@ -58,7 +58,7 @@ const MetaOrControl = () => {
   return key ?? "⌘"
 }
 
-const loadSearchDialog = () => import("fumadocs-ui/components/dialog/search-default")
+const loadSearchDialog = () => import("@/components/docs/search-dialog")
 
 export const DocsSearchDialog = (props: DefaultSearchDialogProps) => {
   const { onOpenChange, open } = props

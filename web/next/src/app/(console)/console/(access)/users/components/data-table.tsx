@@ -72,7 +72,7 @@ export const UsersDataTable = () => {
     () => usersColumns((users, banned) => status.ask(users, { arg: banned, fromSelection: false })),
     [],
   )
-  const { refresh, selected, table, tableProps } = useDataTable({
+  const { patch, refresh, selected, table, tableProps } = useDataTable({
     columnConfig: usersColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -114,7 +114,10 @@ export const UsersDataTable = () => {
   const setRole = useBulkAction<ConsoleUser, ConsoleRole>({
     // WHY: named when it was one account, counted when it was a batch: "1 changed" reads like a report about someone you were looking at by name.
     message: (rows, role) => ({ singular: `Changed ${rows[0].email} to ${role}`, verb: "changed" }),
-    onDone: refresh,
+    onDone: (ids, role) => {
+      patch((row) => (ids.includes(row.id) ? { ...row, role } : row))
+      void refresh()
+    },
     run: (ids, role) => unwrap(apiClient.v1.admin.users.role.$patch({ json: { ids, role } })),
     table,
   })
@@ -124,7 +127,10 @@ export const UsersDataTable = () => {
       singular: `${banned ? "Banned" : "Unbanned"} ${rows[0].email}`,
       verb: banned ? "banned" : "unbanned",
     }),
-    onDone: refresh,
+    onDone: (ids, banned) => {
+      patch((row) => (ids.includes(row.id) ? { ...row, banned } : row))
+      void refresh()
+    },
     run: (ids, banned) => unwrap(apiClient.v1.admin.users.status.$patch({ json: { banned, ids } })),
     table,
   })

@@ -23,7 +23,7 @@ const Layout = ({ children }: { children: ReactNode }) => {
       <SidebarShell
         mode="docs"
         header={<DocsSearch />}
-        nav={<SidebarNav groups={resolveDocsNav("docs")} />}
+        nav={<SidebarNav groups={resolveDocsNav("docs")} warm />}
         footer={<DocsFooter />}
       >
         <ContentLayout source={docs} search={{ SearchDialog: DocsSearchDialog }}>
