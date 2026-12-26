@@ -1,6 +1,5 @@
 import { site } from "@packages/config/site"
 import { cacheLife } from "next/cache"
-import { notFound } from "next/navigation"
 
 import docsMeta from "@/../content/docs/meta.json"
 import { config } from "@/lib/config"
@@ -25,13 +24,17 @@ const createPageResponse = async (page: Parameters<typeof getLLMText>[0], isDocs
 }
 
 export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
-  return new Response(await text((await params).slug), { headers: llmTextHeaders })
+  const body = await text((await params).slug)
+  // WHY: Next drops the cache's lifetime when a route handler throws notFound(), so the 404 of a post with a later date would stay after that date.
+  return body === null
+    ? new Response(null, { status: 404 })
+    : new Response(body, { headers: llmTextHeaders })
 }
 
 const text = async (slug: string[] | undefined) => {
   "use cache"
   cacheLife("blog")
-  return (await respond(slug)).text()
+  return (await respond(slug))?.text() ?? null
 }
 
 const respond = async (slug: string[] | undefined) => {
@@ -67,10 +70,10 @@ ${sortByMeta(docs.pages(), docsMeta.pages, "/docs")
   }
 
   const kind = slug[0] === "blog" ? "blog" : slug[0] === "docs" ? "docs" : null
-  if (!kind) notFound()
+  if (!kind) return null
 
   const source = kind === "blog" ? blog : docs
-  if (!source.enabled) notFound()
+  if (!source.enabled) return null
 
   if (kind === "blog" && slug.length === 1) {
     const blogIndex = blog
@@ -100,7 +103,8 @@ ${blogIndex}
   }
 
   const pageSlug = slug.length === 1 ? [] : slug.slice(1)
-  return createPageResponse(source.getPageOr404(pageSlug), kind === "docs")
+  const page = source.getPage(pageSlug)
+  return page && createPageResponse(page, kind === "docs")
 }
 
 export const generateStaticParams = () => {

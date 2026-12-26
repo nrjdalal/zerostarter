@@ -80,7 +80,7 @@ export const generateStaticParams = () => {
 
 <Callout type="info" title="Publish gating is built in">
 
-`getPageOr404` and `params()` apply each kind's publish policy, so you never hand-filter: the blog kind excludes unpublished or scheduled posts (via `isPublicBlogPage`), and an OG route therefore never prerenders a preview for a post that isn't live. For a time-gated kind, read the page inside a `"use cache"` function under the `blog` profile, so a scheduled post gets its preview within a minute without a rebuild, as `web/next/src/app/og/blog/[[...slug]]/route.tsx` does.
+`getPageOr404` and `params()` apply each kind's publish policy, so you never hand-filter: the blog kind excludes unpublished or scheduled posts (via `isPublicBlogPage`), and an OG route therefore never prerenders a preview for a post that isn't live. For a time-gated kind, read the page with `getPage` inside a `"use cache"` function under the `blog` profile, and return the 404 as a `Response`: a thrown `notFound()` loses that profile's lifetime, and the 404 stays. A scheduled post then gets its preview within a minute without a rebuild, as in `web/next/src/app/og/blog/[[...slug]]/route.tsx`.
 
 </Callout>
 
