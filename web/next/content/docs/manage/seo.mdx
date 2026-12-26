@@ -73,9 +73,7 @@ export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: 
   })
 }
 
-export const generateStaticParams = () => {
-  return section.params()
-}
+export const generateStaticParams = () => section.params()
 ```
 
 <Callout type="info" title="Publish gating is built in">
