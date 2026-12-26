@@ -1,4 +1,5 @@
 import { site } from "@packages/config/site"
+import { getBuildVersion } from "@packages/env/web-next-client"
 import {
   RiArrowRightSLine,
   RiBookOpenLine,
@@ -516,11 +517,11 @@ docker compose up --build`
                 </div>
                 <div className="relative overflow-hidden rounded-md border">
                   <Image
-                    src="/og/home"
+                    src={`/og/home?v=${getBuildVersion()}`}
                     alt="Open Graph preview for this page"
                     width={1200}
                     height={630}
-                    unoptimized
+                    sizes="(min-width: 1200px) 524px, (min-width: 640px) 50vw, 100vw"
                     className="h-auto w-full"
                   />
                 </div>
