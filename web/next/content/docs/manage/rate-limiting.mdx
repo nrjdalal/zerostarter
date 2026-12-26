@@ -70,7 +70,7 @@ Behind a CDN, a load balancer or two proxies in a row, name the header that carr
 HONO_CLIENT_IP_HEADER=cf-connecting-ip
 ```
 
-Name a header only if your host always writes it, and only if nobody can reach the API past your host. Otherwise a visitor can choose the address. If the API logs "Rate limiting could not determine a client IP" behind a CDN, a load balancer or two proxies, this is the setting to write. The limits above do not read it.
+The header must hold one address, the visitor's, and not a list. Name a header only if your host always writes it, and only if nobody can reach the API past your host. Otherwise a visitor can choose the address. If the API logs "Rate limiting could not determine a client IP" behind a CDN, a load balancer or two proxies, this is the setting to write. The limits above do not read it.
 
 ## Next
 
