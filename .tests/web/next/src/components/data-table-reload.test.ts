@@ -80,6 +80,9 @@ const mount = async () => {
   const statuses = () => data.table.getRowModel().rows.map((row) => row.original.status)
   return {
     asked,
+    container,
+    drop: (ids: string[]) => data.drop(ids),
+    ids: () => data.table.getRowModel().rows.map((row) => row.id),
     more: () => data.tableProps.onLoadMore(),
     patch: (change: (row: Row) => Row) => data.patch(change),
     refetch: () => data.refetch(),
@@ -90,6 +93,7 @@ const mount = async () => {
     sort: () => data.table.setSorting([{ id: "status", desc: false }]),
     statuses,
     text: () => container.textContent,
+    total: () => data.tableProps.total,
   }
 }
 
@@ -237,6 +241,76 @@ test("a write saved while such a reload runs holds the next rows too", async () 
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 1, 2])
+  flushSync(() => root.unmount())
+})
+
+test("a removed row leaves and the total falls before the reload ends", async () => {
+  const { container, drop, ids, refetch, reload, root, server, total } = await mount()
+  await reload(refetch)
+  expect([ids(), total()]).toEqual([["1", "2"], 2])
+
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  drop(["1"])
+  await settle()
+
+  expect([ids(), total()]).toEqual([["2"], 1])
+  expect(container.querySelector('[role="status"]')).toBeNull()
+  drop(["2"])
+  await settle()
+  expect(container.textContent).toContain("No results")
+  answer.resolve()
+  await settle()
+  flushSync(() => root.unmount())
+})
+
+test.each([
+  ["the same view", false],
+  ["a new sort", true],
+])(
+  "with every loaded row removed and more on the server, %s loads and never says it is empty",
+  async (_, isSorted) => {
+    const { container, drop, ids, root, server, sort } = await mount()
+
+    const answer = Promise.withResolvers<void>()
+    server.hold = answer.promise
+    drop(["1"])
+    await settle()
+    if (isSorted) sort()
+    await settle()
+    expect(ids()).toEqual([])
+    expect(container.textContent).not.toContain("No results")
+    answer.resolve()
+    await settle()
+
+    expect(ids()).toEqual(["1"])
+    flushSync(() => root.unmount())
+  },
+)
+
+test("with every loaded row removed, a reload that fails ends on its cause and Try again", async () => {
+  const { container, drop, ids, refetch, root, server, text } = await mount()
+  const cause = "You are offline."
+
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  drop(["1"])
+  await settle()
+  expect(container.querySelector('[role="status"]')).not.toBeNull()
+  answer.reject(new UserError(cause))
+  await settle()
+
+  expect(ids()).toEqual([])
+  expect(container.querySelector('[role="status"]')).toBeNull()
+  expect(text()).toContain(cause)
+  expect(text()).toContain("Try again")
+  expect(text()).not.toContain("No results")
+
+  server.hold = Promise.resolve()
+  await refetch()
+  await settle()
+  expect(ids()).toEqual(["1"])
+  expect(text()).not.toContain(cause)
   flushSync(() => root.unmount())
 })
 
