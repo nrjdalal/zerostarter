@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 
 import { basename, join, normalize } from "pathe"
 
@@ -11,7 +11,8 @@ const unusedUi = {
     const css = normalize(root.source?.input.file ?? "")
     if (process.env.NODE_ENV !== "production" || !css.endsWith("/src/app/globals.css")) return
     const web = join(css, "../../..")
-    const files = ["content", "src"].flatMap((dir) =>
+    const dirs = ["content", "src"].filter((dir) => existsSync(join(web, dir)))
+    const files = dirs.flatMap((dir) =>
       readdirSync(join(web, dir), { recursive: true })
         .filter((file) => /\.(mdx?|[cm]?[jt]sx?)$/.test(file))
         .map((file) => join(dir, file))
@@ -35,7 +36,8 @@ const unusedUi = {
     for (const file of files) if (!unused.has(file)) read(file)
     for (const file of unused) root.append({ name: "source", params: `not "../../${file}"` })
     // WHY: Tailwind has the kept build cache watch src, but not content, so a part that a content page starts to use would stay without a style
-    result.messages.push({ dir: join(web, "content"), glob: "**/*", type: "dir-dependency" })
+    if (dirs.includes("content"))
+      result.messages.push({ dir: join(web, "content"), glob: "**/*", type: "dir-dependency" })
   },
   postcssPlugin: "unused-ui",
 }

@@ -18,7 +18,9 @@ const build = async (parts: Record<string, string>, page: string, env = "product
   const web = tmpDir("css-parts")
   symlinkSync(fromRoot("web/next/node_modules"), join(web, "node_modules"))
   await Bun.write(join(web, "src/app/page.tsx"), page)
-  await Bun.write(join(web, "content/docs/page.mdx"), `import { D } from "@/components/ui/docs"`)
+  // WHY: a project may take its docs out, so only a build with a docs part has a content folder
+  if ("docs.tsx" in parts)
+    await Bun.write(join(web, "content/docs/page.mdx"), `import { D } from "@/components/ui/docs"`)
   // WHY: a folder named like a file and a link that points nowhere are in real projects, and neither may stop the build
   await Bun.write(join(web, "src/app/llms.mdx/route.ts"), "")
   symlinkSync("nowhere", join(web, "src/app/.#page.tsx"))
