@@ -63,7 +63,8 @@ export const contentSource = <K extends ContentKind>(kind: K): ContentSource<K> 
   const params = (): { slug: string[] }[] => {
     if (!enabled) return [{ slug: [] }]
     const raw = isBlog ? generatePublicBlogParams() : source.generateParams()
-    return raw.map((p) => ({ slug: p.slug ?? [] }))
+    // WHY: fumadocs gives each name URL-encoded and Next encodes it again, so a name outside a to z would miss its page at build time.
+    return raw.map((p) => ({ slug: (p.slug ?? []).map(decodeURIComponent) }))
   }
 
   const tree = (): Root => {

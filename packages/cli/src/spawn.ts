@@ -23,10 +23,10 @@ export const ok = async (cmd: string, args: string[]): Promise<boolean> => {
   }
 }
 
-const ESC = "\x1b"
+export const ESC = "\x1b"
 // Strip all CSI escape sequences (color, cursor moves, line erases) so a streamed line renders as plain text in the window without glitching the cursor math.
 const csi = new RegExp(`${ESC}\\[[0-9;?]*[a-zA-Z]`, "g")
-const stripAnsi = (s: string): string => s.replace(csi, "")
+export const stripAnsi = (s: string): string => s.replace(csi, "")
 
 // Errors whose captured output runTail already streamed to the terminal in full, so printError shows the message alone rather than repeating the tail.
 const dumped = new WeakSet<object>()
@@ -36,7 +36,6 @@ export const printError = (err: unknown): void => {
   process.stderr.write(`\n${P}${red(err instanceof Error ? err.message : String(err))}\n`)
   if (!(err instanceof SubprocessError) || dumped.has(err)) return
   const output = (err.stderr || err.stdout || "").trim()
-  if (!output) return
   const lines = stripAnsi(output)
     .split("\n")
     .map((l) => l.trimEnd())
@@ -82,14 +81,12 @@ export const runTail = async (
   }
   const render = (): void => {
     erase()
-    let n = 0
+    const tail = window.slice(-max)
     out.write(`${P}${pulseLabel(frame, label)}\n`)
-    n++
-    for (const line of window.slice(-max)) {
+    for (const line of tail) {
       out.write(`${P}${gray(S.bar)}  ${dim(line.slice(0, Math.max(0, width() - 5)))}\n`)
-      n++
     }
-    rendered = n
+    rendered = tail.length + 1
   }
   const onData = (chunk: string): void => {
     output += chunk
@@ -116,23 +113,19 @@ export const runTail = async (
   const stop = (): void => {
     clearInterval(pulse)
     process.removeListener("SIGINT", onSigint)
+    erase()
+    setWrap(true)
   }
   try {
     await nanoSpawn(cmd, args, { cwd: opts.cwd, stdio: ["ignore", "pipe", "pipe"] }, onData)
   } catch (err) {
     stop()
-    erase()
-    setWrap(true)
     out.write(output)
-    // Full output already streamed here; mark it so the top-level printError doesn't repeat the tail.
     if (err && typeof err === "object") dumped.add(err)
     throw err
   }
   stop()
-  erase()
-  setWrap(true)
   out.write(`${P}${cyan(S.active)}  ${opts.done ?? label}\n`)
-  // Keep the tail of the output visible under the completed step as a trace, rather than erasing it.
   for (const line of window.slice(-max)) {
     out.write(`${P}${gray(S.bar)}  ${dim(line.slice(0, Math.max(0, width() - 5)))}\n`)
   }

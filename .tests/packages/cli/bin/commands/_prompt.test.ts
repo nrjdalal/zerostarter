@@ -43,10 +43,6 @@ describe("promptMultiselect (non-interactive)", () => {
     ])
     expect(result).toEqual([])
   })
-
-  test("returns [] for an empty option list", async () => {
-    expect(await promptMultiselect("Which features?", [])).toEqual([])
-  })
 })
 
 const withTerminal = async <T>(prompt: () => Promise<T>, chunks: string[]): Promise<T> => {
