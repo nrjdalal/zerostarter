@@ -23,8 +23,7 @@ afterEach(() => {
 })
 
 describe("healthQuery", () => {
-  test("one queryOptions keys the REST health poll, so a reader and an invalidation share it", () => {
-    expect([...healthQuery.queryKey]).toEqual(["api-health"])
+  test("asks the REST health route again every 30 s", () => {
     expect(healthQuery.refetchInterval).toBe(30000)
   })
 

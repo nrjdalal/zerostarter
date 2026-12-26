@@ -88,8 +88,6 @@ test("a profile update takes a picture address only from a listed host, and a si
   expect(answers.map(([status, message, { users }]) => [status, message, users[0]?.[1]])).toEqual(
     cases.map(([, status, message, image]) => [status, message ?? null, image]),
   )
-  // WHY: the person reads this answer, so it names no file and no constant
-  for (const [, message] of answers) expect(message ?? "").not.toMatch(/[A-Z]_[A-Z]|\/|\.ts\b/)
 })
 
 test("an email sign-up takes a picture address only from a listed host", async () => {

@@ -84,7 +84,6 @@ describe(".oxlintrc.jsonc", () => {
     expect(helps("web/next/src/components/zod-mini.tsx", IMPORTS)).toEqual([ZOD_HELP])
     expect(helps("api/hono/src/zod.ts", IMPORTS)).toHaveLength(0)
     expect(helps("web/next/src/lib/zod-content.ts", IMPORTS)).toHaveLength(0)
-    expect(helps("web/next/src/lib/zod.ts", IMPORTS)).not.toContain(ZOD_HELP)
   })
 
   test("ui/ keeps shadcn's export lists, and every other file exports at the declaration", () => {

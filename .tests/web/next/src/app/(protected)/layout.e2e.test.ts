@@ -12,14 +12,11 @@ import {
 // The protected layout in web/next/src/app/(protected)/layout.tsx on a running stack: an anonymous visitor is sent home (by the redirects() rule in web/next/next.config.ts, before the layout renders), and the signed-in agent, carrying the API's session cookie, gets the dashboard.
 
 describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
-  test("an anonymous visitor is sent home", async () => {
-    const response = await new Client(WEB).fetch("/dashboard")
-    expect(response.status).toBe(307)
-    expect(response.headers.get("location")).toBe("/?error=signed_out")
-  })
-
-  test("an anonymous visitor's client navigation is sent home", async () => {
-    const response = await new Client(WEB).fetch("/dashboard", { headers: { rsc: "1" } })
+  test.each([
+    ["page load", {}],
+    ["client navigation", { rsc: "1" }],
+  ])("an anonymous visitor's %s is sent home", async (_, headers) => {
+    const response = await new Client(WEB).fetch("/dashboard", { headers })
     expect(response.status).toBe(307)
     expect(response.headers.get("location")).toBe("/?error=signed_out")
   })

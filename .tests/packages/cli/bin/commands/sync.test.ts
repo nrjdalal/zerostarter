@@ -208,7 +208,7 @@ describe("a sync against a local copy of the starter", () => {
     return project
   }
 
-  const fetchFrom = (source: string) => ({
+  const starterEnv = (source: string) => ({
     GIT_CONFIG_COUNT: "1",
     GIT_CONFIG_KEY_0: `url.${source}.insteadOf`,
     GIT_CONFIG_VALUE_0: "https://github.com/nrjdalal/zerostarter.git",
@@ -259,7 +259,7 @@ describe("a sync against a local copy of the starter", () => {
         'const links = [\n  { href: "/docs", label: "Guides" },\n  { href: "/hire", label: "Hire" },\n]\n',
       [PAGE]: "starter new\n\n\n\n\nend\n",
     })
-    Object.assign(process.env, fetchFrom(starter))
+    Object.assign(process.env, starterEnv(starter))
     const { error, out } = await capture(() => sync([project]))
     expect(error).toBe("")
 
@@ -313,7 +313,7 @@ describe("a sync against a local copy of the starter", () => {
     const file = `${deleted[0]?.split("/")[0]}/new.ts`
     await ship(starter, { [file]: "new\n", "new/new.ts": "new\n" })
 
-    Object.assign(process.env, fetchFrom(starter))
+    Object.assign(process.env, starterEnv(starter))
     const { error } = await capture(() => sync([project]))
     expect(error).toBe("")
     expect(existsSync(join(project, file))).toBe(arrives)
@@ -349,7 +349,7 @@ describe("a sync against a local copy of the starter", () => {
       [process.execPath, fromRoot("packages/cli/bin/index.ts"), "sync", project],
       {
         detached: interrupted,
-        env: { ...process.env, ...fetchFrom(starter) },
+        env: { ...process.env, ...starterEnv(starter) },
         stderr: "pipe",
         stdout: "pipe",
         ...(inTerminal && {
@@ -414,7 +414,7 @@ describe("a sync against a local copy of the starter", () => {
       "packages/db/drizzle/0001_file.sql": "file\n",
     })
 
-    Object.assign(process.env, fetchFrom(starter))
+    Object.assign(process.env, starterEnv(starter))
     const { error, out } = await capture(() => sync([project]))
     expect(error).toBe("")
     expect(git(project, "status", "--porcelain", "-uall", "--", "packages/db")).toBe(
@@ -551,7 +551,7 @@ describe("a sync against a local copy of the starter", () => {
 
   test("a history it cannot read stops the sync before it writes anything", async () => {
     committedRepo(dir)
-    Object.assign(process.env, fetchFrom(join(dir, "no-such-starter")))
+    Object.assign(process.env, starterEnv(join(dir, "no-such-starter")))
     const { error } = await capture(() => sync([dir]))
     expect(error).toBe(
       "Could not read the starter's history from https://github.com/nrjdalal/zerostarter.git, so nothing was changed. Check your connection and sync again.",

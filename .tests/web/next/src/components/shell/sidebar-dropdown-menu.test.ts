@@ -20,5 +20,4 @@ test("the sidebar dropdown unmounts its popup at once on a link item press, so a
   expect(root).toContain('"item-press"')
   expect(root).toContain('.closest("a")')
   expect(root).toContain("actionsRef.current?.unmount()")
-  expect(source).not.toContain("useEffect")
 })

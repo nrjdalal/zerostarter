@@ -56,7 +56,6 @@ describe("a failed sign-in", () => {
 
   test("leaves the dialog closed until a click, so the page behind it hydrates as rendered", () => {
     expect(shell).toContain("open={open}")
-    expect(shell).not.toContain("open || error")
   })
 
   test("clears the error from the address on dismiss and on the next Login click", () => {

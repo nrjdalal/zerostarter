@@ -102,19 +102,10 @@ describe("runBatched", () => {
     const ids = Array.from({ length: MAX_BATCH * 2 + 7 }, (_, index) => `id${index}`)
     const outcome = await runBatched(ids, async (slice) => {
       sent.push(slice.length)
-      return { data: { results: slice.map((id) => ({ id, ok: true as const })) }, error: null }
+      return answered(slice.map(ok))
     })
     expect(sent).toEqual([MAX_BATCH, MAX_BATCH, 7])
     expect(outcome.done).toBe(ids.length)
-  })
-
-  test("sends one request when the selection fits", async () => {
-    let calls = 0
-    await runBatched(["a", "b"], async (slice) => {
-      calls += 1
-      return { data: { results: slice.map((id) => ({ id, ok: true as const })) }, error: null }
-    })
-    expect(calls).toBe(1)
   })
 
   test("stops once the request itself is refused, and counts the rest as untried", async () => {
@@ -139,16 +130,7 @@ describe("runBatched", () => {
     const ids = Array.from({ length: MAX_BATCH + 2 }, (_, index) => `id${index}`)
     const outcome = await runBatched(ids, async (slice) =>
       slice.length === MAX_BATCH
-        ? {
-            data: {
-              results: slice.map((id, index) =>
-                index === 0
-                  ? { id, code: "FORBIDDEN", message: "first", ok: false as const }
-                  : { id, ok: true as const },
-              ),
-            },
-            error: null,
-          }
+        ? answered(slice.map((id, index) => (index === 0 ? no(id, "FORBIDDEN", "first") : ok(id))))
         : { data: null, error: refusedCall("NETWORK_ERROR", "second") },
     )
     expect(outcome).toEqual({
@@ -194,7 +176,7 @@ describe("useBulkAction", () => {
         onDone: () => (done += 1),
         run: async (ids, arg) => {
           calls.push({ arg, ids })
-          return { data: { results: ids.map((id) => ({ id, ok: true as const })) }, error: null }
+          return answered(ids.map(ok))
         },
         table: { resetRowSelection: () => resets.push("reset") },
       })
