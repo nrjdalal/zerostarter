@@ -241,9 +241,10 @@ export const sync = async (argv: string[]) => {
       const exclude = (path: string) => `:(exclude,literal)${path}`
       const own = preserve.map(exclude)
       const index = await run("git", ["ls-files", "-s", "-z", "--", ...FILES, ...own], target)
-      const removed = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
-        .filter(([, blob, path = ""]) => !starterFiles.has(path) && shipped.has(`${path} ${blob}`))
+      const untouched = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
+        .filter(([, blob, path = ""]) => shipped.has(`${path} ${blob}`))
         .map(([, , path = ""]) => path)
+      const removed = untouched.filter((path) => !starterFiles.has(path))
       // WHY: the tree is clean, so these are files the fork's git ignores, and no commit holds a copy
       const local = new Set(untracked.filter((path) => exists(join(target, path))))
       const skipped = [".gitpickignore", ...excludes, ...local].map(exclude)
@@ -334,9 +335,10 @@ export const sync = async (argv: string[]) => {
 
       // WHY: the overlay brings back a patch file the owner deleted, and only now is it gone again
       const pkg = readJson<Pkg>(rootPkg)
-      const patches = mergePatches(forkPkgs.get(rootPkg) ?? {}, pkg, (path) =>
-        exists(join(target, path)),
-      )
+      const patches = mergePatches(forkPkgs.get(rootPkg) ?? {}, pkg, {
+        hasFile: (path) => exists(join(target, path)),
+        untouched,
+      })
       if (pkg.patchedDependencies) {
         writeJson(rootPkg, { ...pkg, patchedDependencies: patches.lines })
       }
@@ -426,10 +428,10 @@ export const sync = async (argv: string[]) => {
         patches.kept,
       )
     }
-    if (patches.left.length > 0) {
+    if (patches.leftOut.length > 0) {
       logStep(
         "Left these lines out of patchedDependencies, since your project has no such patch file:",
-        patches.left,
+        patches.leftOut,
       )
     }
     if (kept.length > 0) {
