@@ -3,6 +3,7 @@ import { site } from "@packages/config/site"
 // WHY: an auth gate's fallback streams before the gate answers, so it reads nothing in the browser and names no area that a refused visitor could learn of.
 export const LoadingScreen = () => {
   const logo =
+    // oxlint-disable-next-line import/namespace -- a project may have no logo
     "logo" in site && site.logo && `background:url('${site.logo}') center/80px no-repeat;`
 
   return (

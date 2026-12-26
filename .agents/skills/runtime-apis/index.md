@@ -19,6 +19,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/cli/src/io.ts` | Node | `node:fs` (existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync) |
 | `packages/cli/src/skills.ts` | Node | `node:crypto` (createHash); `node:fs` (readdirSync) |
 | `packages/cli/src/vendor/nano-spawn.ts` | Node | `node:child_process` (spawn, SpawnOptions); `node:fs/promises` (access) |
+| `packages/config/tsdown.config.ts` | Build | `node:fs/promises` (readFile, writeFile); `node:util` (isDeepStrictEqual) |
 | `packages/env/tsdown.config.ts` | Build | `node:child_process` (execSync) |
 | `packages/scripts/src/clean.ts` | Bun | `node:fs/promises` (readdir, rm) |
 | `packages/scripts/src/shadcn-css.ts` | Bun | `node:fs/promises` (rm) |
@@ -44,6 +45,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/cli/src/skills.test.ts` | Bun | `node:fs` (rmSync) |
 | `.tests/packages/cli/src/spawn.test.ts` | Bun | `node:fs` (writeFileSync) |
 | `.tests/packages/cli/src/vendor/nano-spawn.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
+| `.tests/packages/config/tsdown.config.test.ts` | Bun | `node:fs` (cpSync, symlinkSync) |
 | `.tests/packages/exports.test.ts` | Bun | `node:fs` (readFileSync) |
 | `.tests/packages/mirrors.test.ts` | Bun | `node:fs` (existsSync, readFileSync, readdirSync) |
 | `.tests/packages/scripts/src/check-citations.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |

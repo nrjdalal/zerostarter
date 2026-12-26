@@ -9,7 +9,7 @@ An LLM doesn't browse; it ingests. HTML docs and the interactive [Scalar referen
 Two shapes:
 
 - **`/llms.txt`**: an index. Lists every docs page (each linked as its `.md` alias) plus a link to the blog. `/llms.txt/blog` serves the blog's own index as a route; `/llms.txt` itself is the docs listing.
-- **`/llms-full.txt`**: everything in one file. A `# {site.name}` title (with an `LLM Context File` label) and `> {site.description}` blockquote, then `llmsFullPreamble` from `packages/config/src/site.ts` (the monorepo layout, import map, stack, and conventions), then every docs and blog page concatenated with `---` separators.
+- **`/llms-full.txt`**: everything in one file. A `# {site.name}` title (with an `LLM Context File` label) and `> {site.description}` blockquote, then `llmsFullPreamble` from `packages/config/src/site.ts` (the monorepo layout, import map, stack, and conventions), then every public docs and blog page concatenated with `---` separators.
 
 Every page is also available on its own as plain text: append `.md` or `.txt` to any docs or blog URL, e.g. `/docs/manage/llms-txt.md`.
 
