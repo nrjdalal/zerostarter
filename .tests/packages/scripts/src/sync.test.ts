@@ -43,6 +43,24 @@ describe("sync.ts", () => {
     expect(text).not.toMatch(/failed:.*sync-good/)
   })
 
+  test.each(["sync", "sync --check"])(
+    "%s prints one generator after the other",
+    async (command) => {
+      const dir = tmpDir("sync")
+      for (const [name, ms] of [
+        ["a", 300],
+        ["b", 0],
+      ])
+        await Bun.write(
+          join(dir, `sync-${name}.ts`),
+          `console.log("${name} starts")\nawait Bun.sleep(${ms})\nconsole.log("${name} ends")\n`,
+        )
+      expect(run([dir, ...command.split(" ").slice(1)]).stdout.toString()).toBe(
+        "a starts\na ends\nb starts\nb ends\n",
+      )
+    },
+  )
+
   test("--check exits 0 on the repo", () => {
     expect(run(["--check"]).exitCode).toBe(0)
   }, 120_000)

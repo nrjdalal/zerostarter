@@ -46,7 +46,7 @@ if (features.organizations) {
             const send = window.fetch
             window.fetch = (input, init) =>
               /organization\\/(create|set-active)$/.test(input.url ?? input)
-                ? new Promise((resolve) => setTimeout(resolve, 100)).then(() => Response.json({ message: "The organization was not created. Try again." }, { status: 500 }))
+                ? new Promise((resolve) => setTimeout(resolve, 100)).then(() => Response.json({ message: "Internal words" }, { status: 500 }))
                 : send(input, init)
           }`,
           })

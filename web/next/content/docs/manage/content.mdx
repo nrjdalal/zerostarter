@@ -43,7 +43,7 @@ So adding a page is three steps: add the entry to `docs.config.ts`, run the dev 
 
 ## Blog: one file per post
 
-A blog post is a single MDX file in `web/next/content/blog/`, and it owns its metadata in frontmatter. There is no list and no `meta.json` to maintain by hand; the `/blog` listing derives itself from the posts, newest first.
+A blog post is a single MDX file in `web/next/content/blog/`, and it owns its metadata in frontmatter. There is no list and no `meta.json` to maintain by hand; the `/blog` listing derives itself from the posts, newest first. The file name is the post's address, in any language. A `#` or a `?` in it stops the build, for a docs page too.
 
 Two timestamps decide visibility: `createdAt` is bookkeeping; `publishedAt` is consent to publish. **A post is public only when it is not a draft and `publishedAt` is set and not in the future.**
 
