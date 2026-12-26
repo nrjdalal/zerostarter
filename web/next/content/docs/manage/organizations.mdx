@@ -43,7 +43,7 @@ await authClient.organization.create({ name, slug })
 await authClient.organization.setActive({ organizationId })
 ```
 
-`useActiveOrganization` reads the whole organization, its members, teams and invitations included, so use it on a page that shows them. The starter's sidebar shows only a name and a slug, so it takes the active id from `useSession` and finds that organization in the list. It reads the whole organization only when the list does not hold the active one: the person has left it, which also clears it from their session, or they are in more than the 100 the list returns.
+`useActiveOrganization` reads the whole organization, its members, teams and invitations included, so use it on a page that shows them. The starter's sidebar shows only a name and a slug, so it takes the active id from `useSession` and finds that organization in the list. It reads the whole organization only when the list does not hold the active one: the person has left it, which also clears it from their session, they are in more than the 100 the list returns, or it was made or joined elsewhere since the list loaded.
 
 The same plugin also provides everything the starter does not yet call: `organization.inviteMember`, `acceptInvitation`, `listInvitations`, `removeMember`, `updateMemberRole`, the team methods (`createTeam`, `setActiveTeam`, and friends, since teams are enabled), and permission checks (`hasPermission`). They work against the backend as soon as you build UI for them.
 

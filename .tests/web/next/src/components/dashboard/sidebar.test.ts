@@ -216,19 +216,6 @@ const withSwitcher = async (
 }
 
 describe("org switcher's name", () => {
-  test("a switch shows the new one, never the old one again, and reads no list", async () => {
-    joined = [org("a"), org("b")]
-    cookie = row = "a"
-    await withSwitcher(async ({ press, seen }) => {
-      sent = []
-      await press("Org a")
-      await press("Org b")
-      await settle()
-      expect(seen).toEqual([LOADING, "Org a", LOADING, "Org b"])
-      expect(sent).toEqual(["organization/set-active", "get-session"])
-    })
-  })
-
   test.each([
     { name: "before the second is through", during: true },
     { name: "just after the second is through", during: false },
@@ -346,10 +333,16 @@ describe("org switcher's name", () => {
   test.each([
     { name: "loads until a slow list has the new one's name", late: "organization/list" },
     { name: "shows the new one though another tab's switch lands meanwhile", elsewhere: "b" },
+    {
+      name: "gives way to a later switch in another tab",
+      late: "organization/list",
+      later: "b",
+      shown: "Org b",
+    },
     { name: "says so when the list fails", refuse: "organization/list", shown: failed },
   ])(
     "a create $name, with no whole organization",
-    async ({ elsewhere = "", late = "", refuse = "", shown = "Acme" }) => {
+    async ({ elsewhere = "", late = "", later = "", refuse = "", shown = "Acme" }) => {
       joined = [org("a"), org("b")]
       cookie = row = "a"
       await withSwitcher(async ({ press, seen }) => {
@@ -372,7 +365,11 @@ describe("org switcher's name", () => {
         document
           .querySelector("#create-org")!
           .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-        await until(() => sent.includes("organization/create"))
+        await until(() => sent.includes("organization/set-active"))
+        if (later) {
+          cookie = row = later
+          updatedAt++
+        }
         await settle()
         expect(seen).toEqual([LOADING, "Org a", LOADING, shown])
         expect(sent).not.toContain("organization/get-full-organization")

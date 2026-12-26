@@ -71,13 +71,13 @@ export const OrgSwitcher = () => {
     refetch: refetchOrgs,
   } = authClient.useListOrganizations()
 
-  // WHY: the auth client reads the session again on its own a moment after a switch, so the switch names the active one until that read lands
+  // WHY: the session is read again a moment after a switch or a create, so this names the active one until that read lands
   const [switched, setSwitched] = useState<{ organizationId: string; session: typeof session }>()
   const activeOrgId =
     switched?.session === session ? switched?.organizationId : session?.session.activeOrganizationId
   const listedOrg = orgs?.find((org) => org.id === activeOrgId)
 
-  // WHY: the list stops at 100, and this read also clears an active organization that the person has left
+  // WHY: the list stops at 100 and misses one joined elsewhere since it loaded, and this read also clears an active organization that the person has left
   const { data: unlistedOrg, isFetching: isFetchingUnlistedOrg } = useQuery({
     enabled: !!activeOrgId && !!orgs && !orgsError && !listedOrg && !orgTransitioning,
     queryFn: async () => (await authClient.organization.getFullOrganization()).data,
@@ -206,8 +206,8 @@ export const OrgSwitcher = () => {
         <createDialog.CreateOrgDialog
           onCreated={async (organizationId) => {
             if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-            await refetchOrgs()
             setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
+            await refetchOrgs()
           }}
           open={createDialogOpen}
           setOpen={setCreateDialogOpen}
