@@ -28,17 +28,18 @@ test("seedEnv copies .env.example and fills BETTER_AUTH_SECRET", () => {
   expect(secretOf(env).length).toBeGreaterThan(20)
 })
 
-test("seedEnv enables AGENT_SIGNIN_ENABLED", () => {
-  writeFileSync(join(dir, ".env.example"), "BETTER_AUTH_SECRET=\nAGENT_SIGNIN_ENABLED=\n")
+test("seedEnv enables AGENT_SIGNIN_ENABLED and leaves a set secret alone", () => {
+  writeFileSync(join(dir, ".env"), "BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=\n")
   seedEnv(dir)
   const env = readFileSync(join(dir, ".env"), "utf8")
-  expect(valueOf(env, "AGENT_SIGNIN_ENABLED")).toBe("true")
+  expect(env).toBe("BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=true\n")
 })
 
-test("seedEnv does not overwrite a pre-set AGENT_SIGNIN_ENABLED", () => {
-  writeFileSync(join(dir, ".env"), "BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=false\n")
+test("seedEnv does not overwrite a pre-set secret or AGENT_SIGNIN_ENABLED", () => {
+  const own = "BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=false\n"
+  writeFileSync(join(dir, ".env"), own)
   seedEnv(dir)
-  expect(valueOf(readFileSync(join(dir, ".env"), "utf8"), "AGENT_SIGNIN_ENABLED")).toBe("false")
+  expect(readFileSync(join(dir, ".env"), "utf8")).toBe(own)
 })
 
 test("seedEnv is idempotent and keeps the existing secret", () => {
@@ -47,12 +48,6 @@ test("seedEnv is idempotent and keeps the existing secret", () => {
   const first = readFileSync(join(dir, ".env"), "utf8")
   seedEnv(dir)
   expect(readFileSync(join(dir, ".env"), "utf8")).toBe(first)
-})
-
-test("seedEnv does not overwrite a pre-set secret", () => {
-  writeFileSync(join(dir, ".env"), "BETTER_AUTH_SECRET=preset\n")
-  seedEnv(dir)
-  expect(secretOf(readFileSync(join(dir, ".env"), "utf8"))).toBe("preset")
 })
 
 test("hasPostgresUrl reflects whether POSTGRES_URL is set", () => {

@@ -84,13 +84,13 @@ docker rm -f t-offline
 
 Health alone proves nothing about sign-in: the telemetry import fires on the first Better Auth call, not at boot. Before `--no-install`, this container fetched `@opentelemetry/api` (some 640 files) on that call whenever it had a network, and stalled on it when it did not. Run the same `docker diff` on the online container after the golden suite; entries under `.bun/install/cache` mean a runtime install got past the flag (history: `--external hono` in the bundle build fetched hono from npm at cold start).
 
-## Single-libc check (web image, catches silent re-bloat)
+## Pruned files check (web image, catches silent re-bloat)
 
-The web build prunes the unused libc stack from standalone (libc is auto-detected at build; an alpine base means musl). Store-layout or dep-rename drift regresses it back into bloat silently, so assert after any web image build:
+The web build prunes the unused libc stack from standalone (libc is auto-detected at build; an alpine base means musl), and Next's `capsize-font-metrics.json`, which only a build reads. Store-layout or dep-rename drift regresses it back into bloat silently, so assert after any web image build:
 
 ```bash
 docker run --rm --entrypoint sh zerostarter-web -c \
-  'find /app/node_modules \( -name "*linux-*-gnu*" -o -name "*sharp-linux-*" -o -name "*libvips-linux-*" \) ! -type l | grep . && echo "FAIL: glibc stack shipped" && exit 1; echo OK'
+  'find /app/node_modules \( -name "*linux-*-gnu*" -o -name "*sharp-linux-*" -o -name "*libvips-linux-*" -o -name "capsize-font-metrics.json" \) ! -type l | grep . && echo "FAIL: pruned files shipped" && exit 1; echo OK'
 ```
 
 Expect `OK`. `! -type l` skips dangling glibc-named symlinks (expected leftovers); only real files count. Any hit means the excludes in `web/next/next.config.ts` stopped matching, so fix the patterns, never delete the assertion.

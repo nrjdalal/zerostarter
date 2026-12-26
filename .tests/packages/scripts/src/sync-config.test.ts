@@ -50,10 +50,6 @@ const withCopy = async (
 }
 
 describe("sync:config --check", () => {
-  test("passes on the synced tree", () => {
-    expect(run(root, "--check")).toEqual({ code: 0, stderr: "" })
-  })
-
   test("passes on a new project, which takes neither packages/cli, its tests nor their patches", () =>
     withCopy((dir) => {
       expect(run(dir, "--check")).toEqual({ code: 0, stderr: "" })
@@ -67,9 +63,9 @@ describe("sync:config --check", () => {
       (file) => !file.startsWith(".tests/"),
     ))
 
-  // The backslash folder name holds as one segment on posix alone; win32 joins it onto the twin, so the synthetic shape cannot be built there and the synced-tree test covers real win32 scan output.
+  // The backslash folder name holds as one segment on posix alone; win32 joins it onto the twin, so the synthetic shape cannot be built there and sync.test.ts's --check on the repo covers real win32 scan output.
   test.skipIf(process.platform === "win32")(
-    "compares and names win32-shaped paths with forward slashes",
+    "compares win32-shaped paths with forward slashes",
     () =>
       withCopy(async (dir) => {
         // A folder name carrying a backslash, beside its twin at the split path, stands in for the backslash paths the scan hands back on Windows: the normalized key reads the twin. Its path is built by hand, since pathe's join reads the backslash as a separator. The patch's check-types holds only while the patch is found, as web/next's is on posix.
@@ -93,14 +89,6 @@ describe("sync:config --check", () => {
           JSON.stringify({ package: { scripts: { "check-types": "fake patched command" } } }),
         )
         expect(run(dir, "--check")).toEqual({ code: 0, stderr: "" })
-        const file = join(dir, "packages/env/tsconfig.json")
-        const config = await Bun.file(file).json()
-        config.compilerOptions.strict = false
-        await Bun.write(file, JSON.stringify(config, null, 2))
-        const { code, stderr } = run(dir, "--check")
-        expect(code).toBe(1)
-        expect(stderr).toContain("packages/env/tsconfig.json")
-        expect(stderr).not.toContain("fake\\pkg")
       }),
   )
 

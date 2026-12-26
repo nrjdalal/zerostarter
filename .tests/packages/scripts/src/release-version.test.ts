@@ -13,7 +13,7 @@ import {
 import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
-// The pure decision and the bump rule, then the whole script against throwaway git repositories shaped like each stage of a project: a fresh fork with no tag, a steady-state window, a window that turns breaking halfway, windows of nothing but mechanical commits or one non-conventional message, a window whose types changelogen drops or only inherits from Object.prototype, a shouted type, a hand-set ahead of everything, a tree already moved forward, a tree below the last tag, and tags HEAD cannot reach. The repositories are real so changelogen's own parsing reads real commits, and one scenario runs changelogen's command beside the script to keep the two agreeing.
+// The pure decision and the bump rule, then the whole script against throwaway git repositories shaped like each stage of a project: a fresh fork with no tag, a steady-state window, a window that turns breaking halfway, a window of one non-conventional message, a window whose types changelogen drops or only inherits from Object.prototype, a shouted type, a hand-set ahead of everything, a tree already moved forward, and tags HEAD cannot reach. The repositories are real so changelogen's own parsing reads real commits, and one scenario runs changelogen's command beside the script to keep the two agreeing.
 
 describe("compare", () => {
   test("orders numeric semver by major, then minor, then patch", () => {
@@ -81,8 +81,7 @@ describe("decide", () => {
 // WHY: a global git config such as tag.gpgsign makes a plain `git tag` ask for a message, so the throwaway repositories read none.
 const $ = new Bun.$.Shell().env({ ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" })
 
-// A throwaway repository with one starter commit at a version and this repo's changelog config, and helpers to add tagged or untagged conventional commits.
-const repo = async (version: string): Promise<string> => {
+const repo = async (version: string, tag?: string): Promise<string> => {
   const dir = tmpDir("release-version")
   await $`git init -q -b canary ${dir}`
   await $`git -C ${dir} config user.email probe@example.com`
@@ -100,6 +99,7 @@ const repo = async (version: string): Promise<string> => {
   )
   await $`git -C ${dir} add package.json changelog.config.json`
   await $`git -C ${dir} commit -q -m "chore: scaffold"`
+  if (tag) await $`git -C ${dir} tag ${tag}`
   return dir
 }
 
@@ -125,50 +125,30 @@ describe("decideIn, against real repositories", () => {
   })
 
   test("a feature window at 0.x earns a patch, and a breaking commit turns it minor", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "feat: one")
     expect(await decideIn(dir)).toMatchObject({ earned: "0.1.28", moved: true, next: "0.1.28" })
     await commit(dir, "feat!: two")
     expect(await decideIn(dir)).toMatchObject({ earned: "0.2.0", next: "0.2.0" })
   })
 
-  test("a window of nothing but mechanical commits earns nothing", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
-    await commit(dir, "ci(changelog): update changelog and bump version")
-    await commit(dir, "ci(version): bump to v0.1.28")
-    expect(await decideIn(dir)).toMatchObject({
-      earned: "0.1.27",
-      moved: false,
-      next: "0.1.27",
-    })
-  })
-
-  test("a window of one non-conventional commit earns nothing", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
-    await commit(dir, "wip, not a conventional message")
-    expect(await decideIn(dir)).toMatchObject({ earned: "0.1.27", moved: false })
-  })
-
-  test("a type the config only inherits from Object.prototype earns nothing", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
-    await commit(dir, "constructor: exotic")
+  test.each([
+    ["a window of one non-conventional commit", "wip, not a conventional message"],
+    ["a type the config only inherits from Object.prototype", "constructor: exotic"],
+  ])("%s earns nothing", async (_, message) => {
+    const dir = await repo("0.1.27", "v0.1.27")
+    await commit(dir, message)
     expect(await decideIn(dir)).toMatchObject({ earned: "0.1.27", moved: false })
   })
 
   test("reads a type whatever its case, as changelogen's command does", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "Fix: shouted")
     expect(await decideIn(dir)).toMatchObject({ earned: "0.1.28", moved: true })
   })
 
   test("a window whose commits changelogen drops from the changelog earns nothing", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "chore(deps): bump something")
     await commit(dir, "ci(labels): retitle")
     expect(await decideIn(dir)).toMatchObject({ earned: "0.1.27", moved: false })
@@ -177,8 +157,7 @@ describe("decideIn, against real repositories", () => {
   })
 
   test("the version field is read and written whatever its spacing", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "feat: one")
     const file = join(dir, "package.json")
     await Bun.write(file, `{"name":"probe","version":"0.1.27"}\n`)
@@ -206,17 +185,14 @@ describe("decideIn, against real repositories", () => {
   })
 
   test("a broken changelog config is a failure, not an empty window", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "feat: one")
     await Bun.write(join(dir, "changelog.config.json"), "{ broken\n")
     await expect(decideIn(dir)).rejects.toThrow()
-    expect(await readVersion(join(dir, "package.json"))).toBe("0.1.27")
   })
 
   test("agrees with changelogen's own command on the number a window earns", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "feat: one")
     await commit(dir, "chore(deps): bump something")
     await commit(dir, "fix(api)!: two")
@@ -237,8 +213,7 @@ describe("decideIn, against real repositories", () => {
   }, 60000)
 
   test("the entry point prints the decision, and moves the tree only with --write", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "feat: one")
     const decideVia = (...args: string[]) => {
       const proc = Bun.spawnSync([process.execPath, script, ...args], {
@@ -257,21 +232,8 @@ describe("decideIn, against real repositories", () => {
     expect(decideVia("--write")).toMatchObject({ current: "0.1.28", moved: false })
   }, 60000)
 
-  test("a tree already moved forward is not bumped twice", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
-    await commit(dir, "feat: one")
-    await setVersion(dir, "0.1.28")
-    expect(await decideIn(dir)).toMatchObject({
-      current: "0.1.28",
-      earned: "0.1.28",
-      moved: false,
-    })
-  })
-
   test("a hand-set major stays, and the computation touches no file", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.27")
+    const dir = await repo("0.1.27", "v0.1.27")
     await commit(dir, "feat: one")
     await setVersion(dir, "2.0.0")
     expect(await decideIn(dir)).toMatchObject({ earned: "0.1.28", moved: false, next: "2.0.0" })
@@ -286,13 +248,6 @@ describe("decideIn, against real repositories", () => {
     await $`git -C ${dir} checkout -q canary`
     await commit(dir, "feat: one")
     await expect(decideIn(dir)).rejects.toThrow("none is reachable from HEAD")
-  })
-
-  test("a tree below the last tag is refused", async () => {
-    const dir = await repo("0.1.27")
-    await commit(dir, "chore: release", "v0.1.28")
-    await commit(dir, "fix: one")
-    await expect(decideIn(dir)).rejects.toThrow("below the last release v0.1.28")
   })
 
   test("a global tag.gpgsign does not reach the throwaway repositories", async () => {

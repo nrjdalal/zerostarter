@@ -87,19 +87,17 @@ test("fails when shadcn's licence is no longer the MIT License", async () => {
 
 test("two syncs in a row leave one import line and one copy, and remove the installed package", async () => {
   const keyframes = "@keyframes accordion-down {}\n"
-  for (const round of [1, 2]) {
+  file("src/app/globals.css", `@import "tailwindcss";\n`)
+  for (let round = 0; round < 2; round++) {
     shadcn()
     file("node_modules/shadcn/dist/tailwind.css", keyframes)
     // what init does each round: puts its package import back above the theme
-    const css =
-      round === 1
-        ? `@import "tailwindcss";\n${PACKAGE_IMPORT}\n`
-        : await read("src/app/globals.css")
     file(
       "src/app/globals.css",
-      round === 1
-        ? css
-        : css.replace('@import "tailwindcss";\n', `@import "tailwindcss";\n${PACKAGE_IMPORT}\n`),
+      (await read("src/app/globals.css")).replace(
+        '@import "tailwindcss";\n',
+        `@import "tailwindcss";\n${PACKAGE_IMPORT}\n`,
+      ),
     )
     await vendor()
   }
