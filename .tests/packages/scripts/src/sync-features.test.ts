@@ -69,10 +69,6 @@ const inFork = (site: string, readme?: string) => {
   return dir
 }
 
-test("sync-features --check passes in a fork layout with no docs or README", async () => {
-  expect((await check(inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES)))).code).toBe(0)
-})
-
 test("sync-features skips a fork's README that has no markers, with one printed line", async () => {
   const run = await check(
     inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES), readmeTemplate({ name: "acme" })),
@@ -85,8 +81,9 @@ test("the starter has every file sync-features writes, each with its markers", a
   expect(await check(root)).toEqual({ code: 0, out: "" })
 })
 
-test("sync-features names each docs file it skips", async () => {
+test("sync-features --check passes in a fork layout with no docs or README, and names each file it skips", async () => {
   const run = await check(inFork(siteTemplate({ name: "acme" }, DEFAULT_FEATURES)))
+  expect(run.code).toBe(0)
   for (const file of ["features.mdx", "cli.mdx", "README.md"]) expect(run.out).toContain(file)
 })
 

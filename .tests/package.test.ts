@@ -19,15 +19,9 @@ test("every file sort-exceptions.json names is tracked here, so sort-check skips
   expect(exceptions.filter((e: { path: string }) => !tracked.includes(e.path))).toEqual([])
 })
 
-const bunVersion = async () => {
+test("both Dockerfiles build on the Bun that packageManager names", async () => {
   const { packageManager } = await Bun.file(join(root, "package.json")).json()
   const version = /^bun@(\d+\.\d+\.\d+)$/.exec(packageManager)?.[1]
-  expect(version).toBeDefined()
-  return version
-}
-
-test("both Dockerfiles build on the Bun that packageManager names", async () => {
-  const version = await bunVersion()
   for (const dockerfile of ["api/hono/Dockerfile", "web/next/Dockerfile"]) {
     const tags = Array.from(
       (await Bun.file(join(root, dockerfile)).text()).matchAll(/^FROM oven\/bun:(\S+)/gm),

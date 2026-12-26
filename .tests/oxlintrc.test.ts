@@ -33,28 +33,23 @@ const probes: Record<string, string> = {
 }
 
 // WHY: starting the linter is what costs the time here, so one run reads every probe
-const diagnostics = await (async () => {
-  await Bun.write(join(dir, ".oxlintrc.jsonc"), Bun.file(config))
-  symlinkSync(join(root, "node_modules"), join(dir, "node_modules"))
-  symlinkSync(join(root, "packages"), join(dir, "packages"))
-  for (const [path, text] of Object.entries(probes)) await Bun.write(join(dir, path), text)
-  const proc = Bun.spawnSync(
-    [
-      join(root, "node_modules/.bin/oxlint"),
-      "-c",
-      ".oxlintrc.jsonc",
-      "--format",
-      "json",
-      ...Object.keys(probes),
-    ],
-    { cwd: dir, stderr: "pipe", stdout: "pipe" },
-  )
-  return (
-    JSON.parse(proc.stdout.toString()) as {
-      diagnostics: { code: string; filename: string; help: string }[]
-    }
-  ).diagnostics
-})()
+await Bun.write(join(dir, ".oxlintrc.jsonc"), Bun.file(config))
+symlinkSync(join(root, "node_modules"), join(dir, "node_modules"))
+symlinkSync(join(root, "packages"), join(dir, "packages"))
+for (const [path, text] of Object.entries(probes)) await Bun.write(join(dir, path), text)
+const proc = Bun.spawnSync(
+  [
+    join(root, "node_modules/.bin/oxlint"),
+    "-c",
+    ".oxlintrc.jsonc",
+    "--format",
+    "json",
+    ...Object.keys(probes),
+  ],
+  { cwd: dir, stderr: "pipe", stdout: "pipe" },
+)
+const { diagnostics }: { diagnostics: { code: string; filename: string; help: string }[] } =
+  JSON.parse(proc.stdout.toString())
 
 const IMPORTS = "eslint(no-restricted-imports)"
 

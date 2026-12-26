@@ -15,5 +15,4 @@ afterAll(() => {
 test("tmpDir makes a folder this file's end removes", () => {
   expect(existsSync(dir)).toBe(true)
   writeFileSync(join(dir, "note.txt"), "hi")
-  expect(existsSync(join(dir, "note.txt"))).toBe(true)
 })

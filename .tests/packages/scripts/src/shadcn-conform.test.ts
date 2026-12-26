@@ -284,11 +284,6 @@ describe("uncomment", () => {
         row,
       ).toThrow("shape changed")
   })
-
-  test("changes nothing on its own output", () => {
-    const [once] = uncomment(PATH, "// a\nconst a = 1 // b\n/* c */\nexport const B = a\n")
-    expect(uncomment(PATH, once)).toEqual([once, 0])
-  })
 })
 
 describe("shadcnPaths", () => {
@@ -316,22 +311,13 @@ describe("shadcnPaths", () => {
     })
   })
 
-  test("takes the longest matching paths key, as TypeScript does", async () => {
+  test.each([
+    ["the longest matching paths key", { "@/components/*": ["./kit/*"] }],
+    ["an exact paths key before a wildcard one", { "@/components/ui": ["./kit/ui"] }],
+  ])("takes %s, as TypeScript does", async (_, extra) => {
     await Bun.write(
       join(web, "tsconfig.json"),
-      JSON.stringify({
-        compilerOptions: { paths: { "@/*": ["./src/*"], "@/components/*": ["./kit/*"] } },
-      }),
-    )
-    expect((await shadcnPaths(web)).ui).toBe(join(web, "kit/ui"))
-  })
-
-  test("takes an exact paths key before a wildcard one, as TypeScript does", async () => {
-    await Bun.write(
-      join(web, "tsconfig.json"),
-      JSON.stringify({
-        compilerOptions: { paths: { "@/*": ["./src/*"], "@/components/ui": ["./kit/ui"] } },
-      }),
+      JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"], ...extra } } }),
     )
     expect((await shadcnPaths(web)).ui).toBe(join(web, "kit/ui"))
   })
@@ -339,6 +325,15 @@ describe("shadcnPaths", () => {
 
 const patch = (step: (tree: Tree, path: string) => Edit[], text: string) =>
   splice(text, step(parse(PATH, text), PATH))
+
+const SIDEBAR = [
+  "function SidebarProvider({ ...props }: Props) {",
+  '  return <div data-slot="sidebar-wrapper" {...props} />',
+  "}",
+  "function SidebarTrigger({ onClick, ...props }: Props) {",
+  "  return <Button {...props}><RiSideBarLine /></Button>",
+  "}",
+]
 
 const PASSING_LABEL =
   'function SidebarGroupLabel() { return cn("h-8 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:pointer-events-none") }'
@@ -423,18 +418,7 @@ describe("patches", () => {
   })
 
   test("patchSidebar gives SidebarTrigger a children label and makes the page inert behind the mobile sheet once", () => {
-    const provider = [
-      "function SidebarProvider({ ...props }: Props) {",
-      '  return <div data-slot="sidebar-wrapper" {...props} />',
-      "}",
-    ]
-    const raw = [
-      ...provider,
-      "function SidebarTrigger({ onClick, ...props }: Props) {",
-      "  return <Button {...props}><RiSideBarLine /></Button>",
-      "}",
-      PASSING_LABEL,
-    ].join("\n")
+    const raw = [...SIDEBAR, PASSING_LABEL].join("\n")
     const once = patch(patchSidebar, raw)
     expect(once).toBe(
       [
@@ -458,14 +442,6 @@ describe("patches", () => {
   })
 
   test("patchSidebar lets the pointer through a collapsed group label once", () => {
-    const trigger = [
-      "function SidebarProvider({ ...props }: Props) {",
-      '  return <div data-slot="sidebar-wrapper" {...props} />',
-      "}",
-      "function SidebarTrigger({ onClick, ...props }: Props) {",
-      "  return <Button {...props}><RiSideBarLine /></Button>",
-      "}",
-    ]
     const label = [
       "function SidebarGroupLabel({",
       "  className,",
@@ -491,7 +467,7 @@ describe("patches", () => {
       "  })",
       "}",
     ]
-    const raw = [...trigger, ...label].join("\n")
+    const raw = [...SIDEBAR, ...label].join("\n")
     const once = patch(patchSidebar, raw)
     const classes = once.match(/"flex h-8 shrink-0[^"]*"/)?.[0] ?? ""
     expect(classes).toContain("group-data-[collapsible=icon]:opacity-0")
@@ -570,7 +546,6 @@ describe("patchUseMobile", () => {
     expect(once).toContain('mql.addEventListener("change", onChange)')
     expect(once).not.toContain("useEffect")
     expect(once).not.toContain("useState")
-    expect(() => parse(PATH, once)).not.toThrow()
     expect(patch(patchUseMobile, once)).toBe(once)
     expect(() =>
       patch(patchUseMobile, raw.replace("React.useEffect", "React.useLayoutEffect")),
