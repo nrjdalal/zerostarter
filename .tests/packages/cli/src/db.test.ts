@@ -35,10 +35,11 @@ test("seedEnv enables AGENT_SIGNIN_ENABLED", () => {
   expect(valueOf(env, "AGENT_SIGNIN_ENABLED")).toBe("true")
 })
 
-test("seedEnv does not overwrite a pre-set AGENT_SIGNIN_ENABLED", () => {
-  writeFileSync(join(dir, ".env"), "BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=false\n")
+test("seedEnv does not overwrite a pre-set secret or AGENT_SIGNIN_ENABLED", () => {
+  const own = "BETTER_AUTH_SECRET=preset\nAGENT_SIGNIN_ENABLED=false\n"
+  writeFileSync(join(dir, ".env"), own)
   seedEnv(dir)
-  expect(valueOf(readFileSync(join(dir, ".env"), "utf8"), "AGENT_SIGNIN_ENABLED")).toBe("false")
+  expect(readFileSync(join(dir, ".env"), "utf8")).toBe(own)
 })
 
 test("seedEnv is idempotent and keeps the existing secret", () => {

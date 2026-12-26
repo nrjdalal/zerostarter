@@ -1,9 +1,9 @@
 import { fromRoot } from "./root"
 
 // WHY: an app module reads process.env once, when it loads, so a probe runs in a child process of its own.
-export const probe = async (source: string, env: Record<string, string> = {}, cwd = "api/hono") => {
+export const probe = async (source: string, env: Record<string, string> = {}) => {
   const proc = Bun.spawn([process.execPath, "-e", source], {
-    cwd: fromRoot(cwd),
+    cwd: fromRoot("api/hono"),
     env: {
       ...process.env,
       BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",

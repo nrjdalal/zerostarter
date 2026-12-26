@@ -74,7 +74,9 @@ describe("init --dry-run plan", () => {
   })
 
   test("--no-blog drops the blog from the plan", async () => {
-    expect(await planFor(["--no-blog"])).toContain(planLine({ blog: false }))
+    const out = await planFor(["--no-blog"])
+    expect(out).toContain(planLine({ blog: false }))
+    expect(out).not.toContain("waitlist")
   })
 
   // --allowlist was in FEATURE_DEFS and in the docs while the parser had never heard of it, so the documented command died on "Unknown option". The parser and the help are now built from that list; these hold them to it.

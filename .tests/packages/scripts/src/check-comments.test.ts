@@ -170,7 +170,7 @@ describe("against a base commit", () => {
     expect(resolveBase(scratch())).toBeNull()
   })
 
-  test("a file deleted from disk but still tracked is skipped", async () => {
+  test("a listed file that is not on disk is skipped", async () => {
     const root = scratch()
     writeFileSync(join(root, "b.ts"), "// two\n")
     expect(await scanFiles(root, ["a.ts", "gone.ts", "b.ts"])).toEqual({ "a.ts": 1, "b.ts": 1 })

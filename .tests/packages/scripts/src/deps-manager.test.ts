@@ -13,7 +13,7 @@ import {
 import type { PackageJson } from "../../../../packages/scripts/src/deps-manager"
 import { tmpDir } from "../../../tmp"
 
-test("a spec of two parts becomes a caret range too", () => {
+test("a spec of two parts becomes a caret range", () => {
   expect(toCaretRange("1.2")).toBe("^1.2")
 })
 

@@ -2,7 +2,6 @@ import { expect, test } from "bun:test"
 
 import { probe } from "../../../probe"
 
-// The api's default export served by Bun.serve().
 const PROBE = `
 import options from "./src/index"
 
