@@ -34,10 +34,10 @@ const overrun = (box: string) => `(() => {
 })()`
 
 const removeRule = async (agent: Client, value: string) => {
-  const { body } = await agent.json<{ rules: { id: string; value: string }[] }>(
+  const { body } = await agent.json<{ data: { rules: { id: string; value: string }[] } }>(
     `/api/v1/admin/allowlist?page=1&perPage=100`,
   )
-  const ids = body.rules.filter((rule) => rule.value === value).map((rule) => rule.id)
+  const ids = body.data.rules.filter((rule) => rule.value === value).map((rule) => rule.id)
   if (ids.length > 0) await agent.send("DELETE", "/api/v1/admin/allowlist", { ids })
 }
 
@@ -95,7 +95,7 @@ if (features.allowlist) {
             const added = address(MAX_EMAIL_LENGTH)
             try {
               await view.evaluate(`${INPUT}.form.requestSubmit()`)
-              await view.evaluate(until(TOAST))
+              await view.evaluate(until(`${TOAST}?.textContent.includes(${JSON.stringify(added)})`))
               expect(
                 await view.evaluate<number>(`${TOAST}.scrollWidth - ${TOAST}.clientWidth`),
               ).toBe(0)
@@ -107,6 +107,10 @@ if (features.allowlist) {
               await view.evaluate(`${button("Remove")}.click()`)
               await view.evaluate(until(CONFIRM))
               expect(await view.evaluate<number>(overrun(CONFIRM))).toBe(0)
+              await view.evaluate(
+                `${CONFIRM}.querySelector("[data-slot=alert-dialog-action]").click()`,
+              )
+              await view.evaluate(until(`!${CONFIRM}`))
             } finally {
               await removeRule(agent, added)
             }
