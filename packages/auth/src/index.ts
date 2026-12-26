@@ -145,6 +145,8 @@ export const auth = betterAuth({
           },
         }
       : {}),
+    // WHY: a join reads the relations in packages/db/src/schema/auth.ts, which `bun run sync:auth-schema` writes
+    database: { joins: true },
   },
   socialProviders: {
     ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
