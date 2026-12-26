@@ -350,17 +350,27 @@ export const useDataTable = <TRow extends RowData>({
     return queryClient.invalidateQueries({ queryKey: [queryKey] })
   }
   // WHY: a write's answer says what changed, so the loaded rows take it at once, not once every page has reloaded
-  const patch = (change: (row: TRow) => TRow) => {
+  const patch = (change: (row: TRow) => TRow | undefined) => {
     queryClient.setQueriesData<InfiniteData<DataTablePage<TRow>>>(
       { queryKey: [queryKey] },
-      (data) =>
-        data && {
-          ...data,
-          pages: data.pages.map((page) => ({ ...page, rows: page.rows.map(change) })),
-        },
+      (data) => {
+        if (!data) return data
+        let gone = 0
+        const pages = data.pages.map((page) => {
+          const kept = page.rows.flatMap((row) => change(row) ?? [])
+          gone += page.rows.length - kept.length
+          return { ...page, rows: kept }
+        })
+        return { ...data, pages: pages.map((page) => ({ ...page, total: page.total - gone })) }
+      },
     )
     // WHY: the query tells the table of a change one task later, and a cell that lets go of its own value first, as the role menu does, would show the old one until then
     redraw({})
+  }
+  const drop = (ids: string[]) => {
+    const gone = new Set(ids)
+    patch((row) => (getRowId && gone.has(getRowId(row)) ? undefined : row))
+    void refresh()
   }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
   const refreshing =
@@ -398,6 +408,7 @@ export const useDataTable = <TRow extends RowData>({
   })
 
   return {
+    drop,
     error: query.error,
     isError: query.isError,
     patch,
@@ -410,7 +421,10 @@ export const useDataTable = <TRow extends RowData>({
       errorMessage: query.error ? query.error.message : undefined,
       hasMore: query.hasNextPage && !refreshing,
       isError: query.isError,
-      isLoading: query.isPending,
+      // WHY: with every loaded row dropped and more on the server, the reload or a new view brings the next ones, so the table is loading and not empty
+      isLoading:
+        query.isPending ||
+        Boolean((refreshing || query.isPlaceholderData) && !rows.length && total),
       isLoadingMore: query.isFetchingNextPage,
       onLoadMore,
       onRetry: query.refetch,

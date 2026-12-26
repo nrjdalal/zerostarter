@@ -73,7 +73,7 @@ export const AllowlistDataTable = () => {
     () => allowlistColumns((rule) => remove.ask([rule], { arg: undefined, fromSelection: false })),
     [],
   )
-  const { refresh, selected, table, tableProps } = useDataTable({
+  const { drop, refresh, selected, table, tableProps } = useDataTable({
     columnConfig: allowlistColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -86,7 +86,7 @@ export const AllowlistDataTable = () => {
 
   const remove = useBulkAction<AllowlistRuleRow>({
     message: () => ({ singular: "Rule removed", verb: "removed" }),
-    onDone: refresh,
+    onDone: drop,
     run: (ids) => unwrap(apiClient.v1.admin.allowlist.$delete({ json: { ids } })),
     table,
   })
