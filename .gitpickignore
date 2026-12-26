@@ -67,4 +67,6 @@ packages/config/src/site.ts
 # sync:config patch for the excluded packages/cli above
 packages/scripts/src/sync-config/packages-cli.json
 README.md
+# the starter's own page sizes: a project records its own with `bun run first-load-js --write`
+web/next/first-load.json
 web/next/src/app/icon.svg
