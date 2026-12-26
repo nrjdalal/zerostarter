@@ -77,7 +77,7 @@ jobs:
             const fs = require('node:fs');
             const path = require('node:path');
 
-            // the top-level directories the base branch tracks, read once from git, by name, since a pathspec would read a name such as "*" as a glob
+            // the top-level directories the base branch tracks, read once from git and matched by name, since a pathspec would read a name such as "*" as a glob
             const trackedDirectories = new Set(
               execFileSync('git', ['ls-tree', '--name-only', '-d', 'HEAD'], { encoding: 'utf8' })
                 .split('\n')

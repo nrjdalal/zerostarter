@@ -48,6 +48,7 @@ jobs:
             echo "::error::release-version answered nothing usable: $DECISION"
             exit 1
           fi
+          FROM="$LAST_TAG"
           if [ -n "$LAST_TAG" ]; then
             # only changelog commits (or nothing) since the anchor: skip, but backfill the
             # release if a previous run pushed the commit+tag and failed before publishing
@@ -59,7 +60,6 @@ jobs:
               echo "No releasable commits since $LAST_TAG, skipping changelog"
               exit 0
             fi
-            FROM="$LAST_TAG"
           elif [ -f CHANGELOG.md ] && [ -s CHANGELOG.md ]; then
             # pre-tags fallback: anchor on the last commit that touched the changelog
             FROM=$(git log -1 --format=%H -- CHANGELOG.md 2>/dev/null || echo "")
