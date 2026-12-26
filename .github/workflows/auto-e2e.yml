@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   plan:
-    name: plan
+    name: auto-e2e-plan
     # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
     if: >-
       github.event.action != 'synchronize' ||
@@ -74,7 +74,7 @@ jobs:
           retention-days: 1
 
   e2e-shard:
-    name: e2e-shard (${{ matrix.shard }}/${{ matrix.of }})
+    name: auto-e2e-shard (${{ matrix.shard }}/${{ matrix.of }})
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -149,7 +149,7 @@ jobs:
         run: $COMPOSE down -v
 
   e2e:
-    name: e2e
+    name: auto-e2e-result
     needs: [plan, e2e-shard]
     if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-latest
