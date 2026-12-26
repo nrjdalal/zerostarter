@@ -13,6 +13,7 @@ import {
 } from "@remixicon/react"
 import type { RemixiconComponentType } from "@remixicon/react"
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import type { InfiniteData } from "@tanstack/react-query"
 import { flexRender, useTable } from "@tanstack/react-table"
 import type {
   Column,
@@ -342,6 +343,17 @@ export const useDataTable = <TRow extends RowData>({
 
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: [queryKey] })
+  // WHY: a write's answer says what changed, so the loaded rows take it at once, not once every page has reloaded
+  const patch = (change: (row: TRow) => TRow) => {
+    queryClient.setQueriesData<InfiniteData<DataTablePage<TRow>>>(
+      { queryKey: [queryKey] },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({ ...page, rows: page.rows.map(change) })),
+        },
+    )
+  }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
   const refreshing =
     query.fetchStatus !== "idle" && queryClient.getQueryState(pagesKey)?.isInvalidated
@@ -369,7 +381,7 @@ export const useDataTable = <TRow extends RowData>({
     getRowId,
     manualFiltering: true,
     manualSorting: true,
-    meta: { refresh },
+    meta: { patch, refresh },
     onColumnFiltersChange,
     onGlobalFilterChange,
     onRowSelectionChange: setRowSelection,
@@ -380,6 +392,7 @@ export const useDataTable = <TRow extends RowData>({
   return {
     error: query.error,
     isError: query.isError,
+    patch,
     refetch: query.refetch,
     refresh,
     // The filtered model, so what the selection bar counts and what an action touches cannot drift apart on a client-filtered table.

@@ -54,7 +54,12 @@ export const usersColumns = (
       <UserRoleSelect
         column={column}
         email={row.original.email}
-        refresh={() => table.options.meta?.refresh()}
+        onChanged={(role) => {
+          table.options.meta?.patch((user) =>
+            user.id === row.original.id ? { ...user, role } : user,
+          )
+          void table.options.meta?.refresh()
+        }}
         role={row.original.role}
         userId={row.original.id}
       />

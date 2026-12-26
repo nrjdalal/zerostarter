@@ -24,13 +24,13 @@ import type { Features } from "@/lib/data-table-features"
 export const UserRoleSelect = ({
   column,
   email,
-  refresh,
+  onChanged,
   role,
   userId,
 }: {
   column: Column<Features, ConsoleUser, unknown>
   email: string
-  refresh: () => Promise<void> | undefined
+  onChanged: (role: ConsoleRole) => void
   role: string
   userId: string
 }) => {
@@ -53,11 +53,11 @@ export const UserRoleSelect = ({
       setPending(null)
       toast.add({ title: error.message || "Request failed", type: "error" })
     },
-    onSuccess: async (changed) => {
+    onSuccess: (changed) => {
       // Says who, like every other line this table raises, so the toast still means something after you have scrolled away from the row.
       toast.add({ title: `Changed ${email} to ${changed}`, type: "success" })
-      // Held until the refetch settles: clearing first would snap the trigger back to the stale role for a beat, which reads as the change failing.
-      await refresh()
+      // WHY: onChanged puts the new role in the loaded row first, so letting go of the value cannot snap the trigger back to the old one
+      onChanged(changed)
       setPending(null)
     },
   })
