@@ -59,6 +59,7 @@ describe("healthQuery", () => {
 describe("the socket and the tab", () => {
   const LONGER_THAN_EVERY_TIMER_MS = 60_000
   let sockets: FakeSocket[] = []
+  let container: HTMLElement
   let root: ReturnType<typeof createRoot>
 
   class FakeSocket extends EventTarget {
@@ -69,8 +70,14 @@ describe("the socket and the tab", () => {
       sockets.push(this)
     }
 
+    // WHY: a browser sends the close event after close() returns, so an old socket's event can meet a newer socket
     close() {
       if (!this.open) return
+      this.open = false
+      setTimeout(() => this.dispatchEvent(new Event("close")))
+    }
+
+    drop() {
       this.open = false
       this.dispatchEvent(new Event("close"))
     }
@@ -103,7 +110,8 @@ describe("the socket and the tab", () => {
     globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket
     sockets = []
     tab("visible")
-    root = createRoot(document.createElement("div"))
+    container = document.createElement("div")
+    root = createRoot(container)
   })
 
   afterEach(() => {
@@ -124,9 +132,25 @@ describe("the socket and the tab", () => {
     expect(open()).toEqual([false, true])
   })
 
+  test("quick hide-and-show switches leave one open socket", () => {
+    mount()
+    for (const state of ["hidden", "visible", "hidden", "visible"] as const) tab(state)
+    jest.advanceTimersByTime(LONGER_THAN_EVERY_TIMER_MS)
+    expect(open()).toEqual([false, false, true])
+  })
+
+  test("a hidden tab drops the live pulse", () => {
+    const pulse = () => container.innerHTML.includes("animate-pulse")
+    mount()
+    flushSync(() => sockets[0]!.frame())
+    expect(pulse()).toBe(true)
+    flushSync(() => tab("hidden"))
+    expect(pulse()).toBe(false)
+  })
+
   test("a tab that hides while it waits to connect again stays without a socket", () => {
     mount()
-    sockets[0]!.close()
+    sockets[0]!.drop()
     tab("hidden")
     jest.advanceTimersByTime(LONGER_THAN_EVERY_TIMER_MS)
     expect(open()).toEqual([false])
@@ -145,13 +169,15 @@ describe("the socket and the tab", () => {
 
   test("a visible tab still connects again after a drop and after silence", () => {
     mount()
-    sockets[0]!.close()
+    sockets[0]!.drop()
     jest.advanceTimersByTime(3000)
     expect(open()).toEqual([false, true])
     sockets[1]!.frame()
     jest.advanceTimersByTime(12_000)
     expect(open()).toEqual([false, false])
     jest.advanceTimersByTime(3000)
+    expect(open()).toEqual([false, false, true])
+    jest.advanceTimersByTime(LONGER_THAN_EVERY_TIMER_MS)
     expect(open()).toEqual([false, false, true])
   })
 
