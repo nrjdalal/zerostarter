@@ -43,14 +43,12 @@ export const ApiStatus = () => {
     let watchdog: ReturnType<typeof setTimeout> | null = null
     let reconnect: ReturnType<typeof setTimeout> | null = null
     let backoff = 0
-    let stopped = false
 
     const connect = () => {
-      if (stopped) return
       const ws = apiClient.health.ws.$ws()
       socket = ws
       // Ignore events from a socket that has already been superseded, so a late close can't tear down a newer one.
-      const current = () => !stopped && socket === ws
+      const current = () => socket === ws
       const drop = () => {
         if (!current()) return
         // Close it ourselves: on the watchdog path the socket is still OPEN, and closing lets the server's onClose clear its heartbeat instead of streaming to a dead peer (a no-op once close/error already fired).
@@ -78,24 +76,31 @@ export const ApiStatus = () => {
       ws.addEventListener("error", drop)
     }
 
-    // A backgrounded tab often drops the socket; reconnect immediately (and reset backoff) when it returns.
-    const onVisible = () => {
-      if (stopped || socket !== null || document.visibilityState !== "visible") return
-      if (reconnect) clearTimeout(reconnect)
-      reconnect = null
-      backoff = 0
-      connect()
-    }
-
-    connect()
-    document.addEventListener("visibilitychange", onVisible)
-
-    return () => {
-      stopped = true
+    const disconnect = () => {
       if (watchdog) clearTimeout(watchdog)
       if (reconnect) clearTimeout(reconnect)
-      if (socket) socket.close()
-      document.removeEventListener("visibilitychange", onVisible)
+      const ws = socket
+      socket = null
+      ws?.close()
+    }
+
+    // WHY: an open socket costs the server for a tab nobody looks at, so a hidden tab holds none and connects at once when it returns
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") {
+        disconnect()
+        setWsFrame(null)
+      } else if (!socket) {
+        backoff = 0
+        connect()
+      }
+    }
+
+    onVisibility()
+    document.addEventListener("visibilitychange", onVisibility)
+
+    return () => {
+      disconnect()
+      document.removeEventListener("visibilitychange", onVisibility)
     }
   }, [])
 
