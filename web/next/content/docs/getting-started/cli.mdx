@@ -136,6 +136,10 @@ The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test`
 
 Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, in its A to Z place, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
 
+### A sibling subdomain in development needs an entry
+
+The dev server answers your app's own address and one name before it. If you open the app in development at a sibling of `NEXT_PUBLIC_APP_URL`, such as `feature.example.com` for `shop.example.com`, add that name to `allowedDevOrigins` in `web/next/next.config.ts`. A `.localhost` name needs none.
+
 ## The fork boundary
 
 All three commands read the starter's root `.gitpickignore`. That one file declares the fork boundary in two parts: the paths a fork does not take from the starter (your `web/next/content/`, the `(marketing)` route group and marketing assets, `packages/cli/`, author-only workflows, and the starter's own [tests](/docs/getting-started/scripts#the-tests-a-project-gets)), and a `PRESERVE_ON_SYNC` line naming the paths `sync` restores after an overlay (your agent guide, your applied database migrations and schema, `docs.config.ts`, the lockfile, and favicon). The boundary applies only to these commands and gitpick; a plain `git clone` still gets the whole repository.
