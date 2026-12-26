@@ -1,4 +1,4 @@
-// Every code the API can put in the { error } envelope. Single source of truth: the TS union, the OpenAPI schema, and the web client all derive from this list. "ERROR" is the catch-all for an HTTPException whose status api/hono/src/lib/error.ts does not map.
+// WHY: the one list of every code that the API can put in the { error } envelope, so the type, the OpenAPI schema and the web client stay the same. "ERROR" is the catch-all for an HTTPException whose status api/hono/src/lib/error.ts does not map.
 export const ERROR_CODES = [
   "AGENT_LOGIN_FAILED",
   "BAD_REQUEST",
