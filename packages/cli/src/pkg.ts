@@ -5,6 +5,7 @@ export type Pkg = {
   dependencies?: Record<string, unknown>
   devDependencies?: Record<string, unknown>
   overrides?: Record<string, unknown>
+  patchedDependencies?: Record<string, string>
   catalog?: Record<string, unknown>
   [key: string]: unknown
 }
@@ -53,4 +54,30 @@ export const mergePkg = (fork: Pkg, starter: Pkg, isRoot: boolean): Pkg => {
     }
   }
   return next
+}
+
+// WHY: a patch the fork wrote or edited wins, one it only inherited follows the starter's to a new path, and bun install stops at a line whose patch file is gone
+export const mergePatches = (
+  fork: Pkg,
+  starter: Pkg,
+  { hasFile, untouched }: { hasFile: (path: string) => boolean; untouched: string[] },
+) => {
+  const entries = (pkg: Pkg) => Object.entries(pkg.patchedDependencies ?? {})
+  const latest = starter.patchedDependencies ?? {}
+  const theirs = Object.fromEntries(entries(starter).filter(([, path]) => hasFile(path)))
+  const own = Object.fromEntries(
+    entries(fork).filter(
+      ([key, path]) => hasFile(path) && !(theirs[key] && untouched.includes(path)),
+    ),
+  )
+  const missing = [...entries(starter).filter(([key]) => !own[key]), ...entries(fork)].filter(
+    ([, path]) => !hasFile(path),
+  )
+  return {
+    kept: Object.entries(own)
+      .filter(([key, path]) => latest[key] && latest[key] !== path)
+      .map(([key, path]) => `${key}: ${path}, not ${latest[key]}`),
+    leftOut: [...new Set(missing.map(([key, path]) => `${key}: ${path}`))],
+    lines: merge(theirs, own),
+  }
 }
