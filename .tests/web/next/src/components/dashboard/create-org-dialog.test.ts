@@ -79,7 +79,7 @@ const failed = {
   type: "error",
 }
 const switched = { title: "Organization created!", type: "success" }
-const notCreated = { title: "The organization was not created. Try again.", type: "error" }
+const notCreated = { title: "Organization not created. Try again.", type: "error" }
 
 test.each([
   { name: "a switch that passes", created: 1, shown: switched },

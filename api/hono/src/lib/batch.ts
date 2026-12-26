@@ -59,7 +59,7 @@ export const refused = (id: string, code: BatchRefusalCode, message: string): Ba
   ok: false,
 })
 
-export const gone = (id: string) => refused(id, "NOT_FOUND", "This account no longer exists.")
+export const gone = (id: string) => refused(id, "NOT_FOUND", "Account not found.")
 
 // A row that changed under the request. Said the same way everywhere, because a reader meeting it in two tables should not have to wonder whether the two mean different things.
 export const raced = (id: string) =>

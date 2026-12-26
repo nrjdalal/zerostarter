@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button"
 
 // WHY: the code in the address only picks a sentence from here, so a person never reads a code.
 const signInWords = new Map([
-  ["access_denied", "You stopped the sign-in. Try again."],
+  ["access_denied", "Sign-in stopped. Try again."],
   ["BANNED_USER", ACCOUNT_BLOCKED],
   // KEEP ORDER: a code, then its words
-  ["email_not_found", "Add an email to your GitHub or Google account."],
+  ["email_not_found", "Use an account with an email."],
   ["internal_server_error", OUR_FAULT],
   ["signed_out", SIGNED_OUT],
   ["state_mismatch", "That sign-in has ended. Try again."],
@@ -28,7 +28,7 @@ export const AccessError = ({
   >
     <RiCloseCircleLine className="size-4 shrink-0 text-destructive" aria-hidden="true" />
     <p className="min-w-0 flex-1 text-sm font-medium">
-      {signInWords.get(code) ?? "Sign-in failed. Try again or use another way."}
+      {signInWords.get(code) ?? "Sign-in failed. Try again."}
     </p>
     <Button
       size="icon-sm"

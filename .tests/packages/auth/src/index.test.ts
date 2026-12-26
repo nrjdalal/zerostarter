@@ -55,7 +55,7 @@ const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
 const refusedHost = (host: string) => `Can't use pictures from ${host}.`
-const REFUSED_ADDRESS = "Can't use this picture. Choose another."
+const REFUSED_ADDRESS = "Can't use this picture."
 
 type Rows = [name: string, picture: string | null][]
 type Post = [path: string, body: object]

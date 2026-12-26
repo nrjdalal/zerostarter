@@ -115,12 +115,8 @@ export const DeleteAccountDialog = ({
         )}
         {error && (
           <Alert variant="destructive">
-            <AlertDescription className="line-clamp-2 wrap-anywhere">{error}</AlertDescription>
-            {onlyOwner && (
-              <AlertDescription>
-                An organization needs an owner. Ask the people who run this site to pass it on.
-              </AlertDescription>
-            )}
+            <AlertDescription className="wrap-anywhere">{error}</AlertDescription>
+            {onlyOwner && <AlertDescription>Ask the site's team to pass it on.</AlertDescription>}
           </Alert>
         )}
         <DialogFooter>

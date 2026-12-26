@@ -45,9 +45,7 @@ export const CreateOrgDialog = ({
           .create({ name, slug })
           .catch((error) => ({ data: null, error }))
         if (result.error) {
-          throw new UserError(
-            errorText(result.error, "The organization was not created. Try again."),
-          )
+          throw new UserError(errorText(result.error, "Organization not created. Try again."))
         }
 
         if (result.data) {

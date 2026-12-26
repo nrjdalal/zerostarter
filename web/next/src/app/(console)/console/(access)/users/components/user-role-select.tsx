@@ -48,7 +48,7 @@ export const UserRoleSelect = ({
       )
       if (error) throw error
       const [result] = data.results
-      if (!result) throw new UserError("The role was not changed. Try again.")
+      if (!result) throw new UserError("Role not changed. Try again.")
       if (!result.ok) throw new UserError(result.message)
       return next
     },

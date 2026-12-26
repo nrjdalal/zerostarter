@@ -77,8 +77,8 @@ export const describeBulk = (
 ): string => {
   const rest = failed + gone + refused
   if (!rest) return `${done} ${verb}`
-  if (gone === rest) return `${done} ${verb}, ${gone} ${gone === 1 ? "was" : "were"} already gone.`
-  if (refused === rest) return `${done} ${verb}, ${refused} not: their role is too high.`
+  if (gone === rest) return `${done} ${verb}, ${gone} already gone.`
+  if (refused === rest) return `${done} ${verb}, ${refused} not: role too high.`
   return `${done} ${verb}, ${rest} not. Try again.`
 }
 
@@ -91,7 +91,7 @@ const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string) => {
     return toast.add({ title: singular, type: "success" })
   }
   const message = describeBulk(outcome, verb)
-  // A refusal is the system working, so it stays a success; a failure is not, and green over "2 removed, 1 was already gone." overstates it.
+  // A refusal is the system working, so it stays a success; a failure is not, and green over "2 removed, 1 already gone." overstates it.
   return lost === 0
     ? toast.add({ title: message, type: "success" })
     : toast.add({ title: message, type: "warning" })

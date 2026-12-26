@@ -98,7 +98,7 @@ export const OrgSwitcher = () => {
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch (error) {
       toast.add({
-        title: errorText(error, "Can't switch organization. Try again."),
+        title: errorText(error, "Can't switch. Try again."),
         type: "error",
       })
     } finally {
@@ -110,7 +110,7 @@ export const OrgSwitcher = () => {
   const isOrgLoading = isPendingActiveOrg || orgTransitioning || isRefreshingSession
   const notLoaded = !activeOrg && orgsError && (
     <span className="block text-xs leading-tight whitespace-normal">
-      Can't load your organizations. Reload the page.
+      Can't load. Reload the page.
     </span>
   )
 

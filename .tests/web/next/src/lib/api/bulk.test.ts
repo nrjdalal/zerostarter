@@ -71,7 +71,7 @@ describe("foldBatch", () => {
   })
 
   test("a row that vanished is gone, not refused: nobody told this person no", () => {
-    const outcome = foldBatch(1, answered([no("a", "NOT_FOUND", "This rule was already removed.")]))
+    const outcome = foldBatch(1, answered([no("a", "NOT_FOUND", "Rule already removed.")]))
     expect(outcome).toMatchObject({ failed: 0, gone: 1 })
     expect(outcome.refused).toBe(0)
   })
@@ -183,9 +183,9 @@ describe("describeBulk", () => {
   })
 
   test.each([
-    ["1 removed, 1 was already gone.", "removed", { done: 1, gone: 1 }],
-    ["1 removed, 2 were already gone.", "removed", { done: 1, gone: 2 }],
-    ["3 banned, 2 not: their role is too high.", "banned", { done: 3, refused: 2 }],
+    ["1 removed, 1 already gone.", "removed", { done: 1, gone: 1 }],
+    ["1 removed, 2 already gone.", "removed", { done: 1, gone: 2 }],
+    ["3 banned, 2 not: role too high.", "banned", { done: 3, refused: 2 }],
     ["3 banned, 2 not. Try again.", "banned", { done: 3, gone: 1, refused: 1 }],
     ["3 changed, 1 not. Try again.", "changed", { done: 3, failed: 1 }],
   ])("a part that did not go through reads %p", (words, verb, counts) => {

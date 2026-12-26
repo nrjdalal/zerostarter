@@ -23,6 +23,7 @@ const { createRoot } = await import(web.resolve("react-dom/client"))
 const { DataTable, textColumn, useDataTable } =
   await import("../../../../../web/next/src/components/data-table")
 const { useBulkAction } = await import("../../../../../web/next/src/lib/api/bulk")
+const { UserError } = await import("../../../../../web/next/src/lib/user-error")
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
 afterAll(async () => {
@@ -56,7 +57,7 @@ const mount = async () => {
     root.render(
       createElement(
         QueryClientProvider,
-        { client: new QueryClient() },
+        { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
         createElement(NuqsTestingAdapter, { hasMemory: true }, createElement(Rows)),
       ),
     ),
@@ -79,6 +80,7 @@ const mount = async () => {
   const statuses = () => data.table.getRowModel().rows.map((row) => row.original.status)
   return {
     asked,
+    more: () => data.tableProps.onLoadMore(),
     patch: (change: (row: Row) => Row) => data.patch(change),
     refetch: () => data.refetch(),
     refresh: () => data.refresh(),
@@ -87,6 +89,7 @@ const mount = async () => {
     server,
     sort: () => data.table.setSorting([{ id: "status", desc: false }]),
     statuses,
+    text: () => container.textContent,
   }
 }
 
@@ -104,6 +107,27 @@ test("a scroll to the end while a reload runs does not cancel it", async () => {
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 2])
+  flushSync(() => root.unmount())
+})
+
+test("a reload that fails shows its cause, and only the next rows that fail say so", async () => {
+  const { more, refetch, root, server, statuses, text } = await mount()
+  const cause = "You are offline."
+  const nextRows = "Can't load more rows."
+  const answers = async (run: () => unknown, fails: boolean) => {
+    server.hold = fails ? Promise.reject(new UserError(cause)) : Promise.resolve()
+    server.hold.catch(() => {})
+    await run()
+    await settle()
+    return [cause, nextRows].filter((sentence) => text()?.includes(sentence))
+  }
+
+  expect(await answers(refetch, true)).toEqual([cause])
+  expect(await answers(more, true)).toEqual([nextRows])
+  expect(await answers(more, false)).toEqual([])
+  expect(statuses()).toEqual(["Active", "Active"])
+  expect(await answers(refetch, true)).toEqual([cause])
+  expect(await answers(refetch, false)).toEqual([])
   flushSync(() => root.unmount())
 })
 
