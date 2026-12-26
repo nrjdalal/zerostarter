@@ -1,5 +1,3 @@
-"use client"
-
 import { CopyButton } from "@/components/common/copy-button"
 import { ShikiRegion } from "@/components/marketing/shiki-region"
 
