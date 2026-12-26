@@ -290,7 +290,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     try {
       await removeSeededUser()
       await sql`delete from organization where id like 'golden-%'`
-      await sql`update "user" set role = 'owner' where id = ${agentId}`
+      await sql`update "user" set banned = false, role = 'owner' where id = ${agentId}`
       await sql.end()
     } finally {
       await signOut(agent)
