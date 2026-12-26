@@ -81,6 +81,7 @@ jobs:
           bun packages/scripts/src/docs.ts --strict
           bun run check-types
           bun run build
+          bun run first-load-js --check
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
