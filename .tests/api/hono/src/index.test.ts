@@ -57,17 +57,24 @@ const linesOf = async (probe: string) => {
 // logger() prints each request Hono sees to stdout, so the probe's answer is the last line
 const runProbe = async (probe: string) => JSON.parse((await linesOf(probe)).at(-1)!)
 
-test("the API's request log shows the path of each request, without its query", async () => {
+test("the API's request log shows the names in a query, without their values", async () => {
+  const shown = {
+    "/api/none": "/api/none",
+    "/api/none?page": "/api/none?page",
+    "/api/none?page=2&sort=name": "/api/none?page&sort",
+    "/api/none?q=a=b%26c=d&page=2": "/api/none?q&page",
+    "/api/none/a=b?page=2": "/api/none/a=b?page",
+  }
   const lines = await linesOf(`
 import options from "./src/index"
 
 const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
-await fetch(server.url + "api/none?page=2")
+for (const path of ${JSON.stringify(Object.keys(shown))}) await fetch(new URL(path, server.url))
 server.stop(true)
 `)
-  expect(lines).toHaveLength(2)
-  expect(lines[0]).toBe("<-- GET /api/none")
-  expect(lines[1]).toMatch(/^--> GET \/api\/none \S*404\S* \d+m?s$/)
+  expect(lines.map((line) => line.replace(/ \S*404\S* \d+m?s$/, " 404"))).toEqual(
+    Object.values(shown).flatMap((path) => ["<-- GET " + path, "--> GET " + path + " 404"]),
+  )
 })
 
 test("Bun answers GET /api/health before Hono, as cors() would, and the preflight and other methods still reach Hono", async () => {
