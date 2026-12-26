@@ -384,6 +384,8 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
       const sql = await openDisposable()
       const ids = [SEEDED_ID, agentId, SEEDED_OWNER_ID]
       const set = async (path: string, change: object) => {
+        await sql`delete from session where user_id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
+        await sql`insert into session (id, user_id, token, created_at, updated_at, expires_at) select id, id, id, now(), now(), now() + interval '1 day' from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
         const { body } = await agent.send<Batch>("PATCH", `/api/v1/admin/users/${path}`, {
           ...change,
           ids,
@@ -392,10 +394,13 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
         const rows: { id: string; banned: boolean; role: string; write: string }[] = await sql`
           select id, role, coalesce(banned, false) as banned, xmin::text || ' ' || cmin::text as write
           from "user" where id in (${SEEDED_ID}, ${agentId}, ${SEEDED_OWNER_ID})`
+        const [{ sessions }]: { sessions: number }[] =
+          await sql`select count(*)::int as sessions from session where user_id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
         const [first, refused, last] = ids.map((id) => rows.find((row) => row.id === id)!)
         return {
           oneWrite: first.write === last.write,
           people: [first, refused, last].map(({ banned, role }) => [role, banned]),
+          sessions,
           taken: body.data.results.map(({ ok }) => ok),
         }
       }
@@ -406,16 +411,17 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
           await set("status", { banned: true }),
           await set("status", { banned: false }),
         ]
-        const after = (banned: boolean) => ({
+        const after = (banned: boolean, sessions = 2) => ({
           oneWrite: true,
           people: [
             ["member", banned],
             ["owner", false],
             ["member", banned],
           ],
+          sessions,
           taken: [true, false, true],
         })
-        expect(answers).toEqual([after(false), after(true), after(false)])
+        expect(answers).toEqual([after(false), after(true, 0), after(false)])
       } finally {
         await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
         await sql.end()
