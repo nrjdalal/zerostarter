@@ -66,6 +66,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/root.test.ts` | Bun | `node:fs` (existsSync) |
 | `.tests/tmp.test.ts` | Bun | `node:fs` (existsSync, writeFileSync) |
 | `.tests/tmp.ts` | Bun | `node:fs` (mkdtempSync, realpathSync, rmSync); `node:os` (tmpdir) |
+| `.tests/web/next/cache-handler.test.ts` | Bun | `node:fs` (existsSync); `node:module` (createRequire) |
 | `.tests/web/next/content/docs/resources/ai-skills.test.ts` | Bun | `node:fs` (existsSync, readFileSync, readdirSync) |
 | `.tests/web/next/next.config.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/source.config.render.ts` | Bun | `node:module` (createRequire) |
