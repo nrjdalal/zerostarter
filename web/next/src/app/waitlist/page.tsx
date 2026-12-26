@@ -89,7 +89,7 @@ const WaitlistPage = () => {
 
         {joined ? (
           // matches the single-row form height so submitting never shifts the layout (sm+); on mobile the form stacks
-          <div className="flex min-h-12 w-full items-center justify-center text-lg">
+          <div className="flex min-h-12 w-full items-center justify-center text-lg text-success">
             {"You're on the list. We'll be in touch soon."}
           </div>
         ) : (
