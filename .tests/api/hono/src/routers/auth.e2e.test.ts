@@ -371,6 +371,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       expect(await organizations()).toEqual(["golden-led"])
       expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
       await join("golden-led", { [agentId]: "owner" })
+      await sql`update "user" set banned = null where id = ${agentId}`
       expect(await deleteAccount(person)).toEqual(deleted)
       expect(await organizations()).toEqual(["golden-led"])
     })
