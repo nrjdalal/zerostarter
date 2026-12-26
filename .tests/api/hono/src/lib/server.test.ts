@@ -19,7 +19,7 @@ const ws = new WebSocket("ws://127.0.0.1:" + port + "/ws")
 const message = await new Promise<string>((resolve, reject) => {
   ws.onmessage = (event) => resolve(String(event.data))
   ws.onerror = () => reject(new Error("the upgrade failed"))
-  setTimeout(() => reject(new Error("no message in 3s")), 3000)
+  setTimeout(() => reject(new Error("no message in 3s")), 3000).unref()
 })
 ws.close()
 server.close()

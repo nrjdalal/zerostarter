@@ -15,10 +15,10 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/cli/bin/commands/_bun.ts` | Node | `node:os` (homedir) |
 | `packages/cli/bin/commands/_prompt.ts` | Node | `node:readline` (emitKeypressEvents); `node:readline/promises` (createInterface) |
 | `packages/cli/bin/commands/init.ts` | Node | `node:fs` (existsSync, readdirSync, readFileSync) |
-| `packages/cli/src/db.ts` | Node | `node:crypto` (randomBytes) |
+| `packages/cli/src/db.ts` | Node | `node:crypto` (randomBytes); `node:timers/promises` (setTimeout) |
 | `packages/cli/src/io.ts` | Node | `node:fs` (existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync) |
 | `packages/cli/src/skills.ts` | Node | `node:crypto` (createHash); `node:fs` (readdirSync) |
-| `packages/cli/src/vendor/nano-spawn.ts` | Node | `node:child_process` (spawn, SpawnOptions); `node:fs/promises` (access) |
+| `packages/cli/src/vendor/nano-spawn.ts` | Node | `node:child_process` (spawn, SpawnOptions); `node:fs/promises` (access); `node:stream` (Readable, type only) |
 | `packages/config/tsdown.config.ts` | Build | `node:fs/promises` (readFile, writeFile); `node:util` (isDeepStrictEqual) |
 | `packages/env/tsdown.config.ts` | Build | `node:child_process` (execSync) |
 | `packages/scripts/src/clean.ts` | Bun | `node:fs/promises` (readdir, rm) |
@@ -36,6 +36,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/cli/bin/commands/_prompt.test.ts` | Bun | `node:stream` (PassThrough) |
 | `.tests/packages/cli/bin/commands/init.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/cli/bin/commands/reinit.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
+| `.tests/packages/cli/bin/commands/sync-project.test.ts` | Bun | `node:fs` (chmodSync, existsSync, readFileSync, rmSync); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/bin/commands/sync.test.ts` | Bun | `node:fs` (mkdirSync, readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/src/convert.test.ts` | Bun | `node:fs` (readFileSync) |
 | `.tests/packages/cli/src/db.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync) |
@@ -71,6 +72,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/web/next/next.config.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/source.config.render.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/common/confirm-dialog.test.ts` | Bun | `node:module` (createRequire) |
+| `.tests/web/next/src/components/common/navbar.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/data-table.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/marketing/api-status.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/ui/button.test.ts` | Bun | `node:module` (createRequire) |

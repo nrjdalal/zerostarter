@@ -6,16 +6,10 @@ export const markerKey = (branch: string, remote: string): string => {
   return `zerostarter.seeded.${branch}.${/^[A-Za-z]/.test(safe) ? safe : `r-${safe}`}`
 }
 
-// Throws on a non-zero exit like execFileSync did, which every try/catch below relies on.
 const git = (args: string[]): string => {
   const proc = Bun.spawnSync(["git", ...args], { stderr: "pipe", stdin: "ignore", stdout: "pipe" })
   if (proc.exitCode !== 0) throw new Error(proc.stderr.toString().trim() || `git ${args[0]} failed`)
   return proc.stdout.toString().trim()
-}
-
-export const settingsUrl = (remoteUrl: string): string => {
-  const m = remoteUrl.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/)
-  return m ? `https://github.com/${m[1]}/${m[2]}/settings/actions` : ""
 }
 
 export const repoSlug = (remoteUrl: string): string => {
@@ -70,12 +64,11 @@ const link = (url: string): string =>
   process.stderr.isTTY ? `\x1b]8;;${url}\x07${orange(url)}\x1b]8;;\x07` : url
 
 // Print the one manual step the Actions token cannot do for the user: grant itself write access.
-const printPermsInstructions = (remote: string): void => {
-  const url = settingsUrl(remoteUrl(remote))
+const printPermsInstructions = (slug: string): void => {
   console.error(
     "zerostarter: enable read-write Actions permissions so the release workflow can run:",
   )
-  console.error(`  1. Open ${url ? link(url) : "your repo's Settings -> Actions -> General"}`)
+  console.error(`  1. Open ${link(`https://github.com/${slug}/settings/actions`)}`)
   console.error('  2. Under "Workflow permissions", select "Read and write permissions"')
   console.error('  3. Check "Allow GitHub Actions to create and approve pull requests"')
   console.error("  4. Click Save")
@@ -85,7 +78,8 @@ const printPermsInstructions = (remote: string): void => {
 const RELEASE_BRANCHES = ["main"]
 
 const ensureRemoteBranches = (remote: string): void => {
-  if (!repoSlug(remoteUrl(remote))) return // not a GitHub remote: the release flow does not apply, so do not interfere
+  const slug = repoSlug(remoteUrl(remote))
+  if (!slug) return // not a GitHub remote: the release flow does not apply, so do not interfere
 
   const pending = RELEASE_BRANCHES.filter(
     (branch) => hasLocalBranch(branch) && !done(branch, remote),
@@ -100,7 +94,7 @@ const ensureRemoteBranches = (remote: string): void => {
     console.error(
       "zerostarter: publishing canary; it becomes your default branch. Push again to seed the release branches and open the release PR.",
     )
-    printPermsInstructions(remote)
+    printPermsInstructions(slug)
     return // not done; the release branches are seeded on the next push
   }
 
@@ -115,14 +109,12 @@ const ensureRemoteBranches = (remote: string): void => {
     console.error(
       `zerostarter: seeding ${branch} on ${remote} so the canary -> ${branch} release PR can open ...`,
     )
-    try {
-      const push = Bun.spawnSync(["git", "push", "--no-verify", remote, branch], {
-        stderr: "inherit",
-        stdin: "ignore",
-        stdout: "inherit",
-      })
-      if (push.exitCode !== 0) throw new Error(`git push exited ${push.exitCode}`)
-    } catch {
+    const push = Bun.spawnSync(["git", "push", "--no-verify", remote, branch], {
+      stderr: "inherit",
+      stdin: "ignore",
+      stdout: "inherit",
+    })
+    if (push.exitCode !== 0) {
       console.error(
         `zerostarter: could not push ${branch} automatically. Push it yourself: git push ${remote} ${branch}`,
       )
