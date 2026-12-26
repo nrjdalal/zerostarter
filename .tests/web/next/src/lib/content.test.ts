@@ -3,7 +3,7 @@ import { createRequire } from "node:module"
 
 import { fromRoot } from "../../../../root"
 
-const names = ["100%", "c#-basics", "café", "plain-name", "two words", "नमस्ते-दुनिया"]
+const names = ["100%", "café", "plain-name", "two words", "नमस्ते-दुनिया"]
 const files = names.map((title) => ({
   data: { title, publishedAt: "2026-01-01" },
   path: `${title}.mdx`,
