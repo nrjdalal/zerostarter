@@ -10,7 +10,7 @@ import { memoryAdapter } from "better-auth/adapters/memory"
 import { APIError } from "better-auth/api"
 
 const db = { account: [], session: [], user: [], verification: [] }
-const { ended, fails, refused, signedOut } = JSON.parse(process.env.CASE)
+const { ended, fails, one, refused, signedOut } = JSON.parse(process.env.CASE)
 const app = betterAuth({
   baseURL: "http://localhost:4000",
   database: (options) => {
@@ -42,7 +42,8 @@ const signUp = async (name) => {
 const ada = await signUp("ada")
 const grace = await signUp("grace")
 if (ended) db.session.splice(db.session.indexOf(ada.own), 1)
-const status = await post("/revoke-other-sessions", {}, signedOut ? "" : ada.cookie).then(
+const [path, body] = one ? ["/revoke-session", { token: "ada0" }] : ["/revoke-other-sessions", {}]
+const status = await post(path, body, signedOut ? "" : ada.cookie).then(
   (res) => res.status,
   (error) => error.message,
 )
@@ -55,12 +56,22 @@ console.log(JSON.stringify({
 }))
 `
 
-type Case = { ended?: boolean; fails?: boolean; refused?: boolean; signedOut?: boolean }
+type Case = {
+  ended?: boolean
+  fails?: boolean
+  one?: boolean
+  refused?: boolean
+  signedOut?: boolean
+}
 
 const press = async (made: Case = {}) => (await probe(PROBE, { CASE: JSON.stringify(made) })).answer
 
 test("Log out others logs out every other device of the person alone", async () => {
   expect(await press()).toEqual({ ada: 1, current: true, grace: 251, status: 200 })
+})
+
+test("Log out logs out one device alone", async () => {
+  expect(await press({ one: true })).toEqual({ ada: 250, current: true, grace: 251, status: 200 })
 })
 
 test("Log out others logs out nobody without a session", async () => {
