@@ -98,7 +98,8 @@ if (import.meta.main) {
     // WHY: a table's columns come in its schema's order, and lint holds an object's keys to its own; an error it cannot fix is left for bun run lint to report.
     await Bun.$`bunx --bun oxlint --fix ${written}`.cwd(root).quiet().nothrow()
     await Bun.$`bun fmt ${written}`.cwd(root).quiet()
-    await Bun.$`bun run sync`.cwd(root).quiet()
+    // WHY: after a template only sync:config has anything to write, and the full sync spends 2 s on the auth schema.
+    await Bun.$`bun run sync:config`.cwd(root).quiet()
     for (const path of written) console.log(path)
   } catch (error) {
     console.error(
