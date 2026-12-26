@@ -197,7 +197,7 @@ const run = async () => {
     const dir = base ? base.slice(1) : name
     const onWarn = (msg: string) => warnings.push(`[${name}] ${msg}`)
     const seen = new Set<string>()
-    const declared = collectionPages(collection as DocsCollection, onWarn)
+    const declared = collectionPages(collection as unknown as DocsCollection, onWarn)
       .map(({ slug, meta }) => ({ file: toFile(base, slug), meta, slug }))
       .filter((page) => {
         if (seen.has(page.slug)) {
