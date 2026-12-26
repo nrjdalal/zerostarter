@@ -221,7 +221,7 @@ test("a write saved while such a reload runs holds the next rows too", async () 
 })
 
 test("a removed row leaves and the total falls before the reload ends", async () => {
-  const { drop, ids, refetch, reload, root, server, total } = await mount()
+  const { container, drop, ids, refetch, reload, root, server, total } = await mount()
   await reload(refetch)
   expect([ids(), total()]).toEqual([["1", "2"], 2])
 
@@ -231,6 +231,10 @@ test("a removed row leaves and the total falls before the reload ends", async ()
   await settle()
 
   expect([ids(), total()]).toEqual([["2"], 1])
+  expect(container.querySelector('[role="status"]')).toBeNull()
+  drop(["2"])
+  await settle()
+  expect(container.textContent).toContain("No results")
   answer.resolve()
   await settle()
   flushSync(() => root.unmount())
