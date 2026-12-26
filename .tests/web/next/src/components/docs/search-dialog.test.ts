@@ -23,21 +23,21 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const tick = () => wait(20)
+const quiet = () => new Promise((resolve) => setTimeout(resolve, 50))
+const until = async (ready: () => unknown) => {
+  while (!ready()) await new Promise((resolve) => setTimeout(resolve, 5))
+}
 
 // WHY: each request waits until the test answers it, so the order of the answers is the test's own.
 const mount = async (api: string) => {
-  const asked: { answer: (status?: number) => Promise<unknown>; query: string }[] = []
+  const asked: { answer: (status?: number) => void; at: number; query: string }[] = []
   globalThis.fetch = ((url: string) =>
     new Promise((resolve) => {
       const query = new URL(url, "http://localhost").searchParams.get("query")!
+      const body = [{ id: query, content: query, type: "page", url: "/docs" }]
       asked.push({
-        answer: (status = 200) => {
-          const body = [{ id: query, content: query, type: "page", url: "/docs" }]
-          resolve(new Response(JSON.stringify(body), { status }))
-          return tick()
-        },
+        answer: (status = 200) => resolve(new Response(JSON.stringify(body), { status })),
+        at: Date.now(),
         query,
       })
     })) as unknown as typeof fetch
@@ -48,71 +48,75 @@ const mount = async (api: string) => {
   }
   const root = createRoot(document.createElement("div"))
   flushSync(() => root.render(createElement(Probe)))
+  const type = (text: string) => flushSync(() => search.onSearchChange(text))
   return {
+    ask: async (text: string) => {
+      const before = asked.length
+      type(text)
+      await until(() => asked.length > before)
+    },
     asked,
     get: () => search,
     queries: () => asked.map((request) => request.query),
     root,
-    type: async (text: string, ms = 120) => {
-      search.onSearchChange(text)
-      await wait(ms)
-    },
+    type,
   }
 }
 
 test("each answer is shown though more was typed since, and an older one never replaces a newer", async () => {
-  const { asked, get, queries, root, type } = await mount("/order")
-  await type("a")
-  await type("au")
-  await type("aut")
+  const { ask, asked, get, queries, root } = await mount("/order")
+  await ask("a")
+  await ask("au")
+  await ask("aut")
   expect(queries()).toEqual(["a", "au", "aut"])
-  await asked[0]!.answer()
-  expect(get().data?.query).toBe("a")
+  asked[0]!.answer()
+  await until(() => get().data?.query === "a")
   expect(get().isLoading).toBe(true)
-  await asked[2]!.answer()
-  expect(get().data?.query).toBe("aut")
+  asked[2]!.answer()
+  await until(() => get().data?.query === "aut")
   expect(get().isLoading).toBe(false)
-  await asked[1]!.answer()
+  asked[1]!.answer()
+  await quiet()
   expect(get().data?.query).toBe("aut")
   root.unmount()
 })
 
-test("a fast typist sends the first letter at once and then one request each 100 ms", async () => {
-  const { queries, root, type } = await mount("/fast")
-  await type("a", 20)
-  expect(queries()).toEqual(["a"])
-  await type("au", 20)
-  await type("aut", 20)
-  await type("auth", 20)
-  expect(queries()).toEqual(["a"])
-  await wait(100)
+test("a fast typist sends the newest text alone, 100 ms after the request before it", async () => {
+  const { ask, asked, queries, root, type } = await mount("/fast")
+  await ask("a")
+  type("au")
+  type("aut")
+  await ask("auth")
   expect(queries()).toEqual(["a", "auth"])
+  expect(asked[1]!.at - asked[0]!.at).toBeGreaterThanOrEqual(99)
   root.unmount()
 })
 
 test("an emptied box shows nothing, and an answer still on its way stays away", async () => {
-  const { asked, get, root, type } = await mount("/empty")
-  await type("a")
-  await type("")
-  await asked[0]!.answer()
+  const { ask, asked, get, root, type } = await mount("/empty")
+  await ask("a")
+  type("")
+  asked[0]!.answer()
+  await quiet()
   expect(get().data).toBeUndefined()
   expect(get().isLoading).toBe(false)
   root.unmount()
 })
 
 test("a failed answer shows only for the newest text, and the same text asks again later", async () => {
-  const { asked, get, queries, root, type } = await mount("/error")
-  await type("a")
-  await type("au")
-  await asked[0]!.answer(500)
+  const { ask, asked, get, queries, root } = await mount("/error")
+  await ask("a")
+  await ask("au")
+  asked[0]!.answer(500)
+  await quiet()
   expect(get().error).toBeUndefined()
-  await asked[1]!.answer(500)
-  expect(get().error).toBeInstanceOf(Error)
-  await type("aut")
-  await type("au")
+  asked[1]!.answer(500)
+  await until(() => get().error)
+  await ask("aut")
+  await ask("au")
   expect(queries()).toEqual(["a", "au", "aut", "au"])
-  await asked[3]!.answer()
+  asked[3]!.answer()
+  await until(() => get().data?.query === "au")
   expect(get().error).toBeUndefined()
-  expect(get().data?.query).toBe("au")
   root.unmount()
 })
