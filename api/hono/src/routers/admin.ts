@@ -302,13 +302,13 @@ export const adminRouter = new Hono<{
 
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
-        // Counted once under the lock, then kept in step as the loop demotes. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
+        // Counted once under the lock, then kept in step as the loop passes each person. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
         let owners = locked.owners.length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: ActivityEvent[] = []
         const changed: string[] = []
-        // Checked in id order, so one set always refuses the same last owner, and answered in the order asked.
+        // WHY: Checked in id order, so one set always refuses the same last owner, and answered in the order asked.
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
@@ -369,7 +369,7 @@ export const adminRouter = new Hono<{
 
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
-        // Owners who can still sign in, counted under the lock and kept in step as the loop bans, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
+        // Owners who can still sign in, counted under the lock and kept in step as the loop passes each person, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
         // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
         let active = locked.owners.filter((owner) => !owner.banned).length
 
@@ -380,7 +380,7 @@ export const adminRouter = new Hono<{
           summary: string
         }[] = []
         const changed: string[] = []
-        // Checked in id order, so one set always refuses the same last owner, and answered in the order asked.
+        // WHY: Checked in id order, so one set always refuses the same last owner, and answered in the order asked.
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
