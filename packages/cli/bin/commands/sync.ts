@@ -238,16 +238,15 @@ export const sync = async (argv: string[]) => {
       const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
       const starterFiles = new Set(tree.split("\0"))
       const untracked = [...starterFiles].filter((path) => path && !tracked.has(path))
-      const own = preserve.map((path) => `:(exclude,literal)${path}`)
+      const exclude = (path: string) => `:(exclude,literal)${path}`
+      const own = preserve.map(exclude)
       const index = await run("git", ["ls-files", "-s", "-z", "--", ...FILES, ...own], target)
       const removed = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
         .filter(([, blob, path = ""]) => !starterFiles.has(path) && shipped.has(`${path} ${blob}`))
         .map(([, , path = ""]) => path)
       // WHY: the tree is clean, so these are files the fork's git ignores, and no commit holds a copy
       const local = new Set(untracked.filter((path) => exists(join(target, path))))
-      const skipped = [".gitpickignore", ...excludes, ...local].map(
-        (path) => `:(exclude,literal)${path}`,
-      )
+      const skipped = [".gitpickignore", ...excludes, ...local].map(exclude)
       const checkout = ["checkout", "-q", "-f", "main", "--", ".", ...skipped]
       unfinished = true
       await run("git", ["--git-dir", history, "--work-tree", target, ...checkout], target)

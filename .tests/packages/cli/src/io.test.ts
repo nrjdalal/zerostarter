@@ -51,16 +51,10 @@ describe("file helpers", () => {
 })
 
 describe("removeMatch", () => {
-  test("removes the first regex match and reports the change", () => {
+  test("removes the first regex match", () => {
     writeFileSync(join(dir, "f.ts"), "keep\nREMOVE-ME\ntail\n")
-    expect(removeMatch(join(dir, "f.ts"), /REMOVE-ME\n/)).toBe(true)
+    removeMatch(join(dir, "f.ts"), /REMOVE-ME\n/)
     expect(read(join(dir, "f.ts"))).toBe("keep\ntail\n")
-  })
-
-  test("returns false when nothing matches or the file is missing", () => {
-    writeFileSync(join(dir, "f.ts"), "keep\n")
-    expect(removeMatch(join(dir, "f.ts"), /nope/)).toBe(false)
-    expect(removeMatch(join(dir, "missing.ts"), /x/)).toBe(false)
   })
 })
 

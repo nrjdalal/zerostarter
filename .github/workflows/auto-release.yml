@@ -15,7 +15,7 @@ jobs:
   update-changelog:
     name: Update changelog branch
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary'
+    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary' && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -48,6 +48,7 @@ jobs:
             echo "::error::release-version answered nothing usable: $DECISION"
             exit 1
           fi
+          FROM="$LAST_TAG"
           if [ -n "$LAST_TAG" ]; then
             # only changelog commits (or nothing) since the anchor: skip, but backfill the
             # release if a previous run pushed the commit+tag and failed before publishing
@@ -59,18 +60,11 @@ jobs:
               echo "No releasable commits since $LAST_TAG, skipping changelog"
               exit 0
             fi
-            bunx --bun changelogen --bump --from "$LAST_TAG" --no-commit || true
           elif [ -f CHANGELOG.md ] && [ -s CHANGELOG.md ]; then
             # pre-tags fallback: anchor on the last commit that touched the changelog
-            FROM_COMMIT=$(git log -1 --format=%H -- CHANGELOG.md 2>/dev/null || echo "")
-            if [ -n "$FROM_COMMIT" ]; then
-              bunx --bun changelogen --bump --from "$FROM_COMMIT" --no-commit || true
-            else
-              bunx --bun changelogen --bump --no-commit || true
-            fi
-          else
-            bunx --bun changelogen --bump --no-commit || true
+            FROM=$(git log -1 --format=%H -- CHANGELOG.md 2>/dev/null || echo "")
           fi
+          bunx --bun changelogen --bump ${FROM:+--from "$FROM"} --no-commit || true
           # ship the target exactly: changelogen bumped from whatever package.json held, which differs from the target once the tree was moved or hand-set, so the number and the changelog header are rewritten to it
           AUTO_VERSION=$(bun -e 'console.log(JSON.parse(await Bun.file("package.json").text()).version)')
           if [ "$TARGET_VERSION" != "$AUTO_VERSION" ]; then
@@ -92,21 +86,20 @@ jobs:
           if [ -n "$(git status --porcelain CHANGELOG.md package.json)" ] && echo "$SECTION" | grep -q '^- '; then
             git add CHANGELOG.md package.json .github/assets/graph-build.svg web/next/public/marketing/graph-build.svg
             git commit -m "ci(changelog): update changelog and bump version"
-            NEW_VERSION=$(bun -e 'console.log(JSON.parse(await Bun.file("package.json").text()).version)')
             # fail loudly on tag collision: proceeding would mislabel this changelog section
-            EXISTING=$(git rev-parse -q --verify "refs/tags/v$NEW_VERSION^{commit}" || true)
+            EXISTING=$(git rev-parse -q --verify "refs/tags/v$TARGET_VERSION^{commit}" || true)
             if [ -n "$EXISTING" ] && [ "$EXISTING" != "$BOUNDARY" ]; then
-              echo "::error::tag v$NEW_VERSION exists at $EXISTING but boundary is $BOUNDARY"
+              echo "::error::tag v$TARGET_VERSION exists at $EXISTING but boundary is $BOUNDARY"
               exit 1
             fi
             if [ -z "$EXISTING" ]; then
-              git tag "v$NEW_VERSION" "$BOUNDARY"
+              git tag "v$TARGET_VERSION" "$BOUNDARY"
             fi
             # atomic: branch and tag land together or not at all, no corrupting middle state
-            git push --atomic https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git canary "refs/tags/v$NEW_VERSION"
-            NOTES=$(awk -v ver="## v$NEW_VERSION" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md)
-            if ! gh release view "v$NEW_VERSION" > /dev/null 2>&1; then
-              gh release create "v$NEW_VERSION" --title "v$NEW_VERSION" --notes "$NOTES" --latest
+            git push --atomic https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git canary "refs/tags/v$TARGET_VERSION"
+            NOTES=$(awk -v ver="## v$TARGET_VERSION" '$0 == ver { flag = 1; next } /^## / { flag = 0 } flag' CHANGELOG.md)
+            if ! gh release view "v$TARGET_VERSION" > /dev/null 2>&1; then
+              gh release create "v$TARGET_VERSION" --title "v$TARGET_VERSION" --notes "$NOTES" --latest
             fi
           else
             echo "No releasable changelog content, skipping release"

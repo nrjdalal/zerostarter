@@ -17,9 +17,7 @@ export type Pin = {
 export type Packument = { time: Record<string, string> }
 
 export type Result =
-  | { id: string; kind: "current"; pin: Pin }
-  | { id: string; kind: "drift"; pin: Pin }
-  | { id: string; kind: "skipped"; pin: Pin }
+  | { id: string; kind: "current" | "drift" | "skipped"; pin: Pin }
   | { id: string; kind: "stale"; latest: string; pin: Pin }
   | { error: string; id: string; kind: "unchecked"; pin: Pin }
 
