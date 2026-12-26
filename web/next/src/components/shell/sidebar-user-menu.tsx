@@ -96,8 +96,10 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           onClick={async () => {
             if (signingOut) return
             setSigningOut(true)
-            const { error } = await authClient.signOut().catch((error) => ({ error }))
-            if (!error) return window.location.assign("/")
+            const { data, error } = await authClient
+              .signOut()
+              .catch((error) => ({ data: null, error }))
+            if (data) return window.location.assign("/")
             toast.add({
               title: errorText(error, "You are still signed in. Try again."),
               type: "error",

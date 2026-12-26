@@ -1,4 +1,5 @@
 import { RiCloseCircleLine, RiCloseLine } from "@remixicon/react"
+import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { OUR_FAULT } from "@/lib/user-error"
@@ -14,7 +15,13 @@ const signInWords = new Map([
   ["state_mismatch", "That sign-in has ended. Try again."],
 ])
 
-export const AccessError = ({ code, onDismiss }: { code: string; onDismiss: () => void }) => (
+export const AccessError = ({
+  code,
+  onDismiss,
+}: {
+  code: string
+  onDismiss: () => void
+}): ReactNode => (
   <div
     role="alert"
     className="fixed inset-x-4 bottom-4 z-60 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg sm:right-4 sm:left-auto sm:mx-0 sm:w-full"
