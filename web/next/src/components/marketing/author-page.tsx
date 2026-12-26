@@ -1,9 +1,13 @@
 import { cn } from "cn"
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import { caveat } from "@/lib/marketing/fonts"
 
 export const linkClass = "border-border hover:border-ring border-b transition-colors"
+
+export const ExternalLink = ({ className = linkClass, ...props }: ComponentProps<"a">) => (
+  <a target="_blank" rel="noopener noreferrer" className={className} {...props} />
+)
 
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => {
   const id = title.replaceAll(" ", "-")

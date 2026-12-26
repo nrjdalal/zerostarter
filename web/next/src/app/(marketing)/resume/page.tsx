@@ -3,10 +3,9 @@ import { RiArrowRightUpLine, RiDownloadLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { Metadata } from "next"
 import Link from "next/link"
-import type { ComponentProps } from "react"
 
 import { Navbar } from "@/components/common/navbar"
-import { linkClass, Section } from "@/components/marketing/author-page"
+import { ExternalLink, linkClass, Section } from "@/components/marketing/author-page"
 import { buttonVariants } from "@/components/ui/button"
 import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
@@ -195,10 +194,6 @@ const skills: { group: string; items: string }[] = [
       "Turborepo, Bun/pnpm workspaces, tsdown/tsup, oxlint/oxfmt, GitHub Actions (OIDC publishing), conventional commits, changesets, automated changelogs, lefthook, portless, Vitest, bun test, Playwright, browser-driven end-to-end tests, PostHog",
   },
 ]
-
-const ExternalLink = ({ className = linkClass, ...props }: ComponentProps<"a">) => (
-  <a target="_blank" rel="noopener noreferrer" className={className} {...props} />
-)
 
 const Page = () => {
   return (
