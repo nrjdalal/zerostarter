@@ -142,6 +142,7 @@ describe("error state", () => {
     const source = await read("components/data-table.tsx")
     expect(source).toContain('from "@/components/common/error-state"')
     expect(source).toContain("<ErrorState")
+    expect(source).toContain("errorMessage: query.error ? errorText(query.error) : undefined")
     expect(source).not.toContain("Retry\n")
   })
 })

@@ -53,10 +53,12 @@ export const CreateOrgDialog = ({
         if (result.data) {
           const switched = await authClient.organization
             .setActive({ organizationId: result.data.id })
-            .catch(() => null)
+            .catch((error) => ({ data: null, error }))
           setOpen(false)
           form.reset()
-          if (!switched?.data) {
+          if (!switched.data) {
+            // oxlint-disable-next-line no-console
+            console.error(switched.error)
             toast.add({
               title: "Your organization is ready. Reload to open it.",
               type: "error",

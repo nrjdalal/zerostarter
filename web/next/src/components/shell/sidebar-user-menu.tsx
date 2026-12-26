@@ -20,6 +20,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { SidebarMenuItem } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { errorText } from "@/lib/error-text"
 
 const getInitials = (name: string) => {
   const words = name.trim().split(/\s+/)
@@ -95,9 +96,14 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           onClick={async () => {
             if (signingOut) return
             setSigningOut(true)
-            const result = await authClient.signOut().catch(() => null)
-            if (result?.data) return window.location.assign("/")
-            toast.add({ title: "You are still signed in. Try again.", type: "error" })
+            const { data, error } = await authClient
+              .signOut()
+              .catch((error) => ({ data: null, error }))
+            if (data) return window.location.assign("/")
+            toast.add({
+              title: errorText(error, "You are still signed in. Try again."),
+              type: "error",
+            })
             setSigningOut(false)
           }}
         >
