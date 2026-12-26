@@ -74,14 +74,14 @@ test("a person reads only our sentences, and the log keeps each unknown error wi
   const { ours, ...answers } = JSON.parse(out)
   expect(ours).toEqual([409, "CONFLICT", "Already on the list: @example.com."])
   const https = {
-    "http-400": [400, "BAD_REQUEST", "Some details are wrong. Check them."],
-    "http-401": [401, "UNAUTHORIZED", "You are signed out. Sign in again."],
-    "http-403": [403, "FORBIDDEN", "Your role does not allow this."],
+    "http-400": [400, "BAD_REQUEST", "Some details are wrong."],
+    "http-401": [401, "UNAUTHORIZED", "Signed out. Sign in again."],
+    "http-403": [403, "FORBIDDEN", "Your role can't do this."],
     "http-404": [404, "NOT_FOUND", "Not found. Check the address."],
     "http-413": [413, "ERROR", "Something went wrong. Try again."],
     "http-429": [429, "TOO_MANY_REQUESTS", "Too many tries. Wait a minute."],
     "http-503": [503, "ERROR", "Something went wrong. Try again."],
-    parse: [400, "VALIDATION_ERROR", "Some details are wrong. Check them."],
+    parse: [400, "VALIDATION_ERROR", "Some details are wrong."],
   }
   expect(Object.keys(answers).length).toBeGreaterThan(50)
   expect(answers).toEqual({

@@ -9,14 +9,14 @@ const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 const { AccessError } =
   await import("../../../../../../web/next/src/components/common/access-error")
 
-const FAILED = "Sign-in failed. Try again or use another way."
+const FAILED = "Sign-in failed. Try again."
 
 test.each([
-  ["access_denied", "You stopped the sign-in. Try again."],
+  ["access_denied", "Sign-in stopped. Try again."],
   ["BANNED_USER", "This account is blocked."],
-  ["email_not_found", "Add an email to your GitHub or Google account."],
+  ["email_not_found", "Use an account with an email."],
   ["internal_server_error", "Something went wrong. Try again."],
-  ["signed_out", "You are signed out. Sign in again."],
+  ["signed_out", "Signed out. Sign in again."],
   ["state_mismatch", "That sign-in has ended. Try again."],
   ["account_not_linked", FAILED],
   ["constructor", FAILED],

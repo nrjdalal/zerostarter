@@ -12,7 +12,7 @@ The sign-in dialog renders itself from whatever is configured. It fetches the en
 
 A failed OAuth sign-in (the provider refused the code or was briefly down) comes back to the page it started from with Better Auth's `?error=` code: each social button and the magic link pass that page as their `errorCallbackURL`. One that ends before that page is known, such as a sign-in that came back too late, goes to the home page (`onAPIError.errorURL` in `packages/auth/src/index.ts`, the origin in `HONO_WEB_URL` or else the first of `HONO_TRUSTED_ORIGINS` that is not the API's). With the web and the API on one origin, set `HONO_WEB_URL`, since the list then names no other.
 
-The navbar's Login button reads the code in render and shows its sentence at the bottom-right corner, where the app's toasts appear; dismissing the alert, or the next Login click, clears the code from the address. `signInWords` in `web/next/src/components/common/access-error.tsx` holds one sentence for each code, and a code with none shows "Sign-in failed. Try again or use another way." The address only picks a sentence: neither the code nor `error_description` shows.
+The navbar's Login button reads the code in render and shows its sentence at the bottom-right corner, where the app's toasts appear; dismissing the alert, or the next Login click, clears the code from the address. `signInWords` in `web/next/src/components/common/access-error.tsx` holds one sentence for each code, and a code with none shows "Sign-in failed. Try again." The address only picks a sentence: neither the code nor `error_description` shows.
 
 **OAuth (GitHub and Google) is optional.** A provider registers only when _both_ halves of its credential pair are set, so a fork can ship with GitHub, Google, both, or neither:
 
@@ -128,7 +128,7 @@ Both live at **Console > Access > Users**, on a row or across a selection, and b
 
 Every one of these writes leaves a line in [Console > History > Activity](/docs/manage/activity), inside the same transaction as the change, because `user.role` is overwritten in place and otherwise nothing would record that it used to say something else.
 
-A ban deletes the person's sessions as well as flagging the account, so they are signed out everywhere rather than staying in until each gate next re-reads the flag. An unban clears the flag, the reason and any expiry, and touches nothing else: their role is untouched, so it restores exactly the access they had. Because the guard runs per account, a selection is partly refusable by design and the result says so (`3 banned, 1 not: their role is too high.`) instead of reporting the batch as done.
+A ban deletes the person's sessions as well as flagging the account, so they are signed out everywhere rather than staying in until each gate next re-reads the flag. An unban clears the flag, the reason and any expiry, and touches nothing else: their role is untouched, so it restores exactly the access they had. Because the guard runs per account, a selection is partly refusable by design and the result says so (`3 banned, 1 not: role too high.`) instead of reporting the batch as done.
 
 Bootstrap the first owner from the CLI, which is also how a fresh install gets its first way in:
 
@@ -187,7 +187,7 @@ import { authClient } from "@/lib/auth/client"
 const { data: session } = authClient.useSession()
 ```
 
-A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no session cookie to the home page, which says "You are signed out. Sign in again.", and `assertDashboardAccess()` (`web/next/src/lib/auth/dashboard.ts`), which the `(protected)` layout and each of its pages await, redirects one whose session does not check out (see [Dashboard](/docs/manage/dashboard#the-guard)); API routes validate the session in the auth middleware (`api/hono/src/middlewares/auth.ts`). Both refuse a banned account, and the web sends it home with "This account is blocked.": a ban from the console ends the sessions anyway, and the check covers a ban written straight to the database, which leaves them. The web gates and the console's API see such a ban on the next request, while the auth middleware reads the cookie-cached session, so the rest of the API refuses it within the cache's ~5 minutes.
+A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no session cookie to the home page, which says "Signed out. Sign in again.", and `assertDashboardAccess()` (`web/next/src/lib/auth/dashboard.ts`), which the `(protected)` layout and each of its pages await, redirects one whose session does not check out (see [Dashboard](/docs/manage/dashboard#the-guard)); API routes validate the session in the auth middleware (`api/hono/src/middlewares/auth.ts`). Both refuse a banned account, and the web sends it home with "This account is blocked.": a ban from the console ends the sessions anyway, and the check covers a ban written straight to the database, which leaves them. The web gates and the console's API see such a ban on the next request, while the auth middleware reads the cookie-cached session, so the rest of the API refuses it within the cache's ~5 minutes.
 
 ## Delete account
 

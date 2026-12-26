@@ -74,7 +74,7 @@ Every guard in this API runs per target, which means a batch can legitimately ch
         "message": "You can only ban people below your own role.",
         "ok": false
       },
-      { "code": "NOT_FOUND", "id": "c", "message": "This account no longer exists.", "ok": false }
+      { "code": "NOT_FOUND", "id": "c", "message": "Account not found.", "ok": false }
     ]
   }
 }
@@ -107,7 +107,7 @@ The central `errorHandler` (registered via `app.onError` in `api/hono/src/index.
 
 <Callout type="info" title="An unknown error's own words are in the log">
 
-Only an `ApiError` answers with its own message. An `HTTPException` answers with the sentence for its status, a Zod error with "Some details are wrong. Check them.", and anything else with "Something went wrong. Try again.", in local too. All of these go to the API's log through `logError` (`packages/db/src/log-error.ts`) with their cause and stack, and a database error goes there without the values of its query. A Zod error goes there as the path and the code of each issue. Better Auth writes its log through the same function.
+Only an `ApiError` answers with its own message. An `HTTPException` answers with the sentence for its status, a Zod error with "Some details are wrong.", and anything else with "Something went wrong. Try again.", in local too. All of these go to the API's log through `logError` (`packages/db/src/log-error.ts`) with their cause and stack, and a database error goes there without the values of its query. A Zod error goes there as the path and the code of each issue. Better Auth writes its log through the same function.
 
 </Callout>
 
@@ -145,7 +145,7 @@ The `extra` payload (here `issues`) rides through `ApiError` into the envelope, 
   "error": {
     "code": "VALIDATION_ERROR",
     "issues": [{ "message": "Invalid email address", "path": ["email"] }],
-    "message": "Some details are wrong. Check them."
+    "message": "Some details are wrong."
   }
 }
 ```
