@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { join } from "pathe"
 
 import { root } from "../../root"
+import { tmpDir } from "../../tmp"
 
 const REPO = "acme/app"
 
@@ -112,4 +113,137 @@ test("a newer run cancels cli-check on the same pull request alone", async () =>
   expect(group(1, 7)).toBe(group(2, 7))
   expect(group(1)).not.toBe(group(2))
   expect(concurrency["cancel-in-progress"]).toBe(true)
+})
+
+// WHY: a step's own shell lines run here as GitHub runs them, with bash -e, against stand-ins, so Windows has no part in it
+const steps = describe.skipIf(process.platform === "win32")
+
+const run = async (script: string, env: Record<string, string>) => {
+  const out = Bun.spawn(["bash", "-e", "-c", script], {
+    env: { ...process.env, ...env },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [code, stdout] = await Promise.all([out.exited, new Response(out.stdout).text()])
+  return { code, stdout }
+}
+
+steps("auto-canary-into-main", () => {
+  const listed = (label: string, number: number) => ({ head: { label }, number })
+  test.each([
+    ["this repo's canary", [listed("acme:canary", 7)], "#7 already exists"],
+    ["a fork's canary", [listed("someone:canary", 8)], "created a pull request"],
+    [
+      "a fork's canary and this repo's",
+      [listed("someone:canary", 8), listed("acme:canary", 7)],
+      "#7 already exists",
+    ],
+    ["none", [], "created a pull request"],
+  ])("with %s open into main, it answers for this repo's own", async (_, pulls, expected) => {
+    const { jobs } = await import(join(root, ".github/workflows/auto-canary-into-main.yml"))
+    const step = jobs["auto-canary-into-main"].steps.find(
+      ({ id }: { id?: string }) => id === "release",
+    )
+    const script = step.run
+      .replaceAll("${{ github.repository }}", REPO)
+      .replaceAll("${{ github.repository_owner }}", "acme")
+    // WHY: GitHub's list keeps the pull requests whose head carries the owner and the branch asked for
+    const gh = `gh() {
+      case "$2" in
+        */compare/*) echo 3 ;;
+        */pulls*) jq --arg head "\${2##*head=}" 'map(select(.head.label == $head))' <<< "$PULLS" | jq -r "$4" ;;
+        create) echo "created a pull request" ;;
+      esac
+    }`
+    const out = await run(`${gh}\n${script}`, {
+      GITHUB_OUTPUT: join(tmpDir("canary-into-main"), "output"),
+      PULLS: JSON.stringify(pulls),
+    })
+    expect(out.code).toBe(0)
+    expect(out.stdout).toContain(expected)
+  })
+})
+
+test.each([
+  ["this repo's canary", "canary", REPO, true, true],
+  ["this repo's canary, closed with no merge", "canary", REPO, false, false],
+  ["another branch", "hotfix", REPO, true, false],
+  ["a fork's canary", "canary", "fork/app", true, false],
+])("auto-release after %s closes into main", async (_, ref, full_name, merged, expected) => {
+  const { jobs } = await import(join(root, ".github/workflows/auto-release.yml"))
+  const runs = new Function("github", `return ${jobs["update-changelog"].if}`)
+  const event = { pull_request: { head: { ref, repo: { full_name } }, merged } }
+  expect(runs({ event, repository: REPO })).toBe(expected)
+})
+
+steps("the publish job builds the commit that was approved", () => {
+  const SEEN = "a".repeat(40)
+  const LATER = "b".repeat(40)
+  const COMMENT_AT = "2026-01-02T10:00:00Z"
+  const ref = "feat/a&b"
+  const push = (after: string, timestamp: string) => [{ after, timestamp }]
+  const approve = async (head: string, activity: object[] | number) => {
+    const { jobs } = await import(join(root, ".github/workflows/cli-release.yml"))
+    const step = jobs.release.steps.find(({ name }: { name: string }) => name === "Release Package")
+    const from = step.run.indexOf("PR_NUMBER=")
+    const to = step.run.indexOf('TAG="test"')
+    expect(from).toBeGreaterThan(-1)
+    expect(to).toBeGreaterThan(from)
+    await using server = Bun.serve({
+      fetch: (request) => {
+        const url = new URL(request.url)
+        if (url.pathname === `/repos/${REPO}/pulls/7`)
+          return Response.json({ head: { ref, repo: { full_name: REPO }, sha: head } })
+        if (url.pathname !== `/repos/${REPO}/activity`) return new Response(null, { status: 404 })
+        if (typeof activity === "number") return new Response(null, { status: activity })
+        return Response.json(url.searchParams.get("ref") === `refs/heads/${ref}` ? activity : [])
+      },
+      hostname: "127.0.0.1",
+      port: 0,
+    })
+    const script = step.run
+      .slice(from, to)
+      .replaceAll("https://api.github.com", server.url.origin)
+      .replaceAll("${{ secrets.GITHUB_TOKEN }}", "stand-in")
+    return await run(`git() { echo "$1 $2"; }\n${script}`, {
+      COMMENT_AT,
+      GITHUB_REPOSITORY: REPO,
+      PR_URL: `https://api.github.com/repos/${REPO}/pulls/7`,
+    })
+  }
+
+  test("a push before the comment is built", async () => {
+    const out = await approve(SEEN, push(SEEN, "2026-01-02T09:59:59Z"))
+    expect(out).toEqual({ code: 0, stdout: `checkout ${SEEN}\n` })
+  })
+
+  test.each([
+    ["a push after the comment", LATER, push(LATER, "2026-01-02T10:01:00Z")],
+    ["a push in the comment's own second", LATER, push(LATER, COMMENT_AT)],
+    ["a push list behind the head", LATER, push(SEEN, "2026-01-02T09:59:59Z")],
+    ["an empty push list", SEEN, []],
+    ["a push list the job may not read", SEEN, 403],
+  ])("%s stops the job", async (_, head, activity) => {
+    const out = await approve(head, activity)
+    expect(out.code).toBe(1)
+    expect(out.stdout).not.toContain("checkout")
+    expect(out.stdout).toContain("comment again")
+  })
+})
+
+test("event values reach a script as variables", async () => {
+  const inline: string[] = []
+  for (const file of new Bun.Glob(".github/workflows/*.yml").scanSync({ cwd: root, dot: true })) {
+    const { jobs } = await import(join(root, file))
+    for (const job of Object.values<{ steps?: { run?: string; with?: { script?: string } }[] }>(
+      jobs,
+    ))
+      for (const step of job.steps ?? [])
+        for (const script of [step.run, step.with?.script])
+          for (const [value] of script?.matchAll(
+            /\$\{\{[^}]*github\.(event\.|head_ref|ref_name|base_ref)[^}]*\}\}/g,
+          ) ?? [])
+            inline.push(`${file}: ${value}`)
+  }
+  expect(inline).toEqual([])
 })

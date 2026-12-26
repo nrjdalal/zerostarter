@@ -15,7 +15,7 @@ jobs:
   update-changelog:
     name: Update changelog branch
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary'
+    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'canary' && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

@@ -44,7 +44,7 @@ For anything bigger than the window earns, set `version` in the root `package.js
 ### 3. Find the release PR
 
 ```bash
-gh pr list --head canary --base main --state open
+gh api 'repos/{owner}/{repo}/pulls?state=open&base=main&head={owner}:canary' --jq '.[] | "#\(.number) \(.title)"'
 ```
 
 If it is missing (canary just became ahead, or the workflow has not run yet), trigger it and re-list:
