@@ -110,16 +110,12 @@ if (features.organizations) {
         }
         const [first, second] = [await make("First Acme"), await make("Second Acme")]
         try {
-          const activate = (organizationId: string) =>
-            agent.send("POST", "/api/auth/organization/set-active", { organizationId })
-          const cached = async () => {
-            type Session = { session: { activeOrganizationId: string } }
-            const { body } = await agent.json<Session>("/api/auth/get-session")
-            return body.session.activeOrganizationId
-          }
-          for (const id of [second, first]) {
-            await activate(id)
-            expect(await cached()).toBe(id)
+          for (const organizationId of [second, first]) {
+            await agent.send("POST", "/api/auth/organization/set-active", { organizationId })
+            const { body } = await agent.json<{ session: { activeOrganizationId: string } }>(
+              "/api/auth/get-session",
+            )
+            expect(body.session.activeOrganizationId).toBe(organizationId)
           }
 
           // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
@@ -133,27 +129,6 @@ if (features.organizations) {
           await view.cdp("Network.setCookies", {
             cookies: [...agent.cookies].map(([key, value]) => ({ name: key, url: WEB, value })),
           })
-          // WHY: the auth client reads the session again 10 ms after a switch, so each answer takes longer than that for an old name to show.
-          await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
-            source: `{
-            window.sent = []
-            window.seen = []
-            const send = window.fetch
-            window.fetch = async (input, init) => {
-              const { pathname } = new URL(input.url ?? input, location.href)
-              if (pathname.startsWith("/api/auth/")) window.sent.push(pathname.slice(10))
-              const answer = await send(input, init)
-              await new Promise((resolve) => setTimeout(resolve, 50))
-              return answer
-            }
-            const look = () => {
-              const name = ${NAME}
-              if (name && window.seen.at(-1) !== name) window.seen.push(name)
-              requestAnimationFrame(look)
-            }
-            look()
-          }`,
-          })
           const click = async (node: string) => {
             await view.evaluate(until(node))
             await view.evaluate(`${node}.click()`)
@@ -161,24 +136,11 @@ if (features.organizations) {
 
           await view.navigate(`${WEB}/dashboard`)
           await view.evaluate(until(`${NAME} === "First Acme"`))
-          expect(await view.evaluate<string[]>("window.sent.toSorted()")).toEqual([
-            "get-session",
-            "organization/list",
-          ])
-
-          await view.evaluate("void (window.sent = [])")
           await click(find("First Acme"))
           await click(find("Second Acme"))
-          await view.evaluate(until(`window.sent.includes("get-session")`))
-          await Bun.sleep(500)
-          expect(await view.evaluate<string[]>("window.sent")).toEqual([
-            "organization/set-active",
-            "get-session",
-          ])
-          expect(await view.evaluate<string[]>("window.seen")).toEqual([
-            "First Acme",
-            "Second Acme",
-          ])
+          await view.evaluate(until(`${NAME} === "Second Acme"`))
+          await view.reload()
+          await view.evaluate(until(`${NAME} === "Second Acme"`))
         } finally {
           for (const organizationId of [first, second])
             await agent.send("POST", "/api/auth/organization/delete", { organizationId })

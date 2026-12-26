@@ -75,19 +75,18 @@ export const OrgSwitcher = () => {
   const [switched, setSwitched] = useState<{ organizationId: string; session: typeof session }>()
   const activeOrgId =
     switched?.session === session ? switched?.organizationId : session?.session.activeOrganizationId
+  const showSwitched = (organizationId: string) =>
+    setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
   const listedOrg = orgs?.find((org) => org.id === activeOrgId)
 
   // WHY: the list stops at 100, and this read also clears an active organization that the person has left
   const { data: unlistedOrg, isFetching: isFetchingUnlistedOrg } = useQuery({
     enabled: !!activeOrgId && !!orgs && !orgsError && !listedOrg && !orgTransitioning,
-    queryFn: async () => {
-      const query = { organizationId: activeOrgId ?? undefined }
-      return (await authClient.organization.getFullOrganization({ query })).data
-    },
+    queryFn: async () => (await authClient.organization.getFullOrganization()).data,
     queryKey: ["unlisted-org", activeOrgId],
     staleTime: Infinity,
   })
-  const activeOrg = listedOrg ?? (activeOrgId ? unlistedOrg : undefined)
+  const activeOrg = listedOrg ?? unlistedOrg
 
   // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
   const { isFetching: isRefreshingSession } = useQuery({
@@ -116,7 +115,9 @@ export const OrgSwitcher = () => {
       const { error } = await authClient.organization.setActive({ organizationId })
       if (error) throw error
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-      setSwitched({ organizationId, session })
+      // WHY: a session read from before this switch can still land and name an older one, so a new read stops it now; it also stands in for the auth client's own, 10 ms later
+      authClient.$store.notify("$sessionSignal")
+      showSwitched(organizationId)
     } catch (error) {
       toast.add({
         title: errorText(error, "Can't switch organization. Try again."),
@@ -133,7 +134,7 @@ export const OrgSwitcher = () => {
     orgTransitioning ||
     isRefreshingSession ||
     isFetchingUnlistedOrg ||
-    (!!activeOrgId && isPendingOrgs)
+    isPendingOrgs
   const notLoaded = !activeOrg && orgsError && (
     <span className="block text-xs leading-tight whitespace-normal">
       Can't load your organizations. Reload the page.
@@ -208,7 +209,7 @@ export const OrgSwitcher = () => {
           onCreated={async (organizationId) => {
             if (session?.user.id) setLastOrgId(session.user.id, organizationId)
             await refetchOrgs()
-            setSwitched({ organizationId, session })
+            showSwitched(organizationId)
           }}
           open={createDialogOpen}
           setOpen={setCreateDialogOpen}

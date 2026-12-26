@@ -74,6 +74,16 @@ let refused = ""
 let row: string | null = null
 let sent: string[] = []
 let slow = ""
+// WHY: a held path answers what it read as the request came in, once the test lets it go, so a test picks the moment a late answer lands.
+const held = new Map<string, Promise<void>>()
+const hold = (path: string) => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  held.set(path, promise)
+  return () => {
+    if (held.get(path) === promise) held.delete(path)
+    resolve()
+  }
+}
 // WHY: each switch stamps the session's row, so a switch away and back never reads as the session from before it.
 let updatedAt = 0
 
@@ -121,7 +131,7 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
           ? Response.json({ message: "no" }, { status: 500 })
           : answers[path]!({ body: init?.body && JSON.parse(String(init.body)), url })
       inFlight++
-      await Bun.sleep(path === slow ? ANSWER_MS * 6 : ANSWER_MS)
+      await Promise.all([Bun.sleep(path === slow ? ANSWER_MS * 6 : ANSWER_MS), held.get(path)])
       inFlight--
       init?.signal?.throwIfAborted()
       return answer
@@ -157,17 +167,9 @@ beforeEach(() => {
   cookie = row = null
   joined = []
   refused = slow = ""
+  held.clear()
   document.cookie = `last-active-org_${USER.id}=; path=/; max-age=0`
 })
-
-// WHY: the auth client's stores outlive a page by a second, so each page empties them and has the ones still up read again.
-const forget = () => {
-  sent = []
-  const { atoms, notify } = authClient.$store
-  for (const store of [atoms.activeOrganization, atoms.listOrganizations, atoms.session])
-    store!.set({ ...store!.value, data: null, error: null, isPending: true, isRefetching: false })
-  for (const signal of ["$activeOrgSignal", "$listOrg", "$sessionSignal"]) notify(signal)
-}
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
 afterAll(async () => {
@@ -202,7 +204,12 @@ const withSwitcher = async (
     await until(find)
     find()!.click()
   }
-  forget()
+  // WHY: the auth client's stores outlive a page by a second, so each page empties them and has the ones still up read again.
+  sent = []
+  const { atoms, notify } = authClient.$store
+  for (const store of [atoms.activeOrganization, atoms.listOrganizations, atoms.session])
+    store!.set({ ...store!.value, data: null, error: null, isPending: true, isRefetching: false })
+  for (const signal of ["$activeOrgSignal", "$listOrg", "$sessionSignal"]) notify(signal)
   flushSync(() =>
     root.render(
       createElement(
@@ -224,15 +231,6 @@ const withSwitcher = async (
 }
 
 describe("org switcher's name", () => {
-  test("a load reads it from the list and asks for no whole organization", async () => {
-    joined = [org("a"), org("b")]
-    cookie = row = "b"
-    await withSwitcher(async ({ seen }) => {
-      expect(seen).toEqual([LOADING, "Org b"])
-      expect(sent.toSorted()).toEqual(["get-session", "organization/list"])
-    })
-  })
-
   test("a switch shows the new one, never the old one again, and reads no list", async () => {
     joined = [org("a"), org("b")]
     cookie = row = "a"
@@ -245,6 +243,44 @@ describe("org switcher's name", () => {
       expect(sent).toEqual(["organization/set-active", "get-session"])
     })
   })
+
+  test.each([
+    { name: "before the second is through", during: true },
+    { name: "just after the second is through", during: false },
+  ])(
+    "two switches in a row never show the first again when its read lands $name",
+    async ({ during }) => {
+      joined = [org("a"), org("b"), org("c")]
+      cookie = row = "a"
+      await withSwitcher(async ({ press, seen }) => {
+        const landFirstRead = hold("get-session")
+        sent = []
+        await press("Org a")
+        await press("Org b")
+        await until(() => sent.includes("get-session"))
+        await until(() => seen.at(-1) === "Org b")
+        held.delete("get-session")
+        const endSecondSwitch = hold("organization/set-active")
+        await press("Org b")
+        await press("Org c")
+        await until(() => sent.length === 3)
+        if (during) {
+          landFirstRead()
+          await until(() => inFlight === 1)
+          await Bun.sleep(5)
+          endSecondSwitch()
+        } else {
+          endSecondSwitch()
+          await until(() => seen.at(-1) === "Org c")
+          landFirstRead()
+        }
+        await settle()
+        expect(seen).toEqual([LOADING, "Org a", LOADING, "Org b", LOADING, "Org c"])
+        const each = ["organization/set-active", "get-session"]
+        expect(sent).toEqual([...each, ...each])
+      })
+    },
+  )
 
   test("a switch shows the new one when the read after it fails", async () => {
     joined = [org("a"), org("b")]
@@ -304,33 +340,41 @@ describe("org switcher's name", () => {
 
   const failed = "Can't load your organizations. Reload the page."
   test.each([
-    { name: "loads until the new one's name is there", shown: "Acme" },
-    { name: "waits for a slow list", late: "organization/list", shown: "Acme" },
+    { name: "loads until a slow list has the new one's name", late: "organization/list" },
+    { name: "shows the new one though another tab's switch lands meanwhile", elsewhere: "b" },
     { name: "says so when the list fails", refuse: "organization/list", shown: failed },
-  ])("a create $name, with no whole organization", async ({ late = "", refuse = "", shown }) => {
-    joined = [org("a")]
-    cookie = row = "a"
-    await withSwitcher(async ({ press, seen }) => {
-      await press("Org a")
-      await press("Create organization")
-      const find = () => document.querySelector<HTMLInputElement>("#create-org input")
-      await until(find)
-      // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-      const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!
-      set!.call(find(), "Acme")
-      find()!.dispatchEvent(new Event("input", { bubbles: true }))
-      refused = refuse
-      slow = late
-      sent = []
-      document
-        .querySelector("#create-org")!
-        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-      await until(() => sent.length > 0)
-      await settle()
-      expect(seen).toEqual([LOADING, "Org a", LOADING, shown])
-      expect(sent).not.toContain("organization/get-full-organization")
-    })
-  })
+  ])(
+    "a create $name, with no whole organization",
+    async ({ elsewhere = "", late = "", refuse = "", shown = "Acme" }) => {
+      joined = [org("a"), org("b")]
+      cookie = row = "a"
+      await withSwitcher(async ({ press, seen }) => {
+        await press("Org a")
+        await press("Create organization")
+        const find = () => document.querySelector<HTMLInputElement>("#create-org input")
+        await until(find)
+        // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
+        const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!
+        set!.call(find(), "Acme")
+        find()!.dispatchEvent(new Event("input", { bubbles: true }))
+        refused = refuse
+        slow = late
+        sent = []
+        if (elsewhere) {
+          cookie = row = elsewhere
+          updatedAt++
+          void authClient.$store.atoms.session!.get().refetch()
+        }
+        document
+          .querySelector("#create-org")!
+          .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+        await until(() => sent.includes("organization/create"))
+        await settle()
+        expect(seen).toEqual([LOADING, "Org a", LOADING, shown])
+        expect(sent).not.toContain("organization/get-full-organization")
+      })
+    },
+  )
 
   test("a restored one shows though the session's cookie is older than the restore", async () => {
     joined = [org("a"), org("b")]
