@@ -1,6 +1,7 @@
 "use client"
 
-import { useFetchSearch } from "fumadocs-core/search/client"
+import type { SortedResult } from "fumadocs-core/search"
+import { experimental_useSearch as useSearch } from "fumadocs-core/search/client"
 import type { UseSearchReturn } from "fumadocs-core/search/client"
 import {
   SearchDialog,
@@ -13,38 +14,63 @@ import {
   SearchDialogOverlay,
 } from "fumadocs-ui/components/dialog/search"
 import type { DefaultSearchDialogProps } from "fumadocs-ui/components/dialog/search-default"
-import { useI18n } from "fumadocs-ui/contexts/i18n"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
-// WHY: a fumadocs search hook drops an answer once another key is typed, so it is asked one query at a time: the next goes 100 ms after the last at the soonest, and after 2 s without an answer
-export const useOneAtATime = (search: UseSearchReturn): UseSearchReturn => {
+const cache = new Map<string, SortedResult[]>()
+
+const ask = async (url: string) => {
+  const known = cache.get(url)
+  if (known) return known
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(await response.text())
+  const results: SortedResult[] = await response.json()
+  cache.set(url, results)
+  return results
+}
+
+// WHY: a fumadocs search hook drops an answer once another key is typed, so it gets a text only when the answer to it is here; the requests leave 100 ms apart, the time that hook waits after a key
+export const useSearchAsYouType = (api: string): UseSearchReturn => {
   const [text, setText] = useState("")
-  const sentAt = useRef(0)
-  const { isLoading, onSearchChange, search: asked } = search
+  const [answer, setAnswer] = useState<Promise<SortedResult[]>>()
+  const turns = useRef({ asked: 0, shown: 0, askedAt: 0 })
+  const run = useCallback(() => answer ?? [], [answer])
+  const answered = useSearch(run, { delayMs: 0 })
+  const { onSearchChange } = answered
   useEffect(() => {
-    if (text === asked) return
-    const wait = text ? sentAt.current + (isLoading ? 2000 : 100) - Date.now() : 0
+    const state = turns.current
+    if (!text) {
+      state.shown = state.asked
+      onSearchChange("")
+      return
+    }
     const timer = setTimeout(
       () => {
-        sentAt.current = Date.now()
-        onSearchChange(text)
+        state.askedAt = Date.now()
+        state.asked += 1
+        const turn = state.asked
+        const asked = ask(`${api}?query=${encodeURIComponent(text)}`)
+        const show = () => {
+          if (turn <= state.shown) return
+          state.shown = turn
+          setAnswer(asked)
+          onSearchChange(text)
+        }
+        asked.then(show, () => turn === state.asked && show())
       },
-      Math.max(0, wait),
+      Math.max(0, state.askedAt + 100 - Date.now()),
     )
     return () => clearTimeout(timer)
-  }, [asked, isLoading, onSearchChange, text])
+  }, [api, onSearchChange, text])
   return {
-    ...search,
-    data: text ? search.data : undefined,
-    isLoading: isLoading || text !== asked,
+    ...answered,
+    isLoading: answered.isLoading || answered.search !== text,
     onSearchChange: setText,
     search: text,
   }
 }
 
-const Dialog = ({ api, ...props }: DefaultSearchDialogProps) => {
-  const { locale } = useI18n()
-  const search = useOneAtATime(useFetchSearch({ api, delayMs: 0, locale }))
+const Dialog = ({ api = "/api/search", ...props }: DefaultSearchDialogProps) => {
+  const search = useSearchAsYouType(api)
 
   return (
     <SearchDialog {...search} {...props}>
