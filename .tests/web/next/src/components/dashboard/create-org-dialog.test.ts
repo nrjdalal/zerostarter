@@ -98,6 +98,7 @@ test.each([
     create = createAnswer
     setActive = activeAnswer
     const add = spyOn(toast, "add")
+    const log = spyOn(console, "error").mockImplementation(() => {})
     const onCreated = mock(async () => {})
     const setOpen = mock<(open: boolean) => void>(() => {})
     const settled = Promise.withResolvers<void>()
@@ -122,10 +123,13 @@ test.each([
     const { value } = input
     flushSync(() => root.unmount())
     add.mockRestore()
+    const reasons = log.mock.calls.length
+    log.mockRestore()
     expect(stuck).toBe(false)
     expect(value).toBe(open ? "Acme" : "")
     expect(onCreated).toHaveBeenCalledTimes(created)
     expect(setOpen.mock.calls).toEqual(open ? [] : [[false]])
     expect(toasts).toEqual([shown])
+    expect(reasons).toBe(shown === switched ? 0 : 1)
   },
 )

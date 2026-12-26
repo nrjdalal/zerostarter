@@ -107,7 +107,7 @@ The central `errorHandler` (registered via `app.onError` in `api/hono/src/index.
 
 <Callout type="info" title="An unknown error's own words are in the log">
 
-Only an `ApiError` answers with its own message. An `HTTPException` answers with the sentence for its status, and anything else with "Something went wrong. Try again.", in local too. Both go to the API's log through `logError` (`packages/db/src/log-error.ts`) with their cause and stack, and a database error goes there without the values of its query. Better Auth writes its log through the same function.
+Only an `ApiError` answers with its own message. An `HTTPException` answers with the sentence for its status, and anything else with "Something went wrong. Try again.", in local too. Both go to the API's log through `logError` (`packages/db/src/log-error.ts`) with their cause and stack, and a database error goes there without the values of its query. A Zod error goes there as the path and the code of each issue. Better Auth writes its log through the same function.
 
 </Callout>
 

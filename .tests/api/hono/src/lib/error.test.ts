@@ -10,6 +10,7 @@ import { APIError } from "better-auth/api"
 import { DrizzleQueryError } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
+import { z } from "zod"
 import { ApiError, errorHandler } from "./src/lib/error"
 
 const taken = new Error('duplicate key value violates unique constraint "user_email_unique"')
@@ -21,6 +22,10 @@ const planted: [string, unknown][] = [
   ["type", new TypeError("undefined is not an object (evaluating 'a.b')")],
   ["query", new DrizzleQueryError(query, ["ada@example.com", "a-token\\n    at secret"], taken)],
   ["nested", new APIError("INTERNAL_SERVER_ERROR", { cause: new DrizzleQueryError(query, ["a-token"], typed) })],
+  ["wordless", new APIError("BAD_GATEWAY")],
+  ["several", new AggregateError([Object.assign(new Error(), { code: "ECONNREFUSED" })])],
+  ["plain-cause", new Error("no answer", { cause: { code: "EPIPE", sent: "typed-value" } })],
+  ["parse", z.object({ rows: z.array(z.number()) }).safeParse({ rows: ["typed-value"] }).error],
   ["ours", new ApiError(409, "CONFLICT", "Already on the list: @example.com.")],
   ...[400, 401, 403, 404, 413, 429, 503].map((status) => [
     "http-" + status,
@@ -70,6 +75,7 @@ test("a person reads only our sentences, and the log keeps each unknown error wi
     "http-413": [413, "ERROR", "Something went wrong. Try again."],
     "http-429": [429, "TOO_MANY_REQUESTS", "Too many tries. Wait a minute."],
     "http-503": [503, "ERROR", "Something went wrong. Try again."],
+    parse: [400, "VALIDATION_ERROR", "Some details are wrong. Check them."],
   }
   expect(Object.keys(answers).length).toBeGreaterThan(50)
   expect(answers).toEqual({
@@ -83,6 +89,10 @@ test("a person reads only our sentences, and the log keeps each unknown error wi
     'insert into "account" values ($1, $2)',
     'caused by Error: duplicate key value violates unique constraint "user_email_unique"',
     "invalid input syntax for type uuid",
+    "APIError: BAD_GATEWAY",
+    "caused by Error: ECONNREFUSED",
+    "caused by EPIPE",
+    "ZodError: rows.0 invalid_type",
     "Malformed JSON in request body",
   ])
     expect(log).toContain(reason)
