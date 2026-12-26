@@ -2,36 +2,10 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import {
-  markerKey,
-  repoSlug,
-  settingsUrl,
-} from "../../../../packages/scripts/src/ensure-remote-branches"
+import { markerKey, repoSlug } from "../../../../packages/scripts/src/ensure-remote-branches"
 import { git } from "../../../git"
 import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
-
-test("settingsUrl builds the Actions settings URL from an SSH remote", () => {
-  expect(settingsUrl("git@github.com:acme/widgets.git")).toBe(
-    "https://github.com/acme/widgets/settings/actions",
-  )
-})
-
-test("settingsUrl builds the Actions settings URL from an HTTPS remote", () => {
-  expect(settingsUrl("https://github.com/acme/widgets.git")).toBe(
-    "https://github.com/acme/widgets/settings/actions",
-  )
-})
-
-test("settingsUrl handles an HTTPS remote without .git and a trailing slash", () => {
-  expect(settingsUrl("https://github.com/acme/widgets/")).toBe(
-    "https://github.com/acme/widgets/settings/actions",
-  )
-})
-
-test("settingsUrl returns empty for a non-GitHub remote", () => {
-  expect(settingsUrl("https://gitlab.com/acme/widgets.git")).toBe("")
-})
 
 test("markerKey is scoped per branch and remote so seeding one does not mark another", () => {
   expect(markerKey("main", "origin")).toBe("zerostarter.seeded.main.origin")
@@ -50,6 +24,7 @@ test("markerKey prefixes a digit-leading remote so the key stays a valid git-con
 test("repoSlug detects GitHub remotes (SSH and HTTPS) and is empty otherwise", () => {
   expect(repoSlug("git@github.com:acme/widgets.git")).toBe("acme/widgets")
   expect(repoSlug("https://github.com/acme/widgets.git")).toBe("acme/widgets")
+  expect(repoSlug("https://github.com/acme/widgets/")).toBe("acme/widgets")
   expect(repoSlug("https://gitlab.com/acme/widgets.git")).toBe("")
 })
 

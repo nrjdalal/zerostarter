@@ -98,11 +98,9 @@ for (const file of [...expected.keys()].sort()) {
   if (canonical(have) !== canonical(expected.get(file))) drifted.push(file)
 }
 
-const unused: string[] = []
-for await (const raw of new Glob("*.json").scan({ cwd: here })) {
-  const name = normalize(raw)
-  if (!usedPatches.has(name)) unused.push(name)
-}
+const unused = [...new Glob("*.json").scanSync({ cwd: here })].filter(
+  (name) => !usedPatches.has(name),
+)
 if (unused.length) {
   console.error("sync:config: these patches match no target (rename or remove them):")
   for (const name of unused.sort()) console.error(`  packages/scripts/src/sync-config/${name}`)
