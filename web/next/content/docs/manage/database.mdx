@@ -29,7 +29,7 @@ The schema lives in `packages/db/src/schema/`, all re-exported from `index.ts`. 
 - **An index the generator cannot write** goes in the migration by hand, after the generated SQL, the way a backfill does. The generator emits a plain ascending index or none, so `user`'s trigram and `last_active_at` indexes (below) live in `0005_console_list_scale.sql` alone. Drizzle Kit diffs snapshots, not the database, so a later `db:generate` leaves them in place.
 - **The generator runs under Node on purpose.** Bun prints `() => new Date` for a function's text, which is the check the CLI makes before it emits a database default, so a Bun run silently drops every `defaultNow()`. The CLI loads `packages/auth/auth-schema.config.ts`, which wraps the declaration in an instance with no database.
 
-A fork keeps its own `drizzle/` and schema across `sync`, so when the starter's auth tables move (a Better Auth upgrade adds a column, as 1.7 did for teams), take it the same way: bump the package, run `bun run sync:auth-schema`, then `bun run db:generate` reproduces the migration from your own snapshot.
+A fork keeps its own `drizzle/` and schema across `sync`, which only [adds the starter's new schema files](/docs/getting-started/cli#which-starter-files-a-sync-changes). So when the starter's auth tables move (a Better Auth upgrade adds a column, as 1.7 did for teams), take it the same way: bump the package, run `bun run sync:auth-schema`, then `bun run db:generate` reproduces the migration from your own snapshot.
 
 ### Conventions
 
@@ -79,7 +79,7 @@ export const project = pgTable("project", {
 })
 ```
 
-Run `bun run sync`, which adds `export * from "@/schema/project"` to `packages/db/src/schema/index.ts`, then run the two commands. CI runs `drizzle-kit generate` into a scratch folder and fails when it would write a migration. The [`db-migration`](/docs/resources/ai-skills) skill hands an agent this exact procedure, including the trap below.
+Run `bun run sync`, which adds `export * from "@/schema/project"` to `packages/db/src/schema/index.ts`, then run the two commands. A file in a subfolder gets its line the same way, and needs it: Drizzle Kit reads only the files right in `schema/` and what `index.ts` exports, so a table that loses its line gets a `DROP TABLE` in the next migration. CI runs `drizzle-kit generate` into a scratch folder and fails when it would write a migration. The [`db-migration`](/docs/resources/ai-skills) skill hands an agent this exact procedure, including the trap below.
 
 <Callout type="warn" title="The running stack won't see a new table until you rebuild">
 

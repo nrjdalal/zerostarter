@@ -1,6 +1,20 @@
 import { describe, expect, test } from "bun:test"
 
-import { AGENT_EMAIL, enabled, WEB, withAgent } from "../../../../../../../../stack"
+import {
+  AGENT_EMAIL,
+  enabled,
+  openDisposable,
+  POSTGRES_URL,
+  removeSeededUser,
+  SEEDED_EMAIL,
+  SEEDED_ID,
+  seedUser,
+  signInAs,
+  waitForBlocked,
+  WEB,
+  withAgent,
+} from "../../../../../../../../stack"
+import type { Client } from "../../../../../../../../stack"
 
 const PATH = "/dashboard/user/settings"
 
@@ -15,19 +29,48 @@ const until = (condition: string) => `new Promise((resolve) => {
 
 const USER_MENU = `[...document.querySelectorAll("button")].find((b) => b.textContent.includes("${AGENT_EMAIL}"))`
 
+// WHY: the button is painted before React hydrates it, so the press repeats until the dialog opens.
+const openDialog = async (view: Bun.WebView) => {
+  await view.navigate(`${WEB}${PATH}`)
+  await view.evaluate(
+    until(
+      `document.querySelector("[role=dialog]") ?? void document.querySelector("section[aria-labelledby=delete-account] button")?.click()`,
+    ),
+  )
+}
+
+const typeEmail = (email: string) => `(() => {
+  const input = document.querySelector("[role=dialog] input[name=email]")
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "${email}")
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+  input.form.requestSubmit()
+})()`
+
+const pressInDialog = (label: string) =>
+  `[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent === "${label}").click()`
+
+const openAs = async (client: Client, cookies: Record<string, string> = {}) => {
+  // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
+  const view = new Bun.WebView({
+    backend: { type: "chrome", url: false },
+    height: 900,
+    width: 1440,
+  })
+  await view.navigate("about:blank")
+  await view.cdp("Network.setCookies", {
+    cookies: [...client.cookies, ...Object.entries(cookies)].map(([name, value]) => ({
+      name,
+      url: WEB,
+      value,
+    })),
+  })
+  return view
+}
+
 describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/page.tsx", () => {
   test("the menu opens the page, and a new name reaches the sidebar with no reload", async () => {
     await withAgent(async (agent) => {
-      // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-      await using view = new Bun.WebView({
-        backend: { type: "chrome", url: false },
-        height: 900,
-        width: 1440,
-      })
-      await view.navigate("about:blank")
-      await view.cdp("Network.setCookies", {
-        cookies: [...agent.cookies].map(([name, value]) => ({ name, url: WEB, value })),
-      })
+      await using view = await openAs(agent)
       await view.navigate(`${WEB}/dashboard`)
       await view.evaluate(until(USER_MENU))
       // WHY: the button is painted before React hydrates it, so the press repeats until the menu opens.
@@ -50,4 +93,103 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
       expect(await view.evaluate<boolean>(`window.sameLoad`)).toBe(true)
     })
   })
+
+  test.skipIf(!POSTGRES_URL)(
+    "the dialog holds a wrong address, shows a refusal, then deletes the account",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      const accounts = async () => (await sql`select id from "user" where id = ${SEEDED_ID}`).length
+      try {
+        const person = await signInAs(sql, SEEDED_ID)
+        await using view = await openAs(person, { [`last-active-org_${SEEDED_ID}`]: "gone" })
+        await openDialog(view)
+        await view.evaluate(typeEmail("someone@example.com"))
+        await view.evaluate(
+          until(`document.querySelector("[role=dialog] input[aria-invalid=true]")`),
+        )
+        await sql`update "user" set banned = true where id = ${SEEDED_ID}`
+        await view.evaluate(typeEmail(SEEDED_EMAIL.toUpperCase()))
+        await view.evaluate(
+          until(
+            `document.querySelector("[role=dialog] [data-slot=alert]")?.textContent.includes("banned")`,
+          ),
+        )
+        expect(await accounts()).toBe(1)
+        await sql`update "user" set banned = false where id = ${SEEDED_ID}`
+        // WHY: the held row keeps the delete running while the person tries to leave the dialog.
+        await sql.begin(async (writer) => {
+          await writer`select id from "user" where id = ${SEEDED_ID} for update`
+          await view.evaluate(typeEmail(SEEDED_EMAIL))
+          await waitForBlocked(sql, 1)
+          await view.evaluate(pressInDialog("Cancel"))
+          await view.press("Escape")
+          expect(
+            await view.evaluate(`document.querySelector("[role=dialog]").matches("[data-open]")`),
+          ).toBe(true)
+        })
+        // WHY: the page load ends a wait that runs inside the page, so this one reads the address from outside.
+        while (view.url !== `${WEB}/`) await Bun.sleep(50)
+        expect(await accounts()).toBe(0)
+        expect(await view.evaluate<string>("document.cookie")).not.toContain("last-active-org")
+      } finally {
+        await sql.end()
+        await removeSeededUser()
+      }
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
+    "a sign-in that ended elsewhere is asked to sign in again, also after the dialog is opened anew",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      try {
+        await using view = await openAs(await signInAs(sql, SEEDED_ID))
+        await openDialog(view)
+        await sql`delete from session where user_id = ${SEEDED_ID}`
+        await view.evaluate(typeEmail(SEEDED_EMAIL))
+        const asked = until(
+          `document.querySelector("[role=dialog] [data-slot=alert]")?.textContent.includes("Sign in again")`,
+        )
+        await view.evaluate(asked)
+        await view.evaluate(pressInDialog("Cancel"))
+        await view.evaluate(until(`!document.querySelector("[role=dialog]")`))
+        await view.evaluate(
+          `document.querySelector("section[aria-labelledby=delete-account] button").click()`,
+        )
+        await view.evaluate(asked)
+        expect(await view.evaluate(`document.querySelector("[role=dialog] input")`)).toBeNull()
+      } finally {
+        await sql.end()
+        await removeSeededUser()
+      }
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
+    "a sign-in older than a day is asked to sign in again before any typing",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      try {
+        const person = await signInAs(sql, SEEDED_ID)
+        await sql`update session set created_at = now() - interval '2 days' where user_id = ${SEEDED_ID}`
+        await using view = await openAs(person)
+        await openDialog(view)
+        const dialog = await view.evaluate<string>(
+          `document.querySelector("[role=dialog]").innerText`,
+        )
+        expect(dialog).toContain("Sign in again to delete your account.")
+        expect(await view.evaluate(`document.querySelector("[role=dialog] input")`)).toBeNull()
+        await view.evaluate(pressInDialog("Sign in again"))
+        while (view.url !== `${WEB}/`) await Bun.sleep(50)
+        expect(await sql`select id from session where user_id = ${SEEDED_ID}`).toHaveLength(0)
+        expect(await sql`select id from "user" where id = ${SEEDED_ID}`).toHaveLength(1)
+      } finally {
+        await sql.end()
+        await removeSeededUser()
+      }
+    },
+  )
 })
