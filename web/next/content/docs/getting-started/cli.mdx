@@ -134,7 +134,7 @@ The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test`
 
 ### The tests run in one shard until you set the number
 
-`auto-test` and `auto-e2e` no longer pick the number of shards by themselves. If your tests ran in several, set the repository variable `TEST_SHARDS` or `E2E_SHARDS` ([Code Quality](/docs/manage/code-quality) says how). If you keep an older `auto-test.yml` or `auto-e2e.yml` of your own, keep `packages/scripts/src/test-shards.ts` too: that workflow runs it, though sync names it as one to delete.
+`auto-test` and `auto-e2e` no longer pick the number of shards by themselves. If your tests ran in several, set the repository variable `TEST_SHARDS` or `E2E_SHARDS` to a list with one number for each, such as `[1,2,3]` for three. Each shard is then a check of its own, so a branch rule that requires `auto-test-result` or `auto-e2e-result` must change too: see "When your tests outgrow one shard" in [Code Quality](/docs/manage/code-quality). If you keep an older `auto-test.yml` or `auto-e2e.yml` of your own, keep `packages/scripts/src/test-shards.ts` too: that workflow runs it, though sync names it as one to delete.
 
 ### New feature flags in `site.ts`
 
