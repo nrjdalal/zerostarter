@@ -602,7 +602,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
     })
 
     test("/update-user and /get-session", async () => {
-      for (const image of [null, "a".repeat(3000)]) {
+      for (const image of [null, "https://avatars.githubusercontent.com/".padEnd(3000, "a")]) {
         await live.send("POST", "/api/auth/update-user", { image })
         const { body } = await live.json<{ user: { image: string | null } }>(
           "/api/auth/get-session",
