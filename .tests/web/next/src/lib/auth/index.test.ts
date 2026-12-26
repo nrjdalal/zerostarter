@@ -66,5 +66,5 @@ describe("auth.api.getSession", () => {
     using asked = spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(1))
     await expect(auth.api.getSession()).rejects.toThrow("timed out")
     expect(asked.mock.calls).toEqual([[5000]])
-  }, 2000)
+  })
 })

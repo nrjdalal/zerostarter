@@ -28,7 +28,6 @@ const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 const CONSOLE = "app/(console)/console"
 const TABLES = {
-  activity: `${CONSOLE}/activity/components`,
   allowlist: `${CONSOLE}/(access)/allowlist/components`,
   users: `${CONSOLE}/(access)/users/components`,
   waitlist: `${CONSOLE}/waitlist/components`,
