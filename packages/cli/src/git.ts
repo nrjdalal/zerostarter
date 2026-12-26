@@ -119,9 +119,6 @@ export const gitBranch = async (dir: string, name: string): Promise<void> => {
 
 export const gitCommitAll = async (dir: string, message: string): Promise<void> => {
   await run("git", ["add", "-A"], dir)
-  try {
-    await run("git", ["commit", "--no-verify", "-q", "-m", message], dir)
-  } catch {
-    // nothing to commit
-  }
+  if (await gitIsClean(dir)) return
+  await run("git", ["commit", "--no-verify", "-q", "-m", message], dir)
 }
