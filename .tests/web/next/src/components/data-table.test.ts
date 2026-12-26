@@ -24,6 +24,53 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
+
+const CONSOLE = "app/(console)/console"
+const TABLES = {
+  activity: `${CONSOLE}/activity/components`,
+  allowlist: `${CONSOLE}/(access)/allowlist/components`,
+  users: `${CONSOLE}/(access)/users/components`,
+  waitlist: `${CONSOLE}/waitlist/components`,
+}
+
+describe("row actions", () => {
+  test("DataTableRowActions keeps the one trigger, its screen-reader name and the Actions label", async () => {
+    const family = await read("components/data-table.tsx")
+    const piece = family.slice(family.indexOf("export const DataTableRowActions"))
+    expect(piece).toContain('<Button variant="ghost" size="icon-sm" />')
+    expect(piece).toContain('<span className="sr-only">Open menu</span>')
+    expect(piece).toContain("<DropdownMenuLabel>Actions</DropdownMenuLabel>")
+  })
+})
+
+describe("refresh after a write", () => {
+  test("no table restates its query key to invalidate it; each hands refresh on", async () => {
+    const files = [
+      `${TABLES.users}/data-table.tsx`,
+      `${TABLES.users}/user-role-select.tsx`,
+      `${TABLES.allowlist}/data-table.tsx`,
+      `${TABLES.waitlist}/data-table.tsx`,
+    ]
+    for (const file of files) {
+      const source = await read(file)
+      expect({ file, invalidates: source.includes("invalidateQueries") }).toEqual({
+        file,
+        invalidates: false,
+      })
+      expect({ file, refreshes: /\bonDone: refresh\b|\brefresh\(\)/.test(source) }).toEqual({
+        file,
+        refreshes: true,
+      })
+    }
+  })
+
+  test("useDataTable returns refresh, invalidating every page of its own key", async () => {
+    const family = await read("components/data-table.tsx")
+    expect(family).toContain("queryClient.invalidateQueries({ queryKey: [queryKey] })")
+  })
+})
+
 describe("empty state", () => {
   test("a table with no rows shows its empty's title and description", () => {
     const Rules = () =>
@@ -38,6 +85,13 @@ describe("empty state", () => {
     expect(container.textContent).toContain("No rules yet")
     expect(container.textContent).toContain("Add one to give a domain access.")
     flushSync(() => root.unmount())
+  })
+})
+
+describe("header cells", () => {
+  test("the row actions column, which has no title, heads with a plain cell, so the table holds no empty column header", async () => {
+    const source = await read("components/data-table.tsx")
+    expect(source).toContain('role={header.column.id === "actions" ? "cell" : "columnheader"}')
   })
 })
 

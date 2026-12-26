@@ -74,19 +74,19 @@ describe(".oxlintrc.jsonc", () => {
   )
 
   test("takes an import from pathe", () => {
-    expect(helps("api/hono/src/pathe.ts", IMPORTS)).toEqual([])
+    expect(helps("api/hono/src/pathe.ts", IMPORTS)).toHaveLength(0)
   })
 
   test("object keys read id, the ids it points at, title, name, the rest A to Z, then timestamps", () => {
     const rule = "perfectionist(sort-objects)"
     expect(helps("api/hono/src/keys-mixed.ts", rule)).toHaveLength(1)
-    expect(helps("api/hono/src/keys-sorted.ts", rule)).toEqual([])
+    expect(helps("api/hono/src/keys-sorted.ts", rule)).toHaveLength(0)
   })
 
   test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", () => {
     expect(helps("web/next/src/app/zod.tsx", IMPORTS)).toEqual([ZOD_HELP])
     expect(helps("web/next/src/components/zod-mini.tsx", IMPORTS)).toEqual([ZOD_HELP])
-    expect(helps("api/hono/src/zod.ts", IMPORTS)).toEqual([])
+    expect(helps("api/hono/src/zod.ts", IMPORTS)).toHaveLength(0)
     expect(helps("web/next/src/lib/zod.ts", IMPORTS)).not.toContain(ZOD_HELP)
   })
 
@@ -94,7 +94,7 @@ describe(".oxlintrc.jsonc", () => {
     const rule = "local(export-at-declaration)"
     expect(helps("api/hono/src/list.ts", rule)).toHaveLength(1)
     expect(helps("web/next/src/components/list.tsx", rule)).toHaveLength(1)
-    expect(helps("web/next/src/components/ui/list.tsx", rule)).toEqual([])
+    expect(helps("web/next/src/components/ui/list.tsx", rule)).toHaveLength(0)
   })
 
   test("a web file and lib/zod.ts still refuse node:path under the Zod overrides", () => {

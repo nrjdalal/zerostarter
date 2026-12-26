@@ -9,6 +9,10 @@ const web = createRequire(fromRoot("web/next/package.json"))
 
 process.env.SKIP_ENV_VALIDATION = "true"
 
+const source = await Bun.file(
+  fromRoot("web/next/src/components/dashboard/create-org-dialog.tsx"),
+).text()
+
 // WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
 GlobalRegistrator.register()
 
@@ -40,6 +44,15 @@ afterAll(async () => {
   await new Promise((resolve) => setTimeout(resolve, 50))
   fetch.mockRestore()
   await GlobalRegistrator.unregister()
+})
+
+test("the dialog awaits onCreated inside its try, so the switcher keeps loading until the refetch settles", () => {
+  expect(source).toContain("onCreated: (organizationId: string) => Promise<unknown>")
+  const submit = source.slice(
+    source.indexOf("setOrgTransitioning(true)"),
+    source.indexOf("setOrgTransitioning(false)"),
+  )
+  expect(submit).toContain("await onCreated(result.data.id)\n        }\n      } finally {")
 })
 
 const failed = {

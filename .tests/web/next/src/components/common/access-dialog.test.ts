@@ -15,3 +15,9 @@ describe("social sign-in", () => {
     }
   })
 })
+
+describe("focus", () => {
+  test("moves into the dialog on open, so the next Tab never lands on the page behind it", () => {
+    expect(dialog).not.toContain("initialFocus={false}")
+  })
+})
