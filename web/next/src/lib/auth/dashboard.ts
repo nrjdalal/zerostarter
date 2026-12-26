@@ -42,16 +42,14 @@ export const assertDashboardAccess = cache(async () => {
 })
 
 // WHY: the sidebar names the organization in the server's HTML, so the name does not wait for the scripts; a failed read leaves it to the browser
-export const activeOrganization = async (id: string | null | undefined) => {
-  if (!id) return undefined
+export const listOrganizations = async () => {
   try {
     const response = await fetch(`${apiUrl}/api/auth/organization/list`, {
       headers: Object.fromEntries((await headers()).entries()),
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) return undefined
-    const organizations = (await response.json()) as { id: string; name: string; slug: string }[]
-    return organizations.find((organization) => organization.id === id)
+    return (await response.json()) as { id: string; name: string; slug: string }[]
   } catch {
     return undefined
   }
