@@ -72,6 +72,7 @@ test("only the icons near the mouse are lit, and those it has left go out", asyn
       expect(lit).toEqual(byHand(clientX, clientY + 1000, { cols, rows: icons.length / cols }))
     }
     window.dispatchEvent(new MouseEvent("mousemove", { clientX: 470, clientY: 320 }))
+    expect(icons.at(-1)!.style.transform).toBe("")
     expect(icons[16 * cols + 5].style.transform).toMatch(/^translate\(10\.\d+px, 0px\) scale\(2\.0/)
   } finally {
     flushSync(() => root.unmount())
