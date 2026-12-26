@@ -136,7 +136,6 @@
       "dependencies": {
         "@packages/env": "workspace:*",
         "files-sdk": "catalog:",
-        "pathe": "catalog:",
       },
       "devDependencies": {
         "@packages/tooling": "workspace:*",

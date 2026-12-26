@@ -18,8 +18,7 @@
   },
   "dependencies": {
     "@packages/env": "workspace:*",
-    "files-sdk": "catalog:",
-    "pathe": "catalog:"
+    "files-sdk": "catalog:"
   },
   "devDependencies": {
     "@packages/tooling": "workspace:*",

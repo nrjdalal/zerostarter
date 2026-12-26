@@ -3,7 +3,6 @@ import { env } from "@packages/env/files"
 import { Files } from "files-sdk"
 import { fs } from "files-sdk/fs"
 import { s3Fetch } from "files-sdk/s3-fetch"
-import { resolve } from "pathe"
 
 export const createFiles = (config: typeof env) => {
   const { S3_ACCESS_KEY_ID, S3_BUCKET, S3_ENDPOINT, S3_REGION, S3_SECRET_ACCESS_KEY } = config
@@ -19,7 +18,7 @@ export const createFiles = (config: typeof env) => {
     return new Files({ adapter })
   }
   const root = config.FILES_DIR ?? (isLocal(config.NODE_ENV) ? "../../.uploads" : undefined)
-  return root ? new Files({ adapter: fs({ root: resolve(root) }) }) : null
+  return root ? new Files({ adapter: fs({ root }) }) : null
 }
 
 export const files = createFiles(env)
