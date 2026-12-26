@@ -110,6 +110,7 @@ const answers: Record<string, (request: { body: any; url: URL }) => Response> = 
 
 // WHY: the auth client reads the session again 10 ms after a switch, so an answer takes longer than that for a late one to show.
 const ANSWER_MS = 25
+let inFlight = 0
 
 // WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the sidebar's import.
 const fetch = spyOn(globalThis, "fetch").mockImplementation(
@@ -122,9 +123,9 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
         path === refused
           ? Response.json({ message: "no" }, { status: 500 })
           : answers[path]!({ body: init?.body && JSON.parse(String(init.body)), url })
-      await new Promise((resolve) =>
-        setTimeout(resolve, path === slow ? ANSWER_MS * 20 : ANSWER_MS),
-      )
+      inFlight++
+      await Bun.sleep(path === slow ? ANSWER_MS * 6 : ANSWER_MS)
+      inFlight--
       init?.signal?.throwIfAborted()
       return answer
     },
@@ -143,7 +144,17 @@ const { SidebarProvider } = await import("../../../../../../web/next/src/compone
 const { authClient } = await import("../../../../../../web/next/src/lib/auth/client")
 const { OrgSwitcher } = await import("../../../../../../web/next/src/components/dashboard/sidebar")
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, ANSWER_MS * 6))
+const until = async (done: () => unknown) => {
+  while (!done()) await Bun.sleep(1)
+}
+
+// WHY: a read can start 10 ms after the last one ends, so the page has settled once nothing is on its way for 40 turns in a row.
+const settle = async () => {
+  for (let quiet = 0; quiet < 40; quiet++) {
+    await Bun.sleep(1)
+    if (inFlight) quiet = 0
+  }
+}
 
 beforeEach(() => {
   cookie = row = null
@@ -187,11 +198,12 @@ const withSwitcher = async (
   }
   const watch = setInterval(look, 1)
   const press = async (label: string) => {
-    const node = [...document.querySelectorAll<HTMLElement>("button, [role=menuitem]")].find(
-      ({ textContent }) => textContent.includes(label),
-    )
-    node!.click()
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    const find = () =>
+      [...document.querySelectorAll<HTMLElement>("button, [role=menuitem]")].find(
+        ({ textContent }) => textContent.includes(label),
+      )
+    await until(find)
+    find()!.click()
   }
   forget()
   flushSync(() =>
@@ -228,11 +240,11 @@ describe("org switcher's name", () => {
     joined = [org("a"), org("b")]
     cookie = row = "a"
     await withSwitcher(async ({ press, seen }) => {
-      sent.length = seen.length = 0
+      sent = []
       await press("Org a")
       await press("Org b")
       await settle()
-      expect(seen).toEqual(["Org a", LOADING, "Org b"])
+      expect(seen).toEqual([LOADING, "Org a", LOADING, "Org b"])
       expect(sent).toEqual(["organization/set-active", "get-session"])
     })
   })
@@ -242,11 +254,10 @@ describe("org switcher's name", () => {
     cookie = row = "a"
     await withSwitcher(async ({ press, seen }) => {
       refused = "get-session"
-      seen.length = 0
       await press("Org a")
       await press("Org b")
       await settle()
-      expect(seen).toEqual(["Org a", LOADING, "Org b"])
+      expect(seen).toEqual([LOADING, "Org a", LOADING, "Org b"])
     })
   })
 
@@ -255,11 +266,10 @@ describe("org switcher's name", () => {
     cookie = row = "a"
     refused = "organization/set-active"
     await withSwitcher(async ({ press, seen }) => {
-      seen.length = 0
       await press("Org a")
       await press("Org b")
       await settle()
-      expect(seen).toEqual(["Org a", LOADING, "Org a"])
+      expect(seen).toEqual([LOADING, "Org a", LOADING, "Org a"])
     })
   })
 
@@ -277,24 +287,32 @@ describe("org switcher's name", () => {
     })
   })
 
-  test("a create loads until the new one's name is there", async () => {
+  const failed = "Can't load your organizations. Reload the page."
+  test.each([
+    { name: "loads until the new one's name is there", shown: "Acme" },
+    { name: "waits for a slow list", late: "organization/list", shown: "Acme" },
+    { name: "says so when the list fails", refuse: "organization/list", shown: failed },
+  ])("a create $name, with no whole organization", async ({ late = "", refuse = "", shown }) => {
     joined = [org("a")]
     cookie = row = "a"
     await withSwitcher(async ({ press, seen }) => {
-      seen.length = 0
       await press("Org a")
       await press("Create organization")
-      await settle()
-      const input = document.querySelector<HTMLInputElement>("#create-org input")!
+      const find = () => document.querySelector<HTMLInputElement>("#create-org input")
+      await until(find)
       // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Acme")
-      input.dispatchEvent(new Event("input", { bubbles: true }))
-      sent.length = 0
+      const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!
+      set!.call(find(), "Acme")
+      find()!.dispatchEvent(new Event("input", { bubbles: true }))
+      refused = refuse
+      slow = late
+      sent = []
       document
         .querySelector("#create-org")!
         .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+      await until(() => sent.length > 0)
       await settle()
-      expect(seen).toEqual(["Org a", LOADING, "Acme"])
+      expect(seen).toEqual([LOADING, "Org a", LOADING, shown])
       expect(sent).not.toContain("organization/get-full-organization")
     })
   })
@@ -309,12 +327,12 @@ describe("org switcher's name", () => {
     })
   })
 
-  test("a slow list keeps it loading and asks for no whole organization", async () => {
+  test("a slow list keeps it loading until the name is there and asks for no whole organization", async () => {
     joined = [org("a")]
     cookie = row = "a"
     slow = "organization/list"
     await withSwitcher(async ({ seen }) => {
-      expect(seen).toEqual([LOADING])
+      expect(seen).toEqual([LOADING, "Org a"])
       expect(sent.toSorted()).toEqual(["get-session", "organization/list"])
     })
   })
@@ -324,7 +342,7 @@ describe("org switcher's name", () => {
     cookie = row = "a"
     refused = "organization/list"
     await withSwitcher(async ({ seen }) => {
-      expect(seen).toEqual([LOADING, "Can't load your organizations. Reload the page."])
+      expect(seen).toEqual([LOADING, failed])
       expect(sent.toSorted()).toEqual(["get-session", "organization/list"])
     })
   })
