@@ -181,7 +181,7 @@ test("a row a write answered ok for shows it before the reload ends, and a refus
   flushSync(() =>
     ban.ask(
       data.table.getRowModel().rows.map((row) => row.original),
-      { fromSelection: false },
+      { arg: undefined, fromSelection: false },
     ),
   )
   flushSync(() => ban.dialog.onConfirm())

@@ -24,13 +24,15 @@ import type { Features } from "@/lib/data-table-features"
 export const UserRoleSelect = ({
   column,
   email,
-  onChanged,
+  patch,
+  refresh,
   role,
   userId,
 }: {
   column: Column<Features, ConsoleUser, unknown>
   email: string
-  onChanged: (role: ConsoleRole) => void
+  patch: (role: ConsoleRole) => void
+  refresh: () => Promise<void> | undefined
   role: string
   userId: string
 }) => {
@@ -56,8 +58,9 @@ export const UserRoleSelect = ({
     onSuccess: (changed) => {
       // Says who, like every other line this table raises, so the toast still means something after you have scrolled away from the row.
       toast.add({ title: `Changed ${email} to ${changed}`, type: "success" })
-      // WHY: onChanged puts the new role in the loaded row first, so letting go of the value cannot snap the trigger back to the old one
-      onChanged(changed)
+      // WHY: the loaded row takes the new role first, so letting go of the value cannot snap the trigger back to the old one
+      patch(changed)
+      void refresh()
       setPending(null)
     },
   })
