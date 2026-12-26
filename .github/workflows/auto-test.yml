@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   plan:
-    name: plan
+    name: auto-test-plan
     # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
     if: >-
       github.event.action != 'synchronize' ||
@@ -74,7 +74,7 @@ jobs:
           retention-days: 1
 
   test-shard:
-    name: test-shard (${{ matrix.shard }}/${{ matrix.of }})
+    name: auto-test-shard (${{ matrix.shard }}/${{ matrix.of }})
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -130,7 +130,7 @@ jobs:
           retention-days: 7
 
   test:
-    name: test
+    name: auto-test-result
     needs: [plan, test-shard]
     if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-latest
