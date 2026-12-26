@@ -97,10 +97,10 @@ const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-
 - **Answer 200 with a per-id outcome** (`batchResponseSchema`), never 207: the envelope is uniform, and a `2xx` reads the same to `unwrap` either way. An `{ error }` from a set route still means nothing happened.
 - **Refuse per row, throw for the request.** A guard saying no about one target is `refused(id, "FORBIDDEN", message)` pushed onto the results; a bad body or a failed gate is still `throw new ApiError(...)`.
 - **One transaction for the set**, and run the ids through `uniqueIds` so a repeat cannot be acted on twice.
-- **Guards that count** (the last owner, for example) must count once under the lock and stay in step as the loop writes, since a set can hold several rows the single-row guard would each judge in isolation.
+- **Guards that count** (the last owner, for example) must count once under the lock and stay in step as the loop passes each row, since a set can hold several rows the single-row guard would each judge in isolation.
 
 - **Drop the by-id error responses.** A set route has no `notFoundErrorResponses` or `conflictErrorResponses`: those arrive per row inside `{ data }`, so listing them in `responses` would document statuses the route never returns.
-- **Record once for the set.** `recordActivity` takes an array, so collect the events in the loop and insert them in one statement after it, rather than one insert per row inside the transaction.
+- **Write and record once for the set.** The loop only checks: it collects the ids that pass and their events, then one `update ... where id in (...)` and one `recordActivity`, which takes an array, write them after it, rather than statements per row inside the transaction.
 
 Two rules the routes depend on and a reader will not guess:
 
