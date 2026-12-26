@@ -10,9 +10,9 @@ import {
 import { cn } from "cn"
 import type { Metadata, Route } from "next"
 import Link from "next/link"
-import type { ReactNode } from "react"
 
 import { Navbar } from "@/components/common/navbar"
+import { ExternalLink, linkClass, Section } from "@/components/marketing/author-page"
 import { buttonVariants } from "@/components/ui/button"
 import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
@@ -158,22 +158,11 @@ const sections: {
   },
 ]
 
-const linkClass = "border-border hover:border-ring border-b transition-colors"
-
-const Section = ({ title, children }: { title: string; children: ReactNode }) => {
-  const id = title.replaceAll(" ", "-")
-  return (
-    <section aria-labelledby={id} className="space-y-8">
-      <h2
-        id={id}
-        className={cn(caveat.className, "text-3xl font-bold tracking-wide text-muted-foreground")}
-      >
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
+const profiles = [
+  { href: "https://github.com/nrjdalal", icon: RiGithubFill, label: "GitHub" },
+  { href: "https://x.com/nrjdalal", icon: RiTwitterXFill, label: "@nrjdalal" },
+  { href: "https://linkedin.com/in/nrjdalal", icon: RiLinkedinFill, label: "LinkedIn" },
+]
 
 const Page = () => {
   return (
@@ -181,7 +170,6 @@ const Page = () => {
       <Navbar active="/hire" />
       <main className="min-h-svh bg-background py-24 text-lg text-foreground">
         <div className="container mx-auto max-w-3xl space-y-16 px-4 md:px-6">
-          {/* hook */}
           <div className="space-y-8">
             <h1 className={cn(caveat.className, "text-3xl font-bold tracking-wide")}>nrjdalal</h1>
 
@@ -196,16 +184,9 @@ const Page = () => {
               <p>
                 Six-plus years shipping production web apps, internal platforms, open-source
                 developer tools, and AI-native systems. Right now I'm a Product Engineer at{" "}
-                <a
-                  href="https://lightwork.co"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={linkClass}
-                >
-                  LightWork AI
-                </a>
-                , building AI agent tooling and core product surfaces for an AI-powered
-                property-management platform.
+                <ExternalLink href="https://lightwork.co">LightWork AI</ExternalLink>, building AI
+                agent tooling and core product surfaces for an AI-powered property-management
+                platform.
               </p>
               <p>
                 Before that I helped take SaaS and AI products from 0 to 1, shipped scraping- and
@@ -223,33 +204,16 @@ const Page = () => {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <a
-                href="https://github.com/nrjdalal"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonVariants({ size: "lg", variant: "secondary" })}
-              >
-                <RiGithubFill />
-                GitHub
-              </a>
-              <a
-                href="https://x.com/nrjdalal"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonVariants({ size: "lg", variant: "secondary" })}
-              >
-                <RiTwitterXFill />
-                @nrjdalal
-              </a>
-              <a
-                href="https://linkedin.com/in/nrjdalal"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonVariants({ size: "lg", variant: "secondary" })}
-              >
-                <RiLinkedinFill />
-                LinkedIn
-              </a>
+              {profiles.map(({ href, icon: Icon, label }) => (
+                <ExternalLink
+                  key={href}
+                  href={href}
+                  className={buttonVariants({ size: "lg", variant: "secondary" })}
+                >
+                  <Icon />
+                  {label}
+                </ExternalLink>
+              ))}
               <a
                 href="mailto:nrjdalal.dev@gmail.com"
                 className={buttonVariants({ size: "lg", variant: "secondary" })}
@@ -264,7 +228,6 @@ const Page = () => {
             </div>
           </div>
 
-          {/* proof */}
           <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3">
             {proof.map((stat) => (
               <div key={stat.value} className="space-y-1">
@@ -274,7 +237,6 @@ const Page = () => {
             ))}
           </div>
 
-          {/* work */}
           <div className="grid gap-8 sm:grid-cols-2">
             {sections.map((section) => (
               <Section key={section.title} title={section.title}>
@@ -286,14 +248,7 @@ const Page = () => {
                       </Link>
                     ) : (
                       <>
-                        <a
-                          href={project.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={linkClass}
-                        >
-                          {project.title}
-                        </a>
+                        <ExternalLink href={project.href}>{project.title}</ExternalLink>
                         <RiArrowRightUpLine className="mb-2 inline size-4 text-muted-foreground" />
                       </>
                     )}
@@ -357,15 +312,9 @@ const Page = () => {
           <Section title="connect">
             <p>
               Want to chat? Leave a message on{" "}
-              <a
-                href="https://x.com/nrjdalal"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="X (Twitter)"
-                className={linkClass}
-              >
+              <ExternalLink href="https://x.com/nrjdalal" aria-label="X (Twitter)">
                 <RiTwitterXFill className="-mt-1 inline size-5" />
-              </a>{" "}
+              </ExternalLink>{" "}
               or send an email to{" "}
               <a href="mailto:nrjdalal.dev@gmail.com" className={linkClass}>
                 nrjdalal.dev@gmail.com
