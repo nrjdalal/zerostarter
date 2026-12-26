@@ -33,23 +33,12 @@ const PLAIN_VERSION = /^\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+
 const isNonRangeSpec = (v: string) => v.includes(":") || v.includes("/")
 
 export const toCaretRange = (spec: string) => {
-  if (PLAIN_VERSION.test(spec)) return `^${spec}`
-  if (spec.startsWith("~") && PLAIN_VERSION.test(spec.slice(1))) return `^${spec.slice(1)}`
-  return null
+  const bare = spec.replace(/^~/, "")
+  return PLAIN_VERSION.test(bare) ? `^${bare}` : null
 }
 
-const eachCatalog = (pkg: PackageJson): Record<string, JSONValue>[] => {
-  const catalogs: Record<string, JSONValue>[] = []
-
-  if (isPlainObject(pkg.catalog)) catalogs.push(pkg.catalog)
-  if (isPlainObject(pkg.catalogs)) {
-    for (const group of Object.values(pkg.catalogs)) {
-      if (isPlainObject(group)) catalogs.push(group)
-    }
-  }
-
-  return catalogs
-}
+const eachCatalog = (pkg: PackageJson) =>
+  [pkg.catalog, ...Object.values(pkg.catalogs ?? {})].filter(isPlainObject)
 
 type RangeRewrite = { name: string; from: string; to: string }
 
@@ -90,42 +79,28 @@ export const sortObjectDeep = <T extends JSONValue>(value: T): T => {
   return value
 }
 
-const readJsonFile = async <T>(path: string): Promise<T> =>
-  JSON.parse(await Bun.file(path).text()) as T
-
 const writeJsonFileIfChanged = async (path: string, nextValue: unknown, prevRaw: string) => {
   const nextRaw = JSON.stringify(nextValue, null, 2) + "\n"
   if (nextRaw !== prevRaw) await Bun.write(path, nextRaw)
 }
 
-const collectCatalogKeys = (pkg: PackageJson): Set<string> => {
-  const keys = new Set<string>()
-
-  for (const catalog of eachCatalog(pkg)) {
-    for (const k of Object.keys(catalog)) keys.add(k)
-  }
-
-  return keys
-}
+const collectCatalogKeys = (pkg: PackageJson) => new Set(eachCatalog(pkg).flatMap(Object.keys))
 
 const scanUsedDeps = async (pkgPaths: string[]) => {
-  const usedDeps = new Set<string>()
   const usedVersions = new Map<string, Set<string>>()
 
   for (const relPath of pkgPaths) {
-    let pkg: PackageJson
-    try {
-      pkg = await readJsonFile<PackageJson>(relPath)
-    } catch {
-      continue
-    }
+    const pkg: PackageJson = await Bun.file(relPath)
+      .json()
+      .catch((cause) => {
+        throw new Error(`${relPath} is not valid JSON`, { cause })
+      })
 
     for (const section of DEP_SECTIONS) {
       const deps = pkg[section]
       if (!deps || !isPlainObject(deps)) continue
 
       for (const [name, version] of Object.entries(deps)) {
-        usedDeps.add(name)
         let versions = usedVersions.get(name)
         if (!versions) usedVersions.set(name, (versions = new Set()))
         versions.add(version)
@@ -133,12 +108,7 @@ const scanUsedDeps = async (pkgPaths: string[]) => {
     }
   }
 
-  return { usedDeps, usedVersions }
-}
-
-const getOrCreateRootCatalog = (rootPkg: PackageJson) => {
-  if (!isPlainObject(rootPkg.catalog)) rootPkg.catalog = {}
-  return rootPkg.catalog as Record<string, JSONValue>
+  return usedVersions
 }
 
 export const pickSafeMoves = (catalogKeys: Set<string>, usedVersions: Map<string, Set<string>>) => {
@@ -148,13 +118,11 @@ export const pickSafeMoves = (catalogKeys: Set<string>, usedVersions: Map<string
   for (const [name, versionsSet] of usedVersions.entries()) {
     if (catalogKeys.has(name)) continue
 
-    const versions = [...versionsSet]
-    const nonLocal = versions.filter((v) => !isLocalProtocol(v))
+    const nonLocal = [...versionsSet].filter((v) => !isLocalProtocol(v))
 
     if (nonLocal.length === 0) continue
-    const uniqNonLocal = [...new Set(nonLocal)]
-    if (uniqNonLocal.length === 1) {
-      safeToMove.set(name, uniqNonLocal[0])
+    if (nonLocal.length === 1) {
+      safeToMove.set(name, nonLocal[0])
     } else {
       unsafeMissing.push(name)
     }
@@ -174,57 +142,38 @@ export const manifestPaths = async (rootPkg: PackageJson, cwd = ".") => {
   return paths.sort()
 }
 
+const report = (title: string, lines: string[]) => {
+  if (lines.length)
+    console.log([`[INFO] ${title}`, ...lines.map((line) => `- ${line}`), ""].join("\n"))
+}
+
 const main = async () => {
   const rootPkgPath = "package.json"
 
   const rootRaw = await Bun.file(rootPkgPath).text()
   const rootPkg = JSON.parse(rootRaw) as PackageJson
 
-  let rootMutated = false
-  if (isPlainObject(rootPkg.catalog)) {
-    rootPkg.catalog = sortObjectDeep(rootPkg.catalog)
-    rootMutated = true
-  }
-  if (isPlainObject(rootPkg.catalogs)) {
-    rootPkg.catalogs = sortObjectDeep(rootPkg.catalogs)
-    rootMutated = true
-  }
-
   const catalogKeys = collectCatalogKeys(rootPkg)
 
   const pkgPaths = await manifestPaths(rootPkg)
-  const { usedDeps, usedVersions } = await scanUsedDeps(pkgPaths)
+  const usedVersions = await scanUsedDeps(pkgPaths)
 
   const { safeToMove, unsafeMissing } = pickSafeMoves(catalogKeys, usedVersions)
 
   if (safeToMove.size > 0) {
-    const rootCatalog = getOrCreateRootCatalog(rootPkg)
-    for (const [name, version] of safeToMove.entries()) {
-      rootCatalog[name] = version
-      catalogKeys.add(name)
-    }
-    rootPkg.catalog = sortObjectDeep(rootPkg.catalog!)
-    rootMutated = true
+    const rootCatalog = (rootPkg.catalog ??= {})
+    for (const [name, version] of safeToMove.entries()) rootCatalog[name] = version
   }
+  if (isPlainObject(rootPkg.catalog)) rootPkg.catalog = sortObjectDeep(rootPkg.catalog)
+  if (isPlainObject(rootPkg.catalogs)) rootPkg.catalogs = sortObjectDeep(rootPkg.catalogs)
 
   // after the auto-move, so a spec carried in from a workspace dep is normalized in the same run
   const { rewritten, manual: manualRanges } = normalizeCatalogRanges(rootPkg)
-  if (rewritten.length) rootMutated = true
-
-  if (rootMutated) {
-    await writeJsonFileIfChanged(rootPkgPath, rootPkg, rootRaw)
-  }
+  await writeJsonFileIfChanged(rootPkgPath, rootPkg, rootRaw)
 
   for (const relPath of pkgPaths) {
-    let raw: string
-    let pkg: PackageJson
-
-    try {
-      raw = await Bun.file(relPath).text()
-      pkg = JSON.parse(raw) as PackageJson
-    } catch {
-      continue
-    }
+    const raw = await Bun.file(relPath).text()
+    const pkg: PackageJson = JSON.parse(raw)
 
     let mutated = false
     for (const section of DEP_SECTIONS) {
@@ -251,58 +200,28 @@ const main = async () => {
   }
 
   const unusedCatalog = [...catalogKeys]
-    .filter((k) => !usedDeps.has(k))
+    .filter((k) => !usedVersions.has(k))
     .sort((a, b) => a.localeCompare(b))
 
   const missingInCatalog = unsafeMissing.sort((a, b) => a.localeCompare(b))
 
-  if (
-    !unusedCatalog.length &&
-    !missingInCatalog.length &&
-    safeToMove.size === 0 &&
-    !rewritten.length &&
-    !manualRanges.length
-  ) {
-    return
-  }
-
-  if (rewritten.length) {
-    console.log("[INFO] Normalized catalog ranges to caret:")
-    for (const { name, from, to } of rewritten) console.log(`- ${name}: ${from} -> ${to}`)
-    console.log("")
-  }
-
-  if (manualRanges.length) {
-    console.log("[INFO] Catalog ranges that are not caret and cannot be converted safely:")
-    for (const { name, spec } of manualRanges) console.log(`- ${name}@${spec}`)
-    console.log("")
-  }
-
-  if (safeToMove.size) {
-    console.log("[INFO] Auto-moved deps to catalog:")
-    for (const [k, v] of [...safeToMove.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-      console.log(`- ${k}@${v}`)
-    }
-    console.log("")
-  }
-
-  if (unusedCatalog.length) {
-    console.log("[INFO] Unused deps in catalog:")
-    for (const k of unusedCatalog) console.log(`- ${k}`)
-    console.log("")
-  }
-
-  if (missingInCatalog.length) {
-    console.log("[INFO] Not safe to auto-move. Please move manually:")
-    for (const k of missingInCatalog) console.log(`- ${k}`)
-    console.log("")
-  }
+  report(
+    "Normalized catalog ranges to caret:",
+    rewritten.map(({ name, from, to }) => `${name}: ${from} -> ${to}`),
+  )
+  report(
+    "Catalog ranges that are not caret and cannot be converted safely:",
+    manualRanges.map(({ name, spec }) => `${name}@${spec}`),
+  )
+  report(
+    "Auto-moved deps to catalog:",
+    [...safeToMove]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([name, version]) => `${name}@${version}`),
+  )
+  report("Unused deps in catalog:", unusedCatalog)
+  report("Not safe to auto-move. Please move manually:", missingInCatalog)
 }
 
 // Runs on postinstall; a test imports the helpers above without rewriting the repo's manifests.
-if (import.meta.main) {
-  main().catch((err) => {
-    console.error(err)
-    process.exit(1)
-  })
-}
+if (import.meta.main) await main()
