@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process"
 import type { SpawnOptions } from "node:child_process"
 import { access } from "node:fs/promises"
+import type { Readable } from "node:stream"
 
 import { delimiter, resolve } from "pathe"
 
@@ -110,22 +111,16 @@ export const nanoSpawn = async (
         fail(`Command failed: ${command}`, undefined, err)
       }
     }
-    if (child.stdout) {
-      child.stdout.setEncoding("utf8")
-      child.stdout.on("data", (chunk) => {
-        stdout += chunk
+    const bufferOutput = (stream: Readable | null, append: (chunk: string) => void): void => {
+      stream?.setEncoding("utf8")
+      stream?.on("data", (chunk: string) => {
+        append(chunk)
         onData?.(chunk)
       })
-      child.stdout.on("error", onStreamError)
+      stream?.on("error", onStreamError)
     }
-    if (child.stderr) {
-      child.stderr.setEncoding("utf8")
-      child.stderr.on("data", (chunk) => {
-        stderr += chunk
-        onData?.(chunk)
-      })
-      child.stderr.on("error", onStreamError)
-    }
+    bufferOutput(child.stdout, (chunk) => (stdout += chunk))
+    bufferOutput(child.stderr, (chunk) => (stderr += chunk))
     child.on("error", (err) => fail(`Command failed: ${command}`, undefined, err))
     child.on("close", (code, signal) => {
       if (signal) return fail(`Command was terminated with ${signal}: ${command}`)
