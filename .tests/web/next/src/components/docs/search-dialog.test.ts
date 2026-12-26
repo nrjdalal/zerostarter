@@ -22,7 +22,8 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 20))
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const tick = () => wait(20)
 
 const mount = async (wrap: (search: any) => any) => {
   const asked: { answer: () => void; query: string }[] = []
@@ -60,6 +61,7 @@ test("an answer is shown though more was typed while it was on its way", async (
   await tick()
   expect(get().data?.query).toBe("a")
   expect(get().isLoading).toBe(true)
+  await wait(100)
   expect(asked.map((request) => request.query)).toEqual(["a", "aut"])
   asked[1]?.answer()
   await tick()
@@ -79,6 +81,20 @@ test("an emptied box shows nothing, and an answer still on its way stays away", 
   root.unmount()
 })
 
+test("a fast typist on a fast line sends the first letter at once and then one request each 100 ms", async () => {
+  const { asked, root, type } = await mount(useOneAtATime)
+  await type("a")
+  expect(asked.map((request) => request.query)).toEqual(["a"])
+  asked[0]?.answer()
+  await type("au")
+  await type("aut")
+  await type("auth")
+  expect(asked.map((request) => request.query)).toEqual(["a"])
+  await wait(100)
+  expect(asked.map((request) => request.query)).toEqual(["a", "auth"])
+  root.unmount()
+})
+
 test("today's hook alone drops that answer", async () => {
   const { asked, get, root, type } = await mount((search) => search)
   await type("a")
@@ -94,7 +110,7 @@ test("a request that never answers holds the next back for 2 s, not for good", a
   await type("a")
   await type("au")
   expect(asked.map((request) => request.query)).toEqual(["a"])
-  await new Promise((resolve) => setTimeout(resolve, 2100))
+  await wait(2100)
   expect(asked.map((request) => request.query)).toEqual(["a", "au"])
   root.unmount()
 })

@@ -16,14 +16,14 @@ import type { DefaultSearchDialogProps } from "fumadocs-ui/components/dialog/sea
 import { useI18n } from "fumadocs-ui/contexts/i18n"
 import { useEffect, useRef, useState } from "react"
 
-// WHY: a fumadocs search hook drops an answer once another key is typed, so it is asked one query at a time, and at most 2 s apart so a hung request never stops the search
+// WHY: a fumadocs search hook drops an answer once another key is typed, so it is asked one query at a time: the next goes 100 ms after the last at the soonest, and after 2 s without an answer
 export const useOneAtATime = (search: UseSearchReturn): UseSearchReturn => {
   const [text, setText] = useState("")
   const sentAt = useRef(0)
   const { isLoading, onSearchChange, search: asked } = search
   useEffect(() => {
     if (text === asked) return
-    const wait = isLoading && text ? sentAt.current + 2000 - Date.now() : 0
+    const wait = text ? sentAt.current + (isLoading ? 2000 : 100) - Date.now() : 0
     const timer = setTimeout(
       () => {
         sentAt.current = Date.now()
