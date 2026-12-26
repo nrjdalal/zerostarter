@@ -344,6 +344,8 @@ export const useDataTable = <TRow extends RowData>({
   const queryClient = useQueryClient()
   const [, redraw] = useState({})
   const refresh = () => {
+    // WHY: invalidating joins a view's first load instead of cancelling it, and its answer from before the write would count as fresh
+    void queryClient.cancelQueries({ queryKey: [queryKey] })
     const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
     // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
     redraw({})

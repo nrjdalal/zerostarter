@@ -57,7 +57,7 @@ const mount = async () => {
       createElement(
         QueryClientProvider,
         { client: new QueryClient() },
-        createElement(NuqsTestingAdapter, null, createElement(Rows)),
+        createElement(NuqsTestingAdapter, { hasMemory: true }, createElement(Rows)),
       ),
     ),
   )
@@ -80,9 +80,11 @@ const mount = async () => {
   return {
     asked,
     refetch: () => data.refetch(),
+    refresh: () => data.refresh(),
     reload,
     root,
     server,
+    sort: () => data.table.setSorting([{ id: "status", desc: false }]),
     statuses,
   }
 }
@@ -210,5 +212,24 @@ test("a write saved while such a reload runs holds the next rows too", async () 
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 1, 2])
+  flushSync(() => root.unmount())
+})
+
+test("a write saved before a new view has its first rows reloads that view", async () => {
+  const { refresh, root, server, sort, statuses } = await mount()
+
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  sort()
+  await settle()
+  server.status = "Banned"
+  server.hold = Promise.resolve()
+  const refreshed = refresh()
+  await settle()
+  answer.resolve()
+  await refreshed
+  await settle()
+
+  expect(statuses()).toEqual(["Banned"])
   flushSync(() => root.unmount())
 })
