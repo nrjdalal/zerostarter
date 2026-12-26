@@ -3,9 +3,9 @@ import { RiArrowRightUpLine, RiDownloadLine } from "@remixicon/react"
 import { cn } from "cn"
 import type { Metadata } from "next"
 import Link from "next/link"
-import type { ReactNode } from "react"
 
 import { Navbar } from "@/components/common/navbar"
+import { ExternalLink, linkClass, Section } from "@/components/marketing/author-page"
 import { buttonVariants } from "@/components/ui/button"
 import { config } from "@/lib/config"
 import { caveat, lora } from "@/lib/marketing/fonts"
@@ -195,30 +195,12 @@ const skills: { group: string; items: string }[] = [
   },
 ]
 
-const linkClass = "border-border hover:border-ring border-b transition-colors"
-
-const Section = ({ title, children }: { title: string; children: ReactNode }) => {
-  const id = title.replaceAll(" ", "-")
-  return (
-    <section aria-labelledby={id} className="space-y-8">
-      <h2
-        id={id}
-        className={cn(caveat.className, "text-3xl font-bold tracking-wide text-muted-foreground")}
-      >
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
 const Page = () => {
   return (
     <>
       <Navbar />
       <main className="min-h-svh bg-background py-24 text-base text-foreground">
         <div className="container mx-auto max-w-3xl space-y-16 px-4 md:px-6">
-          {/* header */}
           <div className="space-y-8">
             <h1 className={cn(caveat.className, "text-3xl font-bold tracking-wide")}>résumé</h1>
             <p className="text-lg">
@@ -240,24 +222,11 @@ const Page = () => {
               <a href="mailto:nrjdalal.dev@gmail.com" className={linkClass}>
                 nrjdalal.dev@gmail.com
               </a>{" "}
+              · <ExternalLink href="https://github.com/nrjdalal">github.com/nrjdalal</ExternalLink>{" "}
               ·{" "}
-              <a
-                href="https://github.com/nrjdalal"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-              >
-                github.com/nrjdalal
-              </a>{" "}
-              ·{" "}
-              <a
-                href="https://linkedin.com/in/nrjdalal"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-              >
+              <ExternalLink href="https://linkedin.com/in/nrjdalal">
                 linkedin.com/in/nrjdalal
-              </a>
+              </ExternalLink>
             </p>
             <a
               href="/neeraj-dalal-resume.pdf"
@@ -283,14 +252,7 @@ const Page = () => {
                 <p>
                   <b className="font-semibold">{job.role}</b> ·{" "}
                   {job.href ? (
-                    <a
-                      href={job.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={linkClass}
-                    >
-                      {job.company}
-                    </a>
+                    <ExternalLink href={job.href}>{job.company}</ExternalLink>
                   ) : (
                     job.company
                   )}{" "}
@@ -308,28 +270,19 @@ const Page = () => {
           <Section title="selected projects">
             <p className="text-muted-foreground">
               1,100+ GitHub stars,{" "}
-              <a
-                href="https://github.com/nrjdalal"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-              >
-                250+ repositories
-              </a>
-              , 13,500+ VS Code installs and 30,000+ weekly npm downloads across 40+ packages. The
+              <ExternalLink href="https://github.com/nrjdalal">250+ repositories</ExternalLink>,
+              13,500+ VS Code installs and 30,000+ weekly npm downloads across 40+ packages. The
               strongest:
             </p>
             <ul className="list-disc space-y-2 pl-5 leading-snug text-muted-foreground">
               {projects.map((project) => (
                 <li key={project.name}>
-                  <a
+                  <ExternalLink
                     href={project.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="border-b border-border font-semibold text-foreground transition-colors hover:border-ring"
                   >
                     {project.name}
-                  </a>
+                  </ExternalLink>
                   <RiArrowRightUpLine className="mb-1 inline size-4 text-muted-foreground" /> -{" "}
                   {project.note}
                 </li>
