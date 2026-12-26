@@ -361,6 +361,20 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
     })
 
+    test("the other owner of an organization is one who can sign in", async () => {
+      await join("golden-led", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "owner" })
+      await sql`update "user" set banned = true where id = ${SEEDED_OWNER_ID}`
+      const person = await signInAs(sql, SEEDED_ID)
+      const { message, status } = await deleteAccount(person)
+      expect(status).toBe(403)
+      expect(message).toContain("Org golden-led")
+      expect(await organizations()).toEqual(["golden-led"])
+      expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+      await join("golden-led", { [agentId]: "owner" })
+      expect(await deleteAccount(person)).toEqual(deleted)
+      expect(await organizations()).toEqual(["golden-led"])
+    })
+
     test("an organization of one stays when a member joins at the same moment", async () => {
       await join("golden-alone", { [SEEDED_ID]: "owner" })
       const person = await signInAs(sql, SEEDED_ID)
