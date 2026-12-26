@@ -2,9 +2,8 @@ import { expect, test } from "bun:test"
 
 import { resolve } from "pathe"
 
-process.env.SKIP_ENV_VALIDATION = "true"
-const { createFiles } = await import("../../../../packages/files/src/index")
-const { tmpDir } = await import("../../../tmp")
+import { createFiles } from "../../../../packages/files/src/index"
+import { tmpDir } from "../../../tmp"
 
 const BLANK = {
   FILES_DIR: undefined,
@@ -17,7 +16,7 @@ const BLANK = {
 } satisfies Parameters<typeof createFiles>[0]
 const S3 = { S3_ACCESS_KEY_ID: "id", S3_BUCKET: "bucket", S3_SECRET_ACCESS_KEY: "secret" }
 
-test("production has no storage until a folder or all three S3 keys are set, and the bucket wins", () => {
+test("production has no storage until a folder or all three S3 keys are set, and the bucket wins", async () => {
   const FILES_DIR = tmpDir("files")
   expect(createFiles(BLANK)).toBeNull()
   for (const key of Object.keys(S3)) {
@@ -28,6 +27,8 @@ test("production has no storage until a folder or all three S3 keys are set, and
     root: FILES_DIR,
   })
   expect(createFiles({ ...BLANK, ...S3, FILES_DIR })?.adapter.name).toBe("s3-fetch")
+  const r2 = createFiles({ ...BLANK, ...S3, S3_ENDPOINT: "https://r2.test" })
+  expect(await r2?.url("a")).toStartWith("https://r2.test/bucket/a")
 })
 
 test("local dev keeps files in .uploads with nothing set", () => {
