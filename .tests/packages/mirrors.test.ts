@@ -48,7 +48,7 @@ const MIRRORS: Mirror[] = [
     what: "the packages table",
   },
   {
-    file: "web/next/docs.config.ts",
+    file: "packages/config/src/site.ts",
     found: (text, name) => text.includes(`\\\`packages/${name}/\\\``),
     libraryOnly: true,
     what: "the llms-full preamble",

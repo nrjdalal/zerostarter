@@ -15,13 +15,13 @@ Hand-authored, keep each in step with the code:
 | Surface | Documents | Drifts when |
 | --- | --- | --- |
 | `web/next/content/docs/**.mdx` | concepts and how-to (getting-started, deployment, manage, resources) | a feature, convention, API, command, script, or env var it describes changes |
-| `web/next/docs.config.ts` | the docs nav and page registry, the single source the sidebar, `meta.json`, and MDX frontmatter all derive from, and the hand-written preamble served at the top of `/llms-full.txt` | a doc page is added, removed, renamed, or re-slugged, or the layout, the route groups, the packages, or the API surface the preamble describes changes |
+| `web/next/docs.config.ts` | the docs nav and page registry, the single source the sidebar, `meta.json`, and MDX frontmatter all derive from | a doc page is added, removed, renamed, or re-slugged |
 | `README.md` | top-level story: stack, structure, quick start, scripts, deployment | the stack, setup, scripts, or pitch changes |
 | `.agents/skills/<name>/SKILL.md` | one task procedure each (canonical; `.claude` and `.github` symlink in) | a command, path, convention, or tooling a skill encodes changes, or a skill is added or removed |
 | `AGENTS.md` (`CLAUDE.md` symlinks in) | the rules and the skills catalog table; ships to every fork whole, so a rule must read true there too | a rule changes, or the skill set changes |
-| `packages/config/src/site.ts` | the brand and the feature flags | the name, the pitch, a link, or the set of features changes |
+| `packages/config/src/site.ts` | the brand, the feature flags, and the hand-written preamble served at the top of `/llms-full.txt` | the layout, the route groups, the packages, or the API surface it describes changes |
 
-Generated, never hand-edit (they regenerate from the surfaces above): `content/docs/meta.json` (git-ignored), the `/llms.txt` and `/llms-full.txt` routes, and the fumadocs search index. The one hand-written part of those routes is the `/llms-full.txt` preamble, which lives in `docs.config.ts` above.
+Generated, never hand-edit (they regenerate from the surfaces above): `content/docs/meta.json` (git-ignored), the `/llms.txt` and `/llms-full.txt` routes, and the fumadocs search index. The one hand-written part of those routes is the `/llms-full.txt` preamble, which lives in `site.ts` above.
 
 ## 1. Scope the change
 

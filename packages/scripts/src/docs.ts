@@ -192,12 +192,12 @@ const run = async () => {
   const strict = process.argv.includes("--strict")
   const warnings: string[] = []
 
-  for (const name of ["console", "docs"] as const) {
+  for (const [name, collection] of Object.entries(docsConfig)) {
     const base = BASE[name]
     const dir = base ? base.slice(1) : name
     const onWarn = (msg: string) => warnings.push(`[${name}] ${msg}`)
     const seen = new Set<string>()
-    const declared = collectionPages(docsConfig[name] as DocsCollection, onWarn)
+    const declared = collectionPages(collection as DocsCollection, onWarn)
       .map(({ slug, meta }) => ({ file: toFile(base, slug), meta, slug }))
       .filter((page) => {
         if (seen.has(page.slug)) {

@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache"
 
 import docsMeta from "@/../content/docs/meta.json"
 import { contentSource } from "@/lib/content"
-import { getLLMText, llmsFullPreamble, llmTextHeaders, sortByMeta } from "@/lib/llms"
+import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
 
 export const GET = async () => {
   return new Response(await text(), { headers: llmTextHeaders })
@@ -24,7 +24,7 @@ const text = async () => {
 
 > ${site.description}
 
-${llmsFullPreamble}
+${site.llmsFullPreamble}
 
 ---
 

@@ -311,18 +311,8 @@ describe("a sync against a local copy of the starter", () => {
       "packages/mine/package.json": '{"version":"0.0.0","private":true,"name":"@packages/mine"}',
       [ROUTERS]: `${readFileSync(join(project, ROUTERS), "utf8")}export * from "@/routers/tickets"\n`,
       [SETTINGS]: '{ "mine": true }\n',
-      // WHY: a project made before the text for /llms-full.txt moved holds it in site.ts, and its docs.config.ts has none
-      [SITE]: `${readFileSync(join(project, SITE), "utf8").replace(
-        /^ {2}social: /m,
-        '  llmsFullPreamble: "Acme sells tickets.",\n$&',
-      )}export   const mine = 1\n`,
-      "web/next/docs.config.ts": readFileSync(
-        join(project, "web/next/docs.config.ts"),
-        "utf8",
-      ).replace(/^.*\n {2}llmsFullPreamble: "",\n/m, ""),
+      [SITE]: `${readFileSync(join(project, SITE), "utf8")}export   const mine = 1\n`,
     }
-    expect(own["web/next/docs.config.ts"]).not.toContain("llmsFullPreamble")
-    expect(own[SITE]).toContain("llmsFullPreamble: ")
     for (const [path, content] of Object.entries(own)) await Bun.write(join(project, path), content)
     for (const path of [LINK, WORKFLOW, "packages/extra/package.json"]) {
       rmSync(join(project, path), { recursive: true })
@@ -413,28 +403,13 @@ describe("a sync against a local copy of the starter", () => {
     expect(
       Object.keys(JSON.parse(readFileSync(join(project, "package.json"), "utf8")).scripts)[0],
     ).toBe("a-new-script")
-    const site = readFileSync(join(project, SITE), "utf8")
-    // KEEP ORDER: the project as synced first, then with the text for /llms-full.txt in neither file
-    const openings = [
-      [site, "Acme sells tickets."],
-      [site.replace(/^ {2}llmsFullPreamble: .*\n/m, ""), ""],
-    ] as const
-    const env = { ...process.env, SKIP_ENV_VALIDATION: "true" }
-    const print = 'console.log((await import("@/lib/llms")).llmsFullPreamble)'
-    for (const [content, opening] of openings) {
-      await Bun.write(join(project, SITE), content)
-      const checks = [
-        ["bun", "fmt", "--check", "package.json", "api/hono/package.json"],
-        ["bun", "run", "turbo", "run", "check-types"],
-      ]
-      for (const cmd of checks) {
-        const run = Bun.spawnSync(cmd, { cwd: project })
-        expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({
-          exitCode: 0,
-        })
-      }
-      const text = Bun.spawnSync(["bun", "-e", print], { cwd: join(project, "web/next"), env })
-      expect(text.stdout.toString(), text.stderr.toString()).toBe(`${opening}\n`)
+    const checks = [
+      ["bun", "fmt", "--check", "package.json", "api/hono/package.json"],
+      ["bun", "run", "turbo", "run", "check-types"],
+    ]
+    for (const cmd of checks) {
+      const run = Bun.spawnSync(cmd, { cwd: project })
+      expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({ exitCode: 0 })
     }
   }, 300_000)
 

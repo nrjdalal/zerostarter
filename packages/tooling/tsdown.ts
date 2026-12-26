@@ -15,8 +15,9 @@ export const definePackageConfig = (options: {
   deps?: BundleDeps
   // The entry list for a package that ships more than one, replacing rather than adding to the default, so a caller listing extras restates src/index.ts too.
   entry?: UserConfig["entry"]
+  onDone?: () => Promise<void>
 }) => {
-  const { name, env = {}, getSafeEnv, define, deps, entry } = options
+  const { name, env = {}, getSafeEnv, define, deps, entry, onDone } = options
 
   return [
     defineConfig({
@@ -24,6 +25,7 @@ export const definePackageConfig = (options: {
       ...(deps ? { deps } : {}),
       entry: entry ?? ["src/index.ts"],
       hooks: {
+        "build:done": onDone,
         "build:prepare": () => {
           getSafeEnv?.(env, name)
         },

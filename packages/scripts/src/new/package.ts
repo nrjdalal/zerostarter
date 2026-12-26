@@ -42,7 +42,7 @@ export const pkg: Template = ({ camel, kebab }) => ({
     },
     {
       item: `- ${TICK}packages/${kebab}/${TICK} - a package to fill in.`,
-      path: "web/next/docs.config.ts",
+      path: "packages/config/src/site.ts",
       pattern: /^- \\`packages\/[\w-]+\/\\` - .*$/gm,
       separator: "\n",
       skippable: true,
