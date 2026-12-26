@@ -48,7 +48,7 @@ const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
 
 const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
 
-export const OrgSwitcher = () => {
+export const OrgSwitcher = ({ initialOrg }: { initialOrg?: Organization }) => {
   const [createDialog, setCreateDialog] =
     useState<Awaited<ReturnType<typeof loadCreateOrgDialog>>>()
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
@@ -102,7 +102,9 @@ export const OrgSwitcher = () => {
   }
 
   const organizations: Organization[] = orgs ?? []
-  const isOrgLoading = isPendingActiveOrg || orgTransitioning || isRefreshingSession
+  const shownOrg = isPendingActiveOrg ? initialOrg : activeOrg
+  const isOrgLoading =
+    (isPendingActiveOrg && !initialOrg) || orgTransitioning || isRefreshingSession
 
   return (
     <>
@@ -119,25 +121,25 @@ export const OrgSwitcher = () => {
           primary: isOrgLoading ? (
             <Spinner aria-label="Loading organization" />
           ) : (
-            (activeOrg?.name ?? "Select Organization")
+            (shownOrg?.name ?? "Select Organization")
           ),
-          secondary: isOrgLoading ? null : (activeOrg?.slug ?? "No organization selected"),
+          secondary: isOrgLoading ? null : (shownOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
-        tooltip={activeOrg?.name ?? "Select Organization"}
+        tooltip={shownOrg?.name ?? "Select Organization"}
         header={{
           leading: (
             <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
               <RiBuildingLine className="size-4" />
             </div>
           ),
-          primary: activeOrg?.name ?? "No organization",
-          secondary: activeOrg?.slug ?? "Create one to get started",
+          primary: shownOrg?.name ?? "No organization",
+          secondary: shownOrg?.slug ?? "Create one to get started",
           secondaryClassName: "text-muted-foreground",
         }}
       >
         {organizations
-          .filter((org) => org.id !== activeOrg?.id)
+          .filter((org) => org.id !== shownOrg?.id)
           .map((org) => (
             <DropdownMenuItem
               key={org.id}
