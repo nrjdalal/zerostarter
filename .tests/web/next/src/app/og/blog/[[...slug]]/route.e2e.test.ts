@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 import { features } from "../../../../../../../../packages/config/src/site"
-import { Client, enabled, WEB } from "../../../../../../../stack"
+import { Client, dev, enabled, WEB } from "../../../../../../../stack"
 
 if (features.blog) {
   describe.skipIf(!enabled)("web/next/src/app/og/blog/[[...slug]]/route.tsx", () => {
@@ -17,8 +17,10 @@ if (features.blog) {
       }
     })
 
-    test("an unknown post has no image", async () => {
-      expect((await new Client(WEB).fetch("/og/blog/nothing-here")).status).toBe(404)
+    test("an unknown post has no image, and is looked up again a minute later", async () => {
+      const response = await new Client(WEB).fetch("/og/blog/nothing-here")
+      expect(response.status).toBe(404)
+      if (!dev) expect(response.headers.get("cache-control")).toContain("s-maxage=60,")
     })
   })
 }
