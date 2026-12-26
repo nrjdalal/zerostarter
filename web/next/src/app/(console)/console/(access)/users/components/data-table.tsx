@@ -66,7 +66,6 @@ const fetchUsers = createListFetcher({
   sortFields: SORT_FIELDS,
 })
 
-// Server-driven users table: sorting, search, and the role filter resolve on the API, batches stream in on scroll, and the table state lives in the URL.
 export const UsersDataTable = () => {
   const { canWrite, role: viewerRole, viewerId } = useConsoleRole()
   const columns = useMemo(

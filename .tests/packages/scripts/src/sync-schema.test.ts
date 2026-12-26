@@ -15,8 +15,8 @@ afterAll(() => {
 const table = (column: string) =>
   `import { pgTable, text } from "drizzle-orm/pg-core"\n\nexport const thing = pgTable("thing", {\n  id: text("id").primaryKey(),\n  ${column}\n})\n`
 
-const generate = (cwd: string) => {
-  const { exitCode } = Bun.spawnSync(
+const generate = async (cwd: string) => {
+  const proc = Bun.spawn(
     [
       join(root, "packages/db/node_modules/.bin/drizzle-kit"),
       "generate",
@@ -25,13 +25,13 @@ const generate = (cwd: string) => {
       "--schema",
       "src/schema",
     ],
-    { cwd, stderr: "pipe", stdin: "ignore", stdout: "pipe" },
+    { cwd, stderr: "ignore", stdin: "ignore", stdout: "ignore" },
   )
-  expect(exitCode).toBe(0)
+  expect(await proc.exited).toBe(0)
 }
 
-// WHY: a package under .generated that links the db package's drizzle-orm; its baseline migration comes from an offline generate.
-const fixture = async () => {
+// WHY: a package under .generated that links the db package's drizzle-orm
+const folder = () => {
   mkdirSync(join(root, ".generated"), { recursive: true })
   const dir = mkdtempSync(join(root, ".generated/schema-test-"))
   dirs.push(dir)
@@ -40,8 +40,22 @@ const fixture = async () => {
     join(root, "packages/db/node_modules/drizzle-orm"),
     join(dir, "node_modules/drizzle-orm"),
   )
+  return dir
+}
+
+// WHY: a drizzle-kit run is what these tests wait on, so the baseline migration is made once and each test gets a copy
+const makeBaseline = async () => {
+  const dir = folder()
   await Bun.write(join(dir, "src/schema/thing.ts"), table('name: text("name"),'))
-  generate(dir)
+  await generate(dir)
+  return dir
+}
+let baseline: ReturnType<typeof makeBaseline> | undefined
+const fixture = async () => {
+  const from = await (baseline ??= makeBaseline())
+  const dir = folder()
+  for (const path of ["drizzle", "src"])
+    cpSync(join(from, path), join(dir, path), { recursive: true })
   return dir
 }
 
@@ -56,7 +70,7 @@ describe("sync-schema", () => {
   }
 
   test("a folder with no subfolder gets a sorted index, and a second sync changes nothing", async () => {
-    const dir = await fixture()
+    const dir = folder()
     const schema = join(dir, "packages/db/src/schema")
     for (const file of ["waitlist", "auth"]) await Bun.write(join(schema, `${file}.ts`), "")
     const index = 'export * from "@/schema/auth"\nexport * from "@/schema/waitlist"\n'
@@ -65,7 +79,7 @@ describe("sync-schema", () => {
   }, 60_000)
 
   test("the index keeps its lines in their order, drops a deleted file's, and adds the rest at the end", async () => {
-    const dir = await fixture()
+    const dir = folder()
     const schema = join(dir, "packages/db/src/schema")
     for (const file of [
       "auth",
@@ -103,7 +117,7 @@ export * from "@/schema/reports/daily"
 `)
   }, 60_000)
 
-  test.each([
+  test.concurrent.each([
     ["beside a new helper of its name that sorts first", "billing/thing.ts", "a/help.ts", "thing"],
     ["in a .js file", "billing/thing.js", "shop.ts", "shop"],
     [
@@ -115,7 +129,7 @@ export * from "@/schema/reports/daily"
   ])(
     "no DROP TABLE for a table in a subfolder: %s",
     async (_, file, added, name) => {
-      const dir = await fixture()
+      const dir = folder()
       const db = join(dir, "packages/db")
       const path = file.replace(/(\/index)?\.\w+$/, "")
       await Bun.write(
@@ -124,14 +138,16 @@ export * from "@/schema/reports/daily"
       )
       await Bun.write(join(db, "src/schema", file), table('name: text("name"),'))
       await Bun.write(join(db, "src/schema/index.ts"), `export * from "@/schema/${path}"\n`)
-      generate(db)
+      await generate(db)
       await Bun.write(join(db, "src/schema", added), `export const ${name} = 1\n`)
       await syncIndex(dir)
-      generate(db)
+      await generate(db)
       const sql = [...new Bun.Glob("drizzle/*.sql").scanSync(db)].map((sqlFile) =>
         Bun.file(join(db, sqlFile)).text(),
       )
-      expect((await Promise.all(sql)).join("\n")).not.toContain("DROP TABLE")
+      const text = (await Promise.all(sql)).join("\n")
+      expect(text).toContain("CREATE TABLE")
+      expect(text).not.toContain("DROP TABLE")
     },
     60_000,
   )

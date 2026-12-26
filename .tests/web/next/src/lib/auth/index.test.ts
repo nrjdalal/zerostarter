@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test"
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { fromRoot } from "../../../../../root"
@@ -58,15 +58,13 @@ describe("auth.api.getSession", () => {
 
   test("an API that never answers gives up after 5 s instead of holding the page", async () => {
     globalThis.fetch = ((_url: URL, init?: RequestInit) =>
-      new Promise((resolve, reject) => {
-        const late = setTimeout(() => resolve(new Response("null")), 6500)
-        init?.signal?.addEventListener("abort", () => {
-          clearTimeout(late)
-          reject(init.signal?.reason)
-        })
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason))
       })) as unknown as typeof fetch
-    const started = performance.now()
-    await expect(auth.api.getSession()).rejects.toThrow()
-    expect(performance.now() - started).toBeLessThan(6000)
-  }, 8000)
+    // WHY: the read's own 5 s pass at once here
+    const timeout = AbortSignal.timeout.bind(AbortSignal)
+    using asked = spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(1))
+    await expect(auth.api.getSession()).rejects.toThrow("timed out")
+    expect(asked.mock.calls).toEqual([[5000]])
+  })
 })
