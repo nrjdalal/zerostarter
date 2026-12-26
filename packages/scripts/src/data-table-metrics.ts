@@ -46,12 +46,8 @@ const calculatorPx = (label: string): number => {
   let widthPx = 0
   let previous = ""
   for (const char of label) {
-    const advance = advances[char]
-    widthPx += advance !== undefined ? advance : average
-    if (previous) {
-      const pair = kerning[previous + char]
-      if (pair !== undefined) widthPx += pair
-    }
+    widthPx += advances[char] ?? average
+    if (previous) widthPx += kerning[previous + char] ?? 0
     previous = char
   }
   return widthPx
