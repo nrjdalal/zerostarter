@@ -12,7 +12,8 @@ import {
   RiMoreLine,
 } from "@remixicon/react"
 import type { RemixiconComponentType } from "@remixicon/react"
-import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import type { InfiniteData } from "@tanstack/react-query"
 import { flexRender, useTable } from "@tanstack/react-table"
 import type {
   Column,
@@ -324,7 +325,8 @@ export const useDataTable = <TRow extends RowData>({
     initialPageParam: 1,
     // The server says whether another page exists, so nothing here has to infer it from how many rows have accumulated against a total that may have moved.
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
-    placeholderData: keepPreviousData,
+    // WHY: keepPreviousData is one function for good, so the query holds on to the rows it first gave, and a change patched into them would not show
+    placeholderData: (previous) => previous,
   })
   // oxlint-enable perfectionist/sort-objects
 
@@ -343,10 +345,22 @@ export const useDataTable = <TRow extends RowData>({
   const queryClient = useQueryClient()
   const [, redraw] = useState({})
   const refresh = () => {
-    const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
-    // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
+    // WHY: invalidating joins a view's first load instead of cancelling it, and its answer from before the write would count as fresh
+    void queryClient.cancelQueries({ queryKey: [queryKey] })
+    return queryClient.invalidateQueries({ queryKey: [queryKey] })
+  }
+  // WHY: a write's answer says what changed, so the loaded rows take it at once, not once every page has reloaded
+  const patch = (change: (row: TRow) => TRow) => {
+    queryClient.setQueriesData<InfiniteData<DataTablePage<TRow>>>(
+      { queryKey: [queryKey] },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({ ...page, rows: page.rows.map(change) })),
+        },
+    )
+    // WHY: the query tells the table of a change one task later, and a cell that lets go of its own value first, as the role menu does, would show the old one until then
     redraw({})
-    return reloaded
   }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
   const refreshing =
@@ -375,7 +389,7 @@ export const useDataTable = <TRow extends RowData>({
     getRowId,
     manualFiltering: true,
     manualSorting: true,
-    meta: { refresh },
+    meta: { patch, refresh },
     onColumnFiltersChange,
     onGlobalFilterChange,
     onRowSelectionChange: setRowSelection,
@@ -386,6 +400,7 @@ export const useDataTable = <TRow extends RowData>({
   return {
     error: query.error,
     isError: query.isError,
+    patch,
     refetch: query.refetch,
     refresh,
     // The filtered model, so what the selection bar counts and what an action touches cannot drift apart on a client-filtered table.
