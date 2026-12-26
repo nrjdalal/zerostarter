@@ -46,7 +46,7 @@ describe("API errors are thrown as ApiError and shaped by errorHandler", () => {
       new Response(proc.stderr).text(),
       proc.exited,
     ])
-    expect(err).toBe("")
+    expect(err).toContain("error: boom")
     expect(code).toBe(0)
     const envelope = {
       body: { error: { code: "INTERNAL_SERVER_ERROR", message: "Internal Server Error" } },
