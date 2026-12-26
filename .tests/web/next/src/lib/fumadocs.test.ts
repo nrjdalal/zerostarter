@@ -18,3 +18,9 @@ test("the docs, blog and console docs layouts share ContentLayout's fumadocs chr
     expect(source).not.toContain("fumadocs-ui/")
   }
 })
+
+test("the previous and next links get their own descriptions, since the layout's tree holds none", async () => {
+  const source = await Bun.file(fromRoot("web/next/src/lib/fumadocs.tsx")).text()
+  expect(source).toContain("tree={leanTree(source.tree())}")
+  expect(source).toContain("items: findNeighbour(cs.tree(), page.url)")
+})

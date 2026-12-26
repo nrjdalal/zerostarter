@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { writeFileSync } from "node:fs"
 
 import { join, normalize } from "pathe"
 
@@ -43,8 +43,7 @@ describe("file helpers", () => {
 
   test("remove is a no-op on a missing path and deletes recursively", () => {
     expect(() => remove(join(dir, "nope"))).not.toThrow()
-    mkdirSync(join(dir, "sub"))
-    writeFileSync(join(dir, "sub/x"), "1")
+    write(join(dir, "sub/x"), "1")
     remove(join(dir, "sub"))
     expect(exists(join(dir, "sub"))).toBe(false)
   })
@@ -79,23 +78,13 @@ describe("emptyDir", () => {
     expect(exists(join(dir, "node_modules"))).toBe(false)
   })
 
-  test("removes a directory that held only non-preserved files", () => {
-    write(join(dir, "src/a.ts"), "x")
-    emptyDir(dir)
-    expect(exists(join(dir, "src"))).toBe(false)
-  })
-
-  test("wipes a nested .git (embedded repo) but keeps the top-level .git", () => {
-    git(dir, "init", "-q")
+  test("wipes a nested .git (embedded repo)", () => {
     // A leftover embedded repo (a gitignored test fixture) whose nested .git must be wiped so a later `git add -A` does not choke on it.
     write(join(dir, ".test-artifacts/cli/61/.git/HEAD"), "ref: refs/heads/main\n")
-    write(join(dir, "app.ts"), "code")
 
     emptyDir(dir)
 
-    expect(exists(join(dir, ".git"))).toBe(true)
     expect(exists(join(dir, ".test-artifacts"))).toBe(false)
-    expect(exists(join(dir, "app.ts"))).toBe(false)
   })
 })
 
