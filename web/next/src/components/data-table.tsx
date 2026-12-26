@@ -309,9 +309,10 @@ export const useDataTable = <TRow extends RowData>({
     return record
   }, [columnFilters])
 
+  const pagesKey = [queryKey, search, sorting, filters]
   // oxlint-disable perfectionist/sort-objects -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
   const query = useInfiniteQuery({
-    queryKey: [queryKey, search, sorting, filters],
+    queryKey: pagesKey,
     queryFn: ({ pageParam }) =>
       fetchPage({
         filters,
@@ -340,7 +341,16 @@ export const useDataTable = <TRow extends RowData>({
   const total = query.data ? query.data.pages[query.data.pages.length - 1].total : undefined
 
   const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [queryKey] })
+  const [, redraw] = useState({})
+  const refresh = () => {
+    const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
+    // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
+    redraw({})
+    return reloaded
+  }
+  // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
+  const refreshing =
+    query.fetchStatus !== "idle" && queryClient.getQueryState(pagesKey)?.isInvalidated
 
   const scope = selectionKey(filters, search, sorting)
   const [stored, setStored] = useState<ScopedSelection>({ key: scope, rows: {} })
@@ -383,7 +393,7 @@ export const useDataTable = <TRow extends RowData>({
     table,
     tableProps: {
       errorMessage: query.error ? query.error.message : undefined,
-      hasMore: query.hasNextPage,
+      hasMore: query.hasNextPage && !refreshing,
       isError: query.isError,
       isLoading: query.isPending,
       isLoadingMore: query.isFetchingNextPage,
