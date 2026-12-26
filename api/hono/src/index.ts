@@ -36,7 +36,9 @@ app.use(
     origin: env.HONO_TRUSTED_ORIGINS,
   }),
   securityHeadersMiddleware,
-  logger(),
+  logger((message) =>
+    console.log(message.replace(/\?\S*/, (query) => query.replace(/=[^&]*/g, ""))),
+  ),
   rateLimiterMiddleware,
 )
 

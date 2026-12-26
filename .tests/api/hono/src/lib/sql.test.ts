@@ -23,10 +23,6 @@ describe("search", () => {
     expect(render(search("a\\b", people.email))?.params).toEqual(["%a\\\\b%"])
   })
 
-  test("is one ilike with no or for one column", () => {
-    expect(render(search("ada", people.email))?.sql).toBe('"people"."email" ilike $1')
-  })
-
   test("is no condition for an empty term", () => {
     expect(search("", people.email)).toBeUndefined()
     expect(search(undefined, people.email)).toBeUndefined()

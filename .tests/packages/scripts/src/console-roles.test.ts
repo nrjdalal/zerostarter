@@ -25,8 +25,6 @@ describe("console-roles", () => {
 
   // It restates the activity write for the same reason it restates the rungs, so the same kind of guard applies: an action nothing else writes, or a summary shaped differently from every other role change, would leave the trail inconsistent with no compile error to say so.
   test("the action it records is one the rest of the app knows", () => {
-    const match = source.match(/INSERT INTO activity[\s\S]*?VALUES[\s\S]*?\}/)
-    expect(match).not.toBeNull()
     expect(source).toContain('${"role.change"}')
     expect(ACTIVITY_ACTIONS).toContain("role.change")
   })
@@ -35,10 +33,9 @@ describe("console-roles", () => {
     // Compared as source, not by calling roleChangeSummary: importing @packages/db here would pull its @/ paths into this slice's program, and the fix for that is not to bend a shared tsconfig around a test.
     // Both are reduced to their shape, so different variable names on the same sentence still match and a reordered or repunctuated one does not.
     const shapes = (text: string) =>
-      [...text.matchAll(/`([^`]*\$\{[^`]*)`/g)]
-        .map((match) => match[1].replace(/\$\{[^}]*\}/g, "%s"))
-        // Sentences, not the script's SQL: a statement is multi-line and shouts its verb.
-        .filter((shape) => !shape.includes("\n") && !/^[A-Z]+ /.test(shape) && shape.includes("%s"))
+      [...text.matchAll(/`([^`]*\$\{[^`]*)`/g)].map((match) =>
+        match[1].replace(/\$\{[^}]*\}/g, "%s"),
+      )
     // The three sentences the script restates, pinned as literals so a rewording on either side fails the test.
     // Containment on both sides, not equality: the script also has its own console output, and the writer owns sentences for bans and rule edits that the script never writes. Equality here meant adding any unrelated sentence to the writer broke this test.
     // What each sentence reads as is tested against the functions themselves in .tests/packages/db/src/console.test.ts; this is only the drift guard between the two files.

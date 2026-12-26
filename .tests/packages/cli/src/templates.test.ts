@@ -68,12 +68,8 @@ test("generated docs.config.ts is a valid DocsConfig satisfies block", () => {
 test("agentsTemplate carries the skills-table markers the fork's pre-commit hook needs", () => {
   const out = agentsTemplate()
   for (const id of ["custom", "vendored"]) {
-    expect(out).toContain(`<!-- skills:${id} -->`)
-    expect(out).toContain(`<!-- /skills:${id} -->`)
     // the same shape packages/scripts/src/skills-manager.ts matches when it rewrites a region
-    expect(new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`).test(out)).toBe(
-      true,
-    )
+    expect(out).toMatch(new RegExp(`(<!-- skills:${id} -->)[\\s\\S]*?(<!-- /skills:${id} -->)`))
   }
 })
 

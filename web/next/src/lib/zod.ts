@@ -1,6 +1,6 @@
 import { config } from "zod/mini"
 
-// WHY: Mini ships no locale, so a rule with no words of its own takes one of these. Every web file imports Zod from here, as .oxlintrc.jsonc enforces.
+// WHY: Mini ships no locale, so a rule with no words of its own takes one of these. Every web file but a docs collection imports Zod from here, as .oxlintrc.jsonc refuses a direct import.
 config({
   customError: ({ code, input, maximum, minimum, origin }) => {
     if (code === "invalid_type" && (input ?? "") === "") return "Fill this in."
@@ -11,5 +11,5 @@ config({
   },
 })
 
-// WHY: a named re-export, since Bun.build drops the binding of `export *` from an external module (fixed in Bun 1.5, but Vercel still builds on 1.4.x) and fumadocs-mdx bundles src/lib/source.ts with it on Bun.
-export { z } from "zod/mini"
+// WHY: `export *` lets the build drop the parts of Zod that no page uses, where a named re-export of z keeps all of it. A docs collection file imports @/lib/zod-content instead, since on Bun 1.4.x, which Vercel builds on, this form stops its build with `mini is not defined`.
+export * from "zod/mini"

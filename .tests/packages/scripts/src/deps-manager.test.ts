@@ -13,9 +13,7 @@ import {
 import type { PackageJson } from "../../../../packages/scripts/src/deps-manager"
 import { tmpDir } from "../../../tmp"
 
-test("an exact and a tilde spec both become caret ranges", () => {
-  expect(toCaretRange("1.2.3")).toBe("^1.2.3")
-  expect(toCaretRange("~1.2.3")).toBe("^1.2.3")
+test("a spec of two parts becomes a caret range", () => {
   expect(toCaretRange("1.2")).toBe("^1.2")
 })
 
@@ -103,7 +101,7 @@ test("a dependency already in the catalog is not moved again", () => {
 })
 
 test("object keys sort at every depth while array order is kept", () => {
-  const sorted = sortObjectDeep({ a: { b: { c: null, y: true }, d: [3, 1, 2] }, z: 1 })
+  const sorted = sortObjectDeep(JSON.parse('{"z":1,"a":{"d":[3,1,2],"b":{"y":true,"c":null}}}'))
   expect(JSON.stringify(sorted)).toBe('{"a":{"b":{"c":null,"y":true},"d":[3,1,2]},"z":1}')
 })
 

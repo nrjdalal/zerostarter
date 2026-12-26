@@ -1,5 +1,6 @@
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
+import { findNeighbour } from "fumadocs-core/page-tree"
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
 import { RootProvider } from "fumadocs-ui/provider/next"
@@ -11,6 +12,7 @@ import { CopyAsMarkdown } from "@/components/docs/copy-as-markdown"
 import { formatBlogDate, toBlogDate } from "@/lib/blog-policy"
 import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
+import { leanTree } from "@/lib/page-tree"
 import { getMDXComponents } from "@/mdx-components"
 
 // WHY: Fumadocs looks a text up by its English and, in brackets, the place it shows.
@@ -31,7 +33,11 @@ export const ContentLayout = <K extends ContentKind>({
 }) => {
   return (
     <RootProvider i18n={{ translations: searchWords }} theme={{ enabled: false }} search={search}>
-      <DocsLayout nav={{ enabled: false }} sidebar={{ enabled: false }} tree={source.tree()}>
+      <DocsLayout
+        nav={{ enabled: false }}
+        sidebar={{ enabled: false }}
+        tree={leanTree(source.tree())}
+      >
         {children}
       </DocsLayout>
     </RootProvider>
@@ -54,33 +60,37 @@ export const renderPageContent = async <K extends ContentKind>(
   const publishedAt = article?.data.publishedAt
 
   return (
-    <DocsPage
-      toc={isBlogMainPage ? undefined : toc}
-      full={page.data.full}
-      footer={isBlogMainPage ? { enabled: false } : undefined}
-    >
-      <DocsTitle>
-        {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}
-      </DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
-      <DocsBody>
-        <MDX
-          components={getMDXComponents({
-            a: cs.relativeLink(page),
-          })}
-        />
-      </DocsBody>
-      {article && publishedAt && (
-        <div className="not-prose mt-4 flex flex-wrap justify-end gap-x-3 gap-y-1 text-right text-sm text-muted-foreground">
-          <time dateTime={publishedAt}>Published {formatBlogDate(publishedAt)}</time>
-          {article.data.updatedAt && article.data.updatedAt !== publishedAt && (
-            <time dateTime={article.data.updatedAt}>
-              Updated {formatBlogDate(article.data.updatedAt)}
-            </time>
-          )}
-        </div>
-      )}
-    </DocsPage>
+    <>
+      {/* WHY: Fumadocs reserves the right column from the column's own element, which the HTML holds after the article, so this reserves it first */}
+      {!page.data.full && <div className="hidden xl:layout:[--fd-toc-width:268px]" />}
+      <DocsPage
+        toc={isBlogMainPage ? undefined : toc}
+        full={page.data.full}
+        footer={isBlogMainPage ? { enabled: false } : { items: findNeighbour(cs.tree(), page.url) }}
+      >
+        <DocsTitle>
+          {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}
+        </DocsTitle>
+        <DocsDescription>{page.data.description}</DocsDescription>
+        <DocsBody>
+          <MDX
+            components={getMDXComponents({
+              a: cs.relativeLink(page),
+            })}
+          />
+        </DocsBody>
+        {article && publishedAt && (
+          <div className="not-prose mt-4 flex flex-wrap justify-end gap-x-3 gap-y-1 text-right text-sm text-muted-foreground">
+            <time dateTime={publishedAt}>Published {formatBlogDate(publishedAt)}</time>
+            {article.data.updatedAt && article.data.updatedAt !== publishedAt && (
+              <time dateTime={article.data.updatedAt}>
+                Updated {formatBlogDate(article.data.updatedAt)}
+              </time>
+            )}
+          </div>
+        )}
+      </DocsPage>
+    </>
   )
 }
 
