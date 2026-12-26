@@ -74,11 +74,14 @@ let refused = ""
 let row: string | null = null
 let sent: string[] = []
 let slow = ""
+// WHY: each switch stamps the session's row, so a switch away and back never reads as the session from before it.
+let updatedAt = 0
 
 const answers: Record<string, (request: { body: any; url: URL }) => Response> = {
   "get-session": ({ url }) => {
     if (url.searchParams.get("disableCookieCache")) cookie = row
-    return Response.json({ session: { id: "session-1", activeOrganizationId: cookie }, user: USER })
+    const session = { id: "session-1", activeOrganizationId: cookie, updatedAt }
+    return Response.json({ session, user: USER })
   },
   "organization/create": ({ body }) => {
     joined = [...joined, { ...org("new"), name: body.name }]
@@ -97,6 +100,7 @@ const answers: Record<string, (request: { body: any; url: URL }) => Response> = 
   "organization/list": () => Response.json(joined.slice(0, 100)),
   "organization/set-active": ({ body }) => {
     row = cookie = body.organizationId
+    updatedAt++
     return Response.json(joined.find(({ id }) => id === cookie))
   },
 }
@@ -266,14 +270,32 @@ describe("org switcher's name", () => {
     })
   })
 
-  test("a switch made elsewhere shows on the next read of the session", async () => {
+  test("a switch back in another tab shows, though this tab has not read its own switch yet", async () => {
+    joined = [org("a"), org("b")]
+    cookie = row = "a"
+    await withSwitcher(async ({ press, seen }) => {
+      sent = []
+      await press("Org a")
+      await press("Org b")
+      await until(() => sent.includes("organization/set-active"))
+      cookie = row = "a"
+      updatedAt++
+      await settle()
+      expect(sent).toEqual(["organization/set-active", "get-session"])
+      expect(seen.at(-1)).toBe("Org a")
+    })
+  })
+
+  test("a later switch in another tab shows on the next read of the session", async () => {
     joined = [org("a"), org("b")]
     cookie = row = "a"
     await withSwitcher(async ({ press, seen }) => {
       await press("Org a")
       await press("Org b")
       await settle()
+      expect(seen.at(-1)).toBe("Org b")
       cookie = row = "a"
+      updatedAt++
       await authClient.$store.atoms.session!.get().refetch()
       await settle()
       expect(seen.at(-1)).toBe("Org a")
