@@ -37,4 +37,6 @@ jobs:
       - name: Delete the skipped run
         if: steps.ship.outputs.head == github.event.workflow_run.head_sha
         continue-on-error: true
-        run: gh api -X DELETE "repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}"
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$RUN_ID"

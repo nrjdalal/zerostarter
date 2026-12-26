@@ -18,7 +18,6 @@ const UPSTREAM_REF = "main" // the branch the CLI scaffolds and syncs a fork fro
 
 type Skill = {
   name: string
-  description: string
   summary: string
   source: string
   dir: string
@@ -62,7 +61,6 @@ const readSkills = async (): Promise<Skill[]> => {
       throw new Error(`${rel}: frontmatter needs name, description, and source`)
     skills.push({
       name: fm.name,
-      description: fm.description,
       dir: rel.split("/")[0]!,
       file,
       source: fm.source,

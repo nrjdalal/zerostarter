@@ -195,3 +195,46 @@ test.each([
   expect(await proc.exited, stderr).toBe(0)
   expect(JSON.parse(stdout.trim().split("\n").at(-1)!)).toEqual([302, location])
 })
+
+// WHY: the app's own auth and driver, with the one call that reaches Postgres answering no rows and keeping its statement
+const STATEMENTS = `
+import { auth } from "@packages/auth"
+import { db } from "@packages/db"
+import { makeSignature } from "better-auth/crypto"
+
+const statements = []
+db.$client.unsafe = (statement) => {
+  statements.push(statement)
+  const rows = Promise.resolve([])
+  return Object.assign(rows, { values: () => rows })
+}
+const { authCookies, secret } = await auth.$context
+const signed = encodeURIComponent("token." + (await makeSignature("token", secret)))
+const headers = new Headers({ cookie: authCookies.sessionToken.name + "=" + signed })
+await auth.api.getSession({ headers })
+console.log(JSON.stringify(statements))
+`
+
+test("a session read asks for the session and its person in one statement", async () => {
+  const proc = Bun.spawn([process.execPath, "-e", STATEMENTS], {
+    cwd: fromRoot("packages/auth"),
+    env: {
+      ...process.env,
+      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
+      NODE_ENV: "test",
+      SKIP_ENV_VALIDATION: "true",
+      VERCEL: "",
+    },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [stdout, stderr] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ])
+  expect(await proc.exited, stderr).toBe(0)
+  const statements: string[] = JSON.parse(stdout.trim().split("\n").at(-1)!)
+  expect(statements).toHaveLength(1)
+  expect(statements[0]).toContain('from "session"')
+  expect(statements[0]).toContain('from "user"')
+})

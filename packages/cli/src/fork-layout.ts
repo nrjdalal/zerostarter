@@ -9,19 +9,16 @@ const PRESERVE_MARKER = "# PRESERVE_ON_SYNC"
 export const parseForkLayout = (gitpickignore: string): ForkLayout => {
   const excludes: string[] = []
   let preserve: string[] = []
-  let preserveSet = false
   for (const line of gitpickignore.split("\n")) {
     const trimmed = line.trim()
     if (!trimmed) continue
-    if (!preserveSet && trimmed.startsWith(PRESERVE_MARKER)) {
+    if (trimmed.startsWith(PRESERVE_MARKER)) {
       preserve = trimmed
         .slice(PRESERVE_MARKER.length)
         .replace(/^\s*-\s*/, "")
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean)
-      preserveSet = true
-      continue
     }
     if (trimmed.startsWith("#")) continue
     excludes.push(trimmed)

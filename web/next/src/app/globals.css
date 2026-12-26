@@ -9,6 +9,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* WHY: JetBrains Mono loads late, so its stand-in is a system font of the same width, where next/font would stretch Arial and move the code. */
+@font-face {
+  font-family: "jetbrainsMono Fallback";
+  src:
+    local("Menlo Regular"), local("Menlo-Regular"), local("Courier New"), local("Liberation Mono");
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -141,6 +151,9 @@
       --tw-enter-scale: 1 !important;
       --tw-exit-scale: 1 !important;
     }
+  }
+  [data-slot="toast"] {
+    @apply wrap-anywhere;
   }
 }
 

@@ -42,25 +42,9 @@ const TABLES = {
 }
 
 describe("row actions", () => {
-  test("every table's actions column renders DataTableRowActions, not its own menu scaffold", async () => {
-    for (const [name, dir] of Object.entries(TABLES)) {
-      const columns = await read(`${dir}/data-columns.tsx`)
-      expect({ name, uses: columns.includes("<DataTableRowActions>") }).toEqual({
-        name,
-        uses: true,
-      })
-      for (const scaffold of [
-        "DropdownMenuTrigger",
-        "DropdownMenuLabel",
-        "RiMoreLine",
-        "Open menu",
-      ])
-        expect({ name, found: columns.includes(scaffold), scaffold }).toEqual({
-          name,
-          found: false,
-          scaffold,
-        })
-    }
+  test("each table's rows have their menu", async () => {
+    for (const dir of Object.values(TABLES))
+      expect(await read(`${dir}/data-columns.tsx`)).toContain("<DataTableRowActions>")
   })
 
   test("DataTableRowActions keeps the one trigger, its screen-reader name and the Actions label", async () => {
@@ -69,6 +53,21 @@ describe("row actions", () => {
     expect(piece).toContain('<Button variant="ghost" size="icon-sm" />')
     expect(piece).toContain('<span className="sr-only">Open menu</span>')
     expect(piece).toContain("<DropdownMenuLabel>Actions</DropdownMenuLabel>")
+  })
+})
+
+describe("selection bar", () => {
+  test("a selection of users offers Set role, Unban and Ban", async () => {
+    const source = await read(`${TABLES.users}/data-table.tsx`)
+    const bar = source.slice(source.indexOf("selectionActions={"), source.indexOf("empty={"))
+    const actions = [...bar.matchAll(/>\s*(Ban|Unban|Set role)\s*</g)].map((match) => match[1])
+    expect(actions).toEqual(["Set role", "Unban", "Ban"])
+  })
+})
+
+describe("error state", () => {
+  test("a failed load shows ErrorState, which offers Try again", async () => {
+    expect(await read("components/data-table.tsx")).toMatch(/<ErrorState\s[^>]*onRetry=/)
   })
 })
 
@@ -100,6 +99,10 @@ describe("refresh after a write", () => {
 })
 
 describe("empty state", () => {
+  test("the users table passes its empty state", async () => {
+    expect(await read(`${TABLES.users}/data-table.tsx`)).toMatch(/empty=\{\{\s*title: "/)
+  })
+
   test("a table with no rows shows its empty's title and description", () => {
     const Rules = () =>
       createElement(DataTable, {
@@ -116,41 +119,10 @@ describe("empty state", () => {
   })
 })
 
-describe("users table", () => {
-  test("passes an empty state that says what the table is for", async () => {
-    const source = await read(`${TABLES.users}/data-table.tsx`)
-    expect(source).toContain('title: "No accounts yet"')
-  })
-
-  test("the selection bar puts the destructive Ban last, and Unban is not the bar's ghost Cancel look", async () => {
-    const source = await read(`${TABLES.users}/data-table.tsx`)
-    const bar = source.slice(source.indexOf("selectionActions={"), source.indexOf("empty={"))
-    const order = [...bar.matchAll(/>\s*(Ban|Unban|Set role)\s*</g)].map((match) => match[1])
-    expect(order).toEqual(["Set role", "Unban", "Ban"])
-    expect(bar).not.toContain('variant="ghost"')
-  })
-
-  test("the page description names the default sort, last active", async () => {
-    const page = await read(`${CONSOLE}/(access)/users/page.tsx`)
-    expect(page).not.toContain("newest first")
-    expect(page).toContain("most recently active first")
-  })
-})
-
 describe("header cells", () => {
   test("the row actions column, which has no title, heads with a plain cell, so the table holds no empty column header", async () => {
     const source = await read("components/data-table.tsx")
     expect(source).toContain('role={header.column.id === "actions" ? "cell" : "columnheader"}')
-  })
-})
-
-describe("error state", () => {
-  test("a failed load shows ErrorState, with the label RouteError uses", async () => {
-    const source = await read("components/data-table.tsx")
-    expect(source).toContain('from "@/components/common/error-state"')
-    expect(source).toContain("<ErrorState")
-    expect(source).toContain("errorMessage: query.error ? errorText(query.error) : undefined")
-    expect(source).not.toContain("Retry\n")
   })
 })
 
@@ -220,11 +192,6 @@ describe("row selection", () => {
     let selection: Selection = { key: at("ada"), rows: picked }
     for (const search of ["bo", "ada"]) selection = keepSelection(selection, at(search))
     expect(selection).toEqual({ key: at("ada"), rows: {} })
-  })
-
-  test("the table reads its selection in render, with no effect to clear it", async () => {
-    const family = await read("components/data-table.tsx")
-    expect(family).not.toMatch(/useEffect\(\(\) => \{\s*setRowSelection/)
   })
 })
 

@@ -41,18 +41,7 @@ The Oxc extension reads the project's root lint config, and Run on Save runs the
 
 [Cursor](https://cursor.com) reads the same `.vscode/` config, so both extensions work with no extra setup.
 
-## From the terminal
-
-No editor integration required. The same checks run from the shell, and again on commit:
-
-```bash
-bun run format          # format the tree with bun fmt
-bun run format:check    # check formatting without writing
-bun run format:changed  # check only the files that differ from canary
-bun run lint            # lint the tree with Oxlint
-```
-
 ## Next
 
-- [Code Quality](/docs/manage/code-quality): how lint and format run automatically on every commit.
+- [Code Quality](/docs/manage/code-quality): the lint and format commands, and how they run on every commit.
 - [Working with Agents](/docs/getting-started/working-with-agents): the AGENTS.md and skills Cursor and Claude Code read.

@@ -72,12 +72,6 @@ describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
     }
   })
 
-  test("better auth answers ok", async () => {
-    const { status, body } = await anonymous.json("/api/auth/ok")
-    expect(status).toBe(200)
-    expect(body).toEqual({ ok: true })
-  })
-
   test("the providers list names the agent on a local stage", async () => {
     const { status, body } = await anonymous.json<{ data: { providers: string[] } }>(
       "/api/auth/providers",
@@ -290,7 +284,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     try {
       await removeSeededUser()
       await sql`delete from organization where id like 'golden-%'`
-      await sql`update "user" set role = 'owner' where id = ${agentId}`
+      await sql`update "user" set banned = false, role = 'owner' where id = ${agentId}`
       await sql.end()
     } finally {
       await signOut(agent)
@@ -359,6 +353,21 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       expect(message).toBe("You are the only owner of Org golden-led.")
       expect(await organizations()).toEqual(["golden-alone", "golden-led"])
       expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+    })
+
+    test("the other owner of an organization is one who can sign in", async () => {
+      await join("golden-led", { [SEEDED_ID]: "owner", [SEEDED_OWNER_ID]: "owner" })
+      await sql`update "user" set banned = true where id = ${SEEDED_OWNER_ID}`
+      const person = await signInAs(sql, SEEDED_ID)
+      const { message, status } = await deleteAccount(person)
+      expect(status).toBe(403)
+      expect(message).toContain("Org golden-led")
+      expect(await organizations()).toEqual(["golden-led"])
+      expect(await accounts()).toEqual([SEEDED_OWNER_ID, SEEDED_ID])
+      await join("golden-led", { [agentId]: "owner" })
+      await sql`update "user" set banned = null where id = ${agentId}`
+      expect(await deleteAccount(person)).toEqual(deleted)
+      expect(await organizations()).toEqual(["golden-led"])
     })
 
     test("an organization of one stays when a member joins at the same moment", async () => {

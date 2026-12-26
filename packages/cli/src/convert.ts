@@ -17,11 +17,9 @@ import {
 } from "@/templates"
 import type { Brand, FeatureFlags } from "@/templates"
 
-const p = (root: string, ...parts: string[]): string => join(root, ...parts)
-
 // Remove the fork excludes the .gitpickignore names, then drop the ignore file (a no-op for gitpick fetches, which never copy those paths). Each exclude must be a literal path: a glob would diverge from gitpick's own fetch, so fail loudly rather than half-match. It must also sit inside the root: an in-place convert reads the checkout's own .gitpickignore, not the starter's, so an entry that climbs out (or names the root itself) would delete the user's files.
 const removeForkExcludes = (root: string): void => {
-  const ignore = p(root, ".gitpickignore")
+  const ignore = join(root, ".gitpickignore")
   if (!exists(ignore)) return
   const base = resolve(root)
   const refuse = (path: string, reason: string): never => {
@@ -61,29 +59,28 @@ const scaffoldContent = (root: string, brand: Brand): void => {
     .map((n) => String(n).padStart(2, "0"))
     .join("-")
   const today = local < utc ? local : utc
-  write(p(root, "web/next/content/docs/index.mdx"), docsIndexTemplate())
-  write(p(root, "web/next/content/blog/index.mdx"), blogIndexTemplate(today))
-  write(p(root, "web/next/content/blog/hello-world.mdx"), sampleBlogPostTemplate(today))
-  write(p(root, "web/next/content/console/docs/index.mdx"), consoleIndexTemplate())
-  write(p(root, "web/next/docs.config.ts"), docsConfigTemplate())
-  write(p(root, "web/next/public/.gitkeep"), "")
-  write(p(root, "web/next/src/app/page.tsx"), homeTemplate())
-  write(p(root, "README.md"), readmeTemplate(brand))
+  write(join(root, "web/next/content/docs/index.mdx"), docsIndexTemplate())
+  write(join(root, "web/next/content/blog/index.mdx"), blogIndexTemplate(today))
+  write(join(root, "web/next/content/blog/hello-world.mdx"), sampleBlogPostTemplate(today))
+  write(join(root, "web/next/content/console/docs/index.mdx"), consoleIndexTemplate())
+  write(join(root, "web/next/docs.config.ts"), docsConfigTemplate())
+  write(join(root, "web/next/public/.gitkeep"), "")
+  write(join(root, "web/next/src/app/page.tsx"), homeTemplate())
+  write(join(root, "README.md"), readmeTemplate(brand))
 }
 
 export const MARKETING_FONTS = "web/next/src/lib/marketing/fonts.ts"
 
 // True when the fork already owns a marketing fonts module. Sync reads this before the overlay: web/next/src/lib/marketing/ is fork-excluded, so anything there is the fork's own and only a module the overlay introduced means the exclude drifted.
-export const ownsMarketingFonts = (root: string): boolean => exists(p(root, MARKETING_FONTS))
+export const ownsMarketingFonts = (root: string): boolean => exists(join(root, MARKETING_FONTS))
 
 // Strip the dangling /hire entry the route excludes leave in the shared navbar, then fail loudly on drift. `forkOwnsMarketingFonts` marks a marketing fonts module that predates the overlay, which is the fork's own and not a leak.
 export const fixDangling = (root: string, forkOwnsMarketingFonts = false): void => {
-  const fontsPath = p(root, "web/next/src/lib/fonts.ts")
-  const marketingFontsPath = p(root, MARKETING_FONTS)
-  const navPath = p(root, "web/next/src/components/common/navbar.tsx")
+  const fontsPath = join(root, "web/next/src/lib/fonts.ts")
+  const navPath = join(root, "web/next/src/components/common/navbar.tsx")
   removeMatch(navPath, HIRE_NAV)
   // The author-only marketing fonts are wholesale fork-excluded (web/next/src/lib/marketing/ in .gitpickignore). If the module survived, that .gitpickignore path drifted; if the shared fonts.ts refers to fonts/marketing/, a marketing font leaked back into the file that ships to forks (whose woff2 dir does not).
-  if (exists(marketingFontsPath) && !forkOwnsMarketingFonts) {
+  if (ownsMarketingFonts(root) && !forkOwnsMarketingFonts) {
     throw new Error(
       "web/next/src/lib/marketing/fonts.ts survived the fork strip (add web/next/src/lib/marketing/ to .gitpickignore).",
     )
@@ -107,7 +104,7 @@ export const rebrandPortless = (root: string, slug: string): void => {
     // KEEP ORDER: each pair is [app folder, its portless name]
     ["api/hono", `api.${slug}`],
   ] as const) {
-    const appPath = p(root, rel, "package.json")
+    const appPath = join(root, rel, "package.json")
     const appPkg = readJson<Record<string, unknown>>(appPath)
     const portless = appPkg.portless
     // Fail loudly on drift, like fixDangling: a missing portless config means the dev-URL setup moved and a fork would silently keep zerostarter.localhost.
@@ -124,14 +121,14 @@ export const rebrandPortless = (root: string, slug: string): void => {
 
 // Re-apply the portless rebrand from the fork's own root package.json name, for sync, which has no brand prompt (mergePkg keeps the root's `name`). A missing name (never scaffolded) is a no-op.
 export const rebrandPortlessFromRoot = (root: string): void => {
-  const name = readJson<{ name?: string }>(p(root, "package.json")).name
+  const name = readJson<{ name?: string }>(join(root, "package.json")).name
   if (name) rebrandPortless(root, slugify(name))
 }
 
 const rebrand = (root: string, b: Brand, features: FeatureFlags): void => {
-  write(p(root, "packages/config/src/site.ts"), siteTemplate(b, features))
+  write(join(root, "packages/config/src/site.ts"), siteTemplate(b, features))
   const slug = slugify(b.name)
-  const path = p(root, "package.json")
+  const path = join(root, "package.json")
   const pkg = readJson<Record<string, unknown>>(path)
   pkg.name = slug
   pkg.version = "0.0.0"

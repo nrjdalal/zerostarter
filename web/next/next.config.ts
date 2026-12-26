@@ -60,8 +60,8 @@ const parseUrl = (url: string | undefined) => {
   }
 }
 
-// Dev-only: Next 16 blocks cross-origin dev requests; behind portless the browser Host is a named .localhost subdomain, so allow the app's base domain and its subdomains. A single `*` (one label) is enough: the web dev server only ever sees its own host, portless-prefixed with the worktree branch as a single leftmost label.
-const appDevHost = parseUrl(env.NEXT_PUBLIC_APP_URL)?.hostname.split(".").slice(-2).join(".")
+// WHY: next dev allows every .localhost name by itself, and any other address only when it is named here: the app's own host, and one label before it
+const appDevHost = parseUrl(env.NEXT_PUBLIC_APP_URL)?.hostname
 
 const apiOrigin = parseUrl(env.NEXT_PUBLIC_API_URL)?.origin
 const posthogSources = ["https://*.posthog.com", parseUrl(env.NEXT_PUBLIC_POSTHOG_HOST)?.origin]
@@ -119,9 +119,12 @@ const nextConfig: NextConfig = {
       source: "/((?!api/).*)",
     },
   ],
-  images: { formats: ["image/avif", "image/webp"] },
+  images: { formats: ["image/avif", "image/webp"], maximumDiskCacheSize: 100_000_000 },
   // Standalone is the Docker runner's input only. Vercel builds through a Next adapter, and since 16.3.0 an adapter build writes no .nft.json trace files, so the standalone copy step reads next-server.js.nft.json and fails the build with ENOENT.
-  ...(!process.env.VERCEL && { output: "standalone" as const }),
+  ...(!process.env.VERCEL && {
+    cacheHandler: resolve(process.cwd(), "cache-handler.cjs"),
+    output: "standalone" as const,
+  }),
   ...(appDevHost && { allowedDevOrigins: [appDevHost, `*.${appDevHost}`] }),
   ...(libc && {
     outputFileTracingExcludes: { "*": libcExcludes[libc] },
