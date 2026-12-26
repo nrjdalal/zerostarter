@@ -4,8 +4,8 @@ import { createRequire } from "node:module"
 import { fromRoot } from "../../../../root"
 
 const web = createRequire(fromRoot("web/next/package.json"))
-const real = await import(web.resolve("next/font/local"))
-// WHY: Next's build replaces the font loader, and outside a build it throws
+// WHY: the real module is an empty file that Next's build fills in, and Bun adds no export to a module it has loaded
+const real = {}
 mock.module(web.resolve("next/font/local"), () => ({
   ...real,
   default: ({ variable }: { variable: string }) => ({ variable }),
