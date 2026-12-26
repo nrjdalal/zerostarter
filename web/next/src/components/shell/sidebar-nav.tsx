@@ -1,11 +1,12 @@
 "use client"
 
 import { RiArrowRightSLine } from "@remixicon/react"
+import type { Route } from "next"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
+import type { ComponentProps } from "react"
 
-import { WarmLink } from "@/components/common/warm-link"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   SidebarGroup,
@@ -27,6 +28,34 @@ export const useSidebarClose = () => {
   return () => {
     if (isMobile) setOpenMobile(false)
   }
+}
+
+// WHY: asks for the whole page as the mouse or Tab reaches the link, not on a tap, which navigates anyway, and not for a reader who saves data
+const WarmLink = ({
+  href,
+  onFocus,
+  onPointerEnter,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href"> & { href: Route }) => {
+  const router = useRouter()
+  const warm = () => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+    if (!connection?.saveData) router.prefetch(href, { kind: "full" })
+  }
+  return (
+    <Link
+      {...props}
+      href={href}
+      onFocus={(e) => {
+        onFocus?.(e)
+        if (e.currentTarget.matches(":focus-visible")) warm()
+      }}
+      onPointerEnter={(e) => {
+        onPointerEnter?.(e)
+        if (e.pointerType === "mouse") warm()
+      }}
+    />
+  )
 }
 
 const collectItems = (nodes: NavNode[]): NavItem[] =>
