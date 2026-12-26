@@ -413,9 +413,9 @@ docker compose up --build`
                     migrations during deploy.
                   </p>
                   <div className="mt-3.5 flex flex-wrap gap-2">
-                    {/* KEEP ORDER: the Deploy card's chips, in the order the copy above them names them */}
+                    {/* KEEP ORDER: the two ways to deploy, then the database */}
                     {["Vercel", "Docker", "PostgreSQL"]
-                      .flatMap((name) => techStack.filter((tech) => tech.name === name))
+                      .map((name) => techStack.find((tech) => tech.name === name)!)
                       .map((tech) => (
                         <span
                           key={tech.name}

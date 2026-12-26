@@ -437,6 +437,7 @@ const setupGrainGL = (off: HTMLCanvasElement) => {
   return { buffer, frag, gl, program, u, vert }
 }
 
+// Resolve the oklch --chart-* tokens to sRGB via a 1x1 2D canvas, so the grain matches them exactly.
 const readStops = (): Float32Array => {
   const swatch = document.createElement("canvas")
   swatch.width = 1
