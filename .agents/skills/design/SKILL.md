@@ -38,7 +38,7 @@ When a change establishes or alters a convention, update this file in the same c
 
 - Semantic tokens only: `text-muted-foreground`, `bg-card`, `border-border`, `bg-sidebar`, and friends. No hardcoded hex, rgb, or hsl in classNames or inline styles. The one exception is takumi-rendered OG images, which have no theme context.
 - Light `--muted-foreground` is `oklch(0.54 0 0)`, darker than shadcn's `0.556`, so muted text holds 4.5:1 on `--muted` as well as on the background; `shadcn-customize.ts` writes it back after a shadcn sync.
-- Dark mode is `next-themes` (`attribute="class"`, `app/providers.tsx`), whose key, default and attribute `app/layout.tsx`'s head script repeats, so change both together; pair every `dark:` with a token.
+- Dark mode is `next-themes` (`attribute="class"`, `app/providers.tsx`), whose key, default and attribute `app/layout.tsx`'s head script and `app/global-error.tsx` repeat, so change all three together; pair every `dark:` with a token.
 - Success uses the `--success` token (green-600 light, green-500 dark, mirroring `--destructive`): `text-success`, `bg-success/10`, `border-success/20`. It is foreground-less, like `--destructive`.
 
 ## Layout and landmarks
