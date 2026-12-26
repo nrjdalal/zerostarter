@@ -1,13 +1,12 @@
 import localFont from "next/font/local"
 
 export const dmSans = localFont({
-  declarations: [{ prop: "font-family", value: "dmSans" }],
   src: "../fonts/dm-sans-latin-wght-normal.woff2",
   variable: "--font-dm-sans",
   weight: "100 1000",
 })
 
-// WHY: the italic is a face of the same family, declared alone so that only a page that draws it loads it.
+// WHY: the italic is a face of the family that next/font names after the export above, declared alone so that only a page that draws it loads it.
 export const dmSansItalic = localFont({
   adjustFontFallback: false,
   declarations: [{ prop: "font-family", value: "dmSans" }],
