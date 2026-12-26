@@ -15,6 +15,7 @@ const ERRORS = {
   auth: authErrorResponses,
   conflict: conflictErrorResponses,
   forbidden: forbiddenErrorResponses,
+  validation: validationErrorResponses,
 }
 
 type RouteOptions = {

@@ -17,7 +17,7 @@ import {
   securityHeaderMap,
   securityHeadersMiddleware,
 } from "@/middlewares"
-import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
+import { agentsRouter, authRouter, filesRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
 
@@ -122,6 +122,8 @@ socket.addEventListener("message", (event) => {
   )
   .route("/agents", agentsRouter)
   .route("/auth", authRouter)
+  // WHY: before /v1, whose session check would refuse a visitor who only reads a file.
+  .route("/v1/files", filesRouter)
   .route("/v1", v1Router)
   .route("/waitlist", waitlistRouter)
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.

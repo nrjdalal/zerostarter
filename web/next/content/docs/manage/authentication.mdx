@@ -199,14 +199,14 @@ A person deletes their own account at the end of [Settings](/docs/manage/dashboa
 - **An admin acting as that person** (a session with `impersonatedBy` set).
 - **A person who signed in more than a day ago.** Signing in again is all it takes.
 
-| Goes with the account                        | Stays                                                                                   |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Name, email address and picture              | The [activity log](/docs/manage/activity), which names people by email                  |
-| Sign-in methods and sessions                 | An [allowlist](/docs/manage/allowlist) rule for their address, and the rules they added |
-| Memberships, team seats and invitations sent | A [waitlist](/docs/manage/waitlist) signup with their address                           |
-| Every organization that has no other member  | Every organization that has one, and an invitation sent to their address                |
+| Goes with the account                                | Stays                                                                                   |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Name, email and [picture](/docs/manage/file-uploads) | The [activity log](/docs/manage/activity), which names people by email                  |
+| Sign-in methods and sessions                         | An [allowlist](/docs/manage/allowlist) rule for their address, and the rules they added |
+| Memberships, team seats and invitations sent         | A [waitlist](/docs/manage/waitlist) signup with their address                           |
+| Every organization that has no other member          | Every organization that has one, and an invitation sent to their address                |
 
-**Your own data** goes along when its `user_id` column cascades (`references(() => user.id, { onDelete: "cascade" })`). For what no foreign key reaches, such as a stored file or a customer at a payment service, use Better Auth's `afterDelete`:
+**Your own data** goes along when its `user_id` column cascades (`references(() => user.id, { onDelete: "cascade" })`). For what no foreign key reaches, such as a customer at a payment service, use Better Auth's `afterDelete`:
 
 ```ts
 // packages/auth/src/index.ts

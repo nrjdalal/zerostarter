@@ -259,7 +259,7 @@ describe("a sync against a local copy of the starter", () => {
     const SECRET = "mine/secret.txt"
     const SETTINGS = ".vscode/settings.json"
     const SITE = "packages/config/src/site.ts"
-    const TABLE = "packages/db/src/schema/file.ts"
+    const TABLE = "packages/db/src/schema/invoice.ts"
     const WORKFLOW = ".github/workflows/auto-labeler.yml"
     const starter = tmpDir("sync-starter")
     git(starter, "init", "-q", "-b", "main")
@@ -345,7 +345,7 @@ describe("a sync against a local copy of the starter", () => {
       starterPkg.replace('"scripts": {', '"scripts": { "a-new-script": "true",'),
     )
     await Bun.write(join(starter, "packages/extra/new.ts"), "export const isNew = true\n")
-    await Bun.write(join(starter, TABLE), "export const file = 1\n")
+    await Bun.write(join(starter, TABLE), "export const invoice = 1\n")
     git(starter, "add", "-A")
     git(starter, "commit", "-q", "-m", "new")
 
@@ -367,7 +367,7 @@ describe("a sync against a local copy of the starter", () => {
     }
     expect(readFileSync(join(project, NAVBAR), "utf8")).not.toContain("// old")
     const tables = readFileSync(join(project, "packages/db/src/schema/index.ts"), "utf8")
-    expect(tables).toContain('export * from "@/schema/file"\nexport * from "@/schema/ticket"\n')
+    expect(tables).toContain('export * from "@/schema/invoice"\nexport * from "@/schema/ticket"\n')
     expect(out).toContain(
       `Added new tables. Run bun run db:generate, then bun run db:migrate:\n  │  ${TABLE}\n`,
     )

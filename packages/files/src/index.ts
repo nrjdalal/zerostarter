@@ -28,3 +28,18 @@ if (!files && !isTest(env.NODE_ENV)) {
     "[files] uploads are off: set S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or FILES_DIR",
   )
 }
+
+export { FilesError } from "files-sdk"
+
+export const objectKey = (key: string, type: string) => `${key}.${type.split("/")[1]}`
+
+// WHY: called once the rows are gone, so nothing points at these files and a failure leaves only a stray one: it is logged and never thrown.
+export const removeStored = async (
+  rows: { key: string; mimeTypes: string[] }[],
+  storage = files,
+) => {
+  const keys = rows.flatMap(({ key, mimeTypes }) => mimeTypes.map((type) => objectKey(key, type)))
+  if (!storage || keys.length === 0) return
+  const { errors } = await storage.delete(keys).catch((error) => ({ errors: error }))
+  if (errors) console.error("[files] could not delete:", errors)
+}

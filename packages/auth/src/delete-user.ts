@@ -1,5 +1,6 @@
 import { DELETE_ACCOUNT_SIGN_IN_AGE } from "@packages/config/limits"
-import { db, member, organization, team, teamMember, user } from "@packages/db"
+import { db, file, member, organization, team, teamMember, user } from "@packages/db"
+import { removeStored } from "@packages/files"
 import type { GenericEndpointContext } from "better-auth"
 import { APIError } from "better-auth/api"
 import { and, asc, eq, gt, inArray, ne, or, sql } from "drizzle-orm"
@@ -27,7 +28,7 @@ export const deleteUser = async (
       message: "Sign in again to delete your account.",
     })
   }
-  await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx) => {
     // WHY: the owners and the account lock in id order, as the console's own writes do, so of the last two owners the second one waits and then reads the first one gone.
     const accounts = await tx
       .select({ id: user.id, banned: user.banned, role: user.role })
@@ -36,7 +37,7 @@ export const deleteUser = async (
       .orderBy(asc(user.id))
       .for("update")
     const self = accounts.find((account) => account.id === id)
-    if (!self) return
+    if (!self) return []
     if (isBanned(self)) {
       throw new APIError("FORBIDDEN", {
         message: "This account is banned, so it cannot be deleted.",
@@ -100,6 +101,9 @@ export const deleteUser = async (
           ),
         ),
       )
+    const rows = await tx.select().from(file).where(eq(file.userId, id))
     await tx.delete(user).where(eq(user.id, id))
+    return rows
   })
+  await removeStored(stored)
 }

@@ -1,9 +1,10 @@
-import { expect, test } from "bun:test"
+import { expect, spyOn, test } from "bun:test"
 
 import { resolve } from "pathe"
 
 process.env.SKIP_ENV_VALIDATION = "true"
-const { createFiles } = await import("../../../../packages/files/src/index")
+const { createFiles, objectKey, removeStored } =
+  await import("../../../../packages/files/src/index")
 const { tmpDir } = await import("../../../tmp")
 
 const BLANK = {
@@ -43,4 +44,30 @@ test("a folder gives back what it was given", async () => {
   expect(await (await files.download("user/a.webp")).arrayBuffer()).toEqual(
     new Uint8Array([1, 2]).buffer,
   )
+})
+
+const ROW = { key: "user/a", mimeTypes: ["image/avif", "image/webp"] }
+
+test("a stored file goes in all its types", async () => {
+  const files = createFiles({ ...BLANK, FILES_DIR: tmpDir("files") })!
+  for (const type of ROW.mimeTypes) await files.upload(objectKey(ROW.key, type), "a")
+  expect((await files.list()).items.map((item) => item.key)).toEqual(["user/a.avif", "user/a.webp"])
+  await removeStored([ROW], files)
+  expect((await files.list()).items).toEqual([])
+})
+
+test("a storage that fails or is off stops nothing, and each failure writes one line", async () => {
+  const log = spyOn(console, "error").mockImplementation(() => {})
+  try {
+    await removeStored([ROW], null)
+    expect(log).not.toHaveBeenCalled()
+    const files = createFiles({ ...BLANK, ...S3, S3_ENDPOINT: "http://127.0.0.1:1" })
+    await removeStored([ROW], files)
+    expect(log).toHaveBeenCalledTimes(1)
+    spyOn(files!, "delete").mockRejectedValue(new Error("down"))
+    await removeStored([ROW], files)
+    expect(log).toHaveBeenCalledTimes(2)
+  } finally {
+    log.mockRestore()
+  }
 })

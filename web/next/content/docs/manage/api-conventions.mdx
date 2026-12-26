@@ -164,7 +164,7 @@ The limiter keys each request by user id, then API key, then IP, and gives authe
 
 ### Auth
 
-`authMiddleware` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter.
+`authMiddleware` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter. A signed-in route takes a request from `HONO_TRUSTED_ORIGINS`, from the API itself, or with no `Origin`, as a phone app sends. A web app on an address outside that list gets 403.
 
 ### The console gate
 
