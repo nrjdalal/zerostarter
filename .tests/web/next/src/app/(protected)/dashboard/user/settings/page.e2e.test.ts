@@ -34,9 +34,6 @@ const until = (condition: string) => `new Promise((resolve) => {
   read()
 })`
 
-const button = (text: string) =>
-  `[...document.querySelectorAll("main button")].find((b) => b.textContent === "${text}")`
-
 const USER_MENU = `[...document.querySelectorAll("button")].find((b) => b.textContent.includes("${AGENT_EMAIL}"))`
 
 // WHY: the button is painted before React hydrates it, so the press repeats until the dialog opens.
@@ -213,7 +210,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
     await withAgent(async (agent) => {
       await using view = await openAs(agent)
       await view.navigate(`${WEB}${PATH}`)
-      await view.evaluate(until(button("Add picture")))
+      await view.evaluate(until(`document.querySelector("main input[type=file]")`))
       await view.evaluate(`window.sameLoad = true`)
       const { root } = await view.cdp<{ root: { nodeId: number } }>("DOM.getDocument")
       const { nodeId } = await view.cdp<{ nodeId: number }>("DOM.querySelector", {
@@ -222,9 +219,9 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
       })
       await view.cdp("DOM.setFileInputFiles", { nodeId, files: [path] })
       await view.evaluate(until(`${USER_MENU}?.querySelector("img")?.naturalWidth === 256`))
-      await view.evaluate(`${button("Remove")}.click()`)
+      await view.evaluate(`document.querySelector("[aria-label='Remove picture']").click()`)
       await view.evaluate(until(`${USER_MENU} && !${USER_MENU}.querySelector("img")`))
       expect(await view.evaluate<boolean>(`window.sameLoad`)).toBe(true)
     })
-  }, 30_000)
+  })
 })

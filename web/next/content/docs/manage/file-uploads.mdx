@@ -17,6 +17,7 @@ import { FILE_PRESETS } from "@packages/config/files"
 
 import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
+import { shrinkPicture } from "@/lib/files"
 
 export const PictureInput = () => (
   <input
@@ -24,8 +25,9 @@ export const PictureInput = () => (
     aria-label="Your picture"
     accept={FILE_PRESETS["user-avatar"].accept.join()}
     onChange={async ({ target }) => {
-      const file = target.files?.[0]
-      if (!file) return
+      const picked = target.files?.[0]
+      if (!picked) return
+      const file = await shrinkPicture(picked, FILE_PRESETS["user-avatar"]).catch(() => picked)
       const { error } = await unwrap(
         apiClient.v1.files.$post({ form: { file, preset: "user-avatar" } }),
       )
@@ -79,7 +81,7 @@ Your own code on the API can use `files` too. Build the whole key on the server,
 | `GET /api/v1/files/<id>`    | Anyone             | Answers AVIF or WebP, by the request's `Accept`                                   |
 | `DELETE /api/v1/files/<id>` | Its owner          | Deletes the file, and clears `user.image` if it was that file                     |
 
-A phone app sends the same request. The browser's shrinking only saves time: a photo under `maxSize` sent as it is gives the same result.
+A phone app sends the same request. The browser's shrinking saves time, and lets a photo over `maxSize` through. An app can send a photo under `maxSize`, up to 50 megapixels, as it is and get the same result.
 
 - **The server checks what a file really is**, by its bytes and never by its name. It takes AVIF, JPEG, PNG and WebP up to 50 megapixels, and drops all metadata, a photo's place included.
 - **A new picture gets a new id**, so a read is cached for good. The one before it is deleted in the same request.

@@ -13,6 +13,7 @@ process.env.SKIP_ENV_VALIDATION = "true"
 GlobalRegistrator.register()
 
 let status = 200
+let held = Promise.resolve()
 const sent: string[] = []
 
 // WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the field's import.
@@ -22,6 +23,7 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
       const { pathname } = new URL(String(url))
       if (pathname.endsWith("/get-session")) return Response.json(null)
       sent.push(`${init?.method} ${pathname}`)
+      await held
       if (!status) throw new TypeError("Failed to fetch")
       if (status === 200) return Response.json({ data: { id: "new" } })
       const code = status === 429 ? "TOO_MANY_REQUESTS" : "INTERNAL_SERVER_ERROR"
@@ -105,10 +107,24 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
 test.each([
   ["a picture is sent and said", null, "me.jpg", 200, SEND, "Picture updated"],
-  ["a file the browser cannot read is never sent", null, "broken", 200, [], /Choose a JPEG/],
-  ["too many tries are said", OWN, "me.jpg", 429, SEND, /Too many tries/],
-  ["no connection is said", OWN, "me.jpg", 0, SEND, /Can't reach the server/],
-  ["any other refusal is said", OWN, "me.jpg", 500, SEND, /Can't save/],
+  [
+    "a file the browser cannot read is never sent",
+    null,
+    "broken",
+    200,
+    [],
+    "Choose a JPEG, PNG, WebP or AVIF picture.",
+  ],
+  ["too many tries are said", OWN, "me.jpg", 429, SEND, "Too many tries. Wait a minute."],
+  [
+    "no connection is said",
+    OWN,
+    "me.jpg",
+    0,
+    SEND,
+    "Can't reach the server. Check your connection.",
+  ],
+  ["any other refusal is said", OWN, "me.jpg", 500, SEND, "Can't save your picture. Try again."],
   ["an uploaded picture is deleted", OWN, "", 200, [`DELETE ${OWN}`], "Picture removed"],
   [
     "a Google picture is taken off the user",
@@ -118,7 +134,14 @@ test.each([
     ["POST /api/auth/update-user"],
     "Picture removed",
   ],
-  ["a failed removal is said", OWN, "", 500, [`DELETE ${OWN}`], /Can't remove/],
+  [
+    "a failed removal is said",
+    OWN,
+    "",
+    500,
+    [`DELETE ${OWN}`],
+    "Can't remove your picture. Try again.",
+  ],
 ])("%s", async (_, image, picked, answer, requests, said) => {
   status = answer
   sent.length = 0
@@ -135,12 +158,27 @@ test.each([
   end()
   add.mockRestore()
   expect({ offersRemove, sent }).toEqual({ offersRemove: image !== null, sent: requests })
-  if (typeof said === "string") {
-    expect({ alert, refreshes, toasts }).toEqual({ alert: "", refreshes: 1, toasts: [said] })
-  } else {
-    expect(alert).toMatch(said)
-    expect({ refreshes, toasts }).toEqual({ refreshes: 0, toasts: [] })
-  }
+  expect({ alert, refreshes, toasts }).toEqual(
+    said.startsWith("Picture ")
+      ? { alert: "", refreshes: 1, toasts: [said] }
+      : { alert: said, refreshes: 0, toasts: [] },
+  )
+})
+
+test("the picked photo shows while it is sent, and goes again when it cannot be saved", async () => {
+  status = 500
+  const send = Promise.withResolvers<void>()
+  held = send.promise
+  const { end, host, pick } = mount(null)
+  const label = () => host.querySelector("button")?.textContent
+  pick("me.jpg")
+  await settle()
+  const sending = label()
+  send.resolve()
+  await settle()
+  const failed = label()
+  end()
+  expect({ failed, sending }).toEqual({ failed: "Add picture", sending: "Change picture" })
 })
 
 test("Remove right after an upload deletes the new picture, before the page has read its address, and keeps the focus", async () => {
