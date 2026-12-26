@@ -398,7 +398,7 @@ export const useDataTable = <TRow extends RowData>({
 // Estimated data-row height for the virtualizer's scrollbar math; rows self-measure after render.
 const ROW_ESTIMATE_PX = 45
 
-// WHY: a scroll renders DataTable alone, while every render of the table's owner hands it a new table object, so a row's cells redraw on that object and a scroll skips them.
+// WHY: memoized by hand, since this file is "use no memo" and React Compiler skips any component that calls useVirtualizer. useTable returns a new object when its options or state change, and a scroll changes neither, so the cells on screen skip it.
 const DataTableCells = memo(
   ({ children }: { children: () => ReactNode; table: object }) => children(),
   (previous, next) => previous.table === next.table,
