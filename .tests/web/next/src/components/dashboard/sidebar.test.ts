@@ -65,3 +65,8 @@ test("creating an org keeps the loading state until both refetches settle, as sw
   expect(source.split(refetch).length - 1).toBe(2)
   expect(source).toContain("onCreated={async (organizationId) => {")
 })
+
+test("the Documentation link predicts its prefetch, so a dashboard page loads no docs code before that", () => {
+  const footer = source.slice(source.indexOf("export const DashboardFooter = ("))
+  expect(footer).toContain('render={<ForesightLink href={"/docs" as Route} onClick={close} />}')
+})
