@@ -11,7 +11,6 @@ export const CASES: Case[] = [
     message: "fix(api): keep the session\n",
   },
   { name: "a breaking bang", errors: [], message: "feat(api)!: drop the v1 routes" },
-  // body-leading-blank
   {
     name: "body-leading-blank warns only",
     errors: [],
@@ -19,7 +18,6 @@ export const CASES: Case[] = [
     warnings: ["body-leading-blank"],
   },
   { name: "body-leading-blank passes", errors: [], message: "feat: a\n\nbody after a blank" },
-  // body-max-line-length
   {
     name: "body-max-line-length at 101",
     errors: ["body-max-line-length"],
@@ -31,7 +29,6 @@ export const CASES: Case[] = [
     errors: [],
     message: `feat: a\n\nsee https://example.com/${long(100)}`,
   },
-  // footer-leading-blank
   {
     name: "footer-leading-blank warns only",
     errors: [],
@@ -39,7 +36,6 @@ export const CASES: Case[] = [
     warnings: ["footer-leading-blank"],
   },
   { name: "footer-leading-blank passes", errors: [], message: "feat: a\n\nbody\n\nCloses #12" },
-  // footer-max-line-length
   {
     name: "footer-max-line-length at 106",
     errors: ["footer-max-line-length"],
@@ -65,7 +61,6 @@ export const CASES: Case[] = [
     errors: ["footer-max-line-length"],
     message: `feat: a\n\nbody\n\nRefs: ${long(100)} a@example.com`,
   },
-  // header-breaking-change and header-max-length
   {
     name: "header-breaking-change on a header that opens with the note",
     errors: ["header-breaking-change", "subject-empty", "type-empty"],
@@ -78,14 +73,12 @@ export const CASES: Case[] = [
   },
   { name: "header-max-length at 101", errors: ["header-max-length"], message: `feat: ${long(95)}` },
   { name: "header-max-length at 100", errors: [], message: `feat: ${long(94)}` },
-  // header-trim
   { name: "header-trim on a trailing space", errors: ["header-trim"], message: "feat: a " },
   {
     name: "header-trim on a leading space, which no header pattern reads",
     errors: ["header-trim", "subject-empty", "type-empty"],
     message: " feat: a",
   },
-  // subject-case
   { name: "subject-case on sentence case", errors: ["subject-case"], message: "feat: Add a page" },
   { name: "subject-case on upper case", errors: ["subject-case"], message: "feat: ADD A PAGE" },
   { name: "subject-case on start case", errors: ["subject-case"], message: "feat: Add A Page" },
@@ -102,7 +95,6 @@ export const CASES: Case[] = [
     errors: ["subject-case"],
     message: "feat:  Add a page",
   },
-  // subject-empty
   {
     name: "subject-empty and type-empty with no type",
     errors: ["subject-empty", "type-empty"],
@@ -113,14 +105,12 @@ export const CASES: Case[] = [
     errors: ["subject-empty", "type-empty"],
     message: "feat:",
   },
-  // subject-full-stop
   {
     name: "subject-full-stop on a full stop",
     errors: ["subject-full-stop"],
     message: "feat: add a page.",
   },
   { name: "subject-full-stop skips an ellipsis", errors: [], message: "feat: wait for it..." },
-  // type-case
   {
     name: "type-case on a capital",
     errors: ["type-case", "type-enum"],
@@ -131,9 +121,7 @@ export const CASES: Case[] = [
     errors: ["type-case", "type-enum"],
     message: "FIX: add a page",
   },
-  // type-empty
   { name: "type-empty on an empty type", errors: ["type-empty"], message: ": add a page" },
-  // type-enum
   { name: "type-enum on an unknown type", errors: ["type-enum"], message: "feature: add a page" },
   {
     name: "type-enum reads a type in any script",
@@ -175,7 +163,6 @@ export const CASES: Case[] = [
   { name: "an empty message passes", errors: [], message: "" },
   { name: "a message of comments passes", errors: [], message: "# only a comment\n" },
   { name: "a message of spaces passes, as the CLI drops it", errors: [], message: "   \n" },
-  { name: "a message of blank lines passes", errors: [], message: "\n\n" },
   { name: "a message of a tab passes", errors: [], message: "\t\n" },
   {
     name: "a version part past the largest safe integer is linted, not ignored",

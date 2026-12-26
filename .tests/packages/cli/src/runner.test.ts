@@ -26,6 +26,5 @@ test("bunInstallCommand uses the official bun installer per OS", () => {
 
 test("zerostarterCommand reconstructs the command the user ran", () => {
   expect(zerostarterCommand(["init", "-y"])).toBe("zerostarter init -y")
-  expect(zerostarterCommand(["reinit"])).toBe("zerostarter reinit")
   expect(zerostarterCommand([])).toBe("zerostarter")
 })

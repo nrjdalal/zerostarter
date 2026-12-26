@@ -166,6 +166,15 @@ export const openDisposable = async (): Promise<Bun.SQL> => {
   return sql
 }
 
+export const withSql = async (step: (sql: Bun.SQL) => Promise<void>): Promise<void> => {
+  const sql = await openDisposable()
+  try {
+    await step(sql)
+  } finally {
+    await sql.end()
+  }
+}
+
 // Seed rows the API offers no route for (a second user), only when the run names the database. Fake rows, fixed ids, removed again at the end.
 export const seedUser = async (): Promise<void> => {
   const sql = await openDisposable()
