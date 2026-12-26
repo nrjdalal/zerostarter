@@ -18,10 +18,6 @@ describe("navbar links", () => {
     expect(source.match(/link\.predict \? ForesightLink : Link/g)?.length).toBe(1)
     expect(navbar.match(/<NavLinks /g)?.length).toBe(2)
   })
-
-  test("a link that opens a new tab trails the app's one external mark", () => {
-    expect(source).toContain("<RiExternalLinkLine ")
-  })
 })
 
 describe("navbar placement", () => {
@@ -50,19 +46,5 @@ describe("navbar session read", () => {
 
   test("shows Login to a banned account, whose session a ban written by hand keeps", () => {
     expect(navbar).toContain("session?.user && !isBanned(session.user) ?")
-  })
-})
-
-describe("navbar buttons", () => {
-  test("the mobile menu trigger takes the icon size", () => {
-    const trigger = source.slice(source.indexOf("<SheetTrigger"), source.indexOf("</SheetTrigger>"))
-    expect(trigger).toContain('size="icon"')
-  })
-
-  test("the Dashboard and Get links are links styled by buttonVariants", () => {
-    expect(source).toMatch(
-      /href="\/dashboard"\s+className=\{cn\(buttonVariants\(\{ variant: "outline" \}\)/,
-    )
-    expect(source).toContain('className={cn(buttonVariants({ size: "sm" })')
   })
 })

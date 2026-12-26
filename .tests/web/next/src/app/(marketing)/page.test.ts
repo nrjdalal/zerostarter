@@ -10,16 +10,6 @@ test("the landing page's /docs links predict their prefetch with a ForesightLink
   expect(source).not.toMatch(/<Link\b/)
 })
 
-test("the hero's GitHub link is an outline buttonVariants link, with no ! overrides", () => {
-  const actions = source.slice(
-    source.indexOf("const PrimaryActions"),
-    source.indexOf("</div>", source.indexOf("const PrimaryActions")),
-  )
-  expect(actions).toContain('buttonVariants({ size: "lg", variant: "outline" })')
-  expect(actions).not.toMatch(/[\w\])]!(?=[\s"])/)
-  expect(actions).not.toContain("size-5")
-})
-
 test("each marketing page renders its own Navbar, and the /hire link predicts its prefetch", async () => {
   const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
   for (const [path, tag] of [

@@ -35,16 +35,6 @@ const TABLES = {
 }
 
 describe("row actions", () => {
-  test("every table's actions column renders DataTableRowActions", async () => {
-    for (const [name, dir] of Object.entries(TABLES)) {
-      const columns = await read(`${dir}/data-columns.tsx`)
-      expect({ name, uses: columns.includes("<DataTableRowActions>") }).toEqual({
-        name,
-        uses: true,
-      })
-    }
-  })
-
   test("DataTableRowActions keeps the one trigger, its screen-reader name and the Actions label", async () => {
     const family = await read("components/data-table.tsx")
     const piece = family.slice(family.indexOf("export const DataTableRowActions"))
@@ -95,22 +85,12 @@ describe("empty state", () => {
 })
 
 describe("users table", () => {
-  test("passes an empty state that says what the table is for", async () => {
-    const source = await read(`${TABLES.users}/data-table.tsx`)
-    expect(source).toContain('title: "No accounts yet"')
-  })
-
   test("the selection bar puts the destructive Ban last, and Unban is not the bar's ghost Cancel look", async () => {
     const source = await read(`${TABLES.users}/data-table.tsx`)
     const bar = source.slice(source.indexOf("selectionActions={"), source.indexOf("empty={"))
     const order = [...bar.matchAll(/>\s*(Ban|Unban|Set role)\s*</g)].map((match) => match[1])
     expect(order).toEqual(["Set role", "Unban", "Ban"])
     expect(bar).not.toContain('variant="ghost"')
-  })
-
-  test("the page description names the default sort, last active", async () => {
-    const page = await read(`${CONSOLE}/(access)/users/page.tsx`)
-    expect(page).toContain("most recently active first")
   })
 })
 

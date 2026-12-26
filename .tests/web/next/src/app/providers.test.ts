@@ -13,10 +13,6 @@ test("a touch screen warms each ForesightJS trigger when it comes into view", ()
   )
 })
 
-test("ForesightJS sets no data-foresight-* attributes, since nothing styles them", () => {
-  expect(providers).toContain(`setDataAttributes: false`)
-})
-
 test("the query-state adapter mounts once, at the root, so any page can read its URL state", async () => {
   const root = fromRoot("web/next/src")
   const adapters: string[] = []

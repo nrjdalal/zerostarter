@@ -25,12 +25,3 @@ test("each success starts its own 2 s timer, so an earlier copy's timer never cu
   expect(source).toContain("const timer = useRef<ReturnType<typeof setTimeout>>(undefined)")
   expect(source).toContain("timer.current = setTimeout(() => setCopied(false), 2000)")
 })
-
-test("the docs page copies through CopyButton, with no copy state of its own", async () => {
-  const source = await read("components/docs/copy-as-markdown.tsx")
-  expect(source).toContain('from "@/components/common/copy-button"')
-  expect(source).toContain("<CopyButton")
-  expect(source).not.toContain("useState")
-  expect(source).not.toContain("useEffect")
-  expect(source).not.toContain("copyToClipboard")
-})

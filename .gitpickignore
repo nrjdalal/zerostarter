@@ -44,7 +44,6 @@ web/next/public/
 .tests/web/next/src/app/(marketing)/
 .tests/web/next/src/app/globals.test.ts
 .tests/web/next/src/app/layout.e2e.test.ts
-.tests/web/next/src/components/blog/blog-post-list.test.ts
 .tests/web/next/src/components/file-names.test.ts
 .tests/web/next/src/components/marketing/
 .tests/web/next/src/components/ui/button-rules.test.ts
