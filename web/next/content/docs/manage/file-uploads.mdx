@@ -6,7 +6,9 @@ description: One upload route, presets as plain data, and a folder or an S3 buck
 
 On your own machine there is nothing to set: files go in `.uploads/`. [Docker Compose](/docs/deployment/docker) keeps them in a volume, also with nothing to set. Anywhere else, give your project a bucket or a folder in its `.env`.
 
-This is a whole upload. A signed-in person picks a photo, and it becomes their picture:
+A person picks a photo in [Settings](/docs/manage/dashboard#settings) and sees it at once. The browser makes it small, the API crops it, and it is kept as AVIF and WebP. No original is kept.
+
+To take a picture on another page, this is a whole upload:
 
 ```tsx
 "use client"
@@ -44,7 +46,7 @@ export const PictureInput = () => (
 | Nothing, on your machine                                | `.uploads/` at the repo root                  |
 | Nothing, anywhere else                                  | Nowhere: `files` is `null`, with one log line |
 
-While `files` is `null`, uploads are off, and every route under `/api/v1/files` answers 404. Compose sets `FILES_DIR` to its volume. Vercel has no disk, so it needs a bucket.
+While `files` is `null`, uploads are off: every route under `/api/v1/files` answers 404, and Settings shows no picture field. Compose sets `FILES_DIR` to its volume. Vercel has no disk, so it needs a bucket.
 
 An AWS bucket outside `us-east-1` also needs `S3_REGION`, set to its region. For Cloudflare R2, also set `S3_ENDPOINT` to `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` and `S3_REGION` to `auto`. Keep the bucket private: `files` reads it with your keys.
 
@@ -75,7 +77,7 @@ To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what
 | `GET /api/v1/files/<id>`    | Anyone             | Answers AVIF or WebP, by the request's `Accept`                                   |
 | `DELETE /api/v1/files/<id>` | Its owner          | Deletes the file, and clears `user.image` if it was that file                     |
 
-A phone app sends the same request. A photo under `maxSize` can go as it is: the API makes it small.
+A phone app sends the same request. The browser's shrinking only saves time: a photo under `maxSize` sent as it is gives the same result.
 
 - **The server checks what a file really is**, by its bytes and never by its name. It takes AVIF, JPEG, PNG and WebP up to 50 megapixels, and drops all metadata, a photo's place included.
 - **A new picture gets a new id**, so a read is cached for good. The one before it is deleted in the same request.
@@ -87,4 +89,5 @@ A phone app sends the same request. A photo under `maxSize` can go as it is: the
 ## Next
 
 - [Environment Variables](/docs/manage/environment): every key on this page.
+- [Dashboard](/docs/manage/dashboard#settings): the page with the picture field.
 - [Delete account](/docs/manage/authentication#delete-account): what goes with an account.
