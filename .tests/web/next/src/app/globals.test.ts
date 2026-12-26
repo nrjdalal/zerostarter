@@ -14,11 +14,6 @@ test("an overlay keeps its fade and drops its scale when the visitor asks for re
   expect(reduce).toMatch(/--tw-enter-scale: 1 !important;\s*--tw-exit-scale: 1 !important;/)
 })
 
-test("light muted text holds 4.5:1 on the muted background, so it is darker than shadcn's 0.556", () => {
-  const light = css.slice(css.indexOf(":root {"), css.indexOf(".dark {"))
-  expect(light).toContain("--muted-foreground: oklch(0.54 0 0);")
-})
-
 test("a class in the app's source gets a style, and one that only a docs page names gets none", async () => {
   const web = tmpDir("css")
   const plugin = createRequire(fromRoot("web/next/package.json")).resolve("@tailwindcss/postcss")

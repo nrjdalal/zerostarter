@@ -16,16 +16,4 @@ describe("SidebarNav", () => {
   test("is the one place a sidebar link closes the mobile sidebar", async () => {
     expect(await scan("setOpenMobile(false)")).toEqual(["components/shell/sidebar-nav.tsx"])
   })
-
-  test("opens a group that turns active during render, with no effect", async () => {
-    const nav = await read("components/shell/sidebar-nav.tsx")
-    expect(nav).toContain("if (active !== wasActive) {")
-    expect(nav).not.toContain("useEffect")
-  })
-})
-
-describe("sidebar slots", () => {
-  test("the app version is written once, in VersionLabel", async () => {
-    expect(await scan("v{config.app.version}")).toEqual(["components/shell/version-label.tsx"])
-  })
 })

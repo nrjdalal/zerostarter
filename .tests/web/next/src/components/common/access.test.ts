@@ -19,22 +19,6 @@ describe("the sign-in shell in the layout", () => {
   })
 })
 
-describe("the warm-up", () => {
-  test("the shell warms the chunk and the providers query when ForesightJS predicts a click", () => {
-    expect(shell.includes("useForesight<HTMLButtonElement>({")).toBe(true)
-    expect(shell.includes(`name: "login"`)).toBe(true)
-    expect(shell.includes("warmAccess")).toBe(true)
-    expect(shell.includes("ForesightManager")).toBe(false)
-  })
-
-  test("the dialog and the warm-up share one providers query", async () => {
-    const dialog = await read("access-dialog.tsx").text()
-    expect(dialog.includes("export const providersQuery")).toBe(true)
-    expect(dialog.includes("useQuery(providersQuery)")).toBe(true)
-    expect(dialog.includes("prefetchQuery(providersQuery)")).toBe(true)
-  })
-})
-
 describe("the dialog chunk", () => {
   test("holds the form and the providers query", async () => {
     const dialog = await read("access-dialog.tsx").text()

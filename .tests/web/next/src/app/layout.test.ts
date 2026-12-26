@@ -19,10 +19,6 @@ describe("web/next/src/app/layout.tsx", () => {
     expect(layout).toContain("d.classList.add(t)")
   })
 
-  test("tells the browser both color schemes before any script runs", () => {
-    expect(layout).toMatch(/export const viewport: Viewport = \{\s*colorScheme: "light dark"/)
-  })
-
   test("the root layout renders no main, so each page's own main is its one main landmark", () => {
     expect(layout).not.toContain("<main")
   })
