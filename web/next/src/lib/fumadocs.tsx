@@ -1,5 +1,6 @@
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
+import { findNeighbour } from "fumadocs-core/page-tree"
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
 import { RootProvider } from "fumadocs-ui/provider/next"
@@ -11,6 +12,7 @@ import { CopyAsMarkdown } from "@/components/docs/copy-as-markdown"
 import { formatBlogDate, toBlogDate } from "@/lib/blog-policy"
 import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
+import { leanTree } from "@/lib/page-tree"
 import { getMDXComponents } from "@/mdx-components"
 
 export const ContentLayout = <K extends ContentKind>({
@@ -24,7 +26,11 @@ export const ContentLayout = <K extends ContentKind>({
 }) => {
   return (
     <RootProvider theme={{ enabled: false }} search={search}>
-      <DocsLayout nav={{ enabled: false }} sidebar={{ enabled: false }} tree={source.tree()}>
+      <DocsLayout
+        nav={{ enabled: false }}
+        sidebar={{ enabled: false }}
+        tree={leanTree(source.tree())}
+      >
         {children}
       </DocsLayout>
     </RootProvider>
@@ -50,7 +56,7 @@ export const renderPageContent = async <K extends ContentKind>(
     <DocsPage
       toc={isBlogMainPage ? undefined : toc}
       full={page.data.full}
-      footer={isBlogMainPage ? { enabled: false } : undefined}
+      footer={isBlogMainPage ? { enabled: false } : { items: findNeighbour(cs.tree(), page.url) }}
     >
       <DocsTitle>
         {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}
