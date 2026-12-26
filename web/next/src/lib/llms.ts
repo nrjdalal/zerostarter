@@ -1,4 +1,11 @@
+import { site } from "@packages/config/site"
+
 import { config } from "@/lib/config"
+
+import docsConfig from "../../docs.config"
+
+// WHY: a project older than the text in docs.config.ts still holds its own in site.ts, and a sync leaves both files as they are
+export const { llmsFullPreamble } = { ...site, ...docsConfig }
 
 type LLMPage = {
   url: string

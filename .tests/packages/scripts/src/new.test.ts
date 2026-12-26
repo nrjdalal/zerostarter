@@ -405,6 +405,7 @@ const PACKAGE_FILES = {
   "README.md": "    ├── auth/ # a\n    ├── db/ # b\n    └── cli/ # c\n",
   "web/next/content/docs/getting-started/project-structure.mdx":
     "│  ├─ auth/ # a\n│  ├─ db/ # b\n│  └─ tooling/ # c\n\n| Package | Holds |\n| `auth` | a |\n| `db` | b |\n",
+  "web/next/docs.config.ts": "- \\`packages/auth/\\` - a\n- \\`packages/db/\\` - b\n",
 }
 
 test("a package writes its manifest, build config, source and test, and lists itself in each mirror", async () => {
@@ -415,6 +416,7 @@ test("a package writes its manifest, build config, source and test, and lists it
     ".tests/packages/team-notes/src/index.test.ts",
     "AGENTS.md",
     "README.md",
+    "web/next/docs.config.ts",
     "packages/scripts/src/build-sizes.ts",
     "packages/team-notes/package.json",
     "packages/team-notes/src/index.ts",
@@ -430,6 +432,7 @@ test("a package writes its manifest, build config, source and test, and lists it
     "    ├── auth/ # a\n    ├── db/ # b\n    ├── team-notes/ # A package to fill in\n    └── cli/ # c\n",
   )
   expect(byPath["packages/scripts/src/build-sizes.ts"]).toContain('"@packages/team-notes": await')
+  expect(byPath["web/next/docs.config.ts"]).toContain("\\`packages/team-notes/\\` - ")
   const docs = byPath["web/next/content/docs/getting-started/project-structure.mdx"]
   expect(docs).toContain("│  ├─ team-notes/ # a package to fill in\n│  └─ tooling/")
   expect(docs).toContain("| `team-notes` | A package to fill in |")
@@ -445,6 +448,7 @@ test("a package in a fork lists itself where the fork has a list, and skips the 
     ".agents/skills/codebase-map/SKILL.md",
     ".tests/packages/team-notes/src/index.test.ts",
     "AGENTS.md",
+    "web/next/docs.config.ts",
     "packages/scripts/src/build-sizes.ts",
     "packages/team-notes/package.json",
     "packages/team-notes/src/index.ts",

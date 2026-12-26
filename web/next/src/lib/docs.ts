@@ -22,6 +22,7 @@ export type DocsCollection = Record<string, DocsItem[]>
 export type DocsConfig = {
   docs: DocsCollection
   console: DocsCollection
+  llmsFullPreamble?: string
 }
 
 const OUTLINED = "/docs/getting-started/setup"
@@ -46,7 +47,7 @@ const resolveItems = (items: DocsItem[]): NavNode[] => {
   return nodes
 }
 
-export const resolveDocsNav = (collection: keyof typeof docsConfig): NavGroup[] => {
+export const resolveDocsNav = (collection: "console" | "docs"): NavGroup[] => {
   return Object.entries(docsConfig[collection]).map(([label, items]) => ({
     items: resolveItems(items as DocsItem[]),
     label,

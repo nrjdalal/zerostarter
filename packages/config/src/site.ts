@@ -7,14 +7,13 @@ export const site = {
     name: "LocalAgent",
     email: "agent@local.host",
   },
-  // WHY: the browser loads this file on every page, so keep these texts short or empty; a long one goes in a docs page.
+  // WHY: the browser loads this file on every page, so keep this text short; the long one for agents is llmsFullPreamble in web/next/docs.config.ts.
   apiReferenceDescription: `API Reference for your instance.
 - [Dashboard](/dashboard) - Client-side dashboard application
 - [Better Auth Instance](/api/auth/reference) - Better Auth API reference
 - [hono/client](/docs/getting-started/type-safe-api) - Type-safe API client for frontend`,
   description:
     "Modern, type-safe/RPC starter monorepo with foundations for building scalable SaaS products with clean architecture, automation, and great developer experience.",
-  llmsFullPreamble: "",
   logo: "/icon.svg",
   social: {
     discord: "https://discord.gg/38FeAUmHSZ",

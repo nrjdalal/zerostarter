@@ -36,10 +36,9 @@ export const site = {
     name: "LocalAgent",
     email: "agent@local.host",
   },
-  // WHY: the browser loads this file on every page, so keep these texts short or empty; a long one goes in a docs page.
+  // WHY: the browser loads this file on every page, so keep this text short; the long one for agents is llmsFullPreamble in web/next/docs.config.ts.
   apiReferenceDescription: "",
   description: ${JSON.stringify(`${display} is just getting started. Tell its story here.`)},
-  llmsFullPreamble: "",
   social: {
     discord: "",
     github: "",
@@ -201,6 +200,8 @@ const docsConfig = {
       },
     ],
   },
+  // WHY: /llms-full.txt opens with this text of your own; it stands here since the browser loads site.ts on every page, and never this.
+  llmsFullPreamble: "",
 } satisfies DocsConfig
 
 export default docsConfig

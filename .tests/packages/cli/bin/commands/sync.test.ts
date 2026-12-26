@@ -311,8 +311,18 @@ describe("a sync against a local copy of the starter", () => {
       "packages/mine/package.json": '{"version":"0.0.0","private":true,"name":"@packages/mine"}',
       [ROUTERS]: `${readFileSync(join(project, ROUTERS), "utf8")}export * from "@/routers/tickets"\n`,
       [SETTINGS]: '{ "mine": true }\n',
-      [SITE]: `${readFileSync(join(project, SITE), "utf8")}export   const mine = 1\n`,
+      // WHY: a project made before the text for /llms-full.txt moved holds it in site.ts, and its docs.config.ts has none
+      [SITE]: `${readFileSync(join(project, SITE), "utf8").replace(
+        /^ {2}social: /m,
+        '  llmsFullPreamble: "Acme sells tickets.",\n$&',
+      )}export   const mine = 1\n`,
+      "web/next/docs.config.ts": readFileSync(
+        join(project, "web/next/docs.config.ts"),
+        "utf8",
+      ).replace(/^.*\n {2}llmsFullPreamble: "",\n/m, ""),
     }
+    expect(own["web/next/docs.config.ts"]).not.toContain("llmsFullPreamble")
+    expect(own[SITE]).toContain("llmsFullPreamble: ")
     for (const [path, content] of Object.entries(own)) await Bun.write(join(project, path), content)
     for (const path of [LINK, WORKFLOW, "packages/extra/package.json"]) {
       rmSync(join(project, path), { recursive: true })
@@ -411,6 +421,11 @@ describe("a sync against a local copy of the starter", () => {
       const run = Bun.spawnSync(cmd, { cwd: project })
       expect({ exitCode: run.exitCode, out: run.stdout.toString() }).toMatchObject({ exitCode: 0 })
     }
+    const text = Bun.spawnSync(
+      ["bun", "-e", 'console.log((await import("@/lib/llms")).llmsFullPreamble)'],
+      { cwd: join(project, "web/next"), env: { ...process.env, SKIP_ENV_VALIDATION: "true" } },
+    )
+    expect(text.stdout.toString(), text.stderr.toString()).toBe("Acme sells tickets.\n")
   }, 300_000)
 
   test("a file the owner kept gets a diff of the starter's change alone, and a file the starter removed is named", async () => {
