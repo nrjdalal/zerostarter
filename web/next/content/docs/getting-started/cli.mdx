@@ -132,6 +132,14 @@ The starter's suite moved from `tests/` to `.tests/`. The sync that brings the s
 
 The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test` is `auto-test-result`, and `e2e` is `auto-e2e-result`. If a branch rule of yours requires `test` or `e2e`, require the new name in its place before you merge the sync. Until then that pull request waits for a check that never comes. A pull request that was open before the sync shows the new names at its next push. If sync names `auto-test.yml` or `auto-e2e.yml` as changed by you, that workflow keeps its old names, and so does your rule.
 
+### The tests run in one shard until you set the number
+
+`auto-test` and `auto-e2e` no longer pick the number of shards by themselves. If your tests ran in several, set the repository variable `TEST_SHARDS` or `E2E_SHARDS` ([Code Quality](/docs/manage/code-quality) says how). If you keep an older `auto-test.yml` or `auto-e2e.yml` of your own, keep `packages/scripts/src/test-shards.ts` too: that workflow runs it, though sync names it as one to delete.
+
+### A sibling subdomain in development needs an entry
+
+The dev server answers your app's own address and one name before it. If you open the app in development at a sibling of `NEXT_PUBLIC_APP_URL`, such as `feature.example.com` for `shop.example.com`, add that name to `allowedDevOrigins` in `web/next/next.config.ts`. A `.localhost` name needs none.
+
 ### New feature flags in `site.ts`
 
 Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, in its A to Z place, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
