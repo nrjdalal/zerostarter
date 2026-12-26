@@ -20,7 +20,7 @@ export const relativeTime = (value: Date | string, now: Date, locale?: string): 
 
   // "short" over "narrow" because a table cell reading "2 min. ago" is plainer than "2m ago", and "auto" is what turns yesterday into "yesterday".
   const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" })
-  // The smallest unit whose rounded count has not filled the next one, so an hour reads as an hour rather than sixty minutes.
+  // WHY: the smallest unit whose rounded count has not filled the next one, so an hour reads as an hour rather than sixty minutes.
   const [unit, ms] = UNITS.find(
     ([, size, limit]) => Math.round(Math.abs(elapsed) / size) < limit,
   ) ?? ["year", YEAR_MS]
