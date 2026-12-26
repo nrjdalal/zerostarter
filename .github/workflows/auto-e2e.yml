@@ -98,10 +98,14 @@ jobs:
 
       - name: Build the images while the database starts and migrates
         run: |
-          $COMPOSE build api web &
+          # WHY: the build's output waits in a file, so a failed migration is the last thing in the log
+          $COMPOSE build api web > "$RUNNER_TEMP/build.log" 2>&1 &
           $COMPOSE up -d --wait db
           bun run db:migrate
-          wait $!
+          code=0
+          wait $! || code=$?
+          cat "$RUNNER_TEMP/build.log"
+          exit $code
 
       - name: Start the stack
         run: $COMPOSE up -d --wait api web
