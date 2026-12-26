@@ -196,7 +196,7 @@ A person deletes their own account at the end of [Settings](/docs/manage/dashboa
 `packages/auth/src/delete-user.ts` runs the delete in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. It refuses, with a sentence the dialog shows (the dialog shows only a refusal whose code is `DELETE_REFUSED` or `ONLY_ORGANIZATION_OWNER`, so give one of your own the first):
 
 - **The last console owner** who can still sign in.
-- **The only owner of an organization with other members.** The sentence names it. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
+- **The only owner of an organization with other members.** Another owner who can sign in is needed. The sentence names the organization. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
 - **A banned person**, since a new sign-up would clear the ban.
 - **An admin acting as that person** (a session with `impersonatedBy` set).
 - **A person who signed in more than a day ago.** Signing in again is all it takes.

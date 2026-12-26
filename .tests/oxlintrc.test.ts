@@ -29,6 +29,7 @@ const probes: Record<string, string> = {
   "web/next/src/components/ui/list.tsx": LIST,
   "web/next/src/components/zod-mini.tsx":
     'import * as z from "zod/mini"\nexport const s = z.string()\n',
+  "web/next/src/lib/zod-content.ts": 'export { z } from "zod/mini"\n',
   "web/next/src/lib/zod.ts": `${joinFrom("node:path")}export * from "zod"\n`,
 }
 
@@ -83,10 +84,11 @@ describe(".oxlintrc.jsonc", () => {
     expect(helps("api/hono/src/keys-sorted.ts", rule)).toHaveLength(0)
   })
 
-  test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", () => {
+  test("a web file that imports Zod directly is a lint error, and lib/zod.ts, lib/zod-content.ts and the API may", () => {
     expect(helps("web/next/src/app/zod.tsx", IMPORTS)).toEqual([ZOD_HELP])
     expect(helps("web/next/src/components/zod-mini.tsx", IMPORTS)).toEqual([ZOD_HELP])
     expect(helps("api/hono/src/zod.ts", IMPORTS)).toHaveLength(0)
+    expect(helps("web/next/src/lib/zod-content.ts", IMPORTS)).toHaveLength(0)
     expect(helps("web/next/src/lib/zod.ts", IMPORTS)).not.toContain(ZOD_HELP)
   })
 

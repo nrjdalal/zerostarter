@@ -36,3 +36,15 @@ test("a class in the app's source gets a style, and one that only a docs page na
   expect(built.css).toContain("margin-top: 41px")
   expect(built.css).not.toContain("margin-top: 42px")
 })
+
+test("the step that leaves out unused parts runs before Tailwind", async () => {
+  process.env.TURBOPACK = "1"
+  const { default: config } = await import(fromRoot("web/next/postcss.config.mjs"))
+  expect(config.plugins[0].postcssPlugin).toBe("unused-ui")
+  expect(config.plugins[1]).toBe("@tailwindcss/postcss")
+
+  // WHY: Webpack and Vite read this file too, and stop on the step
+  delete process.env.TURBOPACK
+  const other = await import(fromRoot("web/next/postcss.config.mjs?other"))
+  expect(other.default.plugins).toEqual({ "@tailwindcss/postcss": {} })
+})
