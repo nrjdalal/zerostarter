@@ -2,36 +2,10 @@ import { expect, test } from "bun:test"
 
 import { join } from "pathe"
 
-import {
-  markerKey,
-  repoSlug,
-  settingsUrl,
-} from "../../../../packages/scripts/src/ensure-remote-branches"
+import { markerKey, repoSlug } from "../../../../packages/scripts/src/ensure-remote-branches"
 import { git } from "../../../git"
 import { fromRoot } from "../../../root"
 import { tmpDir } from "../../../tmp"
-
-test("settingsUrl builds the Actions settings URL from an SSH remote", () => {
-  expect(settingsUrl("git@github.com:acme/widgets.git")).toBe(
-    "https://github.com/acme/widgets/settings/actions",
-  )
-})
-
-test("settingsUrl builds the Actions settings URL from an HTTPS remote", () => {
-  expect(settingsUrl("https://github.com/acme/widgets.git")).toBe(
-    "https://github.com/acme/widgets/settings/actions",
-  )
-})
-
-test("settingsUrl handles an HTTPS remote without .git and a trailing slash", () => {
-  expect(settingsUrl("https://github.com/acme/widgets/")).toBe(
-    "https://github.com/acme/widgets/settings/actions",
-  )
-})
-
-test("settingsUrl returns empty for a non-GitHub remote", () => {
-  expect(settingsUrl("https://gitlab.com/acme/widgets.git")).toBe("")
-})
 
 test("markerKey is scoped per branch and remote so seeding one does not mark another", () => {
   expect(markerKey("main", "origin")).toBe("zerostarter.seeded.main.origin")
@@ -50,10 +24,11 @@ test("markerKey prefixes a digit-leading remote so the key stays a valid git-con
 test("repoSlug detects GitHub remotes (SSH and HTTPS) and is empty otherwise", () => {
   expect(repoSlug("git@github.com:acme/widgets.git")).toBe("acme/widgets")
   expect(repoSlug("https://github.com/acme/widgets.git")).toBe("acme/widgets")
+  expect(repoSlug("https://github.com/acme/widgets/")).toBe("acme/widgets")
   expect(repoSlug("https://gitlab.com/acme/widgets.git")).toBe("")
 })
 
-// End to end against a throwaway remote: a local bare repo at a path ending in github.com/acme/widgets.git, added by its file:// URL so the hook's GitHub detection matches on Windows too (a joined path there uses backslashes). Every real git call runs (remote get-url, rev-parse, ls-remote, push --no-verify) and the config marker makes the second run a no-op. An insteadOf rewrite would not do: get-url returns the rewritten URL.
+// End to end against a throwaway remote: a local bare repo at a path ending in <host>/acme/widgets.git, added by its file:// URL so the hook's GitHub detection matches on Windows too (a joined path there uses backslashes). Every real git call runs (remote get-url, rev-parse, ls-remote, push --no-verify) and the config marker makes the second run a no-op. An insteadOf rewrite would not do: get-url returns the rewritten URL.
 const SCRIPT = fromRoot("packages/scripts/src/ensure-remote-branches.ts")
 
 const runHook = (cwd: string): { code: number | null; stderr: string } => {
@@ -66,9 +41,9 @@ const runHook = (cwd: string): { code: number | null; stderr: string } => {
   return { code: proc.exitCode, stderr: proc.stderr.toString() }
 }
 
-test("seeds main on a fresh GitHub remote once canary exists, then no-ops via the marker", () => {
+const withCanaryPushed = (host: string) => {
   const root = tmpDir("zerostarter-seed")
-  const bare = join(root, "github.com", "acme", "widgets.git")
+  const bare = join(root, host, "acme", "widgets.git")
   const work = join(root, "work")
   git(root, "init", "--bare", "-q", bare)
   git(root, "init", "-q", "-b", "canary", work)
@@ -76,6 +51,11 @@ test("seeds main on a fresh GitHub remote once canary exists, then no-ops via th
   git(work, "remote", "add", "origin", Bun.pathToFileURL(bare).href)
   git(work, "push", "-q", "origin", "canary")
   git(work, "branch", "main")
+  return work
+}
+
+test("seeds main on a fresh GitHub remote once canary exists, then no-ops via the marker", () => {
+  const work = withCanaryPushed("github.com")
 
   const first = runHook(work)
   expect(first.code).toBe(0)
@@ -89,11 +69,9 @@ test("seeds main on a fresh GitHub remote once canary exists, then no-ops via th
 })
 
 test("leaves a non-GitHub remote alone", () => {
-  const root = tmpDir("zerostarter-seed")
-  const work = join(root, "work")
-  git(root, "init", "-q", "-b", "canary", work)
-  git(work, "remote", "add", "origin", "https://gitlab.com/acme/widgets.git")
+  const work = withCanaryPushed("gitlab.com")
   const run = runHook(work)
   expect(run.code).toBe(0)
   expect(run.stderr).toBe("")
+  expect(git(work, "ls-remote", "--heads", "origin", "main")).toBe("")
 })

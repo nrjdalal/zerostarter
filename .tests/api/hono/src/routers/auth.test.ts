@@ -1,10 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../../root"
+import { probe } from "../../../../probe"
 
-const API = fromRoot("api/hono")
-
-const PROBE = `
+const ORGANIZATIONS = `
 import { features } from "@packages/config/site"
 
 import { routes } from "./src/index"
@@ -19,21 +17,33 @@ console.log(JSON.stringify(out))
 `
 
 test("the organization routes 404 while features.organizations is off, and reach Better Auth while it is on", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: API,
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [out, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited])
-  expect(code).toBe(0)
-  const status = JSON.parse(out.trim().split("\n").at(-1)!)
-  expect(status.off).toBe(404)
-  expect(status.on).not.toBe(404)
+  const { answer } = await probe(ORGANIZATIONS)
+  expect(answer.off).toBe(404)
+  expect(answer.on).not.toBe(404)
+})
+
+const DOCS = `
+import { features } from "@packages/config/site"
+
+import { routes } from "./src/index"
+
+const auth = ["/api/auth/open-api/generate-schema", "/api/auth/reference"]
+const pages = [...auth, "/api/docs", "/api/openapi.json"]
+const status = async (path: string, method = "GET") =>
+  (await routes.request(path, { method })).status
+
+features.apiDocs = false
+const off = []
+for (const page of pages) off.push(await status(page))
+for (const page of auth) off.push(await status(page + "/"), await status(page, "HEAD"))
+features.apiDocs = true
+const on = []
+for (const page of pages) on.push(await status(page))
+console.log(JSON.stringify({ off, on }))
+`
+
+test("the API docs setting covers every docs page", async () => {
+  const { answer } = await probe(DOCS)
+  expect(answer.off).toEqual(Array(8).fill(404))
+  expect(answer.on).toEqual(Array(4).fill(200))
 })

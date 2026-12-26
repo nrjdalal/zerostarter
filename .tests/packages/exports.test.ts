@@ -22,7 +22,6 @@ describe.each(built)("%s", (dir) => {
     const pkg = JSON.parse(read(`${dir}/package.json`))
     expect(pkg.types).toBeUndefined()
     expect(pkg.main).toBeUndefined()
-    expect(typeof pkg.exports).toBe("object")
     for (const [key, entry] of Object.entries(pkg.exports as Record<string, { default: string }>)) {
       expect(entry, key).toEqual({
         default: expect.stringMatching(/^\.\/dist\/.+\.mjs$/),

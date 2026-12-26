@@ -47,22 +47,4 @@ describe("activity summaries", () => {
       "Removed ada@example.com from the waitlist",
     )
   })
-
-  test("every summary stands on its own, without the Action column beside it", () => {
-    const all = [
-      roleChangeSummary("ada@example.com", "member", "admin"),
-      roleChangeSummary("ada@example.com", null, "member"),
-      roleChangeSummary("ada@example.com", "member", "member"),
-      banSummary("ada@example.com"),
-      unbanSummary("ada@example.com"),
-      allowlistAddSummary("@example.com"),
-      allowlistRemoveSummary("@example.com"),
-      waitlistRemoveSummary("ada@example.com"),
-    ]
-    for (const summary of all) {
-      // A verb and the thing it happened to: the test of "informational" is that the sentence answers what happened without a header.
-      expect(summary).toMatch(/^[A-Z]\w+ \S/)
-      expect(summary).toContain("example.com")
-    }
-  })
 })

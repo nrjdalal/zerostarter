@@ -58,6 +58,15 @@ test("gitCommitAll stages everything and no-ops on a clean tree", async () => {
   expect(git(dir, "log", "--oneline").trim().split("\n")).toHaveLength(1)
 })
 
+test("gitCommitAll says so when git refuses the commit, and leaves the files staged", async () => {
+  git(dir, "config", "commit.gpgsign", "true")
+  git(dir, "config", "gpg.program", "false")
+  writeFileSync(join(dir, "a.txt"), "1")
+  await expect(gitCommitAll(dir, "one")).rejects.toThrow("git commit")
+  expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("1")
+  expect(git(dir, "status", "--porcelain").trim()).toBe("A  a.txt")
+})
+
 test("gitBranch creates a branch at HEAD without checking it out", async () => {
   writeFileSync(join(dir, "a.txt"), "1")
   await gitCommitAll(dir, "init")
@@ -97,7 +106,6 @@ test("bunAvailable is true when the probe succeeds, false when it fails", async 
 })
 
 test("bunAvailable trusts the Bun runtime and the bunx user-agent without probing", async () => {
-  // a failing probe must not matter once a trustworthy signal is present
   expect(await bunAvailable(fail, true, "")).toBe(true)
   expect(await bunAvailable(fail, false, "bun/1.3.14 npm/? node/v24")).toBe(true)
   expect(await bunAvailable(fail, false, "npm/10.8.0 node/v22")).toBe(false)

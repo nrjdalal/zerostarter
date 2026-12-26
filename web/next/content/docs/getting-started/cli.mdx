@@ -128,9 +128,21 @@ A fork scaffolded before the guide shipped has the short stub older CLIs wrote. 
 
 The starter's suite moved from `tests/` to `.tests/`. The sync that brings the starter's tests puts them there too. A suite of your own needs a move: sync takes the starter's root `package.json` scripts, and their `test`, `test:e2e` and `check-types:tests` look in `.tests/` alone. Until you move it, a `tests/` folder of yours stops running and type-checking, with no error. Move each file to the same path under `.tests/` with `git mv`, and commit that with the sync.
 
+### A check you made required has a new name
+
+The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test` is `auto-test-result`, and `e2e` is `auto-e2e-result`. If a branch rule of yours requires `test` or `e2e`, require the new name in its place before you merge the sync. Until then that pull request waits for a check that never comes. A pull request that was open before the sync shows the new names at its next push. If sync names `auto-test.yml` or `auto-e2e.yml` as changed by you, that workflow keeps its old names, and so does your rule.
+
+### The tests run in one shard until you set the number
+
+`auto-test` and `auto-e2e` no longer pick the number of shards by themselves. If your tests ran in several, set the repository variable `TEST_SHARDS` or `E2E_SHARDS` to a list with one number for each, such as `[1,2,3]` for three. Each shard is then a check of its own, so a branch rule that requires `auto-test-result` or `auto-e2e-result` must change too: see "When your tests outgrow one shard" in [Code Quality](/docs/manage/code-quality). If you keep an older `auto-test.yml` or `auto-e2e.yml` of your own, keep `packages/scripts/src/test-shards.ts` too: that workflow runs it, though sync names it as one to delete.
+
 ### New feature flags in `site.ts`
 
 Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, in its A to Z place, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
+
+### A sibling subdomain in development needs an entry
+
+The dev server answers your app's own address and one name before it. If you open the app in development at a sibling of `NEXT_PUBLIC_APP_URL`, such as `feature.example.com` for `shop.example.com`, add that name to `allowedDevOrigins` in `web/next/next.config.ts`. A `.localhost` name needs none.
 
 ## The fork boundary
 
@@ -140,7 +152,7 @@ A fork holds the starter's MIT notice in `.github/licenses/zerostarter.md`, sinc
 
 ## Rebrand: one edit, whole system
 
-`init` and `reinit` regenerate `packages/config/src/site.ts` from the project name (the name, plus placeholder description, tagline, and socials for you to fill in), rename the root package to a slug, rebrand the [portless](/docs/getting-started/setup) dev-URL names to `<slug>` and `api.<slug>`, and strip the demo `/hire` nav entry. Every surface reads its identity from `@packages/config/site`, so that one file is your brand. The rebrand fails loudly rather than half-applying if the starter's shape has drifted (a missing `portless` block, a leaked marketing font), which keeps a fork from shipping a broken identity.
+`init` and `reinit` regenerate `packages/config/src/site.ts` from the project name (the name, plus placeholder description, tagline, and socials for you to fill in), rename the root package to a slug, rebrand the [portless](/docs/getting-started/setup) dev-URL names to `<slug>` and `api.<slug>`, and strip the demo `/hire` nav entry. Every surface reads its identity from `@packages/config/site`, so that one file is your brand. The browser gets only the fields of `site` that your pages read, as long as `site.ts` holds plain values and reads nothing from outside. The rebrand fails loudly rather than half-applying if the starter's shape has drifted (a missing `portless` block, a leaked marketing font), which keeps a fork from shipping a broken identity.
 
 ## Publishing a fork
 

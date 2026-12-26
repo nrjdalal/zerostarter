@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../../root"
-
-const API = fromRoot("api/hono")
+import { probe } from "../../../../probe"
 
 const PROBE = `
 import { Hono } from "hono"
@@ -36,30 +34,12 @@ console.log(JSON.stringify(out))
 `
 
 test("every wildcard route matches its prefix itself, a one-segment path and a deep path below it", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: API,
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
+  const { answer, err } = await probe(PROBE)
   expect(err).toBe("")
-  expect(code).toBe(0)
   const tails = ["", "/a", "/a/b/c"]
-  const found = JSON.parse(out)
-  expect(found).toEqual({
+  expect(answer).toEqual({
     // WHY: a generated admin router adds its own wildcard, so a route not listed below is held to the same tails.
-    ...Object.fromEntries(Object.keys(found).map((route) => [route, tails])),
+    ...Object.fromEntries(Object.keys(answer).map((route) => [route, tails])),
     "ALL /*": tails,
     "ALL /api/agents/*": tails,
     "ALL /api/auth/organization/*": tails,

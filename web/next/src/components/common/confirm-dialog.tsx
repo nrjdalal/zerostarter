@@ -43,7 +43,7 @@ export const ConfirmDialog = ({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{labels.title}</AlertDialogTitle>
+          <AlertDialogTitle className="wrap-anywhere">{labels.title}</AlertDialogTitle>
           <AlertDialogDescription>{labels.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
