@@ -79,7 +79,7 @@ export const project = pgTable("project", {
 })
 ```
 
-Run `bun run sync`, which adds `export * from "@/schema/project"` to `packages/db/src/schema/index.ts`, then run the two commands. CI runs `drizzle-kit generate` into a scratch folder and fails when it would write a migration. The [`db-migration`](/docs/resources/ai-skills) skill hands an agent this exact procedure, including the trap below.
+Run `bun run sync`, which adds `export * from "@/schema/project"` to `packages/db/src/schema/index.ts`, then run the two commands. A file in a subfolder gets its line the same way, and needs it: Drizzle Kit reads only the files right in `schema/` and what `index.ts` exports, so a table that loses its line gets a `DROP TABLE` in the next migration. CI runs `drizzle-kit generate` into a scratch folder and fails when it would write a migration. The [`db-migration`](/docs/resources/ai-skills) skill hands an agent this exact procedure, including the trap below.
 
 <Callout type="warn" title="The running stack won't see a new table until you rebuild">
 

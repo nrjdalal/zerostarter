@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
 
-import { join, relative, resolve } from "pathe"
+import { join, normalize, relative, resolve } from "pathe"
 
 import { syncFiles } from "./lib/generated"
 
@@ -12,15 +12,31 @@ const drizzleKit = join(dbPackage, "node_modules/.bin/drizzle-kit")
 const TIMEOUT_MS = 120_000
 const FIX = "run bun run db:generate"
 
-export const indexText = (files: string[]): string =>
-  files
-    .filter((file) => file.endsWith(".ts") && file !== "index.ts")
-    .map((file) => file.slice(0, -3))
-    .sort()
-    .map((name) => `export * from "@/schema/${name}"\n`)
-    .join("")
-
 const list = (dir: string): string[] => readdirSync(dir, { recursive: true }).map(String)
+
+// WHY: drizzle-kit reads the files right in the folder and what index.ts exports, the first of two equal names alone, so a line lost here, or put below a new one, can get its table a DROP TABLE from the next db:generate
+const indexText = async (index: string): Promise<string> => {
+  const tables = list(schemaDir)
+    .filter((file) => file.endsWith(".ts") && file !== "index.ts")
+    .map((file) => `export * from "@/schema/${normalize(file).slice(0, -3)}"`)
+    .sort()
+  const own = (await Bun.file(index).exists()) ? await Bun.file(index).text() : ""
+  const fileIn = (line: string) => {
+    const path = /^export \* from ["'](?:@\/schema|\.)\/(.+?)["']/.exec(line)?.[1]
+    try {
+      return path && Bun.resolveSync(`./${path}`, schemaDir)
+    } catch {
+      return "gone"
+    }
+  }
+  const kept = own
+    .trim()
+    .split(/\r?\n/)
+    .filter((line) => fileIn(line) !== "gone")
+  const listed = kept.map(fileIn)
+  const added = tables.filter((line) => !listed.includes(fileIn(line)))
+  return `${[...kept, ...added].join("\n").trim()}\n`
+}
 
 export const missingMigration = async (db = dbPackage): Promise<string | undefined> => {
   const migrations = join(db, "drizzle")
@@ -60,10 +76,8 @@ export const missingMigration = async (db = dbPackage): Promise<string | undefin
 }
 
 if (import.meta.main) {
-  await syncFiles(
-    [{ path: join(schemaDir, "index.ts"), want: indexText(readdirSync(schemaDir)) }],
-    { fix: "bun run sync" },
-  )
+  const index = join(schemaDir, "index.ts")
+  await syncFiles([{ path: index, want: await indexText(index) }], { fix: "bun run sync" })
   const problem = process.argv.includes("--check") ? await missingMigration() : undefined
   if (problem) {
     console.error(problem)
