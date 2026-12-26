@@ -12,7 +12,7 @@ export const renderOgImage = async (options: RenderOgImageOptions): Promise<Resp
   try {
     return new Response(await renderPng(options), {
       headers: {
-        "Cache-Control": "public, immutable, no-transform, max-age=31536000",
+        "Cache-Control": "public, immutable, max-age=31536000",
         "Content-Type": "image/png",
       },
     })
