@@ -70,6 +70,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/web/next/cache-handler.test.ts` | Bun | `node:fs` (existsSync); `node:module` (createRequire) |
 | `.tests/web/next/content/docs/resources/ai-skills.test.ts` | Bun | `node:fs` (existsSync, readFileSync, readdirSync) |
 | `.tests/web/next/next.config.test.ts` | Bun | `node:module` (createRequire) |
+| `.tests/web/next/postcss.config.test.ts` | Bun | `node:fs` (symlinkSync); `node:module` (createRequire) |
 | `.tests/web/next/source.config.render.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/common/confirm-dialog.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/common/navbar.test.ts` | Bun | `node:module` (createRequire) |
@@ -80,6 +81,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/web/next/src/lib/auth/index.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/lib/data-table-layout.test.ts` | Bun | `node:module` (createRequire) |
 | `web/next/next.config.ts` | Both | `node:fs` (readFileSync) |
+| `web/next/postcss.config.mjs` | Both | `node:fs` (readFileSync, readdirSync, statSync) |
 | `web/next/src/app/layout.tsx` | Both | `node:fs` (existsSync) |
 
 ## Convertible to `Bun.*` (Bun-only files)
