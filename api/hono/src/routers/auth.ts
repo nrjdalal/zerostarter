@@ -33,7 +33,9 @@ export const authRouter = new Hono()
         },
       }),
   )
+  .use("/open-api/*", requireFeature("apiDocs"))
   .use("/organization/*", requireFeature("organizations"))
+  .use("/reference/*", requireFeature("apiDocs"))
   .on(["GET", "POST"], "/*", (c) => {
     if (c.req.method === "GET" && !c.req.path.endsWith("/list-sessions")) {
       return auth.handler(c.req.raw)

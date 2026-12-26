@@ -28,15 +28,15 @@ export const features: Record<FeatureKey, boolean> = {
 
 {/* features:table */}
 
-| Flag            | Surface                                                                                          | Off means                                                                                                                                                           | Fork default |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `allowlist`     | Console > Access > Allowlist, `/api/v1/admin/allowlist*`, and the console grant it drives        | the API 404s, the console page renders the not-found, the nav drops it, and console access is granted per person only                                               | Off          |
-| `apiDocs`       | `/api/docs` Scalar reference UI + the `/api/openapi.json` spec                                   | both 404 and the navbar "API Docs" link is hidden                                                                                                                   | On           |
-| `blog`          | `/blog` and its posts                                                                            | `/blog` 404s, the navbar link, `/og/blog`, sitemap, and `llms.txt` blog entries all drop                                                                            | On           |
-| `docs`          | `/docs`                                                                                          | `/docs` 404s, the navbar link, `/og/docs`, search (`/api/search`), sitemap, and `llms.txt` docs entries all drop                                                    | On           |
-| `internalDocs`  | `/console/docs` (internal docs, member and above)                                                | the console docs render the not-found page and their search (`/api/console/search`) 404s                                                                            | On           |
-| `organizations` | Organizations and teams: the dashboard org switcher and Better Auth's `/api/auth/organization/*` | those routes 404, and the dashboard drops the switcher and stops restoring the last active org; the plugin and its tables stay, so turning it on needs no migration | Off          |
-| `waitlist`      | `/waitlist` page and its API, plus Console > Waitlist > Signups and `/api/v1/admin/waitlist*`    | `/waitlist` and `/api/waitlist` 404, the console page renders the not-found, the nav drops it, and a fresh fork's home becomes a plain landing page                 | Off          |
+| Flag            | Surface                                                                                                         | Off means                                                                                                                                                           | Fork default |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `allowlist`     | Console > Access > Allowlist, `/api/v1/admin/allowlist*`, and the console grant it drives                       | the API 404s, the console page renders the not-found, the nav drops it, and console access is granted per person only                                               | Off          |
+| `apiDocs`       | `/api/docs` Scalar reference UI, the `/api/openapi.json` spec, `/api/auth/reference` and `/api/auth/open-api/*` | all 404 and the navbar "API Docs" link is hidden                                                                                                                    | On           |
+| `blog`          | `/blog` and its posts                                                                                           | `/blog` 404s, the navbar link, `/og/blog`, sitemap, and `llms.txt` blog entries all drop                                                                            | On           |
+| `docs`          | `/docs`                                                                                                         | `/docs` 404s, the navbar link, `/og/docs`, search (`/api/search`), sitemap, and `llms.txt` docs entries all drop                                                    | On           |
+| `internalDocs`  | `/console/docs` (internal docs, member and above)                                                               | the console docs render the not-found page and their search (`/api/console/search`) 404s                                                                            | On           |
+| `organizations` | Organizations and teams: the dashboard org switcher and Better Auth's `/api/auth/organization/*`                | those routes 404, and the dashboard drops the switcher and stops restoring the last active org; the plugin and its tables stay, so turning it on needs no migration | Off          |
+| `waitlist`      | `/waitlist` page and its API, plus Console > Waitlist > Signups and `/api/v1/admin/waitlist*`                   | `/waitlist` and `/api/waitlist` 404, the console page renders the not-found, the nav drops it, and a fresh fork's home becomes a plain landing page                 | Off          |
 
 {/* /features:table */}
 
@@ -48,7 +48,7 @@ A disabled console page renders the not-found page, and so does any unknown cons
 
 </Callout>
 
-One nuance: the API routers stay mounted behind a runtime 404 guard so a fork can flip a flag on later without an `AppType` change. `apiDocs` gates the Scalar UI and the `/api/openapi.json` spec together, but the other flags do not rewrite the spec, so with `apiDocs` on and, say, `waitlist` off, `/api/waitlist` still appears in the document and returns 404 at runtime.
+One nuance: the API routers stay mounted behind a runtime 404 guard so a fork can flip a flag on later without an `AppType` change. `apiDocs` gates every API docs page together, the sign-in API's `/api/auth/reference` and `/api/auth/open-api/*` included, but the other flags do not rewrite the spec, so with `apiDocs` on and, say, `waitlist` off, `/api/waitlist` still appears in the document and returns 404 at runtime.
 
 ## The home and the waitlist
 
