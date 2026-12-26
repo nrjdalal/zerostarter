@@ -17,7 +17,7 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/page.tsx", () => {
 
   test("the owner gets the console", async () => {
     await withAgent(async (agent) => {
-      expect(await (await agent.fetch(`${WEB}/console`)).text()).toContain("agent@local.host")
+      expect(await (await agent.fetch(`${WEB}/console`)).text()).toContain(HEADER)
     })
   })
 })

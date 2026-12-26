@@ -73,7 +73,6 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
       await withPerson(async (sql, person) => {
         const accounts = async () =>
           (await sql`select id from "user" where id = ${SEEDED_ID}`).length
-        person.cookies.set(`last-active-org_${SEEDED_ID}`, "gone")
         await using view = await openView({ client: person })
         await openDialog(view)
         await view.evaluate(sendEmail("someone@example.com"))
@@ -89,6 +88,8 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         )
         expect(await accounts()).toBe(1)
         await sql`update "user" set banned = false where id = ${SEEDED_ID}`
+        // WHY: the sidebar clears a saved organization the person is not in, so one is saved again just before the delete.
+        await view.evaluate(`document.cookie = "last-active-org_${SEEDED_ID}=gone; path=/"`)
         // WHY: the held row keeps the delete running while the person tries to leave the dialog.
         await sql.begin(async (writer) => {
           await writer`select id from "user" where id = ${SEEDED_ID} for update`

@@ -2,16 +2,20 @@ import { describe, expect, test } from "bun:test"
 
 import { routes } from "../../../../../web/next/src/lib/routes"
 import { API, Client, enabled, WEB, withAgent } from "../../../../stack"
+import { hydrated, openView } from "../../../../view"
 
 // The root layout in web/next/src/app/layout.tsx on a running stack: it renders the document, and the Speed Insights beacon it mounts only on Vercel is absent here, since off Vercel the beacon would post to a route nothing serves. A local-stage stack is the only kind this suite runs against, so the Vercel half of that switch is not observable from here.
 
 describe.skipIf(!enabled)("web/next/src/app/layout.tsx", () => {
-  test("the document renders without the Speed Insights beacon off Vercel", async () => {
-    const response = await new Client(WEB).fetch("/")
-    expect(response.status).toBe(200)
-    const html = await response.text()
-    expect(html).toContain("<html")
-    expect(html).not.toContain("/_vercel/speed-insights")
+  test("the page loads no Speed Insights beacon off Vercel", async () => {
+    await using view = await openView()
+    await view.navigate(WEB)
+    await view.evaluate(hydrated("document.body"))
+    // WHY: the beacon adds its script once the page has hydrated, so the served HTML never shows it.
+    await view.evaluate("new Promise((resolve) => setTimeout(resolve, 200))")
+    expect(
+      await view.evaluate(`document.querySelectorAll("script[src*=speed-insights]").length`),
+    ).toBe(0)
   })
 
   test("the home and a docs page carry the commit version in their og:image URLs", async () => {
