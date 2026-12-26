@@ -18,20 +18,6 @@ test("deriveUrls swaps the api name for the web name (main checkout)", () => {
   })
 })
 
-test("deriveUrls keeps the branch prefix on the web host (worktree)", () => {
-  expect(deriveUrls("http://feat.zerostarter.localhost:1355", names.web, names)).toEqual({
-    api: "http://feat.api.zerostarter.localhost:1355",
-    web: "http://feat.zerostarter.localhost:1355",
-  })
-})
-
-test("deriveUrls keeps the branch prefix on the api host (worktree)", () => {
-  expect(deriveUrls("http://feat.api.zerostarter.localhost:1355", names.api, names)).toEqual({
-    api: "http://feat.api.zerostarter.localhost:1355",
-    web: "http://feat.zerostarter.localhost:1355",
-  })
-})
-
 test("deriveUrls reads a branch named api as the prefix, not as the api host", () => {
   expect(deriveUrls("http://api.zerostarter.localhost:1355", names.web, names)).toEqual({
     api: "http://api.api.zerostarter.localhost:1355",

@@ -19,19 +19,14 @@ const probes = {
 }
 
 // WHY: starting the linter is what costs the time here, so one run reads every probe
-const diagnostics = await (async () => {
-  for (const [name, source] of Object.entries(probes)) await Bun.write(join(dir, name), source)
-  const files = Object.keys(probes).map((name) => join(dir, name))
-  const proc = Bun.spawnSync(
-    [process.execPath, "x", "oxlint", "-c", config, "--format", "json", ...files],
-    { cwd: root, stderr: "pipe", stdout: "pipe" },
-  )
-  return (
-    JSON.parse(proc.stdout.toString()) as {
-      diagnostics: { code: string; filename: string; message: string }[]
-    }
-  ).diagnostics
-})()
+for (const [name, source] of Object.entries(probes)) await Bun.write(join(dir, name), source)
+const files = Object.keys(probes).map((name) => join(dir, name))
+const proc = Bun.spawnSync(
+  [process.execPath, "x", "oxlint", "-c", config, "--format", "json", ...files],
+  { cwd: root, stderr: "pipe", stdout: "pipe" },
+)
+const { diagnostics }: { diagnostics: { code: string; filename: string; message: string }[] } =
+  JSON.parse(proc.stdout.toString())
 
 const messages = (name: keyof typeof probes) =>
   diagnostics

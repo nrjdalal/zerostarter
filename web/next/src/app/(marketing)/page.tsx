@@ -23,7 +23,8 @@ import { cacheLife } from "next/cache"
 import Image from "next/image"
 import { Fragment } from "react"
 import type { ReactNode } from "react"
-import { codeToHtml } from "shiki"
+import { createHighlighterCore } from "shiki/core"
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
 
 import { ForesightLink } from "@/components/common/foresight-link"
 import { Navbar } from "@/components/common/navbar"
@@ -227,8 +228,15 @@ vercel --prod
 # or the whole stack, anywhere
 docker compose up --build`
 
+  // WHY: importing from "shiki" itself puts every language and theme it knows, 11 MB, on the server.
+  const highlighter = await createHighlighterCore({
+    engine: createJavaScriptRegexEngine(),
+    langs: [import("shiki/langs/bash.mjs"), import("shiki/langs/typescript.mjs")],
+    themes: [import("shiki/themes/github-dark.mjs"), import("shiki/themes/github-light.mjs")],
+  })
+
   const highlight = (code: string, lang: "typescript" | "bash") =>
-    codeToHtml(code, {
+    highlighter.codeToHtml(code, {
       // github-dark's comment token #6a737d fails AA on the code card; nudge it lighter (dark theme only).
       colorReplacements: { "github-dark": { "#6a737d": "#8b949e" } },
       defaultColor: false,
@@ -236,12 +244,10 @@ docker compose up --build`
       themes: { dark: "github-dark", light: "github-light" },
     })
 
-  const [initHtml, typescriptHtml, agentHtml, deployHtml] = await Promise.all([
-    highlight(initCode, "bash"),
-    highlight(typescriptCode, "typescript"),
-    highlight(agentCode, "bash"),
-    highlight(deployCode, "bash"),
-  ])
+  const initHtml = highlight(initCode, "bash")
+  const typescriptHtml = highlight(typescriptCode, "typescript")
+  const agentHtml = highlight(agentCode, "bash")
+  const deployHtml = highlight(deployCode, "bash")
 
   return (
     <>
