@@ -28,7 +28,7 @@ import type {
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { ErrorState, RetryButton } from "@/components/common/error-state"
@@ -398,6 +398,12 @@ export const useDataTable = <TRow extends RowData>({
 // Estimated data-row height for the virtualizer's scrollbar math; rows self-measure after render.
 const ROW_ESTIMATE_PX = 45
 
+// WHY: a scroll renders DataTable alone, while every render of the table's owner hands it a new table object, so a row's cells redraw on that object and a scroll skips them.
+const DataTableCells = memo(
+  ({ children }: { children: () => ReactNode; table: object }) => children(),
+  (previous, next) => previous.table === next.table,
+)
+
 // Renders a table instance the page owns as a virtualized infinite-scroll region, following TanStack Table's virtualized-infinite-scrolling example: semantic table tags flipped to grid/flex so absolutely positioned virtual rows work, a sticky header, onLoadMore fired within 500px of the bottom, a spinner while loading, and an Empty fallback. The wrapper is the scroll container, focusable and named so keyboard users can reach the overflow; the inner shadcn container is flattened via its data-slot.
 export const DataTable = <TData extends RowData>({
   "aria-label": ariaLabel,
@@ -557,19 +563,23 @@ export const DataTable = <TData extends RowData>({
                     className="absolute flex w-full"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
-                    {row.getVisibleCells().map((cell) => {
-                      const layout = columnLayout(cell.column)
-                      return (
-                        <TableCell
-                          key={cell.id}
-                          role="cell"
-                          className={cn("flex items-center overflow-hidden", layout.className)}
-                          style={layout.style}
-                        >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      )
-                    })}
+                    <DataTableCells table={table}>
+                      {() =>
+                        row.getVisibleCells().map((cell) => {
+                          const layout = columnLayout(cell.column)
+                          return (
+                            <TableCell
+                              key={cell.id}
+                              role="cell"
+                              className={cn("flex items-center overflow-hidden", layout.className)}
+                              style={layout.style}
+                            >
+                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            </TableCell>
+                          )
+                        })
+                      }
+                    </DataTableCells>
                   </TableRow>
                 )
               })}

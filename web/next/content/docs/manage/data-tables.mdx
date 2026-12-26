@@ -126,6 +126,8 @@ The table takes all available height below the page header. That needs a definit
 
 `useTable` mutates one stable table instance during render, so compiler-memoized components comparing the instance identity never see sorting, selection, or row updates. The data-table module carries the `"use no memo"` directive once at the top, and so must every file that reads a `table` or `column` instance; drop it and the table freezes one render behind. Still true on v9: removing the directive there leaves the faceted filter rendering its options with no counts, while sorting and selection keep working, so a partial break is the symptom to expect rather than a dead table.
 
+`DataTable` uses that instance the other way round on a scroll: each row's cells redraw only when `useTable` hands over a new `table` object, which it does on every render of the component that calls it, so data, selection, column visibility, order and size all reach the rows, and a scroll redraws none. A cell therefore must not read a value that changes without that render, such as the clock or a plain variable outside React: give it state, a context or a store it subscribes to, which redraw it on their own.
+
 </Callout>
 
 ## Accessibility
