@@ -283,7 +283,7 @@ export const reconcileForkGuideFromRoot = (
   return reconcileForkGuide(root, { name }, sync)
 }
 
-// The fork's guide as it stands, or undefined when it has none. Sync reads it twice, before the overlay and after it.
+// The fork's guide as it stands, or undefined when it has none. Sync reads it before the overlay and after it.
 export const readGuide = (root: string): string | undefined => {
   const file = join(root, GUIDE)
   return exists(file) ? read(file) : undefined

@@ -14,7 +14,7 @@ const bunBinDir = (): string => join(process.env.BUN_INSTALL || join(homedir(), 
 
 export const installAndFormat = async (target: string): Promise<void> => {
   await bunInstall(target)
-  // WHY: the project's own pre-commit hook fails while the skills tables of its new AGENTS.md are empty
+  // WHY: gitCommitAll skips the project's pre-commit hook, which would fill the skills tables of its AGENTS.md
   await regenerateSkillTables(target)
   // WHY: a long project name wraps a line of site.ts, which the templates cannot know; an older bun has no fmt, and the project still stands without it
   await run("bun", ["fmt"], target).catch(() => "")

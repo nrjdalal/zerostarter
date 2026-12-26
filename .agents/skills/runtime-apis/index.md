@@ -15,10 +15,10 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/cli/bin/commands/_bun.ts` | Node | `node:os` (homedir) |
 | `packages/cli/bin/commands/_prompt.ts` | Node | `node:readline` (emitKeypressEvents); `node:readline/promises` (createInterface) |
 | `packages/cli/bin/commands/init.ts` | Node | `node:fs` (existsSync, readdirSync, readFileSync) |
-| `packages/cli/src/db.ts` | Node | `node:crypto` (randomBytes) |
+| `packages/cli/src/db.ts` | Node | `node:crypto` (randomBytes); `node:timers/promises` (setTimeout) |
 | `packages/cli/src/io.ts` | Node | `node:fs` (existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync) |
 | `packages/cli/src/skills.ts` | Node | `node:crypto` (createHash); `node:fs` (readdirSync) |
-| `packages/cli/src/vendor/nano-spawn.ts` | Node | `node:child_process` (spawn, SpawnOptions); `node:fs/promises` (access) |
+| `packages/cli/src/vendor/nano-spawn.ts` | Node | `node:child_process` (spawn, SpawnOptions); `node:fs/promises` (access); `node:stream` (Readable, type only) |
 | `packages/config/tsdown.config.ts` | Build | `node:fs/promises` (readFile, writeFile); `node:util` (isDeepStrictEqual) |
 | `packages/env/tsdown.config.ts` | Build | `node:child_process` (execSync) |
 | `packages/scripts/src/clean.ts` | Bun | `node:fs/promises` (readdir, rm) |
