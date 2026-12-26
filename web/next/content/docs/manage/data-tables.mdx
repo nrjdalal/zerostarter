@@ -95,6 +95,7 @@ const { table, tableProps } = useDataTable({
 - `getNextPageParam` reads `hasNextPage` off the last page rather than comparing what has loaded against a total, so a total that moves mid-scroll cannot loop the load-more effect and no guard is needed for it. `placeholderData: keepPreviousData` keeps rows on screen while a sort or filter refetches, and the search term passes through `useDeferredValue`.
 - A return to the browser tab asks for every loaded batch again, once the rows are more than 30 seconds old. So a change that another admin made can show up to 30 seconds later there. A page that you open, and a change that you make, always ask at once.
 - `defaultSorting` applies as real table state when the URL carries no sort, so the header chevron and `aria-sort` show it while the URL stays clean. Tables sort by one column, so a hand-written multi-sort URL clamps to its first entry.
+- `hasMore` is off while the reload that `refresh()` starts is out, one paused by a dropped connection included, so a scroll to the end waits for it: `fetchNextPage` would cancel it, and a row would keep what it showed before the write. A reload that no write started, such as a return to the tab, holds nothing.
 - The endpoint (`api/hono/src/routers/admin.ts`) whitelists sort columns (nullable ones coalesced so rows group with the labels they display), escapes `LIKE` wildcards, filters roles with null-as-"user", adds an id tiebreaker against page-boundary drift, and sits behind the console gate (see [API Conventions](/docs/manage/api-conventions)).
 
 ## Client-side tables
