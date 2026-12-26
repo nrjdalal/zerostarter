@@ -19,6 +19,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { errorText } from "@/lib/error-text"
+import { openLazy } from "@/lib/open-lazy"
 
 type Organization = {
   id: string
@@ -160,16 +161,7 @@ export const OrgSwitcher = () => {
           ))}
         <DropdownMenuItem
           disabled={orgTransitioning}
-          onClick={() => {
-            setCreateDialogOpen(true)
-            loadCreateOrgDialog().then(setCreateDialog, () => {
-              setCreateDialogOpen(false)
-              toast.add({
-                title: "Can't open this. Reload the page.",
-                type: "error",
-              })
-            })
-          }}
+          onClick={() => openLazy(loadCreateOrgDialog, setCreateDialog, setCreateDialogOpen)}
         >
           <RiAddLine />
           Create organization

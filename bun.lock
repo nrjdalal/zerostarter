@@ -29,6 +29,7 @@
         "@packages/config": "workspace:*",
         "@packages/db": "workspace:*",
         "@packages/env": "workspace:*",
+        "@packages/shared": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "hono": "catalog:",
@@ -60,6 +61,7 @@
       "devDependencies": {
         "@packages/config": "workspace:*",
         "@packages/scripts": "workspace:*",
+        "@packages/shared": "workspace:*",
         "@packages/tooling": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
@@ -152,6 +154,17 @@
         "typescript": "catalog:",
       },
     },
+    "packages/shared": {
+      "name": "@packages/shared",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@packages/tooling": "workspace:*",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/tooling": {
       "name": "@packages/tooling",
       "version": "0.0.0",
@@ -170,6 +183,7 @@
         "@packages/auth": "workspace:*",
         "@packages/config": "workspace:*",
         "@packages/env": "workspace:*",
+        "@packages/shared": "workspace:*",
         "@remixicon/react": "catalog:",
         "@shadcn/react": "catalog:",
         "@tanstack/react-form": "catalog:",
@@ -761,6 +775,8 @@
     "@packages/env": ["@packages/env@workspace:packages/env"],
 
     "@packages/scripts": ["@packages/scripts@workspace:packages/scripts"],
+
+    "@packages/shared": ["@packages/shared@workspace:packages/shared"],
 
     "@packages/tooling": ["@packages/tooling@workspace:packages/tooling"],
 
