@@ -13,7 +13,7 @@ const GlobalError = (props: { error: Error & { digest?: string }; retry: () => v
   return (
     <html
       className={cn(
-        Object.values(fonts).map((font) => font.variable),
+        Object.values<unknown>(fonts).map((font) => (font as { variable?: string }).variable),
         "antialiased",
       )}
       lang="en"

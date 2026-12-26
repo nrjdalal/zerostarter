@@ -23,6 +23,6 @@ test("the page for a crash of the whole app loads the app's own fonts", () => {
 })
 
 test("the page for a crash of the whole app takes the theme the person chose", () => {
-  expect(page).toContain("prefers-color-scheme: dark")
+  expect(page).toContain('("class","theme","system"')
   expect(page).toContain("Something went wrong")
 })
