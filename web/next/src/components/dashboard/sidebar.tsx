@@ -59,7 +59,7 @@ export const OrgSwitcher = () => {
   })
 
   const { data: session } = authClient.useSession()
-  const { data: orgs, refetch: refetchOrgs } = authClient.useListOrganizations()
+  const { data: orgs, error: orgsError, refetch: refetchOrgs } = authClient.useListOrganizations()
   const {
     data: activeOrg,
     isPending: isPendingActiveOrg,
@@ -95,7 +95,7 @@ export const OrgSwitcher = () => {
       if (session?.user.id) setLastOrgId(session.user.id, organizationId)
       await Promise.all([refetchOrgs(), refetchActiveOrg()])
     } catch {
-      toast.add({ title: "Failed to switch organization", type: "error" })
+      toast.add({ title: "Can't switch organization. Try again.", type: "error" })
     } finally {
       setOrgTransitioning(false)
     }
@@ -103,6 +103,11 @@ export const OrgSwitcher = () => {
 
   const organizations: Organization[] = orgs ?? []
   const isOrgLoading = isPendingActiveOrg || orgTransitioning || isRefreshingSession
+  const notLoaded = !activeOrg && orgsError && (
+    <span className="block text-xs leading-tight whitespace-normal">
+      Can't load your organizations. Reload the page.
+    </span>
+  )
 
   return (
     <>
@@ -119,9 +124,10 @@ export const OrgSwitcher = () => {
           primary: isOrgLoading ? (
             <Spinner aria-label="Loading organization" />
           ) : (
-            (activeOrg?.name ?? "Select Organization")
+            notLoaded || (activeOrg?.name ?? "Select Organization")
           ),
-          secondary: isOrgLoading ? null : (activeOrg?.slug ?? "No organization selected"),
+          secondary:
+            isOrgLoading || notLoaded ? null : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
         tooltip={activeOrg?.name ?? "Select Organization"}
@@ -131,8 +137,8 @@ export const OrgSwitcher = () => {
               <RiBuildingLine className="size-4" />
             </div>
           ),
-          primary: activeOrg?.name ?? "No organization",
-          secondary: activeOrg?.slug ?? "Create one to get started",
+          primary: notLoaded || (activeOrg?.name ?? "No organization"),
+          secondary: notLoaded ? null : (activeOrg?.slug ?? "Create one to get started"),
           secondaryClassName: "text-muted-foreground",
         }}
       >

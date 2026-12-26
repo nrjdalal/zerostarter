@@ -7,14 +7,14 @@ describe("actionLabel", () => {
     expect(actionLabel("role.change")).toBe("Set role")
   })
 
-  test("falls back to the stored code for a verb it has no label for", () => {
-    expect(actionLabel("fork.custom")).toBe("fork.custom")
+  test("names no code for a verb it has no label for", () => {
+    expect(actionLabel("fork.custom")).toBe("Other change")
   })
 
   test("treats a code that names an Object.prototype member as just another unknown code", () => {
     // `in` would find these on the prototype and hand the cell a function instead of a string.
     for (const code of ["__proto__", "constructor", "hasOwnProperty", "toString"]) {
-      expect(actionLabel(code)).toBe(code)
+      expect(actionLabel(code)).toBe("Other change")
     }
   })
 })

@@ -7,7 +7,7 @@ const until = (condition: string) => `new Promise((resolve) => {
   read()
 })`
 
-const SHOWN = `document.body.innerText.match(/Can't open this|Something went wrong/)?.[0]`
+const SHOWN = `document.body.innerText.match(/Can't open this|Can't load this page/)?.[0]`
 
 test.skipIf(!enabled)(
   "the home page and the docs stay when a part they load later fails, and a later search opens",

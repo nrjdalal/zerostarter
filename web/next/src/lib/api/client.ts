@@ -2,7 +2,7 @@ import type { AppType, ErrorCode } from "@api/hono"
 import { hc } from "hono/client"
 
 import { config } from "@/lib/config"
-import { NO_CONNECTION, OUR_FAULT, UserError } from "@/lib/error-text"
+import { NO_CONNECTION, OUR_FAULT, UserError } from "@/lib/user-error"
 
 type Client = ReturnType<typeof hc<AppType>>
 
@@ -51,9 +51,11 @@ export const unwrap = async <R extends RpcResponse>(
   }
   if (isRecord(body) && isRecord(body.error)) {
     const { code, message } = body.error
+    // WHY: a host answers a crashed function in this same shape, with a number for its code and words of its own.
+    const ours = typeof code === "string" && /^[A-Z]/.test(code)
     return failed(
-      (typeof code === "string" && code ? code : "ERROR") as ApiError["code"],
-      typeof message === "string" && message ? message : OUR_FAULT,
+      (ours ? code : "ERROR") as ApiError["code"],
+      ours && typeof message === "string" && message ? message : OUR_FAULT,
       body.error,
     )
   }

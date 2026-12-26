@@ -51,6 +51,7 @@ describe("foldBatch", () => {
       done: 3,
       failed: 0,
       firstMessage: null,
+      gone: 0,
       refused: 0,
     })
   })
@@ -69,9 +70,9 @@ describe("foldBatch", () => {
     expect(outcome.failed).toBe(1)
   })
 
-  test("a row that vanished is a failure, not a refusal: nobody told this person no", () => {
-    const outcome = foldBatch(1, answered([no("a", "NOT_FOUND", "Rule not found")]))
-    expect(outcome.failed).toBe(1)
+  test("a row that vanished is gone, not refused: nobody told this person no", () => {
+    const outcome = foldBatch(1, answered([no("a", "NOT_FOUND", "This rule was already removed.")]))
+    expect(outcome).toMatchObject({ failed: 0, gone: 1 })
     expect(outcome.refused).toBe(0)
   })
 
@@ -89,7 +90,7 @@ describe("foldBatch", () => {
       data: null,
       error: refusedCall("TOO_MANY_REQUESTS", "Slow down."),
     })
-    expect(outcome).toEqual({ done: 0, failed: 3, firstMessage: "Slow down.", refused: 0 })
+    expect(outcome).toEqual({ done: 0, failed: 3, firstMessage: "Slow down.", gone: 0, refused: 0 })
   })
 
   test("says something even when the failure carried no message", () => {
@@ -102,6 +103,7 @@ describe("foldBatch", () => {
       done: 0,
       failed: 0,
       firstMessage: null,
+      gone: 0,
       refused: 0,
     })
   })
@@ -142,6 +144,7 @@ describe("runBatched", () => {
       done: 0,
       failed: ids.length,
       firstMessage: "Slow down.",
+      gone: 0,
       refused: 0,
     })
   })
@@ -166,6 +169,7 @@ describe("runBatched", () => {
       done: MAX_BATCH - 1,
       failed: 2,
       firstMessage: "first",
+      gone: 0,
       refused: 1,
     })
   })
@@ -173,21 +177,20 @@ describe("runBatched", () => {
 
 describe("describeBulk", () => {
   test("names only what happened", () => {
-    expect(describeBulk({ done: 3, failed: 0, firstMessage: null, refused: 0 }, "removed")).toBe(
-      "3 removed",
-    )
+    expect(
+      describeBulk({ done: 3, failed: 0, firstMessage: null, gone: 0, refused: 0 }, "removed"),
+    ).toBe("3 removed")
   })
 
-  test("reports refused and failed separately, in that order", () => {
-    expect(describeBulk({ done: 1, failed: 2, firstMessage: "x", refused: 3 }, "banned")).toBe(
-      "1 banned, 3 refused, 2 failed",
-    )
-  })
-
-  test("still leads with the count when none got through", () => {
-    expect(describeBulk({ done: 0, failed: 0, firstMessage: "x", refused: 2 }, "changed")).toBe(
-      "0 changed, 2 refused",
-    )
+  test.each([
+    ["1 removed, 1 was already gone.", "removed", { done: 1, gone: 1 }],
+    ["1 removed, 2 were already gone.", "removed", { done: 1, gone: 2 }],
+    ["3 banned, 2 not: their role is too high.", "banned", { done: 3, refused: 2 }],
+    ["3 banned, 2 not. Try again.", "banned", { done: 3, gone: 1, refused: 1 }],
+    ["3 changed, 1 not. Try again.", "changed", { done: 3, failed: 1 }],
+  ])("a part that did not go through reads %p", (words, verb, counts) => {
+    const none = { failed: 0, firstMessage: "x", gone: 0, refused: 0 }
+    expect(describeBulk({ ...none, ...counts }, verb)).toBe(words)
   })
 })
 

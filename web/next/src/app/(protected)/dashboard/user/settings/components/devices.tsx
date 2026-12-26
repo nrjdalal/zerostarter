@@ -9,6 +9,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/co
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { errorText } from "@/lib/error-text"
 import { relativeTime } from "@/lib/time"
 
 // KEEP ORDER: Edge and Opera also say Chrome, and Chrome also says Safari
@@ -50,7 +51,11 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
     },
     // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
     networkMode: "always",
-    onError: () => toast.add({ title: "Failed to log out. Please try again.", type: "error" }),
+    onError: (error) =>
+      toast.add({
+        title: errorText(error, "That device is still signed in. Try again."),
+        type: "error",
+      }),
     onSuccess: () => sessions.refetch(),
   })
 
@@ -80,7 +85,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
       {sessions.isPending && <Spinner />}
       {sessions.isError && (
         <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-          Something went wrong
+          Can't load your devices. Try again.
           <RetryButton onRetry={() => sessions.refetch()} />
         </div>
       )}

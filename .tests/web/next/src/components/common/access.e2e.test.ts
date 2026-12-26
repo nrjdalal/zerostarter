@@ -8,7 +8,7 @@ const until = (condition: string) => `new Promise((resolve) => {
   read()
 })`
 
-const SHOWN = `document.body.innerText.match(/Can't open this|Something went wrong/)?.[0]`
+const SHOWN = `document.body.innerText.match(/Can't open this|Can't load this page/)?.[0]`
 
 // WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
 const LOSE_CHUNKS = `{

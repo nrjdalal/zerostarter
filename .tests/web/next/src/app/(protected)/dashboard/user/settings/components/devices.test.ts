@@ -183,13 +183,13 @@ test.each([
   })
   const toasts = add.mock.calls.map(([options]) => options)
   add.mockRestore()
-  expect(toasts).toEqual([{ title: "Failed to log out. Please try again.", type: "error" }])
+  expect(toasts).toEqual([{ title: "That device is still signed in. Try again.", type: "error" }])
 })
 
 test("a list that fails to load comes back on Try again", async () => {
   refuse = "list-sessions"
   await withDevices(async (host) => {
-    expect(host.textContent).toContain("Something went wrong")
+    expect(host.textContent).toContain("Can't load your devices. Try again.")
     refuse = ""
     host.querySelector("button")!.click()
     await new Promise((resolve) => setTimeout(resolve, 50))

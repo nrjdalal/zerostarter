@@ -14,6 +14,7 @@ export const deleteUser = async (
   const session = context?.context.session?.session
   if (session?.impersonatedBy) {
     throw new APIError("FORBIDDEN", {
+      code: "DELETE_REFUSED",
       message: "Only this person can delete their account.",
     })
   }
@@ -39,12 +40,14 @@ export const deleteUser = async (
     if (!self) return
     if (isBanned(self)) {
       throw new APIError("FORBIDDEN", {
+        code: "DELETE_REFUSED",
         message: "A blocked account can't be deleted.",
       })
     }
     const owners = accounts.filter((account) => account.role === "owner" && !isBanned(account))
     if (owners.length === 1 && owners[0].id === id) {
       throw new APIError("FORBIDDEN", {
+        code: "DELETE_REFUSED",
         message: "Make someone else a console owner first.",
       })
     }
@@ -78,6 +81,7 @@ export const deleteUser = async (
     if (led.length > 0) {
       const names = led.map((row) => row.name).join(", ")
       throw new APIError("FORBIDDEN", {
+        code: "ONLY_ORGANIZATION_OWNER",
         message: `You are the only owner of ${names}.`,
       })
     }

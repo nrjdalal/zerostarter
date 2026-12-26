@@ -13,6 +13,13 @@ import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
 import { getMDXComponents } from "@/mdx-components"
 
+// WHY: Fumadocs looks a text up by its English and, in brackets, the place it shows.
+const searchWords = {
+  "Search failed, showing results for {query}(search dialog)":
+    "Search is not working. These are old results.",
+  "Search failed(search dialog)": "Search is not working. Try again.",
+}
+
 export const ContentLayout = <K extends ContentKind>({
   source,
   search,
@@ -23,7 +30,7 @@ export const ContentLayout = <K extends ContentKind>({
   children: ReactNode
 }) => {
   return (
-    <RootProvider theme={{ enabled: false }} search={search}>
+    <RootProvider i18n={{ translations: searchWords }} theme={{ enabled: false }} search={search}>
       <DocsLayout nav={{ enabled: false }} sidebar={{ enabled: false }} tree={source.tree()}>
         {children}
       </DocsLayout>

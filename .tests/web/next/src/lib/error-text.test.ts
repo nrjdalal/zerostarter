@@ -63,6 +63,10 @@ describe("unwrap", () => {
   test.each([
     ["a page in place of JSON", "<h1>502 Bad Gateway</h1>"],
     ["an error with no message", JSON.stringify({ error: { code: "X" } })],
+    [
+      "the host's own error in our shape",
+      JSON.stringify({ error: { code: "500", message: "A server error has occurred" } }),
+    ],
     ["another shape", JSON.stringify({ message: "ECONNREFUSED 127.0.0.1" })],
   ])("%s reads as our fault", async (_, body) => {
     expect(errorText((await answer(body)).error)).toBe(OUR_FAULT)

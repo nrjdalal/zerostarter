@@ -1,4 +1,7 @@
 "use client"
+"use no memo"
+
+// WHY: for size alone, as in error-state.tsx.
 
 import { useEffect } from "react"
 
@@ -21,9 +24,10 @@ export const RouteError = ({
   return (
     <ErrorState
       className={className}
-      description="An unexpected error occurred while loading this page."
+      description="Something went wrong. Try again."
       level={1}
       onRetry={retry}
+      title="Can't load this page."
     />
   )
 }
