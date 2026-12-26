@@ -521,7 +521,7 @@ docker compose up --build`
                     alt="Open Graph preview for this page"
                     width={1200}
                     height={630}
-                    sizes="(min-width: 1200px) 524px, (min-width: 640px) 50vw, 100vw"
+                    sizes="(min-width: 1200px) 521px, (min-width: 640px) 45vw, 80vw"
                     className="h-auto w-full"
                   />
                 </div>
