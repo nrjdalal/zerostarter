@@ -210,7 +210,12 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
     await withAgent(async (agent) => {
       await using view = await openAs(agent)
       await view.navigate(`${WEB}${PATH}`)
-      await view.evaluate(until(`document.querySelector("main input[type=file]")`))
+      // WHY: the input is painted before React hydrates it, and a photo set before that is lost.
+      await view.evaluate(
+        until(
+          `Object.keys(document.querySelector("main input[type=file]") ?? {}).some((key) => key.startsWith("__reactProps"))`,
+        ),
+      )
       await view.evaluate(`window.sameLoad = true`)
       const { root } = await view.cdp<{ root: { nodeId: number } }>("DOM.getDocument")
       const { nodeId } = await view.cdp<{ nodeId: number }>("DOM.querySelector", {
@@ -218,7 +223,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         selector: "input[type=file]",
       })
       await view.cdp("DOM.setFileInputFiles", { nodeId, files: [path] })
-      await view.evaluate(until(`${USER_MENU}?.querySelector("img")?.naturalWidth === 256`))
+      await view.evaluate(until(`${USER_MENU}?.querySelector("img")?.naturalHeight === 256`))
       await view.evaluate(`document.querySelector("[aria-label='Remove picture']").click()`)
       await view.evaluate(until(`${USER_MENU} && !${USER_MENU}.querySelector("img")`))
       expect(await view.evaluate<boolean>(`window.sameLoad`)).toBe(true)
