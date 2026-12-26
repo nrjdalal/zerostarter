@@ -60,21 +60,12 @@ jobs:
               }
             }
 
-      # the base branch, so the install and the tracked directories never come from the PR head
+      # the base branch, so the tracked directories never come from the PR head
       - name: Checkout
         if: steps.gate.outputs.labelled == 'true'
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           ref: ${{ github.event.pull_request.base.ref }}
-
-      - name: Setup Bun
-        if: steps.gate.outputs.labelled == 'true'
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install dependencies
-        if: steps.gate.outputs.labelled == 'true'
-        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Add labels based on files in PR
         if: steps.gate.outputs.labelled == 'true'
@@ -86,7 +77,7 @@ jobs:
             const fs = require('node:fs');
             const path = require('node:path');
 
-            // the top-level directories the base branch tracks, read once from git rather than the disk: the checkout has run an install, so the disk also holds node_modules and other untracked output, and a pathspec would read a name such as "*" as a glob
+            // the top-level directories the base branch tracks, read once from git, by name, since a pathspec would read a name such as "*" as a glob
             const trackedDirectories = new Set(
               execFileSync('git', ['ls-tree', '--name-only', '-d', 'HEAD'], { encoding: 'utf8' })
                 .split('\n')
@@ -96,18 +87,15 @@ jobs:
             const { number: prNumber } = context.payload.pull_request;
             const { owner, repo } = context.repo;
 
-            const config = {
-              colors: {
-                api: '9333ea',
-                dependencies: 'f59e0b',
-                docker: '0ea5e9',
-                misc: '6b7280',
-                packages: '3b82f6',
-                'packages/scripts': '6b7280',
-                web: 'f97316',
-                'web/next/content': '6b7280',
-                workflows: 'ec4899',
-              },
+            const colors = {
+              api: '9333ea',
+              dependencies: 'f59e0b',
+              docker: '0ea5e9',
+              packages: '3b82f6',
+              'packages/scripts': '6b7280',
+              web: 'f97316',
+              'web/next/content': '6b7280',
+              workflows: 'ec4899',
             };
 
             const findPackages = () => {
@@ -142,18 +130,7 @@ jobs:
                 return '@web/next/content';
               }
 
-              const dependencyFiles = [
-                'bun.lock',
-                'bun.lockb',
-                'package.json',
-                'package-lock.json',
-                'pnpm-lock.yaml',
-                'pnpm-workspace.yaml',
-                'yarn.lock',
-                'turbo.json',
-              ];
-              
-              if (dependencyFiles.includes(fileName)) {
+              if (['bun.lock', 'package.json', 'turbo.json'].includes(fileName)) {
                 return '@dependencies';
               }
 
@@ -182,7 +159,6 @@ jobs:
               if (topLevel === '.github') {
                 // generated artifacts and maintained process docs, not workflow config
                 if (secondLevel === 'assets' || secondLevel === 'docs') return null;
-                if (secondLevel === 'workflows') return '@workflows';
                 return '@workflows';
               }
 
@@ -200,7 +176,7 @@ jobs:
               } catch (error) {
                 if (error.status === 404) {
                   const scope = labelName.substring(1);
-                  const color = config.colors[scope] || config.colors[scope.split('/')[0]] || '6b7280';
+                  const color = colors[scope] || colors[scope.split('/')[0]] || '6b7280';
                   const description = `Auto-created label for ${labelName}`;
                   await github.rest.issues.createLabel({
                     owner,
@@ -231,16 +207,6 @@ jobs:
             }
             if (labelsToAdd.has('@web/next')) labelsToAdd.delete('@web/next/content');
 
-            if (labelsToAdd.size === 0) {
-              console.log('No files to label.');
-            } else {
-              console.log(`Labels to add: ${[...labelsToAdd].join(', ')}`);
-
-              await Promise.all([...labelsToAdd].map(label => ensureLabel(label).catch(err => {
-                console.warn(`Failed to ensure label ${label}: ${err.message}`);
-              })));
-            }
-
             // stale-label removal runs even when nothing is added, so a PR whose
             // labelable files all disappear (e.g. force-push) sheds its old labels
 
@@ -251,10 +217,9 @@ jobs:
             });
 
             const labelPattern = /^@[\w./-]+$/;
-            const approvalPattern = /^\d+\/\d+$|^APPROVED$/;
             const toRemove = currentLabels
               .map(l => l.name)
-              .filter(name => labelPattern.test(name) && !approvalPattern.test(name) && !labelsToAdd.has(name));
+              .filter(name => labelPattern.test(name) && !labelsToAdd.has(name));
 
             for (const name of toRemove) {
               try {
@@ -271,6 +236,12 @@ jobs:
             }
 
             if (labelsToAdd.size > 0) {
+              console.log(`Labels to add: ${[...labelsToAdd].join(', ')}`);
+
+              await Promise.all([...labelsToAdd].map(label => ensureLabel(label).catch(err => {
+                console.warn(`Failed to ensure label ${label}: ${err.message}`);
+              })));
+
               try {
                 await github.rest.issues.addLabels({
                   owner,
@@ -289,20 +260,15 @@ jobs:
               }
             }
 
-      - name: Get approval count
+      - name: Apply dynamic approval label
         if: steps.gate.outputs.labelled == 'true'
-        id: approvals
         uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          result-encoding: string
           script: |
             const pr = context.payload.pull_request;
-            const { data: reviews } = await github.rest.pulls.listReviews({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: pr.number
-            });
+            const { owner, repo } = context.repo;
+            const { data: reviews } = await github.rest.pulls.listReviews({ owner, repo, pull_number: pr.number });
 
             const latestReviewByUser = {};
             reviews
@@ -319,17 +285,6 @@ jobs:
 
             const count = approvers.length;
             console.log(`Found ${count} approval(s) from: ${approvers.join(', ') || 'none'}`);
-            return count.toString();
-
-      - name: Apply dynamic approval label
-        if: steps.gate.outputs.labelled == 'true'
-        uses: actions/github-script@v9
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            const pr = context.payload.pull_request;
-            const { owner, repo } = context.repo;
-            const count = parseInt(`${{ steps.approvals.outputs.result }}`, 10) || 0;
             const required = parseInt(process.env.APPROVAL_THRESHOLD, 10);
 
             const labelName = count >= required ? 'APPROVED' : `${count}/${required}`;
