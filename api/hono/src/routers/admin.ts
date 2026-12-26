@@ -472,7 +472,7 @@ export const adminRouter = new Hono<{
 
       return c.json({
         data: {
-          // The action travels as it was stored. Coercing an unrecognised verb into one of ours would put a row in the trail claiming a change that never happened, and a trail that invents entries is worse than one with a code the reader has to look up. The UI falls back to the code when it has no label for it.
+          // The action travels as it was stored. Coercing an unrecognised verb into one of ours would put a row in the trail claiming a change that never happened, and a trail that invents entries is worse than one with a code the reader has to look up. The UI says "Other change" when it has no label for it.
           events: rows.map((row) => ({
             ...row,
             createdAt: row.createdAt.toISOString(),

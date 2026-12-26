@@ -45,7 +45,7 @@ const nonApiOrigins = [
 ]
 const webOrigin = env.HONO_WEB_URL ? new URL(env.HONO_WEB_URL).origin : nonApiOrigins[0]
 
-// HONO_WEB_URL names the web origin explicitly. Without it, a public-suffix host infers the first non-api HONO_TRUSTED_ORIGINS entry: with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
+// HONO_WEB_URL names the web origin explicitly. Without it, the first non-api HONO_TRUSTED_ORIGINS entry is inferred, for where a failed sign-in lands and for a public-suffix host's baseURL. On such a host, with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
 if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
   console.warn(
     `[auth] HONO_APP_URL is a public-suffix host but no HONO_TRUSTED_ORIGINS entry differs from it, so baseURL falls back to the api and sign-in cannot complete (cross-origin OAuth will fail). Set HONO_WEB_URL to your web origin, or use a custom domain.`,
