@@ -185,6 +185,31 @@ const PrimaryActions = ({ className }: { className?: string }) => {
   )
 }
 
+const TechIcon = ({
+  className,
+  icon,
+  sizes,
+}: {
+  className: string
+  icon: Tech["icon"]
+  sizes: string
+}) => (
+  <span className={cn("relative shrink-0", className)}>
+    <Image src={icon.light} alt="" fill sizes={sizes} className="block dark:hidden" />
+    <Image src={icon.dark} alt="" fill sizes={sizes} className="hidden dark:block" />
+  </span>
+)
+
+const FeatureCard = ({ title, description, icon: Icon }: (typeof featureCards)[number]) => (
+  <div className="relative overflow-hidden rounded-lg border bg-card p-6">
+    <div className="relative">
+      <Icon className="size-5 text-muted-foreground" />
+      <h3 className="mt-3.5 text-lg font-semibold">{title}</h3>
+      <p className="mt-1.5 text-base text-muted-foreground">{description}</p>
+    </div>
+  </div>
+)
+
 const Eyebrow = ({ children }: { children: ReactNode }) => {
   return (
     <span className="mb-4 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1.5 text-sm text-muted-foreground">
@@ -248,7 +273,6 @@ docker compose up --build`
       <Navbar />
       <main className="relative isolate flex flex-col">
         <MarketingBackdrops />
-        {/* Hero */}
         <section aria-labelledby="hero-title" className="flex min-h-svh flex-col">
           <div className="flex flex-1 flex-col justify-center px-4 py-24 text-center md:px-6">
             <div>
@@ -294,22 +318,7 @@ docker compose up --build`
                   key={`${tech.name}-${index}`}
                   className="flex items-center gap-2 whitespace-nowrap text-muted-foreground"
                 >
-                  <span className="relative size-4 shrink-0">
-                    <Image
-                      src={tech.icon.light}
-                      alt=""
-                      fill
-                      sizes="1rem"
-                      className="block dark:hidden"
-                    />
-                    <Image
-                      src={tech.icon.dark}
-                      alt=""
-                      fill
-                      sizes="1rem"
-                      className="hidden dark:block"
-                    />
-                  </span>
+                  <TechIcon icon={tech.icon} className="size-4" sizes="1rem" />
                   <span className="text-sm font-medium">{tech.name}</span>
                 </div>
               ))}
@@ -324,7 +333,6 @@ docker compose up --build`
           </div>
         </section>
 
-        {/* Type safety */}
         <section aria-labelledby="type-safety" className="px-4 py-24 text-center md:px-6">
           <Eyebrow>Type safety</Eyebrow>
           <h2
@@ -348,7 +356,6 @@ docker compose up --build`
           </div>
         </section>
 
-        {/* Features bento */}
         <section aria-labelledby="whats-wired" className="px-4 py-24 md:px-6">
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto mb-10 max-w-2xl text-center">
@@ -366,7 +373,6 @@ docker compose up --build`
               </p>
             </div>
             <div className="grid gap-3.5 sm:grid-cols-2">
-              {/* Agents, full-width row */}
               <div className="relative grid items-stretch gap-x-14 gap-y-6 overflow-hidden rounded-lg border bg-card p-6 sm:col-span-2 sm:grid-cols-2">
                 <div className="relative sm:-mr-4">
                   <RiRobot2Line className="size-5 text-muted-foreground" />
@@ -394,19 +400,9 @@ docker compose up --build`
               </div>
 
               {featureCards.slice(0, 2).map((feature) => (
-                <div
-                  key={feature.title}
-                  className="relative overflow-hidden rounded-lg border bg-card p-6"
-                >
-                  <div className="relative">
-                    <feature.icon className="size-5 text-muted-foreground" />
-                    <h3 className="mt-3.5 text-lg font-semibold">{feature.title}</h3>
-                    <p className="mt-1.5 text-base text-muted-foreground">{feature.description}</p>
-                  </div>
-                </div>
+                <FeatureCard key={feature.title} {...feature} />
               ))}
 
-              {/* Deploy, full-width row */}
               <div className="relative grid items-stretch gap-x-14 gap-y-6 overflow-hidden rounded-lg border bg-card p-6 sm:col-span-2 sm:grid-cols-2">
                 <div className="relative sm:-mr-4">
                   <RiRocketLine className="size-5 text-muted-foreground" />
@@ -417,70 +413,27 @@ docker compose up --build`
                     migrations during deploy.
                   </p>
                   <div className="mt-3.5 flex flex-wrap gap-2">
-                    {(
-                      [
-                        {
-                          name: "Vercel",
-                          icon: {
-                            dark: "/marketing/vercel-dark.svg",
-                            light: "/marketing/vercel-light.svg",
-                          },
-                        },
-                        {
-                          name: "Docker",
-                          icon: { dark: "/marketing/docker.svg", light: "/marketing/docker.svg" },
-                        },
-                        {
-                          name: "PostgreSQL",
-                          icon: {
-                            dark: "/marketing/postgresql.svg",
-                            light: "/marketing/postgresql.svg",
-                          },
-                        },
-                      ] satisfies Tech[]
-                    ).map((tech) => (
-                      <span
-                        key={tech.name}
-                        className="inline-flex items-center gap-1.5 rounded border bg-background px-2 py-1 font-mono text-xs text-muted-foreground"
-                      >
-                        <span className="relative size-3 shrink-0">
-                          <Image
-                            src={tech.icon.light}
-                            alt=""
-                            fill
-                            sizes="0.75rem"
-                            className="block dark:hidden"
-                          />
-                          <Image
-                            src={tech.icon.dark}
-                            alt=""
-                            fill
-                            sizes="0.75rem"
-                            className="hidden dark:block"
-                          />
+                    {/* KEEP ORDER: the Deploy card's chips, in the order the copy above them names them */}
+                    {["Vercel", "Docker", "PostgreSQL"]
+                      .flatMap((name) => techStack.filter((tech) => tech.name === name))
+                      .map((tech) => (
+                        <span
+                          key={tech.name}
+                          className="inline-flex items-center gap-1.5 rounded border bg-background px-2 py-1 font-mono text-xs text-muted-foreground"
+                        >
+                          <TechIcon icon={tech.icon} className="size-3" sizes="0.75rem" />
+                          {tech.name}
                         </span>
-                        {tech.name}
-                      </span>
-                    ))}
+                      ))}
                   </div>
                 </div>
                 <CodeCard html={deployHtml} label="Deploy" />
               </div>
 
               {featureCards.slice(2).map((feature) => (
-                <div
-                  key={feature.title}
-                  className="relative overflow-hidden rounded-lg border bg-card p-6"
-                >
-                  <div className="relative">
-                    <feature.icon className="size-5 text-muted-foreground" />
-                    <h3 className="mt-3.5 text-lg font-semibold">{feature.title}</h3>
-                    <p className="mt-1.5 text-base text-muted-foreground">{feature.description}</p>
-                  </div>
-                </div>
+                <FeatureCard key={feature.title} {...feature} />
               ))}
 
-              {/* App shell, full-width row */}
               <div className="relative grid items-center gap-x-14 gap-y-6 overflow-hidden rounded-lg border bg-card p-6 sm:col-span-2 sm:grid-cols-2">
                 <div className="relative sm:-mr-4">
                   <RiLayoutGridLine className="size-5 text-muted-foreground" />
@@ -495,7 +448,6 @@ docker compose up --build`
                 <AppShellDiagram />
               </div>
 
-              {/* SEO & OG, full-width row */}
               <div className="relative grid items-center gap-x-14 gap-y-6 overflow-hidden rounded-lg border bg-card p-6 sm:col-span-2 sm:grid-cols-2">
                 <div className="relative sm:-mr-4">
                   <RiGlobalLine className="size-5 text-muted-foreground" />
@@ -520,7 +472,6 @@ docker compose up --build`
                 </div>
               </div>
 
-              {/* Docs, full-width row */}
               <div className="relative grid items-center gap-x-14 gap-y-6 overflow-hidden rounded-lg border bg-card p-6 sm:col-span-2 sm:grid-cols-2">
                 <div className="relative sm:-mr-4">
                   <RiBookOpenLine className="size-5 text-muted-foreground" />
@@ -551,7 +502,6 @@ docker compose up --build`
           </div>
         </section>
 
-        {/* Why ZeroStarter */}
         <section aria-labelledby="why" className="px-4 py-24 md:px-6">
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto mb-10 max-w-2xl text-center">
@@ -583,7 +533,6 @@ docker compose up --build`
           </div>
         </section>
 
-        {/* CTA */}
         <section aria-labelledby="get-started" className="px-4 py-24 md:px-6">
           <div className="mx-auto max-w-6xl rounded-2xl border bg-card px-6 py-16 text-center sm:py-20">
             <div className="mx-auto max-w-xl">
