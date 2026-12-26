@@ -67,6 +67,12 @@ Two declarations in `globals.css` connect the custom properties to Tailwind v4. 
 
 That mapping is what makes `bg-background`, `text-foreground`, `border-border`, and `text-success` (plus `bg-success/10`, `border-success/20`) resolve to the tokens above.
 
+## Styles of parts you do not use
+
+Every page loads one stylesheet. A production build leaves out the styles of each part in `components/ui` that no file in `src/` or `content/` imports (`web/next/postcss.config.mjs`), and `next dev` keeps them all. Import a part, on demand with `import()` too, and the build has its styles.
+
+So write each class name whole. A name made from pieces, such as `` `mt-${size}` ``, can look right in dev, where an unused part has the same class, and have no style in the build.
+
 ## Use semantic tokens, not raw colors
 
 Style with the semantic utility (`bg-card`, `text-muted-foreground`, `border-border`), never a literal like `bg-white` or `bg-[#111]`. Semantic tokens are the whole point: they carry the light/dark pair and let a rebrand happen in one file. A raw color hard-codes one theme and breaks the other.

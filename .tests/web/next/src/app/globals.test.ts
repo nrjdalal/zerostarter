@@ -36,3 +36,39 @@ test("a class in the app's source gets a style, and one that only a docs page na
   expect(built.css).toContain("margin-top: 41px")
   expect(built.css).not.toContain("margin-top: 42px")
 })
+
+test("a production build makes no style for a part that no file imports, and dev makes it for each part", async () => {
+  const web = tmpDir("css-parts")
+  const { default: config } = await import(fromRoot("web/next/postcss.config.mjs"))
+  const plugin = createRequire(fromRoot("web/next/package.json")).resolve("@tailwindcss/postcss")
+  const load = createRequire(plugin)
+  symlinkSync(fromRoot("web/next/node_modules"), join(web, "node_modules"))
+  for (const [file, text] of Object.entries({
+    "content/docs/page.mdx": `import { Docs } from "@/components/ui/docs"`,
+    "src/app/page.tsx": `const Lazy = dynamic(() => import("@/components/ui/lazy"))`,
+    "src/components/ui/deep.tsx": `<p className="mt-[43px]" />`,
+    "src/components/ui/docs.tsx": `<p className="mt-[41px]" />`,
+    "src/components/ui/lazy.tsx": `import { Deep } from "./deep"\n<p className="mt-[42px]" />`,
+    "src/components/ui/unused.tsx": `<p className="mt-[44px]" />`,
+  }))
+    await Bun.write(join(web, file), text)
+
+  const styled = async (env: string) => {
+    const before = process.env.NODE_ENV
+    Object.assign(process.env, { NODE_ENV: env })
+    try {
+      const from = join(web, "src/app/globals.css")
+      const tailwind = load(plugin)({ base: web, optimize: false })
+      const built = await load("postcss")([config.plugins[0], tailwind]).process(
+        `@import "tailwindcss" source("${web}"); /* ${env} */`,
+        { from },
+      )
+      return [41, 42, 43, 44].filter((px) => built.css.includes(`margin-top: ${px}px`))
+    } finally {
+      Object.assign(process.env, { NODE_ENV: before })
+    }
+  }
+
+  expect(await styled("production")).toEqual([41, 42, 43])
+  expect(await styled("development")).toEqual([41, 42, 43, 44])
+})
