@@ -83,13 +83,14 @@ describe(".oxlintrc.jsonc", () => {
     ).toEqual([])
   })
 
-  test("a web file that imports Zod directly is a lint error, and lib/zod.ts and the API may", async () => {
+  test("a web file that imports Zod directly is a lint error, and lib/zod.ts, lib/zod-content.ts and the API may", async () => {
     expect(
       await lintTree({
         "api/hono/src/probe.ts": 'import { z } from "zod"\nexport const s = z.string()\n',
         "web/next/src/app/probe.tsx": 'import { z } from "zod"\nexport const s = z.string()\n',
         "web/next/src/components/probe-mini.tsx":
           'import * as z from "zod/mini"\nexport const s = z.string()\n',
+        "web/next/src/lib/zod-content.ts": 'export { z } from "zod/mini"\n',
         "web/next/src/lib/zod.ts": 'export * from "zod"\n',
       }),
     ).toEqual([

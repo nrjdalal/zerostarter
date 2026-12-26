@@ -3,7 +3,7 @@ import { pageSchema } from "fumadocs-core/source/schema"
 import { defineDocs } from "fumadocs-mdx/macro"
 
 import { normalizeBlogTimestamp } from "@/lib/blog-policy"
-import { z } from "@/lib/zod"
+import { z } from "@/lib/zod-content"
 
 // WHY: docs.config.ts owns these fields; the generator syncs them into each MDX, so the schema must accept them (label defaults to title).
 const docsSchema = z.extend(pageSchema, {
