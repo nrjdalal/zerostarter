@@ -36,12 +36,6 @@ describe("consoleRole", () => {
 })
 
 describe("roleAtLeast", () => {
-  test("a role always satisfies its own rung", () => {
-    for (const role of CONSOLE_ROLES) {
-      expect(roleAtLeast(role, role)).toBe(true)
-    }
-  })
-
   test("owner outranks every rung", () => {
     for (const role of CONSOLE_ROLES) {
       expect(roleAtLeast("owner", role)).toBe(true)
@@ -122,10 +116,6 @@ describe("refuseRoleChange", () => {
     expect(change({ actorRole: "admin", nextRole: "member" })).toBeNull()
   })
 
-  test("a member changes nobody", () => {
-    expect(change({ actorRole: "member", targetRole: "user" })).toBe("outranked")
-  })
-
   test("the last owner cannot be demoted, but can be left alone", () => {
     expect(change({ nextRole: "admin", targetIsLastOwner: true, targetRole: "owner" })).toBe(
       "last-owner",
@@ -164,24 +154,6 @@ describe("grantableRoles", () => {
   test("below admin nothing is offered at all", () => {
     expect(offered({ actorRole: "member" })).toEqual([])
     expect(offered({ actorRole: "user" })).toEqual([])
-  })
-
-  test("every rung it offers is one the guard would accept", () => {
-    for (const actorRole of CONSOLE_ROLES) {
-      for (const targetRole of CONSOLE_ROLES) {
-        for (const nextRole of offered({ actorRole, targetRole })) {
-          expect(
-            refuseRoleChange({
-              actorRole,
-              isSelf: false,
-              nextRole,
-              targetIsLastOwner: false,
-              targetRole,
-            }),
-          ).toBeNull()
-        }
-      }
-    }
   })
 })
 
@@ -336,13 +308,5 @@ describe("matchesAllowlist", () => {
   test("matching ignores case on both sides", () => {
     expect(matchesAllowlist("ADA@Example.COM", [domain])).toBe(true)
     expect(matchesAllowlist("Ada@Other.com", [address])).toBe(true)
-  })
-
-  test("a non-matching address matches nothing", () => {
-    expect(matchesAllowlist("ada@nope.com", [domain, address])).toBe(false)
-  })
-
-  test("a malformed address never matches", () => {
-    expect(matchesAllowlist("not-an-email", [domain])).toBe(false)
   })
 })

@@ -7,8 +7,6 @@ import { root } from "../../../../root"
 test("packages/db/src/schema/auth.ts is exactly what the auth CLI generates", () => {
   const result = Bun.spawnSync([process.execPath, "run", "sync:auth-schema", "--check"], {
     cwd: root,
-    stderr: "pipe",
-    stdout: "pipe",
   })
   const output = `${result.stdout.toString()}\n${result.stderr.toString()}`
   expect(output, output).toContain("auth schema is in sync")
