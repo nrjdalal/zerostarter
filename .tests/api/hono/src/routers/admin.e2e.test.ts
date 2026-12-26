@@ -378,6 +378,52 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
   })
 
   test.skipIf(!POSTGRES_URL)(
+    "a set is written in one statement, and a refused owner in the middle of it stays as they are",
+    async () => {
+      await seedUser()
+      const sql = await openDisposable()
+      const ids = [SEEDED_ID, agentId, SEEDED_OWNER_ID]
+      const set = async (path: string, change: object) => {
+        const { body } = await agent.send<Batch>("PATCH", `/api/v1/admin/users/${path}`, {
+          ...change,
+          ids,
+        })
+        // WHY: Postgres stamps each row with the transaction and the command that wrote it, so rows of one statement share both.
+        const rows = await sql`
+          select id, role, coalesce(banned, false) as banned, xmin::text || ' ' || cmin::text as write
+          from "user" where id in (${SEEDED_ID}, ${agentId}, ${SEEDED_OWNER_ID})`
+        const [first, refused, last] = ids.map((id) => rows.find((row) => row.id === id))
+        return {
+          oneWrite: first.write === last.write,
+          people: [first, refused, last].map(({ banned, role }) => [role, banned]),
+          taken: body.data.results.map(({ ok }) => ok),
+        }
+      }
+      try {
+        await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
+        const answers = [
+          await set("role", { role: "member" }),
+          await set("status", { banned: true }),
+          await set("status", { banned: false }),
+        ]
+        const after = (banned: boolean) => ({
+          oneWrite: true,
+          people: [
+            ["member", banned],
+            ["owner", false],
+            ["member", banned],
+          ],
+          taken: [true, false, true],
+        })
+        expect(answers).toEqual([after(false), after(true), after(false)])
+      } finally {
+        await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
+        await sql.end()
+      }
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
     "two sets over the same targets asked in opposite orders both answer",
     async () => {
       await seedUser()
