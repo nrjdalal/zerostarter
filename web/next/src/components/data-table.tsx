@@ -383,7 +383,7 @@ export const useDataTable = <TRow extends RowData>({
     table,
     tableProps: {
       errorMessage: query.error ? query.error.message : undefined,
-      hasMore: query.hasNextPage,
+      hasMore: query.hasNextPage && !query.isFetching,
       isError: query.isError,
       isLoading: query.isPending,
       isLoadingMore: query.isFetchingNextPage,
