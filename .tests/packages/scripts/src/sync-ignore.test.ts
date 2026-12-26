@@ -26,7 +26,7 @@ const sync = async (gitignore: string, dockerignore?: string, ...args: string[])
 }
 
 const gitTail = "\n# git overrides\n!.env.example\n"
-const dockerTail = "\n# docker overrides\n.git\n!.env.example\n"
+const dockerTail = "\n# docker overrides\n.git\n!**/.env.example\n"
 
 describe("sync-ignore writes .dockerignore from .gitignore", () => {
   test("the checkout's .gitignore gives its .dockerignore, line for line", async () => {
@@ -50,8 +50,15 @@ describe("sync-ignore writes .dockerignore from .gitignore", () => {
     expect((await sync(`${anchored}${gitTail}`)).written).toBe(`${anchored}${dockerTail}`)
   })
 
-  test("a file pattern stays as written", async () => {
-    const files = ".env*\n*.pem\nnext-env.d.ts\n.DS_Store\n"
+  test("env files in subfolders stay out of the Docker build, and .env.example goes in", async () => {
+    const lines = (await Bun.file(join(root, ".dockerignore")).text()).split(/\r?\n/)
+    expect(lines).toContain("**/.env*")
+    expect(lines.indexOf("!**/.env.example")).toBeGreaterThan(lines.indexOf("**/.env*"))
+    expect((await sync(`.env*\n${gitTail}`)).written).toBe(`**/.env*\n${dockerTail}`)
+  })
+
+  test("any other file pattern stays as written", async () => {
+    const files = "*.pem\nnext-env.d.ts\n.DS_Store\n"
     expect((await sync(`${files}${gitTail}`)).written).toBe(`${files}${dockerTail}`)
   })
 
@@ -74,7 +81,7 @@ describe("sync-ignore writes .dockerignore from .gitignore", () => {
 
   test("a CRLF .gitignore, as a Windows checkout writes it, gives the same LF output", async () => {
     const crlf = `node_modules/\n.env*\n${gitTail}`.replaceAll("\n", "\r\n")
-    expect((await sync(crlf)).written).toBe(`**/node_modules/\n.env*\n${dockerTail}`)
+    expect((await sync(crlf)).written).toBe(`**/node_modules/\n**/.env*\n${dockerTail}`)
   })
 
   test("a .gitignore with no git tail fails and writes nothing", async () => {

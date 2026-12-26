@@ -31,7 +31,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
-.env*
+**/.env*
 
 # vercel
 **/.vercel
@@ -61,4 +61,4 @@ web/next/content/docs/meta.json
 
 # docker overrides
 .git
-!.env.example
+!**/.env.example
