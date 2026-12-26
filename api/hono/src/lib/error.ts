@@ -9,6 +9,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 import type { JSONParsed } from "hono/utils/types"
 import { z } from "zod"
 
+// WHY: a project's own route may import the codes from here.
 export { ERROR_CODES }
 export type { ErrorCode }
 

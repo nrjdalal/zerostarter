@@ -18,10 +18,10 @@ import { SelectField } from "@/components/form/select-field"
 import { TextField } from "@/components/form/text-field"
 import { FieldGroup } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
-import { z } from "@/lib/zod"
+import { EMAIL_SHAPE, z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z.email("Enter an email like you@example.com."),
+  email: z.email(EMAIL_SHAPE),
   role: z.string().check(z.minLength(1, "Choose a role.")),
 })
 

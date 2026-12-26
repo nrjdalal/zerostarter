@@ -199,7 +199,7 @@ const wordsIn = (path: string, text: string) => {
     NewExpression: call,
     VariableDeclarator: ({ id, init }: any) => {
       const said = init?.type === "ArrowFunctionExpression" ? init.body : init
-      if (SENTENCE.test(literal(said) ?? "")) strings(said)
+      if (/^[A-Z].* /.test(literal(said) ?? "")) strings(said)
       if (!/(?:messages|words)$/i.test(id.name ?? "")) return
       for (const { value } of init?.properties ?? init?.expression?.properties ?? []) strings(value)
       for (const { elements } of init?.arguments?.[0]?.elements ?? []) strings(elements?.[1])
@@ -235,7 +235,7 @@ test.each([
   ["a path", `toast.add({ title: "Can't read /etc/hosts.", type: "error" })`],
   ["a constant", `new ApiError(500, "X", "HONO_PORT is not set.")`],
   ["a code", `errorText(error, "The server said ECONNREFUSED.")`],
-  ["a path in a constant", `export const GONE = "Can't read /etc/hosts."`],
+  ["a path in a constant", `export const GONE = "Can't read /etc/hosts"`],
   ["a path in a function", "export const gone = (n: number) => `Can't read /etc/${n} hosts.`"],
 ])("a sentence with %s is found", (_, text) => {
   expect(wordsIn("web/a.ts", text).filter(misfit)).toHaveLength(1)
