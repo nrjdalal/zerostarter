@@ -34,16 +34,15 @@ const packageMap = new Map([
   ["web/next", "@web/next"],
 ])
 
+// git answers relative to the working directory, so the script runs from the repo root, as the job does, and the directory is put back afterwards.
+const cwd = process.cwd()
+beforeAll(() => process.chdir(root))
+afterAll(() => process.chdir(cwd))
+
 describe("auto-labeler getLabelForFile", () => {
-  // git answers relative to the working directory, so the script runs from the repo root, as the job does, and the directory is put back afterwards.
-  const cwd = process.cwd()
   let getLabelForFile: Mapper
   beforeAll(() => {
-    process.chdir(root)
     getLabelForFile = load()
-  })
-  afterAll(() => {
-    process.chdir(cwd)
   })
 
   test("labels a file by the directory the base branch tracks", () => {
@@ -208,10 +207,6 @@ const runLabeler = async (files: string[], current: string[] = []) => {
 }
 
 describe("auto-labeler Add labels based on files in PR", () => {
-  const cwd = process.cwd()
-  beforeAll(() => process.chdir(root))
-  afterAll(() => process.chdir(cwd))
-
   test("creates a new label in its full path's color, else its first part's, else gray", async () => {
     const { created } = await runLabeler([
       "packages/auth/src/index.ts",
