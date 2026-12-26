@@ -130,7 +130,7 @@ The starter's suite moved from `tests/` to `.tests/`. The sync that brings the s
 
 ### A check you made required has a new name
 
-The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test` is `auto-test-result`, and `e2e` is `auto-e2e-result`. If a branch rule of yours requires `test` or `e2e`, require the new name in its place when you sync. Until then each pull request waits for a check that never comes.
+The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test` is `auto-test-result`, and `e2e` is `auto-e2e-result`. If a branch rule of yours requires `test` or `e2e`, require the new name in its place before you merge the sync. Until then that pull request waits for a check that never comes. A pull request that was open before the sync shows the new names at its next push. If sync names `auto-test.yml` or `auto-e2e.yml` as changed by you, that workflow keeps its old names, and so does your rule.
 
 ### New feature flags in `site.ts`
 
