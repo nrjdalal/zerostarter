@@ -1,3 +1,10 @@
+diff --git a/dist/build/polyfills/polyfill-module.js b/dist/build/polyfills/polyfill-module.js
+index bb732b097f84d90e1b7231c406c0ad10d46888f5..afee6adc15b7e25704194b2073a71f68d434a6ac 100644
+--- a/dist/build/polyfills/polyfill-module.js
++++ b/dist/build/polyfills/polyfill-module.js
+@@ -1 +1 @@
+-"trimStart"in String.prototype||(String.prototype.trimStart=String.prototype.trimLeft),"trimEnd"in String.prototype||(String.prototype.trimEnd=String.prototype.trimRight),"description"in Symbol.prototype||Object.defineProperty(Symbol.prototype,"description",{configurable:!0,get:function(){var t=/\((.*)\)/.exec(this.toString());return t?t[1]:void 0}}),Array.prototype.flat||(Array.prototype.flat=function(t,r){return r=this.concat.apply([],this),t>1&&r.some(Array.isArray)?r.flat(t-1):r},Array.prototype.flatMap=function(t,r){return this.map(t,r).flat()}),Promise.prototype.finally||(Promise.prototype.finally=function(t){if("function"!=typeof t)return this.then(t,t);var r=this.constructor||Promise;return this.then(function(n){return r.resolve(t()).then(function(){return n})},function(n){return r.resolve(t()).then(function(){throw n})})}),Object.fromEntries||(Object.fromEntries=function(t){return Array.from(t).reduce(function(t,r){return t[r[0]]=r[1],t},{})}),Array.prototype.at||(Array.prototype.at=function(t){var r=Math.trunc(t)||0;if(r<0&&(r+=this.length),!(r<0||r>=this.length))return this[r]}),Object.hasOwn||(Object.hasOwn=function(t,r){if(null==t)throw new TypeError("Cannot convert undefined or null to object");return Object.prototype.hasOwnProperty.call(Object(t),r)}),"canParse"in URL||(URL.canParse=function(t,r){try{return!!new URL(t,r)}catch(t){return!1}});
++"canParse"in URL||(URL.canParse=function(t,r){try{return!!new URL(t,r)}catch(t){return!1}});
 diff --git a/dist/server/dynamic-rendering-utils.js b/dist/server/dynamic-rendering-utils.js
 index d1eb284dd35e7b4357f0a5267861932e354eb944..7bda476973b347098a0c40c314ad7721dc25169d 100644
 --- a/dist/server/dynamic-rendering-utils.js
