@@ -79,6 +79,7 @@ const mount = async () => {
   const statuses = () => data.table.getRowModel().rows.map((row) => row.original.status)
   return {
     asked,
+    patch: () => data.patch((row) => ({ ...row, status: "Banned" })),
     refetch: () => data.refetch(),
     refresh: () => data.refresh(),
     reload,
@@ -212,6 +213,26 @@ test("a write saved while such a reload runs holds the next rows too", async () 
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 1, 2])
+  flushSync(() => root.unmount())
+})
+
+test("a write saved before a new view has its first rows shows in the old rows that stay on screen", async () => {
+  const { patch, refresh, root, server, sort, statuses } = await mount()
+
+  const answer = Promise.withResolvers<void>()
+  server.hold = answer.promise
+  sort()
+  await settle()
+  server.status = "Banned"
+  patch()
+  const refreshed = refresh()
+  await settle()
+  expect(statuses()).toEqual(["Banned"])
+  answer.resolve()
+  await refreshed
+  await settle()
+
+  expect(statuses()).toEqual(["Banned"])
   flushSync(() => root.unmount())
 })
 

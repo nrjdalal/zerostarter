@@ -12,7 +12,7 @@ import {
   RiMoreLine,
 } from "@remixicon/react"
 import type { RemixiconComponentType } from "@remixicon/react"
-import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import type { InfiniteData } from "@tanstack/react-query"
 import { flexRender, useTable } from "@tanstack/react-table"
 import type {
@@ -325,7 +325,8 @@ export const useDataTable = <TRow extends RowData>({
     initialPageParam: 1,
     // The server says whether another page exists, so nothing here has to infer it from how many rows have accumulated against a total that may have moved.
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
-    placeholderData: keepPreviousData,
+    // WHY: the query keeps its own copy of the old rows for as long as this is the same function, so a new one on each render lets a patched row show there too
+    placeholderData: (previous) => previous,
   })
   // oxlint-enable perfectionist/sort-objects
 
