@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { join } from "pathe"
-
-import { root } from "../../../../root"
+import { probe } from "../../../../probe"
 
 const PROBE = `
 import { BASE_ERROR_CODES } from "better-auth"
@@ -54,24 +52,8 @@ console.log(JSON.stringify(out))
 const OUR_FAULT = [500, "INTERNAL_SERVER_ERROR", "Something went wrong. Try again."]
 
 test("a person reads only our sentences, and the log keeps each unknown error without the values of its query", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: join(root, "api/hono"),
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "local",
-      SKIP_ENV_VALIDATION: "true",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [out, log, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
-  expect(code, log).toBe(0)
-  const { ours, ...answers } = JSON.parse(out)
+  const { answer, err: log } = await probe(PROBE, { NODE_ENV: "local" })
+  const { ours, ...answers } = answer
   expect(ours).toEqual([409, "CONFLICT", "Already on the list: @example.com."])
   const https = {
     "http-400": [400, "BAD_REQUEST", "Some details are wrong."],

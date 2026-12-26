@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test"
 
 import { probe } from "../../../probe"
-import { fromRoot } from "../../../root"
 
 // WHY: the app's own hooks, with `databaseHooks.user` so a check on every new account fails here, a database in memory, and a provider the app does not have
 const PROBE = `
@@ -63,29 +62,10 @@ type Post = [path: string, body: object]
 type Answer = [status: number, message: string | null, { organizations: Rows; users: Rows }]
 
 const run = async (requests: Post[]) => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: fromRoot("packages/auth"),
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      REQUESTS: JSON.stringify(requests),
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ])
-  expect(await proc.exited, stderr).toBe(0)
-  const out: { answers: Answer[]; signIn: [number, string] } = JSON.parse(
-    stdout.trim().split("\n").at(-1)!,
-  )
-  expect(out.signIn).toEqual([200, PROVIDER])
-  return out.answers
+  const { answer } = await probe(PROBE, { REQUESTS: JSON.stringify(requests) }, "packages/auth")
+  const { answers, signIn }: { answers: Answer[]; signIn: [number, string] } = answer
+  expect(signIn).toEqual([200, PROVIDER])
+  return answers
 }
 
 test("a profile update takes a picture address only from a listed host, and a sign-in keeps its provider's", async () => {
@@ -169,32 +149,19 @@ test.each([
   ["the first trusted origin that is not the API", "", "https://example.com/?error=state_mismatch"],
   ["HONO_WEB_URL", "https://web.example.com", "https://web.example.com/?error=state_mismatch"],
 ])("the library's error page sends a visitor home, to %s", async (_, webUrl, location) => {
-  const probe = `
+  const source = `
     import { auth } from "@packages/auth"
     const url = "https://api.example.com/api/auth/error?error=state_mismatch"
     const res = await auth.handler(new Request(url))
     console.log(JSON.stringify([res.status, res.headers.get("location")]))
   `
-  const proc = Bun.spawn([process.execPath, "-e", probe], {
-    cwd: fromRoot("packages/auth"),
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      HONO_APP_URL: "https://api.example.com",
-      HONO_TRUSTED_ORIGINS: "https://api.example.com,https://example.com",
-      HONO_WEB_URL: webUrl,
-      NODE_ENV: "test",
-      POSTGRES_URL: "postgres://localhost/none",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ])
-  expect(await proc.exited, stderr).toBe(0)
-  expect(JSON.parse(stdout.trim().split("\n").at(-1)!)).toEqual([302, location])
+  const env = {
+    HONO_APP_URL: "https://api.example.com",
+    HONO_TRUSTED_ORIGINS: "https://api.example.com,https://example.com",
+    HONO_WEB_URL: webUrl,
+    POSTGRES_URL: "postgres://localhost/none",
+  }
+  expect((await probe(source, env, "packages/auth")).answer).toEqual([302, location])
 })
 
 // WHY: the app's own auth and driver, with the one call that reaches Postgres answering no rows and keeping its statement
@@ -217,24 +184,7 @@ console.log(JSON.stringify(statements))
 `
 
 test("a session read asks for the session and its person in one statement", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", STATEMENTS], {
-    cwd: fromRoot("packages/auth"),
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ])
-  expect(await proc.exited, stderr).toBe(0)
-  const statements: string[] = JSON.parse(stdout.trim().split("\n").at(-1)!)
+  const { answer: statements } = await probe(STATEMENTS, {}, "packages/auth")
   expect(statements).toHaveLength(1)
   expect(statements[0]).toContain('from "session"')
   expect(statements[0]).toContain('from "user"')
