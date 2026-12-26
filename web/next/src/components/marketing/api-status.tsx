@@ -137,9 +137,7 @@ export const ApiStatus = () => {
         className="h-8 gap-2 rounded-full border border-destructive/20 px-4 py-1.5 text-sm transition-none duration-2000 motion-safe:animate-in motion-safe:fade-in"
       >
         <span className="size-2 shrink-0 rounded-full bg-destructive" />
-        <span className="min-w-48 text-center whitespace-nowrap">
-          Some things are not working right now.
-        </span>
+        <span className="min-w-48 text-center whitespace-nowrap">Systems are facing issues</span>
       </Badge>
     )
   }

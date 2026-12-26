@@ -9,7 +9,7 @@ const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 const { AccessError } =
   await import("../../../../../../web/next/src/components/common/access-error")
 
-const FAILED = "Sign-in failed. Try again or use another way."
+const FAILED = "Sign-in failed. Try again."
 
 test.each([
   ["access_denied", "You stopped the sign-in. Try again."],

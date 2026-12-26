@@ -28,7 +28,7 @@ export const AccessError = ({
   >
     <RiCloseCircleLine className="size-4 shrink-0 text-destructive" aria-hidden="true" />
     <p className="min-w-0 flex-1 text-sm font-medium">
-      {signInWords.get(code) ?? "Sign-in failed. Try again or use another way."}
+      {signInWords.get(code) ?? "Sign-in failed. Try again."}
     </p>
     <Button
       size="icon-sm"
