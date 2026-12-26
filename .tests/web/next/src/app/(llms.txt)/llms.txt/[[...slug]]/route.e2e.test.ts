@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 import { features } from "../../../../../../../../packages/config/src/site"
-import { Client, enabled, WEB } from "../../../../../../../stack"
+import { Client, dev, enabled, WEB } from "../../../../../../../stack"
 
 describe.skipIf(!enabled)("web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/route.ts", () => {
   test("llms.txt is markdown that links the docs while they are on", async () => {
@@ -11,13 +11,15 @@ describe.skipIf(!enabled)("web/next/src/app/(llms.txt)/llms.txt/[[...slug]]/rout
     expect(await response.text()).toContain(features.docs ? "/docs" : "# ")
   })
 
-  test("an unknown path is not found", async () => {
+  test("an unknown path is not found, and is looked up again a minute later", async () => {
     for (const path of [
       "/llms.txt/nothing-here",
       "/llms.txt/docs/nothing-here",
       "/docs/nothing-here.md",
     ]) {
-      expect((await new Client(WEB).fetch(path)).status, path).toBe(404)
+      const response = await new Client(WEB).fetch(path)
+      expect(response.status, path).toBe(404)
+      if (!dev) expect(response.headers.get("cache-control"), path).toContain("s-maxage=60,")
     }
   })
 })
