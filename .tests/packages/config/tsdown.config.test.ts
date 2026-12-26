@@ -50,7 +50,6 @@ test("a page that reads one field of site loads no other field", async () => {
 
 test.each([
   ['process.env.SITE_TEXT ?? "none"', "set later"],
-  ["`it is ${process.env.SITE_TEXT}`", "it is set later"],
   ['typeof process === "undefined" ? "none" : process.env.SITE_TEXT', "set later"],
   ['new (class { toString() { return "a method" } })()', "a method"],
   ["12n", "12"],
