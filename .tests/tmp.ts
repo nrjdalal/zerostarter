@@ -5,7 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "pathe"
 
 export const tmpDir = (name: string) => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), `zs-${name}-`)))
+  // WHY: Windows can give a short name such as RUNNER~1, and only the native call turns it into the long one that tools use
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), `zs-${name}-`)))
   afterAll(() => {
     if (process.cwd() === dir) process.chdir(tmpdir())
     rmSync(dir, { force: true, recursive: true })
