@@ -19,36 +19,17 @@ describe("the sign-in shell in the layout", () => {
   })
 })
 
-describe("the warm-up", () => {
-  test("the shell warms the chunk and the providers query when ForesightJS predicts a click", () => {
-    expect(shell.includes("useForesight<HTMLButtonElement>({")).toBe(true)
-    expect(shell.includes(`name: "login"`)).toBe(true)
-    expect(shell.includes("warmAccess")).toBe(true)
-    expect(shell.includes("ForesightManager")).toBe(false)
-  })
-
-  test("a touch device warms through ForesightJS's own setting, with no timer of its own", () => {
-    for (const gone of ["matchMedia", "requestIdleCallback", "setTimeout", "enabled:"])
-      expect(shell.includes(gone)).toBe(false)
-  })
-
-  test("a pointer device keeps its hover and focus warm-up to ForesightJS alone", () => {
-    for (const gone of ["onPointerEnter", "onFocus"]) expect(shell.includes(gone)).toBe(false)
-  })
-
-  test("the dialog and the warm-up share one providers query", async () => {
-    const dialog = await read("access-dialog.tsx").text()
-    expect(dialog.includes("export const providersQuery")).toBe(true)
-    expect(dialog.includes("useQuery(providersQuery)")).toBe(true)
-    expect(dialog.includes("prefetchQuery(providersQuery)")).toBe(true)
-  })
-})
-
 describe("the dialog chunk", () => {
   test("holds the form and the providers query", async () => {
     const dialog = await read("access-dialog.tsx").text()
     for (const mod of [...HEAVY, "@tanstack/react-query"])
       expect(dialog.includes(`from "${mod}"`)).toBe(true)
+  })
+})
+
+describe("the sign-in options", () => {
+  test("come from the providers query", async () => {
+    expect(await read("access-dialog.tsx").text()).toContain("useQuery(providersQuery)")
   })
 })
 

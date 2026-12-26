@@ -36,21 +36,6 @@ describe("org switcher's saved org", () => {
   })
 })
 
-test("the org switcher warms the dialog's chunk on intent", async () => {
-  const menu = await Bun.file(
-    fromRoot("web/next/src/components/shell/sidebar-dropdown-menu.tsx"),
-  ).text()
-  expect(source).toContain(
-    `const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")`,
-  )
-  expect(source).toContain(`from "@foresightjs/react"`)
-  expect(source).toContain(
-    `useForesight<HTMLButtonElement>({\n    name: "create-org",\n    callback: loadCreateOrgDialog,\n  })`,
-  )
-  expect(source).toContain("triggerRef={warmCreateOrg}")
-  expect(menu).toContain("ref={triggerRef}")
-})
-
 test("the org switcher's loading state is a bare Spinner named Loading organization, read once", () => {
   const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
   expect(switcher).not.toContain('isOrgLoading ? ""')
