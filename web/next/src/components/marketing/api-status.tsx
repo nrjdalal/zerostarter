@@ -120,7 +120,7 @@ export const ApiStatus = () => {
         variant="outline"
         role="status"
         aria-label="API status"
-        className="invisible h-8 gap-2 rounded-full border px-4 py-1.5 text-sm"
+        className="invisible h-8 gap-2 rounded-full border px-4 py-1.5 text-sm transition-none"
       >
         <span className="size-2 shrink-0 rounded-full" />
         <span className="min-w-48 text-center whitespace-nowrap">All systems are operational</span>
@@ -134,7 +134,7 @@ export const ApiStatus = () => {
         variant="destructive"
         role="status"
         aria-label="API status"
-        className="h-8 gap-2 rounded-full border border-destructive/20 px-4 py-1.5 text-sm duration-2000 motion-safe:animate-in motion-safe:fade-in"
+        className="h-8 gap-2 rounded-full border border-destructive/20 px-4 py-1.5 text-sm transition-none duration-2000 motion-safe:animate-in motion-safe:fade-in"
       >
         <span className="size-2 shrink-0 rounded-full bg-destructive" />
         <span className="min-w-48 text-center whitespace-nowrap">
@@ -149,12 +149,13 @@ export const ApiStatus = () => {
       variant="outline"
       role="status"
       aria-label="API status"
-      className="h-8 gap-2 rounded-full border border-success/20 bg-success/10 px-4 py-1.5 text-sm text-success duration-2000 motion-safe:animate-in motion-safe:fade-in"
+      className="h-8 gap-2 rounded-full border border-success/20 bg-success/10 px-4 py-1.5 text-sm text-success transition-none duration-2000 motion-safe:animate-in motion-safe:fade-in"
     >
       <span
         className={cn(
           "size-2 shrink-0 rounded-full bg-success",
-          live && "motion-safe:animate-pulse",
+          live &&
+            "motion-safe:animate-pulse motion-safe:in-data-resting:[animation-play-state:paused]",
         )}
       />
       <span className="min-w-48 text-center whitespace-nowrap">All systems are operational</span>

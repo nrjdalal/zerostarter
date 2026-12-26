@@ -107,7 +107,7 @@ export const useBulkAction = <TRow extends { id: string }, TArg = void>({
   table,
 }: {
   message: (rows: TRow[], arg: TArg) => { singular?: string; verb: string }
-  onDone: () => void
+  onDone: (ids: string[], arg: TArg) => void
   run: (ids: string[], arg: TArg) => ReturnType<BulkCall>
   table: { resetRowSelection: () => void }
 }) => {
@@ -118,18 +118,26 @@ export const useBulkAction = <TRow extends { id: string }, TArg = void>({
   } | null>(null)
 
   const mutation = useMutation({
-    mutationFn: async ({ arg, rows }: { arg: TArg; fromSelection: boolean; rows: TRow[] }) =>
-      runBatched(
+    mutationFn: async ({ arg, rows }: { arg: TArg; fromSelection: boolean; rows: TRow[] }) => {
+      // WHY: a caller writes these into its rows, so an id the set route refused or never reached is not one
+      const ok: string[] = []
+      const outcome = await runBatched(
         rows.map((row) => row.id),
-        (ids) => run(ids, arg),
-      ),
+        async (ids) => {
+          const result = await run(ids, arg)
+          if (result.data) ok.push(...result.data.results.filter((r) => r.ok).map((r) => r.id))
+          return result
+        },
+      )
+      return { ...outcome, ok }
+    },
     onSuccess: (outcome, { arg, fromSelection, rows }) => {
       setPending(null)
       // WHY: only what the selection bar started clears the selection: a row-menu action has nothing to do with the rows someone has staged for a batch, and throwing that away is silent work lost.
       if (fromSelection) table.resetRowSelection()
       const { singular, verb } = message(rows, arg)
       toastBulk(outcome, verb, singular)
-      onDone()
+      onDone(outcome.ok, arg)
     },
   })
 
