@@ -1,5 +1,5 @@
 {
-  "reason": "Zod and two fonts load only where a page uses them",
+  "reason": "Zod and two fonts load only where a page uses them, and unused UI parts bring no styles",
   "sizes": {
     "/": 285239,
     "/_not-found": 274304,
@@ -17,6 +17,6 @@
     "/hire": 274304,
     "/resume": 274304,
     "/waitlist": 315467,
-    "all CSS": 45834
+    "all CSS": 31980
   }
 }
