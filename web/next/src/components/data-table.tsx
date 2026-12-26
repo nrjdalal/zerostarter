@@ -343,6 +343,7 @@ export const useDataTable = <TRow extends RowData>({
   const total = query.data ? query.data.pages[query.data.pages.length - 1].total : undefined
 
   const queryClient = useQueryClient()
+  const [, redraw] = useState({})
   const refresh = () => {
     // WHY: invalidating joins a view's first load instead of cancelling it, and its answer from before the write would count as fresh
     void queryClient.cancelQueries({ queryKey: [queryKey] })
@@ -358,6 +359,8 @@ export const useDataTable = <TRow extends RowData>({
           pages: data.pages.map((page) => ({ ...page, rows: page.rows.map(change) })),
         },
     )
+    // WHY: the query tells the table of a change one task later, and a cell that lets go of its own value first, as the role menu does, would show the old one until then
+    redraw({})
   }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
   const refreshing =

@@ -17,7 +17,7 @@ const { onlineManager, QueryClient, QueryClientProvider } = await import(
 const { NuqsTestingAdapter } = await import(
   Bun.resolveSync("nuqs/adapters/testing", fromRoot("web/next"))
 )
-const { createElement } = await import(web.resolve("react"))
+const { createElement, useState } = await import(web.resolve("react"))
 const { flushSync } = await import(web.resolve("react-dom"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { DataTable, textColumn, useDataTable } =
@@ -237,5 +237,45 @@ test("a write saved before a new view has its first rows shows at once, and that
   await settle()
 
   expect(statuses()).toEqual(["Banned"])
+  flushSync(() => root.unmount())
+})
+
+test("a cell that lets go of its own value right after patch() never shows the old one again", async () => {
+  const fetchPage = async () => ({
+    hasNextPage: false,
+    page: 1,
+    rows: [{ id: "1", status: "Active" }],
+    total: 1,
+  })
+  const columns = [textColumn<Row, "status">("status", "Status")]
+  const shown: (string | undefined)[] = []
+  let data!: ReturnType<typeof useDataTable<Row>>
+  let setPending!: (value: string | null) => void
+  const Cell = ({ status }: { status?: string }) => {
+    const [pending, set] = useState(null)
+    setPending = set
+    shown.push(pending ? pending : status)
+    return null
+  }
+  const Rows = () => {
+    data = useDataTable<Row>({ columns, fetchPage, getRowId: (row) => row.id, queryKey: "rows" })
+    return createElement(Cell, { status: data.table.getRowModel().rows[0]?.original.status })
+  }
+  const root = createRoot(document.createElement("div"))
+  const tree = createElement(
+    QueryClientProvider,
+    { client: new QueryClient() },
+    createElement(NuqsTestingAdapter, null, createElement(Rows)),
+  )
+  flushSync(() => root.render(tree))
+  await settle()
+
+  flushSync(() => setPending("Banned"))
+  shown.length = 0
+  data.patch((row) => ({ ...row, status: "Banned" }))
+  setPending(null)
+  await settle()
+
+  expect(new Set(shown)).toEqual(new Set(["Banned"]))
   flushSync(() => root.unmount())
 })
