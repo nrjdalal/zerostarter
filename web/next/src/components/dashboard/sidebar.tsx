@@ -108,15 +108,19 @@ export const OrgSwitcher = () => {
     staleTime: Infinity,
   })
 
+  const showSwitched = (organizationId: string) => {
+    if (session?.user.id) setLastOrgId(session.user.id, organizationId)
+    // WHY: a session read from before the server switched can still land and name an older one, so a new read stops it now; it also stands in for the auth client's own, 10 ms later
+    authClient.$store.notify("$sessionSignal")
+    setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
+  }
+
   const handleSetActive = async (organizationId: string) => {
     try {
       setOrgTransitioning(true)
       const { error } = await authClient.organization.setActive({ organizationId })
       if (error) throw error
-      if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-      // WHY: a session read from before this switch can still land and name an older one, so a new read stops it now; it also stands in for the auth client's own, 10 ms later
-      authClient.$store.notify("$sessionSignal")
-      setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
+      showSwitched(organizationId)
     } catch (error) {
       toast.add({
         title: errorText(error, "Can't switch organization. Try again."),
@@ -197,8 +201,7 @@ export const OrgSwitcher = () => {
       {createDialog && (
         <createDialog.CreateOrgDialog
           onCreated={async (organizationId) => {
-            if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-            setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
+            showSwitched(organizationId)
             await refetchOrgs()
           }}
           open={createDialogOpen}

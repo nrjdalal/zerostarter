@@ -71,11 +71,17 @@ const hold = (path: string) => {
 }
 // WHY: each switch stamps the session's row, so a switch away and back never reads as the session from before it.
 let updatedAt = 0
+// WHY: the one that another tab makes active just after this tab's own switch is answered.
+let next = ""
 
 const answers: Record<string, (request: { body: any; url: URL }) => Response> = {
   "get-session": ({ url }) => {
     if (url.searchParams.get("disableCookieCache")) cookie = row
-    const session = { id: "session-1", activeOrganizationId: cookie, updatedAt }
+    const session = {
+      id: "session-1",
+      activeOrganizationId: cookie,
+      updatedAt: new Date(updatedAt),
+    }
     return Response.json({ session, user: USER })
   },
   "organization/create": ({ body }) => {
@@ -94,9 +100,8 @@ const answers: Record<string, (request: { body: any; url: URL }) => Response> = 
   },
   "organization/list": () => Response.json(joined.slice(0, 100)),
   "organization/set-active": ({ body }) => {
-    row = cookie = body.organizationId
-    updatedAt++
-    return Response.json(joined.find(({ id }) => id === cookie))
+    row = body.organizationId
+    return Response.json(joined.find(({ id }) => id === row))
   },
 }
 
@@ -111,14 +116,24 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
       const url = new URL(String(input))
       const path = url.pathname.replace("/api/auth/", "")
       sent.push(path)
+      const body = init?.body && JSON.parse(String(init.body))
       const answer =
         path === refused
           ? Response.json({ message: "no" }, { status: 500 })
-          : answers[path]!({ body: init?.body && JSON.parse(String(init.body)), url })
+          : answers[path]!({ body, url })
       inFlight++
       await Promise.all([Bun.sleep(path === slow ? ANSWER_MS * 6 : ANSWER_MS), held.get(path)])
       inFlight--
       init?.signal?.throwIfAborted()
+      // WHY: a browser holds the new cookie only once the answer is in, so a read sent before that still names the old one.
+      if (path === "organization/set-active" && answer.ok) {
+        cookie = body.organizationId
+        updatedAt++
+        if (next) {
+          cookie = row = next
+          updatedAt++
+        }
+      }
       return answer
     },
     { preconnect: globalThis.fetch.preconnect },
@@ -151,7 +166,7 @@ const settle = async () => {
 beforeEach(() => {
   cookie = row = null
   joined = []
-  refused = slow = ""
+  next = refused = slow = ""
   held.clear()
   document.cookie = `last-active-org_${USER.id}=; path=/; max-age=0`
 })
@@ -302,11 +317,9 @@ describe("org switcher's name", () => {
     cookie = row = "a"
     await withSwitcher(async ({ press, seen }) => {
       sent = []
+      next = "a"
       await press("Org a")
       await press("Org b")
-      await until(() => sent.includes("organization/set-active"))
-      cookie = row = "a"
-      updatedAt++
       await settle()
       expect(sent).toEqual(["organization/set-active", "get-session"])
       expect(seen.at(-1)).toBe("Org a")
@@ -339,10 +352,22 @@ describe("org switcher's name", () => {
       later: "b",
       shown: "Org b",
     },
+    {
+      name: "never shows the old one again when a read from before it lands late",
+      early: true,
+      late: "organization/set-active",
+    },
     { name: "says so when the list fails", refuse: "organization/list", shown: failed },
   ])(
     "a create $name, with no whole organization",
-    async ({ elsewhere = "", late = "", later = "", refuse = "", shown = "Acme" }) => {
+    async ({
+      early = false,
+      elsewhere = "",
+      late = "",
+      later = "",
+      refuse = "",
+      shown = "Acme",
+    }) => {
       joined = [org("a"), org("b")]
       cookie = row = "a"
       await withSwitcher(async ({ press, seen }) => {
@@ -354,6 +379,7 @@ describe("org switcher's name", () => {
         const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!
         set!.call(find(), "Acme")
         find()!.dispatchEvent(new Event("input", { bubbles: true }))
+        next = later
         refused = refuse
         slow = late
         sent = []
@@ -362,14 +388,12 @@ describe("org switcher's name", () => {
           updatedAt++
           void authClient.$store.atoms.session!.get().refetch()
         }
+        const landFirstRead = early && hold("get-session")
         document
           .querySelector("#create-org")!
           .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-        await until(() => sent.includes("organization/set-active"))
-        if (later) {
-          cookie = row = later
-          updatedAt++
-        }
+        await until(() => cookie === (later || "new"))
+        if (landFirstRead) landFirstRead()
         await settle()
         expect(seen).toEqual([LOADING, "Org a", LOADING, shown])
         expect(sent).not.toContain("organization/get-full-organization")
