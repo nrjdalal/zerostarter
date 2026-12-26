@@ -14,7 +14,6 @@ The config is deliberately small. `.oxlintrc.jsonc` keeps every rule at its defa
 
 - `func-style` set to `expression`, so every named function is a `const` arrow (`const Page = () => ...`, then `export default Page`). `func-style` never flags `export default function`, so `.tests/oxlintrc.test.ts` holds that shape in the canonical starter.
 - `import/consistent-type-specifier-style` puts types on their own `import type` line, never an inline `{ type X }`.
-- `import/namespace` set to `off`, since the build of `@packages/config` writes `site` as a namespace, and the rule calls `"logo" in site` a mistake in a project with no logo. TypeScript still reports a wrong field.
 - `import/no-namespace` asks for named imports (`import { useState } from "react"`), except from `@/schema`, since drizzle takes the schema as one object.
 - `local/export-at-declaration`, a rule of the repo's own JS plugin (`packages/scripts/src/oxlint-plugin.ts`), asks for an export where the name is declared (`export const Card = ...`), never in an `export { Card }` list. A name the file imports stays in a list (`export { features }`), and so does a re-export (`export { X } from "..."`), since neither has a declaration to sit on. It is off for `web/next/src/components/ui/**`: ui/ is vendored shadcn code that the sync keeps as close to the registry as it can, so its `export { ... }` lists stay as the registry writes them.
 - `no-console` across `web/next/src`, so client code reports an error with a toast alone. A line that logs on purpose, in the two server files and the error boundary, takes a `// oxlint-disable-next-line no-console` line right above it.
@@ -80,8 +79,6 @@ The rules hold for every file, shadcn's included, but `local/export-at-declarati
   "rules": {
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
-    // WHY: site is a namespace once built, `"logo" in site` asks whether a project has a field, and TypeScript reports a wrong one.
-    "import/namespace": "off",
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "local/export-at-declaration": "error",
     "no-restricted-imports": [

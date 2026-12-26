@@ -114,16 +114,6 @@ describe(".oxlintrc.jsonc", () => {
     ])
   })
 
-  test("a page may ask for a field that the built site does not have", async () => {
-    const files = {
-      "dist/site-fields.mjs": 'export const name = "Acme"\n',
-      "dist/site.mjs": 'export * as site from "./site-fields.mjs"\n',
-      "page.ts":
-        'import { site } from "./dist/site.mjs"\nexport const logo = "logo" in site && site.logo\n',
-    }
-    expect(await lintTree(files, "import(namespace)")).toEqual([])
-  })
-
   test("a web file and lib/zod.ts still refuse node:path under the Zod overrides", async () => {
     const source = 'import { join } from "node:path"\nexport const at = join("a", "b")\n'
     expect(

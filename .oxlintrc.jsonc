@@ -52,8 +52,6 @@
   "rules": {
     "func-style": ["error", "expression"],
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
-    // WHY: site is a namespace once built, `"logo" in site` asks whether a project has a field, and TypeScript reports a wrong one.
-    "import/namespace": "off",
     "import/no-namespace": ["error", { "ignore": ["@/schema"] }],
     "local/export-at-declaration": "error",
     "no-restricted-imports": [
