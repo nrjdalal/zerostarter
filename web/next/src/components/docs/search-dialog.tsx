@@ -31,9 +31,9 @@ const ask = async (url: string) => {
 // WHY: a fumadocs search hook drops an answer once another key is typed, so it gets a text only when the answer to it is here; the requests leave 100 ms apart, the time that hook waits after a key
 export const useSearchAsYouType = (api: string): UseSearchReturn => {
   const [text, setText] = useState("")
-  const [answer, setAnswer] = useState<Promise<SortedResult[]>>()
+  const [answer, setAnswer] = useState(() => new Promise<SortedResult[]>(() => {}))
   const turns = useRef({ asked: 0, shown: 0, askedAt: 0 })
-  const run = useCallback(() => answer ?? [], [answer])
+  const run = useCallback(() => answer, [answer])
   const answered = useSearch(run, { delayMs: 0 })
   const { onSearchChange } = answered
   useEffect(() => {
@@ -49,6 +49,8 @@ export const useSearchAsYouType = (api: string): UseSearchReturn => {
         state.asked += 1
         const turn = state.asked
         const asked = ask(`${api}?query=${encodeURIComponent(text)}`)
+        // WHY: the hook loads its parser on its first run, so it waits beside the first request, not after it
+        if (turn === 1) onSearchChange(text)
         const show = () => {
           if (turn <= state.shown) return
           state.shown = turn
