@@ -14,10 +14,10 @@ export const ERROR_CODES = [
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
-// WHY: only a sentence that the API answers with, and that the web also has to say by itself, is here. Each is an export of its own, since a bundler drops an unused export but never an unused key.
-export const ACCOUNT_BLOCKED = "This account is blocked."
-export const EMAIL_OR_DOMAIN = "Enter an email or a domain like @example.com."
-export const OUR_FAULT = "Something went wrong. Try again."
-export const SIGN_IN_AGAIN = "Sign in again to delete your account."
-export const SIGNED_OUT = "You are signed out. Sign in again."
-export const TOO_MANY_TRIES = "Too many tries. Wait a minute."
+// WHY: only a sentence that the API answers with, and that the web also has to say by itself, is here. A page loads a file whole, so each one has a file of its own.
+export { ACCOUNT_BLOCKED } from "./errors/account-blocked"
+export { EMAIL_OR_DOMAIN } from "./errors/email-or-domain"
+export { OUR_FAULT } from "./errors/our-fault"
+export { SIGNED_OUT } from "./errors/signed-out"
+export { SIGN_IN_AGAIN } from "./errors/sign-in-again"
+export { TOO_MANY_TRIES } from "./errors/too-many-tries"
