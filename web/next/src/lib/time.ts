@@ -1,6 +1,5 @@
 // How long ago, in the reader's own words. Locale-aware through Intl rather than hand-built strings, so a non-English reader gets their own phrasing for free.
 // `now` is a parameter rather than read inside, which keeps it pure and testable and stops a clock from leaking into a render.
-// No seconds: anything inside a minute is "just now", so "58 sec. ago" can never render.
 const UNITS: [Intl.RelativeTimeFormatUnit, number, number][] = [
   ["minute", 60 * 1000, 60],
   ["hour", 60 * 60 * 1000, 24],
