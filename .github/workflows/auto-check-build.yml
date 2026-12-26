@@ -86,7 +86,7 @@ jobs:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
 
-      # WHY: only that pull request could read its own copy, and hashFiles in a key here would also read every installed package, 38,000 files against 500 at the start
+      # WHY: a pull request's copy could be read by that pull request alone, and hashFiles in a key here would also read every installed package, 38,000 files against 500 at the start
       - name: Save the Next.js build cache
         if: github.event_name == 'push' && steps.next-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
