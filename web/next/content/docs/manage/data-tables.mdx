@@ -98,12 +98,14 @@ const { table, tableProps } = useDataTable({
 
 ## Client-side tables
 
-For a payload that fits in the browser, skip `useDataTable`: wire `useDataTableState`, `applyColumnManager`, `defaultColumn: { minSize: 0 }` (sizes are spacing units; tanstack's pixel-minded default clamp would inflate them), and the shared `features` (v9 fills row-model slots at registration, and the shared value carries `sortedRowModel` and `filteredRowModel`; add `facetedRowModel` and `facetedUniqueValues` there if the table wants per-value counts in its facets). All rows exist up front, the virtualizer windows them, and there is no `onLoadMore`. Naming a filter or sort function by string means registering it first: v9 resolves `globalFilterFn` and `filterFn` against the `filterFns` map on `features` and `sortFn` against `sortFns`, and anything unregistered is a compile error rather than a silent fallback. The console's tables resolve both on the server, so `data-table-features.ts` registers neither map; add the entries a client-side table names:
+For a payload that fits in the browser, skip `useDataTable`: wire `useDataTableState`, `applyColumnManager`, `defaultColumn: { minSize: 0 }` (sizes are spacing units; tanstack's pixel-minded default clamp would inflate them), and the shared `features` (v9 fills row-model slots at registration, and the shared value fills none, since the server filters and sorts the console's tables: add `filteredRowModel` and `sortedRowModel` there, or the table shows its rows unfiltered and unsorted, and `facetedRowModel` and `facetedUniqueValues` if it wants per-value counts in its facets). All rows exist up front, the virtualizer windows them, and there is no `onLoadMore`. Naming a filter or sort function by string means registering it first: v9 resolves `globalFilterFn` and `filterFn` against the `filterFns` map on `features` and `sortFn` against `sortFns`, and anything unregistered is a compile error rather than a silent fallback. The console's tables resolve both on the server, so `data-table-features.ts` registers neither map; add the entries a client-side table names:
 
 ```ts
 import {
   createFacetedRowModel,
   createFacetedUniqueValues,
+  createFilteredRowModel,
+  createSortedRowModel,
   filterFn_arrIncludesSome,
   filterFn_includesString,
   sortFn_alphanumeric,
@@ -113,7 +115,9 @@ export const features = tableFeatures({
   // ...
   facetedRowModel: createFacetedRowModel(),
   facetedUniqueValues: createFacetedUniqueValues(),
+  filteredRowModel: createFilteredRowModel(),
   filterFns: { arrIncludesSome: filterFn_arrIncludesSome, includesString: filterFn_includesString },
+  sortedRowModel: createSortedRowModel(),
   sortFns: { alphanumeric: sortFn_alphanumeric },
 })
 ```

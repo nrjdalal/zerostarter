@@ -3,8 +3,6 @@ import {
   columnFilteringFeature,
   columnSizingFeature,
   columnVisibilityFeature,
-  createFilteredRowModel,
-  createSortedRowModel,
   globalFilteringFeature,
   rowSelectionFeature,
   rowSortingFeature,
@@ -17,11 +15,9 @@ export const features = tableFeatures({
   columnFilteringFeature,
   columnSizingFeature,
   columnVisibilityFeature,
-  filteredRowModel: createFilteredRowModel(),
   globalFilteringFeature,
   rowSelectionFeature,
   rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
 })
 
 // Infer rather than hand-write: every ColumnDef, Column, and Table type in the app is parameterized by this.
