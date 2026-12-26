@@ -12,7 +12,8 @@
 /* WHY: JetBrains Mono loads late, so its stand-in is a system font of the same width, where next/font would stretch Arial and move the code. */
 @font-face {
   font-family: "jetbrainsMono Fallback";
-  src: local("Menlo"), local("Courier New"), local("Liberation Mono");
+  src:
+    local("Menlo Regular"), local("Menlo-Regular"), local("Courier New"), local("Liberation Mono");
   ascent-override: 102%;
   descent-override: 30%;
   line-gap-override: 0%;
