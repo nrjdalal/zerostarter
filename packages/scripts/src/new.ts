@@ -9,7 +9,7 @@ import { route } from "./new/route"
 
 type Input = { camel: string; kebab: string; root: string; title: string }
 
-type Output = {
+export type Output = {
   edits: {
     item: string
     path: string
