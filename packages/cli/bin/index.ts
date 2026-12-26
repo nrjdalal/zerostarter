@@ -32,9 +32,7 @@ Author:
 
 const main = async () => {
   try {
-    const args = process.argv.slice(2)
-    const cmd = args[0]
-    const rest = args.slice(1)
+    const [cmd, ...rest] = process.argv.slice(2)
 
     switch (cmd) {
       case "init":

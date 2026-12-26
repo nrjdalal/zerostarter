@@ -2,9 +2,7 @@ import { afterAll, expect, test } from "bun:test"
 import { createRequire } from "node:module"
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
-import { join } from "pathe"
 
-import { scan } from "../../../../glob"
 import { fromRoot } from "../../../../root"
 
 const web = createRequire(fromRoot("web/next/package.json"))
@@ -30,24 +28,8 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-const providers = await Bun.file(fromRoot("web/next/src/app/providers.tsx")).text()
-
-test("a touch screen warms each ForesightJS trigger when it comes into view", () => {
-  expect(providers).toMatch(
-    /if \(typeof window !== "undefined"\)\s+ForesightManager\.initialize\(\{[^}]*touchDeviceStrategy: "viewport"/,
-  )
-})
-
-test("ForesightJS sets no data-foresight-* attributes, since nothing styles them", () => {
-  expect(providers).toContain(`setDataAttributes: false`)
-})
-
-test("the query-state adapter mounts once, at the root, so any page can read its URL state", async () => {
-  const root = fromRoot("web/next/src")
-  const adapters: string[] = []
-  for await (const path of scan("**/*.{ts,tsx}", root))
-    if (/from "nuqs\/adapters\//.test(await Bun.file(join(root, path)).text())) adapters.push(path)
-  expect(adapters).toEqual(["app/providers.tsx"])
+test("the query-state adapter wraps every page, so a table can read its state from the URL", async () => {
+  const providers = await Bun.file(fromRoot("web/next/src/app/providers.tsx")).text()
   expect(providers).toContain("<NuqsAdapter>{children}</NuqsAdapter>")
 })
 

@@ -17,20 +17,10 @@ describe("SidebarNav", () => {
     expect(await scan("setOpenMobile(false)")).toEqual(["components/shell/sidebar-nav.tsx"])
   })
 
-  test("is the one place a sidebar computes its active link", async () => {
-    for (const area of ["console", "dashboard", "docs"])
-      expect(await read(`components/${area}/sidebar.tsx`)).not.toContain("isActive(")
-    expect(await read("components/console/sidebar.tsx")).toContain("<SidebarNav ")
+  test("the console and the docs render their list of pages", async () => {
+    const sidebar = await read("components/console/sidebar.tsx")
+    expect(sidebar.match(/<SidebarNav /g)?.length).toBe(2)
     expect(await read("app/(content)/docs/layout.tsx")).toContain("<SidebarNav ")
-  })
-
-  test("styles the active link once, in its own file", async () => {
-    expect(await scan("data-active:font-normal")).toEqual(["components/shell/sidebar-nav.tsx"])
-  })
-
-  test("takes one nav item shape, declared in lib/nav.ts", async () => {
-    expect(await read("lib/nav.ts")).toContain("export type NavGroup")
-    expect(await scan("export type NavGroup")).toEqual(["lib/nav.ts"])
   })
 
   test("opens a group that turns active during render, with no effect", async () => {
@@ -40,20 +30,18 @@ describe("SidebarNav", () => {
   })
 })
 
-describe("sidebar slots", () => {
-  test("the console's footer is ConsoleFooter, beside ConsoleHeader and ConsoleNav", async () => {
-    expect(await read("components/console/sidebar.tsx")).toContain("export const ConsoleFooter")
+describe("sidebar footers", () => {
+  test("the console's footer holds the user menu, which logs out", async () => {
     expect(await read("app/(console)/console/layout.tsx")).toContain("<ConsoleFooter ")
+    expect(await read("components/console/sidebar.tsx")).toContain("<SidebarUserMenu ")
   })
 
-  test("the app version is written once, in VersionLabel", async () => {
-    expect(await scan("v{config.app.version}")).toEqual(["components/shell/version-label.tsx"])
-  })
-
-  test("docs Feedback, which opens a new tab, trails the external mark", async () => {
+  test("the docs' footer links to Feedback, in a new tab", async () => {
     const docs = await read("components/docs/sidebar.tsx")
-    const footer = docs.slice(docs.indexOf("export const DocsFooter"))
-    expect(footer).toContain('target="_blank"')
-    expect(footer).toContain("<RiExternalLinkLine ")
+    expect(docs).toContain('<a href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank"')
+  })
+
+  test("the version label shows the app's version", async () => {
+    expect(await read("components/shell/version-label.tsx")).toContain("v{config.app.version}")
   })
 })

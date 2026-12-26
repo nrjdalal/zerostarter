@@ -61,9 +61,10 @@ export const deleteUser = async (
     const others = await tx
       .select({
         id: member.organizationId,
-        owned: sql<boolean>`bool_or('owner' = any(string_to_array(${member.role}, ',')))`,
+        owned: sql<boolean>`bool_or('owner' = any(string_to_array(${member.role}, ',')) and not coalesce(${user.banned}, false))`,
       })
       .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
       .where(
         and(
           inArray(

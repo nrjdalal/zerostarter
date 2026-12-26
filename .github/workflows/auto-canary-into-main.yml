@@ -43,7 +43,7 @@ jobs:
           fi
           # a release window is open from here on: the version step below runs whether the PR is new or already open
           echo "window=open" >> "$GITHUB_OUTPUT"
-          EXISTING=$(gh pr list --head canary --base main --state open --json number --jq '.[0].number')
+          EXISTING=$(gh api "repos/${{ github.repository }}/pulls?state=open&base=main&head=${{ github.repository_owner }}:canary" --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then
             echo "Pull request #$EXISTING already exists. Skipping creation."
             exit 0
