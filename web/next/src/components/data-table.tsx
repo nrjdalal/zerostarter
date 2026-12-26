@@ -28,7 +28,7 @@ import type {
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { ErrorState, RetryButton } from "@/components/common/error-state"
@@ -297,8 +297,13 @@ export const useDataTable = <TRow extends RowData>({
     sorting,
   } = useDataTableState(filterIds, defaultSorting, sortableIds)
 
-  // Defer the search term so fast typing batches requests instead of firing one per keystroke.
-  const search = useDeferredValue(globalFilter)
+  // WHY: the server is asked after a 300 ms pause in typing, not once per letter, and at once for an emptied box.
+  const [search, setSearch] = useState(globalFilter)
+  if (!globalFilter && search) setSearch("")
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(globalFilter), 300)
+    return () => clearTimeout(timer)
+  }, [globalFilter])
   const filters = useMemo(() => {
     const record: Record<string, string[]> = {}
     for (const filter of columnFilters) {
