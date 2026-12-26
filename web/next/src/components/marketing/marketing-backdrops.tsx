@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 
 import { watchRest } from "@/components/marketing/watch-rest"
 
@@ -25,9 +25,11 @@ const LandingBackground = dynamic(
 )
 
 export const MarketingBackdrops = () => {
-  const [resting, setResting] = useState(false)
-
-  useEffect(() => watchRest(setResting), [])
+  const resting = useSyncExternalStore(
+    watchRest,
+    () => document.documentElement.hasAttribute("data-resting"),
+    () => false,
+  )
 
   return (
     <>

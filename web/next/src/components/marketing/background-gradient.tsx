@@ -465,10 +465,10 @@ const readStops = (): Float32Array => {
 
 export const BackgroundGradient = ({
   className,
-  resting = false,
+  resting,
 }: {
   className?: string
-  resting?: boolean
+  resting: boolean
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { resolvedTheme } = useTheme()
@@ -554,7 +554,7 @@ export const BackgroundGradient = ({
     let lastTime = 0
     let lastDraw = 0
     const loop = (timeMs: number) => {
-      // WHY: the time spent at rest is taken out, so the grain goes on from the frame it held
+      // WHY: the time spent stopped is taken out, so the grain goes on from the frame it held
       if (heldAt) held += timeMs - heldAt
       heldAt = 0
       lastTime = timeMs
@@ -569,6 +569,7 @@ export const BackgroundGradient = ({
       raf = requestAnimationFrame(loop)
     }
     const stop = () => {
+      if (raf !== 0) heldAt = lastTime
       cancelAnimationFrame(raf)
       raf = 0
     }
@@ -576,11 +577,7 @@ export const BackgroundGradient = ({
     document.addEventListener("visibilitychange", onVisibility)
 
     paintRef.current = () => draw(lastTime)
-    restRef.current = (rest) => {
-      if (!rest) return start()
-      if (raf !== 0) heldAt = lastTime
-      stop()
-    }
+    restRef.current = (rest) => (rest ? stop() : start())
     if (reduceMotion) {
       draw(0)
       draw(0)

@@ -49,7 +49,7 @@ describe("skipsGrain", () => {
   })
 })
 
-test("the grain asks for no frame at rest, then goes on from the frame it held", () => {
+test("the grain asks for no frame at rest or in a hidden tab, then goes on from the frame it held", () => {
   const times: number[] = []
   let frame: FrameRequestCallback | null = null
   globalThis.requestAnimationFrame = (callback) => {
@@ -88,5 +88,15 @@ test("the grain asks for no frame at rest, then goes on from the frame it held",
   show(false)
   expect(tick(601_000)).toBeCloseTo(before, 5)
   expect(tick(602_000)).toBeCloseTo(before + 1, 5)
+  const hide = (hidden: boolean) => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: hidden })
+    document.dispatchEvent(new Event("visibilitychange"))
+  }
+  hide(true)
+  show(true)
+  expect(frame).toBeNull()
+  hide(false)
+  show(false)
+  expect(tick(1_202_000)).toBeCloseTo(before + 1, 5)
   flushSync(() => root.unmount())
 })

@@ -40,8 +40,9 @@ describe("watchRest", () => {
       jest.advanceTimersByTime(20_000)
       document.body.dispatchEvent(new Event(sign, { bubbles: true }))
     }
+    jest.advanceTimersByTime(29_999)
     expect(told).toEqual([false])
-    jest.advanceTimersByTime(30_000)
+    jest.advanceTimersByTime(1)
     expect(told).toEqual([false, true])
   })
 
@@ -65,5 +66,12 @@ describe("watchRest", () => {
     jest.advanceTimersByTime(60_000)
     dispatchEvent(new Event("pointermove"))
     expect(told).toEqual([false])
+  })
+
+  test("says nothing after it is left at rest", () => {
+    jest.advanceTimersByTime(30_000)
+    unwatch()
+    dispatchEvent(new Event("pointermove"))
+    expect(told).toEqual([false, true])
   })
 })
