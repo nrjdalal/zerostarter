@@ -119,9 +119,12 @@ const nextConfig: NextConfig = {
       source: "/((?!api/).*)",
     },
   ],
-  images: { formats: ["image/avif", "image/webp"] },
+  images: { formats: ["image/avif", "image/webp"], maximumDiskCacheSize: 100_000_000 },
   // Standalone is the Docker runner's input only. Vercel builds through a Next adapter, and since 16.3.0 an adapter build writes no .nft.json trace files, so the standalone copy step reads next-server.js.nft.json and fails the build with ENOENT.
-  ...(!process.env.VERCEL && { output: "standalone" as const }),
+  ...(!process.env.VERCEL && {
+    cacheHandler: resolve(process.cwd(), "cache-handler.cjs"),
+    output: "standalone" as const,
+  }),
   ...(appDevHost && { allowedDevOrigins: [appDevHost, `*.${appDevHost}`] }),
   ...(libc && {
     outputFileTracingExcludes: { "*": libcExcludes[libc] },

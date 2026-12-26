@@ -123,7 +123,7 @@ That is the whole setup. When Docker is running, `init` provisions a local Postg
 | `bun run new page <name>`         | Write a wired console page to edit           |
 | `bun run new route <name>`        | Write a wired API route to edit              |
 | `bun run test`                    | Build, then run the suite in `.tests/`       |
-| `bun run test:e2e`                | Drive a running stack (CI runs it in shards) |
+| `bun run test:e2e`                | Drive a running stack (CI runs it too)       |
 | `bun run lint` / `bun run format` | Lint with Oxlint / format with bun fmt       |
 | `bun run sync:auth-schema`        | Regenerate the Better Auth tables            |
 | `bun run db:generate`             | Generate Drizzle migrations from the schema  |
