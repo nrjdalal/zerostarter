@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "cd ../.. && bun packages/scripts/src/migrate-on-deploy.ts && turbo build:vercel --filter=@api/hono",
-  "bunVersion": "1.4.x",
+  "bunVersion": "1.5.x",
   "framework": "hono",
   "installCommand": "cd ../.. && bun install --frozen-lockfile --ignore-scripts",
   "outputDirectory": "vercel-bundle"
