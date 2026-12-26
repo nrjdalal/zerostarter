@@ -17,8 +17,9 @@ if (import.meta.main) {
   const args = process.argv.slice(2)
   const dir = resolve(args.find((arg) => !arg.startsWith("-")) ?? import.meta.dir)
   const flags = args.filter((arg) => arg.startsWith("-"))
+  const check = flags.includes("--check")
   // WHY: checks run at once, so each one's output is held until its turn, while a write prints as it goes
-  const output = flags.includes("--check") ? "pipe" : "inherit"
+  const output = check ? "pipe" : "inherit"
   const start = (name: string) =>
     Bun.spawn([process.execPath, join(dir, name), ...flags], {
       cwd: resolve(import.meta.dir, "../../.."),
@@ -28,7 +29,7 @@ if (import.meta.main) {
   const failed: string[] = []
   const names = generators(dir)
   // WHY: a check writes no file another one reads, so all run at once, while a write waits for the one before it
-  const checks = output === "pipe" ? names.map(start) : []
+  const checks = check ? names.map(start) : []
   for (const [i, name] of names.entries()) {
     const run = checks[i] ?? start(name)
     const [out, err, status] = await Promise.all([

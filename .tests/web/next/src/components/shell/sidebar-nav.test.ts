@@ -17,6 +17,11 @@ describe("SidebarNav", () => {
     expect(await scan("setOpenMobile(false)")).toEqual(["components/shell/sidebar-nav.tsx"])
   })
 
+  test("the console and the docs render their list of pages", async () => {
+    expect(await read("components/console/sidebar.tsx")).toContain("<SidebarNav ")
+    expect(await read("app/(content)/docs/layout.tsx")).toContain("<SidebarNav ")
+  })
+
   test("opens a group that turns active during render, with no effect", async () => {
     const nav = await read("components/shell/sidebar-nav.tsx")
     expect(nav).toContain("if (active !== wasActive) {")

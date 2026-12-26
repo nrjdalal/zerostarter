@@ -8,6 +8,12 @@ const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
 const source = await read("components/common/navbar.tsx")
 const navbar = source.slice(source.indexOf("export const Navbar = ("))
 
+describe("navbar links", () => {
+  test("the desktop and the mobile menu both render NavLinks", () => {
+    expect(navbar.match(/<NavLinks /g)?.length).toBe(2)
+  })
+})
+
 describe("navbar session read", () => {
   test("a failed session read is thrown, so it never passes for a signed-out visitor", async () => {
     process.env.SKIP_ENV_VALIDATION = "true"
