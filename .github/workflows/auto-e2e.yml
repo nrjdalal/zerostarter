@@ -96,16 +96,19 @@ jobs:
       - name: Write the e2e .env
         run: bun packages/scripts/src/e2e-env.ts
 
-      - name: Build the images while the database starts and migrates
-        run: |
-          # WHY: the build's output waits in a file, so a failed migration is the last thing in the log
-          $COMPOSE build api web > "$RUNNER_TEMP/build.log" 2>&1 &
-          $COMPOSE up -d --wait db
-          bun run db:migrate
-          code=0
-          wait $! || code=$?
-          cat "$RUNNER_TEMP/build.log"
-          exit $code
+      - name: Build the images
+        id: images
+        background: true
+        run: $COMPOSE build api web
+
+      - name: Start the database
+        run: $COMPOSE up -d --wait db
+
+      - name: Migrate
+        run: bun run db:migrate
+
+      - name: Wait for the images
+        wait: images
 
       - name: Start the stack
         run: $COMPOSE up -d --wait api web
