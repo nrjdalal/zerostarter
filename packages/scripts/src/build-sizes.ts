@@ -79,6 +79,7 @@ const nodeSizes: Record<string, number> = {
   "@packages/config": 0,
   "@packages/db": await dirSize("packages/db/dist", "*.d.mts"),
   "@packages/env": await dirSize("packages/env/dist", "*.d.mts"),
+  "@packages/files": await dirSize("packages/files/dist", "*.d.mts"),
   "@web/next": standaloneSize,
 }
 

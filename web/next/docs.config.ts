@@ -125,6 +125,13 @@ const docsConfig = {
         },
       },
       {
+        "/docs/manage/file-uploads": {
+          title: "File Uploads",
+          description:
+            "A folder, an S3 bucket or an R2 bucket to keep uploaded files in, picked by your .env.",
+        },
+      },
+      {
         "/docs/manage/environment": {
           title: "Environment Variables",
           description:

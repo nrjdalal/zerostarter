@@ -1,0 +1,26 @@
+---
+slug: /docs/manage/file-uploads
+title: File Uploads
+description: A folder, an S3 bucket or an R2 bucket to keep uploaded files in, picked by your .env.
+---
+
+On your own machine there is nothing to set: files go in `.uploads/`. [Docker Compose](/docs/deployment/docker) keeps them in a volume, also with nothing to set. Anywhere else, give your project a bucket or a folder in its `.env`.
+
+## Where files are kept
+
+`@packages/files` picks the place from your `.env`, and exports `files`, a [files-sdk](https://files-sdk.dev) client:
+
+| Set                                                     | Files are kept in                                  |
+| ------------------------------------------------------- | -------------------------------------------------- |
+| `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | That bucket                                        |
+| `FILES_DIR`                                             | That folder, for one server with its own disk      |
+| Nothing, on your machine                                | `.uploads/` at the repo root                       |
+| Nothing, anywhere else                                  | Nowhere: uploads are off, and one log line says so |
+
+While uploads are off, `files` is `null`. Compose sets `FILES_DIR` to its volume. Vercel has no disk, so it needs a bucket.
+
+For Cloudflare R2, also set `S3_ENDPOINT` to `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` and `S3_REGION` to `auto`. Keep the bucket private: the API reads each file itself.
+
+## Next
+
+- [Environment Variables](/docs/manage/environment): every key on this page.

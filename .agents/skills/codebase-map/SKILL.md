@@ -16,6 +16,7 @@ packages/auth/    # Better Auth instance
 packages/db/      # Drizzle schema + client
 packages/env/     # type-safe env, one validated entry per consumer
 packages/config/  # app data: site.ts (brand identity), console, limits, feature flags
+packages/files/   # where uploaded files are kept: S3, R2 or a folder, picked by env (files-sdk)
 packages/scripts/ # every build, CI and repo script, in bun TypeScript (codegen, sync-config, sync-ignore, deps-manager, skills-manager, clean); never bundled
 packages/tooling/ # the TypeScript base every tsconfig extends and the tsdown factory; never bundled
 packages/cli/     # the zerostarter scaffolding CLI (canonical repo only; init strips it)

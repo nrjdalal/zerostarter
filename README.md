@@ -54,6 +54,7 @@ Every item below is wired and working out of the box, not just a dependency in `
     ├── db/        # Drizzle ORM schema and PostgreSQL client
     ├── env/       # Type-safe environment variables (t3-oss/env + Zod)
     ├── config/    # App data: the `site` brand identity, console, limits and feature flags
+    ├── files/     # Where uploaded files are kept (files-sdk)
     ├── scripts/   # Build tooling, auth schema regenerator; never bundled
     ├── tooling/   # The TypeScript base and the tsdown factory; never bundled
     └── cli/       # The `zerostarter` npm binary: init, reinit, sync (stripped from a fork)

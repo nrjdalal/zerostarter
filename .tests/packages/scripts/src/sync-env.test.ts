@@ -32,6 +32,7 @@ test("envKeys reads every slice's server and client keys", () => {
   expect(keys.server).toEqual([
     "AGENT_SIGNIN_ENABLED",
     "BETTER_AUTH_SECRET",
+    "FILES_DIR",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
     "GOOGLE_CLIENT_ID",
@@ -46,6 +47,11 @@ test("envKeys reads every slice's server and client keys", () => {
     "INTERNAL_API_URL",
     "NODE_ENV",
     "POSTGRES_URL",
+    "S3_ACCESS_KEY_ID",
+    "S3_BUCKET",
+    "S3_ENDPOINT",
+    "S3_REGION",
+    "S3_SECRET_ACCESS_KEY",
   ])
 })
 

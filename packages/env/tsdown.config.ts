@@ -29,6 +29,7 @@ export default definePackageConfig({
     "src/api-hono.ts",
     "src/auth.ts",
     "src/db.ts",
+    "src/files.ts",
     "src/index.ts",
     "src/load-dotenv.ts",
     "src/web-next-client.ts",

@@ -17,6 +17,8 @@ RUN --mount=type=secret,id=dotenv,target=/app/.env,required=true --mount=type=ca
 FROM base AS runner
 WORKDIR /app/api/hono
 COPY --from=builder --chown=bun:bun /app/api/hono/bundle ./bundle
+# the folder a volume mounts over for uploads, so the volume starts out writable
+RUN mkdir /app/.uploads && chown bun:bun /app/.uploads
 
 USER bun
 # No node_modules here, so a bare specifier the bundle still carries (Better Auth's optional telemetry import, and zod-to-json-schema, which the OpenAPI schema converter tries to load) would make Bun fetch it from npm at runtime; with auto-install off it fails at once and the guarded import falls back
