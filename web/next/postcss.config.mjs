@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 
 import { basename, join, normalize } from "pathe"
 
+const tailwind = "@tailwindcss/postcss"
 const ui = "src/components/ui/"
 const nameOf = (path) => basename(path).replace(/\.[cm]?[jt]sx?$/, "")
 
@@ -11,12 +12,11 @@ const unusedUi = {
     const css = normalize(root.source?.input.file ?? "")
     if (process.env.NODE_ENV !== "production" || !css.endsWith("/src/app/globals.css")) return
     const web = join(css, "../../..")
-    const dirs = ["content", "src"].filter((dir) => existsSync(join(web, dir)))
-    const files = dirs.flatMap((dir) =>
-      readdirSync(join(web, dir), { recursive: true })
+    const files = ["content", "src"].flatMap((dir) =>
+      (existsSync(join(web, dir)) ? readdirSync(join(web, dir), { recursive: true }) : [])
         .filter((file) => /\.(mdx?|[cm]?[jt]sx?)$/.test(file))
         .map((file) => join(dir, file))
-        .filter((file) => statSync(join(web, file), { throwIfNoEntry: false })?.isFile()),
+        .filter((file) => existsSync(join(web, file)) && statSync(join(web, file)).isFile()),
     )
     const unused = new Set(files.filter((file) => file.startsWith(ui) && nameOf(file) !== "index"))
     const read = (file) => {
@@ -36,14 +36,14 @@ const unusedUi = {
     for (const file of files) if (!unused.has(file)) read(file)
     for (const file of unused) root.append({ name: "source", params: `not "../../${file}"` })
     // WHY: Tailwind has the kept build cache watch src, but not content, so a part that a content page starts to use would stay without a style
-    if (dirs.includes("content"))
-      result.messages.push({ dir: join(web, "content"), glob: "**/*", type: "dir-dependency" })
+    result.messages.push({ dir: join(web, "content"), glob: "**/*", type: "dir-dependency" })
   },
   postcssPlugin: "unused-ui",
 }
 
+// WHY: Webpack stops on a plugin that is an object, and Vite on a name in a list, so only a Turbopack build has the step
 const config = {
-  plugins: [unusedUi, "@tailwindcss/postcss"],
+  plugins: process.env.TURBOPACK ? [unusedUi, tailwind] : { [tailwind]: {} },
 }
 
 export default config

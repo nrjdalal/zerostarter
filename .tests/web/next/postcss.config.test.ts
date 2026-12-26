@@ -7,6 +7,8 @@ import { join } from "pathe"
 import { fromRoot } from "../../root"
 import { tmpDir } from "../../tmp"
 
+// WHY: only a Turbopack build gets the step
+process.env.TURBOPACK = "1"
 const { default: config } = await import(fromRoot("web/next/postcss.config.mjs"))
 const unusedUi = config.plugins.find?.(
   (plugin: { postcssPlugin?: string }) => plugin.postcssPlugin === "unused-ui",
@@ -76,6 +78,22 @@ test.if(!!unusedUi)(
     expect((await build(parts, page, "development")).styled).toEqual(Object.keys(parts))
   },
 )
+
+test.if(!!unusedUi)("a part that only another part in use imports keeps its style", async () => {
+  // WHY: both ways round, since the order in which the folder is read must not matter
+  for (const [first, next] of [
+    ["a", "b"],
+    ["b", "a"],
+  ]) {
+    const parts = {
+      "a.tsx": `import "./${first === "a" ? "b" : "leaf"}"`,
+      "b.tsx": `import "./${next === "b" ? "leaf" : "a"}"`,
+      "leaf.tsx": "",
+    }
+    const { styled } = await build(parts, `import "@/components/ui/${first}"`)
+    expect(styled).toEqual(Object.keys(parts))
+  }
+})
 
 test.if(!!unusedUi)(
   "a barrel, and a path with a variable, keep the parts behind them",

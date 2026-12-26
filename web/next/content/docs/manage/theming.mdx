@@ -69,7 +69,7 @@ That mapping is what makes `bg-background`, `text-foreground`, `border-border`, 
 
 ## Styles of parts you do not use
 
-Every page loads one stylesheet. A production build leaves out the styles of each part in `components/ui` that no file in `src/` or `content/` imports (`web/next/postcss.config.mjs`), and `next dev` keeps them all. Import a part, on demand with `import()` too, and the build has its styles. A path that is all variables, such as ``import(`${folder}/${name}`)``, tells the build nothing: write the path of each part it loads once in quotes, such as `"@/components/ui/button"`.
+Every page loads one stylesheet. A production build leaves out the styles of each part in `components/ui` that no file in `src/` or `content/` names (`web/next/postcss.config.mjs`), and `next dev` keeps them all. Import a part, on demand with `import()` too, and the build has its styles. The build looks for a path in quotes that ends in the part's name. It does not see a path that is all variables or that `.concat()` makes, a path with a query, an alias with no slash in it, or a call for a whole folder that is split over two lines. For those, write the path of each part once in quotes, such as `"@/components/ui/button"`, in a comment too.
 
 So write each class name whole. A name made from pieces, such as `` `mt-${size}` ``, can look right in dev, where an unused part has the same class, and have no style in the build.
 
