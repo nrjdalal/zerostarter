@@ -54,9 +54,7 @@ export const splice = (text: string, edits: Edit[]) => {
 }
 
 export const parse = (path: string, text: string): Tree => {
-  const { comments, errors, program } = parseSync(path, text, {
-    lang: path.endsWith(".tsx") ? "tsx" : "ts",
-  })
+  const { comments, errors, program } = parseSync(path, text)
   if (errors.length) throw new Error(`shadcn: ${path} does not parse: ${errors[0]!.message}`)
   const nodes: Node[] = []
   const parent = new Map<Node, Node>()
@@ -207,7 +205,6 @@ export const toArrow = (path: string, text: string) => {
   const fn = tree.nodes.find(
     (n) =>
       n.type === "FunctionDeclaration" &&
-      n.id &&
       n.body &&
       tree.parent.get(n)?.type !== "ExportDefaultDeclaration",
   )

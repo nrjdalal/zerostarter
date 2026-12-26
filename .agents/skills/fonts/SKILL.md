@@ -12,7 +12,7 @@ Every font is self-hosted through `next/font/local`. That loader is what generat
 
 - `web/next/src/fonts/*.woff2`, the vendored latin variable files
 - `web/next/src/lib/fonts.ts`, one `localFont` per family, each exporting a CSS variable
-- `web/next/src/app/layout.tsx`, where the variables are applied on `<html>`
+- `web/next/src/app/layout.tsx`, where the variables are applied on `<html>`; `global-error.tsx`, the page for a crash of the layout itself, applies every font `lib/fonts.ts` exports
 - `web/next/src/app/globals.css` `@theme inline`, where roles chain to the font variables (`--font-sans: var(--font-dm-sans), sans-serif`)
 
 ## Add or swap a font

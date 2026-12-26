@@ -24,7 +24,7 @@ The schema lives in `packages/db/src/schema/`, all re-exported from `index.ts`. 
 
 `bun run sync:auth-schema` writes exactly what the Better Auth CLI emits for the plugins and columns declared in `packages/auth/src/schema.ts`, with its keys in the repo's key groups by oxlint's `perfectionist/sort-objects` fix. What follows from that:
 
-- **Never edit it by hand.** A test fails when the committed file differs from a fresh generation (line endings aside, so a Windows checkout passes).
+- **Never edit it by hand.** A test fails when the committed file differs from a fresh generation (line endings aside, so a Windows checkout passes). After a hand edit, `bun run sync:auth-schema` repairs the file.
 - **A column of your own** on `user` or `session` is an `additionalFields` entry in `packages/auth/src/schema.ts` (the console's `roleSetAt` and `lastActiveAt` are two), regenerated and then migrated like any other change.
 - **An index the generator cannot write** goes in the migration by hand, after the generated SQL, the way a backfill does. The generator emits a plain ascending index or none, so `user`'s trigram and `last_active_at` indexes (below) live in `0005_console_list_scale.sql` alone. Drizzle Kit diffs snapshots, not the database, so a later `db:generate` leaves them in place.
 - **The generator runs under Node on purpose.** Bun prints `() => new Date` for a function's text, which is the check the CLI makes before it emits a database default, so a Bun run silently drops every `defaultNow()`. The CLI loads `packages/auth/auth-schema.config.ts`, which wraps the declaration in an instance with no database.

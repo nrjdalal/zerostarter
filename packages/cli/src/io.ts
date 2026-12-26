@@ -21,13 +21,9 @@ const HEAVY_DIRS = new Set([".next", ".turbo", "dist", "node_modules"])
 export const emptyDir = (dir: string, isRoot = true): void => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name)
-    if (entry.name === ".git") {
-      if (isRoot) continue
-      rmSync(path, { force: true, recursive: true })
-      continue
-    }
+    if (isRoot && entry.name === ".git") continue
     if (entry.isDirectory()) {
-      if (HEAVY_DIRS.has(entry.name)) {
+      if (entry.name === ".git" || HEAVY_DIRS.has(entry.name)) {
         rmSync(path, { force: true, recursive: true })
       } else {
         emptyDir(path, false)
@@ -57,11 +53,6 @@ export const writeJson = (path: string, value: unknown): void => {
   write(path, `${JSON.stringify(value, null, 2)}\n`)
 }
 
-export const removeMatch = (path: string, pattern: RegExp): boolean => {
-  if (!existsSync(path)) return false
-  const before = read(path)
-  const after = before.replace(pattern, "")
-  if (after === before) return false
-  writeFileSync(path, after)
-  return true
+export const removeMatch = (path: string, pattern: RegExp): void => {
+  if (existsSync(path)) writeFileSync(path, read(path).replace(pattern, ""))
 }
