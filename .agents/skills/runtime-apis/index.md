@@ -36,6 +36,7 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/cli/bin/commands/_prompt.test.ts` | Bun | `node:stream` (PassThrough) |
 | `.tests/packages/cli/bin/commands/init.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/cli/bin/commands/reinit.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
+| `.tests/packages/cli/bin/commands/sync-project.test.ts` | Bun | `node:fs` (chmodSync, existsSync, readFileSync, rmSync); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/bin/commands/sync.test.ts` | Bun | `node:fs` (mkdirSync, readFileSync, writeFileSync); `node:util` (stripVTControlCharacters) |
 | `.tests/packages/cli/src/convert.test.ts` | Bun | `node:fs` (readFileSync) |
 | `.tests/packages/cli/src/db.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync) |
@@ -66,10 +67,12 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/root.test.ts` | Bun | `node:fs` (existsSync) |
 | `.tests/tmp.test.ts` | Bun | `node:fs` (existsSync, writeFileSync) |
 | `.tests/tmp.ts` | Bun | `node:fs` (mkdtempSync, realpathSync, rmSync); `node:os` (tmpdir) |
+| `.tests/web/next/cache-handler.test.ts` | Bun | `node:fs` (existsSync); `node:module` (createRequire) |
 | `.tests/web/next/content/docs/resources/ai-skills.test.ts` | Bun | `node:fs` (existsSync, readFileSync, readdirSync) |
 | `.tests/web/next/next.config.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/source.config.render.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/common/confirm-dialog.test.ts` | Bun | `node:module` (createRequire) |
+| `.tests/web/next/src/components/common/navbar.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/data-table.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/marketing/api-status.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/src/components/ui/button.test.ts` | Bun | `node:module` (createRequire) |
