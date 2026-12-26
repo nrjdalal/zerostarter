@@ -13,4 +13,11 @@ describe("next patch", () => {
     const aborted = fn.slice(start, fn.indexOf("}", start))
     expect(aborted).toContain(".catch(ignoreReject)")
   })
+
+  test("every page loads a stand-in for URL.canParse alone, the one part a browser that Next supports can lack", async () => {
+    const standIns = web.resolve("next/dist/build/polyfills/polyfill-module.js")
+    expect((await Bun.file(standIns).text()).trim()).toBe(
+      `"canParse"in URL||(URL.canParse=function(t,r){try{return!!new URL(t,r)}catch(t){return!1}});`,
+    )
+  })
 })
