@@ -416,12 +416,12 @@ test("a package writes its manifest, build config, source and test, and lists it
     ".tests/packages/team-notes/src/index.test.ts",
     "AGENTS.md",
     "README.md",
-    "web/next/docs.config.ts",
     "packages/scripts/src/build-sizes.ts",
     "packages/team-notes/package.json",
     "packages/team-notes/src/index.ts",
     "packages/team-notes/tsdown.config.ts",
     "web/next/content/docs/getting-started/project-structure.mdx",
+    "web/next/docs.config.ts",
   ])
   expect(JSON.parse(byPath["packages/team-notes/package.json"] ?? "")).toMatchObject({
     name: "@packages/team-notes",
@@ -448,11 +448,11 @@ test("a package in a fork lists itself where the fork has a list, and skips the 
     ".agents/skills/codebase-map/SKILL.md",
     ".tests/packages/team-notes/src/index.test.ts",
     "AGENTS.md",
-    "web/next/docs.config.ts",
     "packages/scripts/src/build-sizes.ts",
     "packages/team-notes/package.json",
     "packages/team-notes/src/index.ts",
     "packages/team-notes/tsdown.config.ts",
+    "web/next/docs.config.ts",
   ])
 })
 
