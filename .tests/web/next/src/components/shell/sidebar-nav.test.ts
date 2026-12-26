@@ -29,3 +29,19 @@ describe("SidebarNav", () => {
     expect(nav).not.toContain("useEffect")
   })
 })
+
+describe("sidebar footers", () => {
+  test("the console's footer holds the user menu, which logs out", async () => {
+    expect(await read("app/(console)/console/layout.tsx")).toContain("<ConsoleFooter ")
+    expect(await read("components/console/sidebar.tsx")).toContain("<SidebarUserMenu ")
+  })
+
+  test("the docs' footer links to Feedback, in a new tab", async () => {
+    const docs = await read("components/docs/sidebar.tsx")
+    expect(docs).toContain('<a href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank"')
+  })
+
+  test("the version label shows the app's version", async () => {
+    expect(await read("components/shell/version-label.tsx")).toContain("v{config.app.version}")
+  })
+})

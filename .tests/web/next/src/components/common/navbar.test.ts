@@ -12,6 +12,18 @@ describe("navbar links", () => {
   test("the desktop and the mobile menu both render NavLinks", () => {
     expect(navbar.match(/<NavLinks /g)?.length).toBe(2)
   })
+
+  test("the mobile menu opens from a button", () => {
+    expect(navbar).toMatch(/<SheetTrigger\s+render=\{\s*<Button\s[^>]*aria-label="Open menu"/)
+  })
+
+  test("a signed-in user gets a link to the dashboard", () => {
+    expect(navbar).toMatch(/<Link href="\/dashboard"[^>]*>\s*<DashboardLabel \/>/)
+  })
+
+  test("the Dashboard link shows a spinner while its page loads", () => {
+    expect(source).toMatch(/useLinkStatus\(\)\.pending \? \(\s*<Spinner \/>/)
+  })
 })
 
 describe("navbar session read", () => {

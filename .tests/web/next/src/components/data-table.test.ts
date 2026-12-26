@@ -34,12 +34,32 @@ const TABLES = {
 }
 
 describe("row actions", () => {
+  test("each table's rows have their menu", async () => {
+    for (const dir of Object.values(TABLES))
+      expect(await read(`${dir}/data-columns.tsx`)).toContain("<DataTableRowActions>")
+  })
+
   test("DataTableRowActions keeps the one trigger, its screen-reader name and the Actions label", async () => {
     const family = await read("components/data-table.tsx")
     const piece = family.slice(family.indexOf("export const DataTableRowActions"))
     expect(piece).toContain('<Button variant="ghost" size="icon-sm" />')
     expect(piece).toContain('<span className="sr-only">Open menu</span>')
     expect(piece).toContain("<DropdownMenuLabel>Actions</DropdownMenuLabel>")
+  })
+})
+
+describe("selection bar", () => {
+  test("a selection of users offers Set role, Unban and Ban", async () => {
+    const source = await read(`${TABLES.users}/data-table.tsx`)
+    const bar = source.slice(source.indexOf("selectionActions={"), source.indexOf("empty={"))
+    const actions = [...bar.matchAll(/>\s*(Ban|Unban|Set role)\s*</g)].map((match) => match[1])
+    expect(actions).toEqual(["Set role", "Unban", "Ban"])
+  })
+})
+
+describe("error state", () => {
+  test("a failed load shows ErrorState, which offers Try again", async () => {
+    expect(await read("components/data-table.tsx")).toMatch(/<ErrorState [^>]*onRetry=/)
   })
 })
 
