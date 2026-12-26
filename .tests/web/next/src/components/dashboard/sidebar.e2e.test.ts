@@ -11,6 +11,9 @@ const until = (condition: string) => `new Promise((resolve) => {
 const find = (label: string) =>
   `[...document.querySelectorAll("button, [role=menuitem]")].find((node) => node.textContent.includes(${JSON.stringify(label)}))`
 
+// WHY: it holds no text while the switcher loads, so only a name counts.
+const NAME = `document.querySelector("[data-slot=dropdown-menu-trigger] .font-medium")?.textContent`
+
 const CLOSE = `document.querySelector("[data-slot=toast-close]")`
 
 if (features.organizations) {
@@ -90,6 +93,95 @@ if (features.organizations) {
           expect(await view.evaluate(`!!${input}`)).toBe(true)
         } finally {
           await agent.send("POST", "/api/auth/organization/delete", { organizationId: org.id })
+        }
+      })
+    },
+  )
+
+  test.skipIf(!enabled)(
+    "a dashboard load names the active organization from the list, and a switch names the new one from the session cookie that the switch wrote",
+    async () => {
+      await withAgent(async (agent) => {
+        const make = async (name: string) => {
+          const slug = `${name.toLowerCase().replace(" ", "-")}-${crypto.randomUUID().slice(0, 8)}`
+          const body = { name, slug }
+          return (await agent.send<{ id: string }>("POST", "/api/auth/organization/create", body))
+            .body.id
+        }
+        const [first, second] = [await make("First Acme"), await make("Second Acme")]
+        try {
+          const activate = (organizationId: string) =>
+            agent.send("POST", "/api/auth/organization/set-active", { organizationId })
+          const cached = async () => {
+            type Session = { session: { activeOrganizationId: string } }
+            const { body } = await agent.json<Session>("/api/auth/get-session")
+            return body.session.activeOrganizationId
+          }
+          for (const id of [second, first]) {
+            await activate(id)
+            expect(await cached()).toBe(id)
+          }
+
+          // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
+          await using view = new Bun.WebView({
+            backend: { type: "chrome", url: false },
+            height: 844,
+            width: 1280,
+          })
+          await view.navigate("about:blank")
+          await view.cdp("Network.enable", {})
+          await view.cdp("Network.setCookies", {
+            cookies: [...agent.cookies].map(([key, value]) => ({ name: key, url: WEB, value })),
+          })
+          // WHY: the auth client reads the session again 10 ms after a switch, so each answer takes longer than that for an old name to show.
+          await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
+            source: `{
+            window.sent = []
+            window.seen = []
+            const send = window.fetch
+            window.fetch = async (input, init) => {
+              const { pathname } = new URL(input.url ?? input, location.href)
+              if (pathname.startsWith("/api/auth/")) window.sent.push(pathname.slice(10))
+              const answer = await send(input, init)
+              await new Promise((resolve) => setTimeout(resolve, 50))
+              return answer
+            }
+            const look = () => {
+              const name = ${NAME}
+              if (name && window.seen.at(-1) !== name) window.seen.push(name)
+              requestAnimationFrame(look)
+            }
+            look()
+          }`,
+          })
+          const click = async (node: string) => {
+            await view.evaluate(until(node))
+            await view.evaluate(`${node}.click()`)
+          }
+
+          await view.navigate(`${WEB}/dashboard`)
+          await view.evaluate(until(`${NAME} === "First Acme"`))
+          expect(await view.evaluate<string[]>("window.sent.toSorted()")).toEqual([
+            "get-session",
+            "organization/list",
+          ])
+
+          await view.evaluate("void (window.sent = [])")
+          await click(find("First Acme"))
+          await click(find("Second Acme"))
+          await view.evaluate(until(`window.sent.includes("get-session")`))
+          await Bun.sleep(500)
+          expect(await view.evaluate<string[]>("window.sent")).toEqual([
+            "organization/set-active",
+            "get-session",
+          ])
+          expect(await view.evaluate<string[]>("window.seen")).toEqual([
+            "First Acme",
+            "Second Acme",
+          ])
+        } finally {
+          for (const organizationId of [first, second])
+            await agent.send("POST", "/api/auth/organization/delete", { organizationId })
         }
       })
     },
