@@ -17,14 +17,28 @@ if (import.meta.main) {
   const args = process.argv.slice(2)
   const dir = resolve(args.find((arg) => !arg.startsWith("-")) ?? import.meta.dir)
   const flags = args.filter((arg) => arg.startsWith("-"))
-  const failed: string[] = []
-  for (const name of generators(dir)) {
-    const run = Bun.spawnSync([process.execPath, join(dir, name), ...flags], {
+  const check = flags.includes("--check")
+  // WHY: a check writes no file another one reads, so all run at once and print in turn, while a write waits for the one before it
+  const output = check ? "pipe" : "inherit"
+  const start = (name: string) =>
+    Bun.spawn([process.execPath, join(dir, name), ...flags], {
       cwd: resolve(import.meta.dir, "../../.."),
-      stderr: "inherit",
-      stdout: "inherit",
+      stderr: output,
+      stdout: output,
     })
-    if (run.exitCode !== 0) failed.push(name)
+  const failed: string[] = []
+  const names = generators(dir)
+  const checks = check ? names.map(start) : []
+  for (const [i, name] of names.entries()) {
+    const run = checks[i] ?? start(name)
+    const [out, err, status] = await Promise.all([
+      new Response(run.stdout).text(),
+      new Response(run.stderr).text(),
+      run.exited,
+    ])
+    process.stdout.write(out)
+    process.stderr.write(err)
+    if (status !== 0) failed.push(name)
   }
   if (failed.length) {
     console.error(`sync failed: ${failed.join(", ")}`)

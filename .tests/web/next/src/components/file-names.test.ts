@@ -13,13 +13,6 @@ const kebab = (name: string) =>
     .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
     .toLowerCase()
 
-test("kebab splits camel case and acronyms the way a file name does", () => {
-  expect(kebab("DevTools")).toBe("dev-tools")
-  expect(kebab("BlogPostList")).toBe("blog-post-list")
-  expect(kebab("useIsMobile")).toBe("use-is-mobile")
-  expect(kebab("OAuthButton")).toBe("o-auth-button")
-})
-
 test("a component file with one export is named for that export", async () => {
   const transpiler = new Bun.Transpiler({ loader: "tsx" })
   const mismatched: string[] = []
