@@ -39,19 +39,19 @@ export const useSearchAsYouType = (api: string): UseSearchReturn => {
     const state = turns.current
     window.clearTimeout(state.timer)
     setText(next)
+    state.asked += 1
+    const turn = state.asked
     if (!next) {
-      state.shown = state.asked
+      state.shown = turn
       answered.onSearchChange("")
       return
     }
     state.timer = window.setTimeout(
       () => {
-        state.askedAt = Date.now()
-        state.asked += 1
-        const turn = state.asked
         const asked = ask(`${api}?query=${encodeURIComponent(next)}`)
         // WHY: the hook loads its parser on its first run, so it waits beside the first request, not after it
-        if (turn === 1) answered.onSearchChange(next)
+        if (!state.askedAt) answered.onSearchChange(next)
+        state.askedAt = performance.now()
         const show = () => {
           if (turn <= state.shown) return
           state.shown = turn
@@ -60,7 +60,7 @@ export const useSearchAsYouType = (api: string): UseSearchReturn => {
         }
         asked.then(show, () => turn === state.asked && show())
       },
-      Math.max(0, state.askedAt + 100 - Date.now()),
+      Math.max(0, state.askedAt + 100 - performance.now()),
     )
   }
   return {

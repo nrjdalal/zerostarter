@@ -106,10 +106,12 @@ test("an emptied box shows nothing, and an answer still on its way stays away", 
 test("a failed answer shows only for the newest text, and its text asks again until it is answered", async () => {
   const { ask, asked, get, queries, root, type } = await mount("/error")
   await ask("a")
-  await ask("au")
+  // WHY: "au" still waits for its 100 ms when "a" fails
+  type("au")
   asked[0]!.answer(500)
   await quiet()
   expect(get().error).toBeUndefined()
+  await until(() => asked.length === 2)
   asked[1]!.answer(500)
   await until(() => get().error)
   await ask("aut")
@@ -121,8 +123,9 @@ test("a failed answer shows only for the newest text, and its text asks again un
 
   // WHY: an answer that came once is kept, so the same text sends nothing
   await ask("auth")
+  const before = get().data
   type("au")
-  await until(() => get().data?.query === "au" && !get().isLoading)
+  await until(() => get().data !== before && !get().isLoading)
   expect(queries()).toEqual(["a", "au", "aut", "au", "auth"])
   root.unmount()
 })
