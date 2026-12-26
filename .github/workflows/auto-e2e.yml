@@ -15,9 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  e2e-shard:
-    # WHY: one shard is the result itself, so no last job waits for a machine
-    name: ${{ strategy.job-total == 1 && 'auto-e2e-result' || format('auto-e2e-shard ({0}/{1})', matrix.shard, strategy.job-total) }}
+  e2e:
+    name: ${{ strategy.job-total == 1 && 'auto-e2e-result' || format('auto-e2e-result ({0}/{1})', matrix.shard, strategy.job-total) }}
     # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
     if: >-
       github.event.action != 'synchronize' ||
@@ -72,7 +71,8 @@ jobs:
             echo "the e2e suite skipped tests"
             exit 1
           fi
-          [ $SECONDS -le 90 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 90s budget: set the repository variable E2E_SHARDS to [$(seq -s, 1 $((${{ strategy.job-total }} * SECONDS / 90 + 1)))]"
+          shards=$((${{ strategy.job-total }} * SECONDS / 90 + 1))
+          [ $SECONDS -le 90 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 90s budget: set the repository variable E2E_SHARDS to [$(seq -s, $shards)], and a branch rule that requires auto-e2e-result then requires auto-e2e-result (1/$shards) to ($shards/$shards)"
 
       - name: Container logs
         if: failure()
@@ -83,14 +83,3 @@ jobs:
       - name: Stop the stack
         if: always()
         run: $COMPOSE down -v
-
-  e2e:
-    # WHY: GitHub counts a skipped check as passed, so this job takes the result's name only when it runs
-    name: ${{ fromJSON(vars.E2E_SHARDS || '[1]')[1] && 'auto-e2e-result' || 'auto-e2e-join' }}
-    needs: e2e-shard
-    if: ${{ !cancelled() && needs['e2e-shard'].result != 'skipped' && fromJSON(vars.E2E_SHARDS || '[1]')[1] }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every shard passed
-        run: '[ "${{ needs.e2e-shard.result }}" = success ]'

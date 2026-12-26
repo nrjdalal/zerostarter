@@ -15,9 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  test-shard:
-    # WHY: one shard is the result itself, so no last job waits for a machine
-    name: ${{ strategy.job-total == 1 && 'auto-test-result' || format('auto-test-shard ({0}/{1})', matrix.shard, strategy.job-total) }}
+  test:
+    name: ${{ strategy.job-total == 1 && 'auto-test-result' || format('auto-test-result ({0}/{1})', matrix.shard, strategy.job-total) }}
     # WHY: a person's push to canary already runs this on the same commit, while a push by the workflow token runs nothing, and a fork's branch can be named canary too
     if: >-
       github.event.action != 'synchronize' ||
@@ -61,18 +60,8 @@ jobs:
           bun packages/scripts/src/data-table-metrics.ts
           SECONDS=0
           bun test --timeout 30000 --parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }} ./.tests
-          [ $SECONDS -le 120 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 120s budget: set the repository variable TEST_SHARDS to [$(seq -s, 1 $((${{ strategy.job-total }} * SECONDS / 120 + 1)))]"
+          shards=$((${{ strategy.job-total }} * SECONDS / 120 + 1))
+          [ $SECONDS -le 120 ] || echo "::warning::this shard ran tests for ${SECONDS}s, over its 120s budget: set the repository variable TEST_SHARDS to [$(seq -s, $shards)], and a branch rule that requires auto-test-result then requires auto-test-result (1/$shards) to ($shards/$shards)"
         env:
           NODE_ENV: production
           SKIP_ENV_VALIDATION: true
-
-  test:
-    # WHY: GitHub counts a skipped check as passed, so this job takes the result's name only when it runs
-    name: ${{ fromJSON(vars.TEST_SHARDS || '[1]')[1] && 'auto-test-result' || 'auto-test-join' }}
-    needs: test-shard
-    if: ${{ !cancelled() && needs['test-shard'].result != 'skipped' && fromJSON(vars.TEST_SHARDS || '[1]')[1] }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every shard passed
-        run: '[ "${{ needs.test-shard.result }}" = success ]'

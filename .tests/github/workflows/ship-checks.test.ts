@@ -40,38 +40,18 @@ const called: [string, object, string, boolean][] = [
   ],
 ]
 
-const last: [string, object, string, boolean, string?][] = [
-  ["one shard, with no variable set", {}, "success", false, ""],
-  ["one shard that failed, with no variable set", {}, "failure", false, ""],
-  ["one shard, named by the variable", {}, "success", false, "[1]"],
-  ["two shards that passed", {}, "success", true, "[1,2]"],
-  ["two shards, one of them failed", {}, "failure", true, "[1,2]"],
-  ["two shards that skipped", {}, "skipped", false, "[1,2]"],
-]
-
 describe.each([
   ["auto-check-build", "auto-check-build", first],
-  ["auto-e2e", "e2e-shard", first],
-  ["auto-e2e", "e2e", last],
-  ["auto-test", "test-shard", first],
-  ["auto-test", "test", last],
+  ["auto-e2e", "e2e", first],
+  ["auto-test", "test", first],
   ["cli-check", "cli-check", [...first, ...called]],
 ])("%s, the %s job", (name, job, cases) => {
-  test.each(cases)("%s", async (_, github, shard, expected, shards) => {
+  test.each(cases)("%s", async (_, github, plan, expected) => {
     const { jobs } = await import(join(root, `.github/workflows/${name}.yml`))
     const condition = jobs[job].if.replace(/^\$\{\{|\}\}$/g, "")
     // WHY: a job's `if` uses only operators JavaScript reads the same way, so the test runs the workflow's own text
-    const runs = new Function(
-      "github",
-      "needs",
-      "cancelled",
-      "vars",
-      "fromJSON",
-      `return ${condition}`,
-    )
-    const needs = { "e2e-shard": { result: shard }, "test-shard": { result: shard } }
-    const vars = { E2E_SHARDS: shards, TEST_SHARDS: shards }
-    expect(Boolean(runs(github, needs, () => false, vars, JSON.parse))).toBe(expected)
+    const runs = new Function("github", "needs", "cancelled", `return ${condition}`)
+    expect(runs(github, { plan: { result: plan } }, () => false)).toBe(expected)
   })
 })
 
