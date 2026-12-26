@@ -18,8 +18,8 @@ describe("SidebarNav", () => {
   })
 
   test("the console and the docs render their list of pages", async () => {
-    const console = await read("components/console/sidebar.tsx")
-    expect(console.match(/<SidebarNav /g)?.length).toBe(2)
+    const sidebar = await read("components/console/sidebar.tsx")
+    expect(sidebar.match(/<SidebarNav /g)?.length).toBe(2)
     expect(await read("app/(content)/docs/layout.tsx")).toContain("<SidebarNav ")
   })
 

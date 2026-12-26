@@ -13,8 +13,18 @@ describe("navbar links", () => {
     expect(navbar.match(/<NavLinks /g)?.length).toBe(2)
   })
 
-  test("the mobile menu opens from a button", () => {
+  test("the menus link to the docs and the blog", () => {
+    for (const href of ["/blog", "/docs"]) expect(source).toContain(`href: "${href}"`)
+  })
+
+  test("the menus link to the API docs, in a new tab", () => {
+    expect(source).toContain('external: true, feature: "apiDocs", href: "/api/docs"')
+    expect(source).toMatch(/if \(link\.external\) \{\s*return \(\s*<a\s[^>]*target="_blank"/)
+  })
+
+  test("the mobile menu opens from a button, and links to GitHub", () => {
     expect(navbar).toMatch(/<SheetTrigger\s+render=\{\s*<Button\s[^>]*aria-label="Open menu"/)
+    expect(navbar).toContain("href={site.social.github}")
   })
 
   test("a signed-in user gets a link to the dashboard", () => {

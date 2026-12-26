@@ -145,7 +145,9 @@ export * from "@/schema/reports/daily"
       const sql = [...new Bun.Glob("drizzle/*.sql").scanSync(db)].map((sqlFile) =>
         Bun.file(join(db, sqlFile)).text(),
       )
-      expect((await Promise.all(sql)).join("\n")).not.toContain("DROP TABLE")
+      const text = (await Promise.all(sql)).join("\n")
+      expect(text).toContain("CREATE TABLE")
+      expect(text).not.toContain("DROP TABLE")
     },
     60_000,
   )

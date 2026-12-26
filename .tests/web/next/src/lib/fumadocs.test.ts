@@ -2,6 +2,11 @@ import { expect, test } from "bun:test"
 
 import { fromRoot } from "../../../../root"
 
+test("a docs page has its copy button", async () => {
+  const source = await Bun.file(fromRoot("web/next/src/lib/fumadocs.tsx")).text()
+  expect(source).toContain("<CopyAsMarkdown url={page.url} />")
+})
+
 test("the docs, blog and console docs layouts share ContentLayout's fumadocs chrome", async () => {
   for (const layout of [
     "app/(console)/console/docs/layout.tsx",

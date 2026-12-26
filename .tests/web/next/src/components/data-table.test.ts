@@ -28,6 +28,7 @@ const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
 
 const CONSOLE = "app/(console)/console"
 const TABLES = {
+  activity: `${CONSOLE}/activity/components`,
   allowlist: `${CONSOLE}/(access)/allowlist/components`,
   users: `${CONSOLE}/(access)/users/components`,
   waitlist: `${CONSOLE}/waitlist/components`,
@@ -91,6 +92,10 @@ describe("refresh after a write", () => {
 })
 
 describe("empty state", () => {
+  test("the users table passes its empty state", async () => {
+    expect(await read(`${TABLES.users}/data-table.tsx`)).toMatch(/empty=\{\{\s*title: "/)
+  })
+
   test("a table with no rows shows its empty's title and description", () => {
     const Rules = () =>
       createElement(DataTable, {

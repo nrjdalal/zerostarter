@@ -27,6 +27,12 @@ describe("the dialog chunk", () => {
   })
 })
 
+describe("the sign-in options", () => {
+  test("come from the providers query", async () => {
+    expect(await read("access-dialog.tsx").text()).toContain("useQuery(providersQuery)")
+  })
+})
+
 describe("a failed sign-in", () => {
   test("reads ?error in render and shows the alert where the app's toasts sit, with no effect", async () => {
     const viewport = (

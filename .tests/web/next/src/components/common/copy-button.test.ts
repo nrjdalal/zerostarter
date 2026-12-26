@@ -8,11 +8,10 @@ test("CopyButton copies its value", async () => {
   expect(await read("components/common/copy-button.tsx")).toContain("await copyToClipboard(")
 })
 
-test("a docs page has a button that copies it as markdown", async () => {
+test("CopyAsMarkdown copies a docs page through CopyButton", async () => {
   expect(await read("components/docs/copy-as-markdown.tsx")).toContain(
     "<CopyButton value={markdown}",
   )
-  expect(await read("lib/fumadocs.tsx")).toContain("<CopyAsMarkdown url={page.url} />")
 })
 
 test("each copy starts with the copied state clear, so a failed retry never shows Copied", async () => {
