@@ -19,7 +19,7 @@ const JSON_FILE = /\.jsonc?$/
 const CODE_FILE = /\.tsx?$/
 const EXCEPTIONS = "packages/scripts/src/sort-exceptions.json"
 
-const compare = (a: string, b: string) =>
+export const compare = (a: string, b: string) =>
   a.localeCompare(b, "en", { numeric: true, sensitivity: "base" })
 
 const sorted = (items: string[]) => items.toSorted(compare)
