@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../../root"
-
-const API = fromRoot("api", "hono")
+import { probe } from "../../../../probe"
 
 const PROBE = `
 import { addCodeSamples } from "./src/lib/api-reference"
@@ -39,25 +37,8 @@ console.log(JSON.stringify(spec.paths))
 `
 
 test("addCodeSamples writes a sample from the path, the method and the examples of its query and required body", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: API,
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
-  if (code !== 0) throw new Error(err)
-  const { "/api/a/b": paths, "/api/team-notes/b": kebab } = JSON.parse(out)
+  const { answer } = await probe(PROBE)
+  const { "/api/a/b": paths, "/api/team-notes/b": kebab } = answer
   const source = (operation: { "x-codeSamples": { source: string }[] }) =>
     operation["x-codeSamples"][0]?.source.split("\n\n")[1]
   expect(source(paths.get)).toBe("const { data, error } = await unwrap(apiClient.a.b.$get())")
