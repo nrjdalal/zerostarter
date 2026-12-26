@@ -13,7 +13,7 @@ import {
   RiSpeedLine,
   RiStackLine,
 } from "@remixicon/react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 const ICONS = [
@@ -78,7 +78,8 @@ export const LandingBackground = () => {
     return () => ro.disconnect()
   }, [])
 
-  useEffect(() => {
+  // WHY: a layout effect ends in the same step that removes icons, so no waiting frame looks for one that is gone.
+  useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let raf = 0
     const onMove = (e: MouseEvent) => {
