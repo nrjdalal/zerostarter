@@ -59,6 +59,8 @@ export const routes = app
     return c.json({ data })
   })
   .basePath("/api")
+  // WHY: a trial route, never merged; it names the Bun that runs the function
+  .get("/bun-version", (c) => c.text(process.versions.bun ?? "not bun"))
   .get(
     "/health",
     ...route({
