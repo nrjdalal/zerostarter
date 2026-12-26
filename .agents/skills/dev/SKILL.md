@@ -17,8 +17,7 @@ Start it from a shell that has not exported `NODE_ENV`. A shell that exported `N
 # Resolve this worktree's URLs (branch-prefixed); the proxy needs a moment, so retry
 for i in $(seq 1 60); do WEB=$(bunx portless get zerostarter 2>/dev/null); [ -n "$WEB" ] && break; sleep 1; done
 API=$(bunx portless get api.zerostarter)
-curl -sf --retry 60 --retry-delay 1 --retry-connrefused "$API/api/health" > /dev/null
-curl -sS "$API/api/health"                        # {"data":{"message":"ok",...}}
+curl -sS -f --retry 60 --retry-delay 1 --retry-connrefused "$API/api/health"   # {"data":{"message":"ok",...}}
 curl -sS -o /dev/null -w "%{http_code}" "$WEB/"   # 200
 ```
 
