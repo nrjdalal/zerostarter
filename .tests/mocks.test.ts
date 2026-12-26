@@ -61,13 +61,11 @@ const mocks = async () => {
 const spreads = (factory: string) => judge("x.ts", `mock.module("p", ${factory})`)[0]?.spreads
 
 describe("mock.module", () => {
-  test("finds the mocks it checks", async () => {
-    expect((await mocks()).length).toBeGreaterThan(0)
-  })
-
   test("every mock returns an object that spreads the real module", async () => {
+    const found = await mocks()
+    expect(found.length).toBeGreaterThan(0)
     expect(
-      (await mocks()).filter((mock) => !mock.spreads).map((mock) => `${mock.file}:${mock.line}`),
+      found.filter((mock) => !mock.spreads).map((mock) => `${mock.file}:${mock.line}`),
     ).toEqual([])
   })
 
