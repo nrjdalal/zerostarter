@@ -1,18 +1,12 @@
 import { afterAll, expect, setSystemTime, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { openDom } from "../../../../dom"
+import { web } from "../../../../root"
 
-import { fromRoot } from "../../../../root"
+afterAll(() => void setSystemTime())
 
-const web = createRequire(fromRoot("web/next/package.json"))
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement, useState } = await import(web.resolve("react"))
-const { flushSync } = await import(web.resolve("react-dom"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
+const { createElement, createRoot, flushSync } = await openDom()
+const { useState } = await import(web.resolve("react"))
 const { useTable } = await import(web.resolve("@tanstack/react-table"))
 const { DataTable, features } = await import("../../../../../web/next/src/components/data-table")
 
@@ -20,13 +14,6 @@ const { DataTable, features } = await import("../../../../../web/next/src/compon
 Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 450 })
 Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 800 })
 HTMLElement.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 800, 45)
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  setSystemTime()
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 200))
 

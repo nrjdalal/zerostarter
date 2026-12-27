@@ -34,6 +34,11 @@ type Organization = {
 
 const ORG_SLUG = "golden-org"
 
+const clearGolden = async (sql: Bun.SQL) => {
+  await removeSeededUser()
+  await sql`delete from organization where id like 'golden-%' or slug = 'golden-new'`
+}
+
 describe.skipIf(!enabled)("api/hono/src/routers/auth.ts", () => {
   const anonymous = new Client(API)
   let agent: Client
@@ -254,7 +259,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     }
   }
 
-  const raceBoth = async () => {
+  const raceBothOwners = async () => {
     const owners = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
     const answers = await racing(
       sql,
@@ -278,15 +283,13 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
   })
 
   beforeEach(async () => {
-    await removeSeededUser()
-    await sql`delete from organization where id like 'golden-%'`
+    await clearGolden(sql)
     await sql`insert into "user" (id, name, email, email_verified, role) values (${SEEDED_ID}, 'Golden Seed', ${SEEDED_EMAIL}, true, 'user'), (${SEEDED_OWNER_ID}, 'Golden Owner', ${SEEDED_OWNER_EMAIL}, true, 'user')`
   })
 
   afterAll(async () => {
     try {
-      await removeSeededUser()
-      await sql`delete from organization where id like 'golden-%'`
+      await clearGolden(sql)
       await sql`update "user" set banned = false, role = 'owner' where id = ${agentId}`
       await sql.end()
     } finally {
@@ -325,7 +328,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     await sql`update "user" set role = 'user' where id = ${agentId}`
     await sql`update "user" set role = 'owner' where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID})`
     try {
-      await raceBoth()
+      await raceBothOwners()
     } finally {
       await sql`update "user" set role = 'owner' where id = ${agentId}`
     }
@@ -384,7 +387,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
         [SEEDED_ID]: "owner",
         [SEEDED_OWNER_ID]: "owner",
       })
-      await raceBoth()
+      await raceBothOwners()
     })
 
     test("a team counts one seat less", async () => {
@@ -505,17 +508,12 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
         ].map((table) => sql`select * from ${sql(table)} order by id`),
       )
 
-    const clear = async () => {
-      await removeSeededUser()
-      await sql`delete from organization where id like 'golden-%' or slug = 'golden-new'`
-    }
-
     beforeAll(async () => {
       sql = await openDisposable()
     })
 
     beforeEach(async () => {
-      await clear()
+      await clearGolden(sql)
       await sql`insert into "user" (id, name, email, email_verified, image, role) values (${SEEDED_ID}, 'Golden Seed', ${SEEDED_EMAIL}, true, ${"a".repeat(3000)}, 'user'), (${SEEDED_OWNER_ID}, 'Golden Owner', ${SEEDED_OWNER_EMAIL}, true, null, 'user')`
       await sql`insert into account (id, account_id, provider_id, user_id, updated_at) values ('golden-github', 'golden', 'github', ${SEEDED_ID}, now()), ('golden-google', 'golden', 'google', ${SEEDED_ID}, now())`
       await sql`insert into organization (id, name, slug, created_at) values ('golden-led', 'Golden Led', 'golden-led', now()), ('golden-other', 'Golden Other', 'golden-other', now())`
@@ -530,7 +528,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
     })
 
     afterAll(async () => {
-      await clear()
+      await clearGolden(sql)
       await sql.end()
     })
 

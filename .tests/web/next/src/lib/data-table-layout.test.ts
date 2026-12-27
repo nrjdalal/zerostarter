@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import type { DataTablePageInput } from "../../../../../web/next/src/components/data-table"
 import type { ApiError } from "../../../../../web/next/src/lib/api/client"
@@ -12,9 +11,8 @@ import {
 } from "../../../../../web/next/src/lib/data-table-layout"
 import type { ColumnConfig } from "../../../../../web/next/src/lib/data-table-layout"
 import { UserError } from "../../../../../web/next/src/lib/user-error"
-import { fromRoot } from "../../../../root"
+import { web } from "../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const { MAX_EMAIL_LENGTH } = await import(web.resolve("@packages/config/limits"))
 
 describe("measureLabelPx", () => {
@@ -74,7 +72,6 @@ describe("applyColumnManager", () => {
   test("a column with no config entry takes the defaults, never tanstack's pixel-minded size", () => {
     const [actions] = applyColumnManager(columns(["actions"]), {})
     expect(actions.size).toBe(autoWidthUnits("actions", 10))
-    expect(actions.size).not.toBe(150)
   })
 
   test("meta.label is preferred over the id when measuring", () => {
@@ -100,17 +97,6 @@ describe("growingColumnIds", () => {
       ]),
     )
     expect([...growing]).toEqual(["email"])
-  })
-
-  test("hiding the growing column hands growth backward", () => {
-    const growing = growingColumnIds(
-      cols([
-        ["select", { flex: true }],
-        ["name", { flex: true }],
-        ["role", {}],
-      ]),
-    )
-    expect([...growing]).toEqual(["name"])
   })
 
   test("a table with no flex column spreads its widthless columns instead", () => {

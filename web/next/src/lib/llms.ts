@@ -46,19 +46,8 @@ export const sortByMeta = <T extends { url: string }>(
 ): T[] => {
   const getSlug = (url: string) => url.replace(baseUrl, "").replace(/^\//, "") || "index"
 
-  const positionMap = new Map<string, number>()
-  order.forEach((slug, index) => positionMap.set(slug, index))
+  const positions = new Map(order.map((slug, index) => [slug, index]))
+  const position = (page: T) => positions.get(getSlug(page.url)) ?? order.length
 
-  return pages.toSorted((a, b) => {
-    const slugA = getSlug(a.url)
-    const slugB = getSlug(b.url)
-    const posA = positionMap.get(slugA)
-    const posB = positionMap.get(slugB)
-
-    if (posA === undefined && posB === undefined) return 0
-    if (posA === undefined) return 1
-    if (posB === undefined) return -1
-
-    return posA - posB
-  })
+  return pages.toSorted((a, b) => position(a) - position(b))
 }

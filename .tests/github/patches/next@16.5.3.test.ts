@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../root"
+import { web } from "../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const utils = await Bun.file(web.resolve("next/dist/server/dynamic-rendering-utils.js")).text()
 
 describe("next patch", () => {

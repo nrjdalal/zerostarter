@@ -1,19 +1,10 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { createRequire } from "node:module"
+import { describe, expect, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
+import { openDom } from "../../../../../dom"
 import { scan as glob } from "../../../../../glob"
-import { fromRoot } from "../../../../../root"
+import { fromRoot, web } from "../../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement } = await import(web.resolve("react"))
-const { flushSync } = await import(web.resolve("react-dom"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
+const { createElement, createRoot, flushSync } = await openDom()
 const { AppRouterContext } = await import(
   web.resolve("next/dist/shared/lib/app-router-context.shared-runtime")
 )
@@ -23,11 +14,6 @@ const { PathnameContext } = await import(
 const { SidebarNav } = await import("../../../../../../web/next/src/components/shell/sidebar-nav")
 const { SidebarProvider } = await import("../../../../../../web/next/src/components/ui/sidebar")
 const groups = [{ items: [{ title: "Forms", url: "/docs/manage/forms" }], label: "Manage" }]
-
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 const mount = (warm?: boolean, focusVisible = true) => {
   const asked: unknown[] = []

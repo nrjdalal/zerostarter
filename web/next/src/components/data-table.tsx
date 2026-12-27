@@ -685,8 +685,6 @@ export const DataTable = <TData extends RowData>({
   )
 }
 
-// Column header: a plain title with a bare sort icon.
-
 // Sortable column header: the title stays text so it aligns with cell content natively; the only control is the icon, a native button for keyboard and screen readers with a focus ring as its only chrome, toggling asc and desc (hiding lives in the view options). A right-aligned header mirrors the icon to the left so the title stays flush with the cell text. Falls back to a plain label for non-sortable columns.
 export const DataTableColumnHeader = <TData extends RowData, TValue>({
   className,
@@ -727,8 +725,6 @@ export const DataTableColumnHeader = <TData extends RowData, TValue>({
     </div>
   )
 }
-
-// Cell text: overflow behavior from the column config.
 
 // Text cells render through this so column widths never move with content. The mode comes from the column config's wrap flag through column meta: false truncates to one line with an ellipsis and reveals the full value in a tooltip only when actually cut (measured on hover); true flows onto multiple lines and lets the self-measured virtual row grow. Truncation is CSS-only, so the full value stays in the DOM and assistive tech reads it whether or not the tooltip ever opens; the tooltip is a sighted-pointer convenience, which is why the trigger takes no tab stop (one per text cell would bury the table's real controls).
 export const DataTableCellText = <TData extends RowData, TValue>({
@@ -783,7 +779,6 @@ export const DataTableRowActions = ({ children }: { children: ReactNode }) => (
   </DropdownMenu>
 )
 
-// Search box wired to the table's global filter, a children slot for faceted filters, a reset button once anything filters, and on the right the view-options toggle followed by an actions slot.
 export const DataTableToolbar = <TData extends RowData>({
   actions,
   children,

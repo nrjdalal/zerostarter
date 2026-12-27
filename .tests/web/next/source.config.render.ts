@@ -1,9 +1,6 @@
-import { createRequire } from "node:module"
-
 import config from "../../../web/next/source.config"
-import { fromRoot } from "../../root"
+import { web } from "../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const { rehypeCode } = await import(web.resolve("fumadocs-core/mdx-plugins"))
 
 type Node = {

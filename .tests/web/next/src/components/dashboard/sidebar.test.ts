@@ -1,18 +1,10 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
+import { beforeEach, describe, expect, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
+import { openDom, submit, waitFor } from "../../../../../dom"
 import { fromRoot } from "../../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
-
-process.env.SKIP_ENV_VALIDATION = "true"
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register({ url: "http://localhost:3000" })
-
 const source = await Bun.file(fromRoot("web/next/src/components/dashboard/sidebar.tsx")).text()
+const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
 
 test("the sidebar imports none of the create-organization dialog's form code", () => {
   for (const mod of [
@@ -32,7 +24,6 @@ describe("org switcher's saved org", () => {
   })
 
   test("runs the check through useQuery once the org list loads, with no effect", () => {
-    const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
     expect(switcher).toContain("clearStaleLastOrgId(session.user.id, orgs)")
     expect(switcher).toContain("enabled: !!session?.user.id && !!orgs")
     expect(source).not.toContain("useEffect")
@@ -40,7 +31,6 @@ describe("org switcher's saved org", () => {
 })
 
 test("the org switcher's loading state is a bare Spinner named Loading organization, read once", () => {
-  const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
   expect(switcher).not.toContain('isOrgLoading ? ""')
   expect(switcher).toContain(
     'isOrgLoading ? (\n            <Spinner aria-label="Loading organization" />\n',
@@ -109,40 +99,31 @@ const answers: Record<string, (request: { body: any; url: URL }) => Response> = 
 const ANSWER_MS = 25
 let inFlight = 0
 
-// WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the sidebar's import.
-const fetch = spyOn(globalThis, "fetch").mockImplementation(
-  Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => {
-      const url = new URL(String(input))
-      const path = url.pathname.replace("/api/auth/", "")
-      sent.push(path)
-      const body = init?.body && JSON.parse(String(init.body))
-      const answer =
-        path === refused
-          ? Response.json({ message: "no" }, { status: 500 })
-          : answers[path]!({ body, url })
-      inFlight++
-      await Promise.all([Bun.sleep(path === slow ? ANSWER_MS * 6 : ANSWER_MS), held.get(path)])
-      inFlight--
-      init?.signal?.throwIfAborted()
-      // WHY: a browser holds the new cookie only once the answer is in, so a read sent before that still names the old one.
-      if (path === "organization/set-active" && answer.ok) {
-        cookie = body.organizationId
-        updatedAt++
-        if (next) {
-          cookie = row = next
-          updatedAt++
-        }
-      }
-      return answer
-    },
-    { preconnect: globalThis.fetch.preconnect },
-  ),
-)
+const { createElement, createRoot, flushSync, typeInto } = await openDom(async (href, init) => {
+  const url = new URL(href)
+  const path = url.pathname.replace("/api/auth/", "")
+  sent.push(path)
+  const body = init?.body && JSON.parse(String(init.body))
+  const answer =
+    path === refused
+      ? Response.json({ message: "no" }, { status: 500 })
+      : answers[path]!({ body, url })
+  inFlight++
+  await Promise.all([Bun.sleep(path === slow ? ANSWER_MS * 6 : ANSWER_MS), held.get(path)])
+  inFlight--
+  init?.signal?.throwIfAborted()
+  // WHY: a browser holds the new cookie only once the answer is in, so a read sent before that still names the old one.
+  if (path === "organization/set-active" && answer.ok) {
+    cookie = body.organizationId
+    updatedAt++
+    if (next) {
+      cookie = row = next
+      updatedAt++
+    }
+  }
+  return answer
+})
 
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
 // WHY: the hook imports the ESM build, and the context lives per build, so the provider comes from the same one.
 const { QueryClient, QueryClientProvider } = await import(
   Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
@@ -150,10 +131,6 @@ const { QueryClient, QueryClientProvider } = await import(
 const { SidebarProvider } = await import("../../../../../../web/next/src/components/ui/sidebar")
 const { authClient } = await import("../../../../../../web/next/src/lib/auth/client")
 const { OrgSwitcher } = await import("../../../../../../web/next/src/components/dashboard/sidebar")
-
-const until = async (done: () => unknown) => {
-  while (!done()) await Bun.sleep(1)
-}
 
 // WHY: a read can start 10 ms after the last one ends, so the page has settled once nothing is on its way for 40 turns in a row.
 const settle = async () => {
@@ -169,13 +146,6 @@ beforeEach(() => {
   next = refused = slow = ""
   held.clear()
   document.cookie = `last-active-org_${USER.id}=; path=/; max-age=0`
-})
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  fetch.mockRestore()
-  await GlobalRegistrator.unregister()
 })
 
 const LOADING = "(loading)"
@@ -201,7 +171,7 @@ const withSwitcher = async (
       [...document.querySelectorAll<HTMLElement>("button, [role=menuitem]")].find(
         ({ textContent }) => textContent.includes(label),
       )
-    await until(find)
+    await waitFor(find)
     find()!.click()
   }
   // WHY: the auth client's stores outlive a page by a second, so each page empties them and has the ones still up read again.
@@ -244,21 +214,21 @@ describe("org switcher's name", () => {
         sent = []
         await press("Org a")
         await press("Org b")
-        await until(() => sent.includes("get-session"))
-        await until(() => seen.at(-1) === "Org b")
+        await waitFor(() => sent.includes("get-session"))
+        await waitFor(() => seen.at(-1) === "Org b")
         held.delete("get-session")
         const endSecondSwitch = hold("organization/set-active")
         await press("Org b")
         await press("Org c")
-        await until(() => sent.length === 3)
+        await waitFor(() => sent.length === 3)
         if (during) {
           landFirstRead()
-          await until(() => inFlight === 1)
+          await waitFor(() => inFlight === 1)
           await Bun.sleep(5)
           endSecondSwitch()
         } else {
           endSecondSwitch()
-          await until(() => seen.at(-1) === "Org c")
+          await waitFor(() => seen.at(-1) === "Org c")
           landFirstRead()
         }
         await settle()
@@ -271,7 +241,7 @@ describe("org switcher's name", () => {
 
   test("with none active it says so at once, though the list is still on its way", async () => {
     slow = "organization/list"
-    const stillOnTheWay = until(() =>
+    const stillOnTheWay = waitFor(() =>
       document.body.textContent.includes("Select Organization"),
     ).then(() => inFlight)
     await withSwitcher(async () => {
@@ -374,11 +344,8 @@ describe("org switcher's name", () => {
         await press("Org a")
         await press("Create organization")
         const find = () => document.querySelector<HTMLInputElement>("#create-org input")
-        await until(find)
-        // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-        const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!
-        set!.call(find(), "Acme")
-        find()!.dispatchEvent(new Event("input", { bubbles: true }))
+        await waitFor(find)
+        typeInto(find()!, "Acme")
         next = later
         refused = refuse
         slow = late
@@ -389,10 +356,8 @@ describe("org switcher's name", () => {
           void authClient.$store.atoms.session!.get().refetch()
         }
         const landFirstRead = early && hold("get-session")
-        document
-          .querySelector("#create-org")!
-          .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-        await until(() => cookie === (later || "new"))
+        submit(document.querySelector("#create-org"))
+        await waitFor(() => cookie === (later || "new"))
         if (landFirstRead) landFirstRead()
         await settle()
         expect(seen).toEqual([LOADING, "Org a", LOADING, shown])

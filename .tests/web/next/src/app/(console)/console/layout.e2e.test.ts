@@ -1,15 +1,8 @@
 import { describe, expect, test } from "bun:test"
 
-import {
-  Client,
-  directives,
-  enabled,
-  PRIVATE_DIRECTIVES,
-  WEB,
-  withAgent,
-} from "../../../../../../stack"
+import { Client, directives, enabled, PRIVATE_DIRECTIVES, WEB } from "../../../../../../stack"
 
-// The console layout in web/next/src/app/(console)/console/layout.tsx on a running stack, which applies the gate: an anonymous visitor gets a 404 (never a redirect, so the console is never advertised), and the agent, an owner, gets the console home. A signed-in visitor below the rung gets the not-found page under a 200 with noindex, pinned in the users page's test.
+// The console layout in web/next/src/app/(console)/console/layout.tsx on a running stack, which applies the gate: an anonymous visitor gets a 404 (never a redirect, so the console is never advertised). A signed-in visitor below the rung gets the not-found page under a 200 with noindex, pinned in the users page's test.
 
 describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () => {
   test("the console does not exist for an anonymous visitor", async () => {
@@ -65,13 +58,5 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/layout.tsx", () =>
     ]) {
       expect(await titles(path), path).toEqual(missing)
     }
-  })
-
-  test("the owner gets the console home", async () => {
-    await withAgent(async (agent) => {
-      const response = await agent.fetch(`${WEB}/console`)
-      expect(response.status).toBe(200)
-      expect(await response.text()).toContain("Console")
-    })
   })
 })

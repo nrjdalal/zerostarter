@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import { join } from "pathe"
 
@@ -19,7 +18,7 @@ import {
   unnamespace,
 } from "../../../../packages/scripts/src/shadcn-conform"
 import type { Edit, Tree } from "../../../../packages/scripts/src/shadcn-conform"
-import { fromRoot } from "../../../root"
+import { fromRoot, web } from "../../../root"
 import { tmpDir } from "../../../tmp"
 
 const PATH = "file.tsx"
@@ -561,7 +560,6 @@ describe("patchUseMobile", () => {
   })
 
   test("the hook renders false on the server, the width a first paint assumes", async () => {
-    const web = createRequire(fromRoot("web/next/package.json"))
     const { createElement: h } = await import(web.resolve("react"))
     const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
     const { useIsMobile } = await import("../../../../web/next/src/hooks/use-mobile")

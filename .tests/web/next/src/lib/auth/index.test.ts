@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../../../../root"
+import { web } from "../../../../../root"
 
 // WHY: Bun applies a mock.module to every test file in the run, so each mock keeps the real module's exports and replaces only what this file needs.
-const web = createRequire(fromRoot("web/next/package.json"))
 const nextHeaders = { ...(await import(web.resolve("next/headers"))) }
 const client = { ...(await import("../../../../../../web/next/src/lib/api/client")) }
 const session = { "get-session": { $url: () => new URL("http://api.test/api/auth/get-session") } }

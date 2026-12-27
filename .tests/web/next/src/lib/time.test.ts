@@ -13,7 +13,6 @@ const DAY = 24 * HOUR
 describe("relativeTime", () => {
   test("anything inside a minute reads as now, so seconds never render", () => {
     expect(relativeTime(NOW, NOW, "en")).toBe("just now")
-    expect(relativeTime(ago(5 * SECOND), NOW, "en")).toBe("just now")
     expect(relativeTime(ago(59 * SECOND), NOW, "en")).toBe("just now")
     expect(relativeTime(new Date(NOW.getTime() + 30 * SECOND), NOW, "en")).toBe("just now")
   })

@@ -1,9 +1,7 @@
 import { expect, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../../../../root"
+import { web } from "../../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const { createElement } = await import(web.resolve("react"))
 const { renderToStaticMarkup } = await import(web.resolve("react-dom/server"))
 const { AccessError } =

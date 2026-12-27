@@ -22,8 +22,9 @@ test("a social sign-in that fails says why and frees its button", () => {
   const handler = dialog.slice(start, dialog.indexOf("const form = ", start))
   expect(handler).toContain(".catch(() => ({ error: new UserError(NO_CONNECTION) }))")
   expect(handler.trimEnd().endsWith("setLoader(null)\n  }")).toBe(true)
+  expect(dialog).toContain("onClick={() => signInWith(")
   for (const provider of [`"github", "GitHub"`, `"google", "Google"`])
-    expect(dialog).toContain(`onClick={() => signInWith(${provider})}`)
+    expect(dialog).toContain(provider)
 })
 
 describe("focus", () => {

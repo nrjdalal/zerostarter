@@ -1,11 +1,9 @@
 import { expect, test } from "bun:test"
 import { existsSync } from "node:fs"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../root"
+import { web } from "../../root"
 import { tmpDir } from "../../tmp"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const { nodeFs } = web("next/dist/server/lib/node-fs-methods")
 const CacheHandler = web("./cache-handler.cjs")
 

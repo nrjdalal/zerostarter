@@ -116,27 +116,22 @@ export const generatePageMetadata = async <K extends ContentKind>(
   const images = imageUrl
     ? [{ alt: page.data.title, height: 630, url: imageUrl, width: 1200 }]
     : undefined
-  const openGraph = article
-    ? {
-        title: page.data.title,
-        authors: article.data.author ? [article.data.author] : undefined,
-        description: page.data.description,
-        images,
-        modifiedTime,
-        publishedTime,
-        siteName: site.name,
-        tags: article.data.tags,
-        type: "article" as const,
-        url: pageUrl,
-      }
-    : {
-        title: page.data.title,
-        description: page.data.description,
-        images,
-        siteName: site.name,
-        type: "website" as const,
-        url: pageUrl,
-      }
+  const openGraph = {
+    title: page.data.title,
+    description: page.data.description,
+    images,
+    siteName: site.name,
+    url: pageUrl,
+    ...(article
+      ? {
+          authors: article.data.author ? [article.data.author] : undefined,
+          modifiedTime,
+          publishedTime,
+          tags: article.data.tags,
+          type: "article" as const,
+        }
+      : { type: "website" as const }),
+  }
 
   return {
     title: page.data.title,

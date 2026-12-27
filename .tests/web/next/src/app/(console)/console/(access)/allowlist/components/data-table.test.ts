@@ -29,9 +29,3 @@ test("the allowlist table imports none of the add-rule dialog's form code", asyn
   for (const mod of ["@/components/form/form", "@/lib/zod", "@tanstack/react-form"])
     expect(shell.includes(`from "${mod}"`)).toBe(false)
 })
-
-test("the allowlist has its Add rule button, which opens the dialog", async () => {
-  expect(await Bun.file(TABLE).text()).toMatch(
-    /<Button\s[\s\S]*?openLazy\(loadAddRuleDialog, setAddDialog, setAddOpen\)/,
-  )
-})

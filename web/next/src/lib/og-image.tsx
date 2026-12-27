@@ -38,11 +38,9 @@ const renderPng = async (options: RenderOgImageOptions): Promise<Uint8Array<Arra
       style={{
         alignItems: "flex-start",
         background: "linear-gradient(135deg, #000 0%, #1a1a1a 100%)",
-        color: "white",
         display: "flex",
         flexDirection: "column",
         fontFamily: "system-ui",
-        fontSize: 64,
         height: "100%",
         justifyContent: "center",
         padding: 80,

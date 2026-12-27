@@ -1,32 +1,12 @@
-import { afterAll, expect, test } from "bun:test"
-import { createRequire } from "node:module"
+import { expect, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { openDom, waitFor } from "../../../../../dom"
 
-import { fromRoot } from "../../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement } = await import(web.resolve("react"))
-const { flushSync } = await import(web.resolve("react-dom"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
+const { createElement, createRoot, flushSync } = await openDom()
 const { useSearchAsYouType } =
   await import("../../../../../../web/next/src/components/docs/search-dialog")
 
-const { fetch } = globalThis
-afterAll(async () => {
-  globalThis.fetch = fetch
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
-
 const quiet = () => new Promise((resolve) => setTimeout(resolve, 50))
-const until = async (ready: () => unknown) => {
-  while (!ready()) await new Promise((resolve) => setTimeout(resolve, 5))
-}
 
 // WHY: each request waits until the test answers it, so the order of the answers is the test's own.
 const mount = async (api: string) => {
@@ -53,7 +33,7 @@ const mount = async (api: string) => {
     ask: async (text: string) => {
       const before = asked.length
       type(text)
-      await until(() => asked.length > before)
+      await waitFor(() => asked.length > before)
     },
     asked,
     get: () => search,
@@ -70,10 +50,10 @@ test("each answer is shown though more was typed since, and an older one never r
   await ask("aut")
   expect(queries()).toEqual(["a", "au", "aut"])
   asked[0]!.answer()
-  await until(() => get().data?.query === "a")
+  await waitFor(() => get().data?.query === "a")
   expect(get().isLoading).toBe(true)
   asked[2]!.answer()
-  await until(() => get().data?.query === "aut")
+  await waitFor(() => get().data?.query === "aut")
   expect(get().isLoading).toBe(false)
   asked[1]!.answer()
   await quiet()
@@ -112,21 +92,21 @@ test("a failed answer shows only for the newest text, and its text asks again un
   asked[0]!.answer(500)
   await quiet()
   expect(get().error).toBeUndefined()
-  await until(() => asked.length === 2)
+  await waitFor(() => asked.length === 2)
   asked[1]!.answer(500)
-  await until(() => get().error)
+  await waitFor(() => get().error)
   await ask("aut")
   await ask("au")
   expect(queries()).toEqual(["a", "au", "aut", "au"])
   asked[3]!.answer()
-  await until(() => get().data?.query === "au")
+  await waitFor(() => get().data?.query === "au")
   expect(get().error).toBeUndefined()
 
   // WHY: an answer that came once is kept, so the same text sends nothing
   await ask("auth")
   const before = get().data
   type("au")
-  await until(() => get().data !== before && !get().isLoading)
+  await waitFor(() => get().data !== before && !get().isLoading)
   expect(queries()).toEqual(["a", "au", "aut", "au", "auth"])
   root.unmount()
 })
