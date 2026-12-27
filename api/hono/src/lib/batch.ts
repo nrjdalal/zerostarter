@@ -26,11 +26,6 @@ export const BATCH_REFUSAL_CODES = [
 
 export type BatchRefusalCode = (typeof BATCH_REFUSAL_CODES)[number]
 
-export type BatchOutcome = { id: string } & (
-  | { ok: true }
-  | { code: BatchRefusalCode; message: string; ok: false }
-)
-
 export const SELF_BAN = "You can't ban yourself."
 
 const outcomeId = z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" })
@@ -44,6 +39,8 @@ export const batchOutcomeSchema = z.discriminatedUnion("ok", [
     ok: z.literal(false).meta({ example: false }),
   }),
 ])
+
+export type BatchOutcome = z.infer<typeof batchOutcomeSchema>
 
 export const batchResponseSchema = z.object({
   data: z.object({ results: z.array(batchOutcomeSchema) }),
