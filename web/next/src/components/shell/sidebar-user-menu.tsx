@@ -29,7 +29,7 @@ const getInitials = (name: string) => {
   return name.slice(0, 2).toUpperCase()
 }
 
-// Shared sidebar user dropdown (avatar, identity, home link, settings, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
+// Shared sidebar user dropdown. Used by every sidebar footer so the menu and `getInitials` live in one place.
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
   const close = useSidebarClose()
   const [signingOut, setSigningOut] = useState(false)
@@ -72,14 +72,17 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          render={
-            <Link href="/dashboard/user/settings" className="cursor-pointer" onClick={close} />
-          }
-        >
-          <RiSettings3Line />
-          Settings
-        </DropdownMenuItem>
+        {/* WHY: the page is the person's own account in the dashboard, and in the console "Settings" reads as the site's */}
+        {area !== "console" && (
+          <DropdownMenuItem
+            render={
+              <Link href="/dashboard/user/settings" className="cursor-pointer" onClick={close} />
+            }
+          >
+            <RiSettings3Line />
+            Settings
+          </DropdownMenuItem>
+        )}
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
