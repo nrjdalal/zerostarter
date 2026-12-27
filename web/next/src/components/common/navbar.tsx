@@ -136,11 +136,14 @@ export const Navbar = ({ active }: { active?: string }) => {
   })
 
   const [open, setOpen] = useState(false)
-  // WHY: a page that opens with the session already read shows its label at once, so a click on the logo does not blink.
-  const [fade] = useState(isPending ? "animate-in fade-in duration-1000" : undefined)
+  // WHY: a page that opens with the session already read shows its label at once, so a click on the logo does not blink. The class goes once the fade ends, since a page brought back by the Back button would run it again.
+  const [fade, setFade] = useState(isPending ? "animate-in fade-in duration-1000" : undefined)
 
   return (
-    <header className="fixed top-0 left-0 z-50 w-full border-b bg-background">
+    <header
+      className="fixed top-0 left-0 z-50 w-full border-b bg-background"
+      onAnimationEnd={() => setFade(undefined)}
+    >
       <div className="flex min-h-14 items-center justify-between pr-5 pl-3.5">
         <Link href="/" className="flex items-center gap-2 font-bold">
           {site.name}

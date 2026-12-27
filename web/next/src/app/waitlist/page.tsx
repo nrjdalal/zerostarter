@@ -33,13 +33,13 @@ const WaitlistCount = () => {
     },
     queryKey: ["waitlist-count"],
   })
-  const [fade] = useState(isPending && "animate-in duration-500 fade-in")
+  const [fade, setFade] = useState(isPending && "animate-in duration-500 fade-in")
 
   // fixed-height slot so the count appearing never shifts the layout
   return (
     <div className="mt-10 flex h-7 items-center justify-center">
       {data && data.count > 0 && (
-        <div className={cn("flex items-center gap-3", fade)}>
+        <div className={cn("flex items-center gap-3", fade)} onAnimationEnd={() => setFade(false)}>
           <AvatarGroup>
             <Avatar className="size-7">
               <AvatarFallback className="bg-chart-2 text-xs text-white">A</AvatarFallback>
