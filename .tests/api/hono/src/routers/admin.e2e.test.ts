@@ -15,6 +15,7 @@ import {
   SEEDED_OWNER_EMAIL,
   SEEDED_OWNER_ID,
   seedUser,
+  signInAs,
   signInAsAgent,
   signOut,
   waitForBlocked,
@@ -396,6 +397,40 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
           },
         ])
       }),
+  )
+
+  test.skipIf(!POSTGRES_URL)("a role change keeps an owner who can sign in", () =>
+    removingSecondOwner(async (sql) => {
+      try {
+        for (const others of [[], [SEEDED_ID]]) {
+          const owners = [agentId, ...others]
+          const makeOwners = () => sql`update "user" set role = 'owner' where id in ${sql(owners)}`
+          await removeSeededUser()
+          await seedUser()
+          await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at, role) values (${SEEDED_OWNER_ID}, ${"Golden Owner"}, ${SEEDED_OWNER_EMAIL}, true, now(), now(), ${"owner"})`
+          await makeOwners()
+          const owner = await signInAs(sql, SEEDED_OWNER_ID)
+          const [, { body }] = await racing(
+            sql,
+            (writer) => writer`select id from "user" where role = 'owner' order by id for update`,
+            () => banSet([SEEDED_OWNER_ID]),
+            () => memberSet(owners, owner),
+          )
+          const refusals = body.data.results.filter(({ ok }) => !ok)
+          expect(refusals).toMatchObject([
+            { code: "FORBIDDEN", message: "No other owner can sign in. Add one first." },
+          ])
+          const left: { id: string }[] =
+            await sql`select id from "user" where role = 'owner' and banned is not true`
+          expect(left.map(({ id }) => id)).toEqual([refusals[0].id])
+          await makeOwners()
+          const { body: next } = await memberSet([SEEDED_OWNER_ID, ...others])
+          expect(next.data.results.map(({ ok }) => ok)).toEqual([true, ...others.map(() => true)])
+        }
+      } finally {
+        await sql`update "user" set role = 'owner' where id = ${agentId}`
+      }
+    }),
   )
 
   if (features.allowlist) {
