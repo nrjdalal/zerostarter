@@ -138,13 +138,11 @@ const waitlistSortColumns = {
   createdAt: waitlist.createdAt,
 } satisfies Record<(typeof WAITLIST_SORTS)[number], unknown>
 
-const allowlistBatchSchema = batchInput({})
+const idsBatchSchema = batchInput({})
 
 const roleBatchSchema = batchInput({ role: z.enum(CONSOLE_ROLES).meta({ example: "member" }) })
 
 const statusBatchSchema = batchInput({ banned: z.boolean().meta({ example: true }) })
-
-const waitlistBatchSchema = batchInput({})
 
 const activityQuerySchema = z.object({
   ...listQueryShape,
@@ -170,27 +168,6 @@ const lockTargets = async (tx: Transaction, actorId: string, targets: string[]) 
 }
 
 const alreadyListed = (value: string) => `Already on the list: ${value}.`
-
-const asUserResponse = (row: {
-  banned: boolean | null
-  createdAt: Date
-  email: string
-  emailVerified: boolean
-  id: string
-  image: string | null
-  lastActive?: Date | null
-  name: string
-  role: string | null
-}) => ({
-  ...row,
-  banned: row.banned ? true : false,
-  createdAt: row.createdAt.toISOString(),
-  // Absent when the caller never asked for it, null when no session write has stamped it: an account that never signed in, or whose sessions were gone before the backfill.
-  ...(row.lastActive === undefined
-    ? {}
-    : { lastActive: row.lastActive ? row.lastActive.toISOString() : null }),
-  role: consoleRole(row.role),
-})
 
 const consoleUserSchema = z.object({
   id: z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
@@ -285,7 +262,14 @@ export const adminRouter = new Hono<{
       ])
 
       const data = {
-        users: rows.map(asUserResponse),
+        users: rows.map((row) => ({
+          ...row,
+          banned: row.banned ? true : false,
+          // Null when no session write has stamped it: an account that never signed in, or whose sessions were gone before the backfill.
+          lastActive: row.lastActive ? row.lastActive.toISOString() : null,
+          role: consoleRole(row.role),
+          createdAt: row.createdAt.toISOString(),
+        })),
         ...paging({ page, perPage, total }),
       }
       return c.json({ data })
@@ -496,7 +480,6 @@ export const adminRouter = new Hono<{
     },
   )
   // The flag reaches the routes as well as the page and the nav: with it off, a rule can grant nothing, since the sign-in hook returns on the same flag, so an API that still accepted rules would only be collecting dead rows.
-  .use("/allowlist", requireFeature("allowlist"))
   .use("/allowlist/*", requireFeature("allowlist"))
   .get(
     "/allowlist",
@@ -516,11 +499,10 @@ export const adminRouter = new Hono<{
     }),
     async (c) => {
       const { dir, kind, page, perPage, q, sort } = c.req.valid("query")
-      const conditions = [
+      const where = and(
         search(q, allowlist.value, user.name),
         kind.length ? or(...kind.map((value) => eq(allowlist.kind, value))) : undefined,
-      ].filter((condition) => condition !== undefined)
-      const where = conditions.length ? and(...conditions) : undefined
+      )
 
       const [rows, counted] = await Promise.all([
         db
@@ -554,7 +536,6 @@ export const adminRouter = new Hono<{
       const data = {
         rules: rows.map((row) => ({
           ...row,
-          kind: row.kind === "email" ? ("email" as const) : ("domain" as const),
           createdAt: row.createdAt.toISOString(),
         })),
         ...paging({ page, perPage, total: countedTotal(counted) }),
@@ -597,7 +578,6 @@ export const adminRouter = new Hono<{
             .insert(allowlist)
             .values({ actorId: actor.id, actor: actor.email, value: rule.value })
             .returning()
-          if (!row) return undefined
           await recordActivity(tx, {
             action: "allowlist.add",
             actor,
@@ -611,10 +591,6 @@ export const adminRouter = new Hono<{
         }
         throw error
       }
-      if (!created) {
-        // Not a duplicate: the insert above either returns its row, throws, or the constraint path caught it. Reporting this as a conflict would name a cause that cannot be the cause.
-        throw new ApiError(500, "INTERNAL_SERVER_ERROR", "Rule not saved. Try again.")
-      }
       return c.json({
         data: {
           // Built key by key, so the reply's key order never hangs on the order the inserted row's columns arrive in: re-assigning a key after a spread changes its value and not its position.
@@ -622,8 +598,7 @@ export const adminRouter = new Hono<{
             id: created.id,
             actorId: created.actorId,
             actor: actor.email,
-            // Narrowed the way the GET narrows it: kind is a text column in the row type, and the declared schema says the union.
-            kind: created.kind === "email" ? ("email" as const) : ("domain" as const),
+            kind: created.kind,
             value: created.value,
             createdAt: created.createdAt.toISOString(),
           },
@@ -637,7 +612,7 @@ export const adminRouter = new Hono<{
       description:
         "Remove a set of rules in one transaction. A rule that is already gone comes back as its own not-found outcome rather than failing the request.",
       errors: ["auth", "forbidden"],
-      json: allowlistBatchSchema,
+      json: idsBatchSchema,
       ok: batchResponseSchema.shape.data,
       sample: `const { data, error } = await unwrap(
   apiClient.v1.admin.allowlist.$delete({ json: { ids } }),
@@ -671,8 +646,6 @@ export const adminRouter = new Hono<{
     },
   )
   // The waitlist is a public signup list rather than an access decision, so it sits behind its own flag: with the surface off, these routes 404 like the page and the nav entry do.
-  // Both paths are listed, like the allowlist above, so each gate names the bare route as well as every sub-path, and without the wildcard a sub-path added later would be ungated with nothing pointing at the omission.
-  .use("/waitlist", requireFeature("waitlist"))
   .use("/waitlist/*", requireFeature("waitlist"))
   .get(
     "/waitlist",
@@ -693,7 +666,7 @@ export const adminRouter = new Hono<{
       const { dir, page, perPage, q, sort } = c.req.valid("query")
       const where = search(q, waitlist.email)
 
-      const [rows, counted] = await Promise.all([
+      const [rows, total] = await Promise.all([
         db
           .select({
             id: waitlist.id,
@@ -708,15 +681,12 @@ export const adminRouter = new Hono<{
           )
           .limit(perPage)
           .offset((page - 1) * perPage),
-        db
-          .select({ value: sql<number>`count(*)::int` })
-          .from(waitlist)
-          .where(where),
+        db.$count(waitlist, where),
       ])
 
       const data = {
         signups: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
-        ...paging({ page, perPage, total: countedTotal(counted) }),
+        ...paging({ page, perPage, total }),
       }
       return c.json({ data })
     },
@@ -727,7 +697,7 @@ export const adminRouter = new Hono<{
       description:
         "Remove a set of signups in one transaction. A signup that is already gone comes back as its own not-found outcome rather than failing the request.",
       errors: ["auth", "forbidden"],
-      json: waitlistBatchSchema,
+      json: idsBatchSchema,
       ok: batchResponseSchema.shape.data,
       sample: `const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } }))`,
       tags: ["Admin"],

@@ -10,8 +10,8 @@ import {
 } from "@packages/db"
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 
-import { ALLOWLIST_KINDS, CONSOLE_ROLES, findAllowlistRule, roleAtLeast } from "@/access"
-import type { AllowlistRule, ConsoleRole } from "@/access"
+import { CONSOLE_ROLES, findAllowlistRule, roleAtLeast } from "@/access"
+import type { ConsoleRole } from "@/access"
 
 // Signing up and using the dashboard is open to everyone; the allowlist is only about the console. A matching address is lifted to the console's bottom rung on sign-in, so adding a domain covers colleagues who already have accounts rather than only future ones.
 // Best effort on purpose: this sits on the sign-in path, so a database failure must not stop anyone signing in. A missed grant is repaired by the next sign-in.
@@ -43,13 +43,10 @@ export const grantConsoleAccessOnSignIn = async (session: {
     const address = signingIn.email.trim().toLowerCase()
     const at = address.lastIndexOf("@")
     if (at < 1) return
-    const candidates = await db
+    const rules = await db
       .select({ kind: allowlist.kind, value: allowlist.value })
       .from(allowlist)
       .where(inArray(allowlist.value, [address, address.slice(at)]))
-    const rules = candidates.filter((rule): rule is AllowlistRule =>
-      ALLOWLIST_KINDS.some((kind) => kind === rule.kind),
-    )
     // The rule that grants it, so the activity row can name the policy rather than a person: nobody acted here. Asked of the tested seam, which also decides which rule wins when an address and a domain rule both cover someone.
     const matched = findAllowlistRule(signingIn.email, rules)
     if (!matched) return

@@ -402,6 +402,11 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     test("the allowlist takes a value, lists it, and removes it", async () => {
       const added = await agent.send("POST", "/api/v1/admin/allowlist", { value: ALLOWLIST_VALUE })
       expect(added.status).toBe(200)
+      const again = await agent.send("POST", "/api/v1/admin/allowlist", { value: ALLOWLIST_VALUE })
+      expect(again).toEqual({
+        body: { error: { code: "CONFLICT", message: `Already on the list: ${ALLOWLIST_VALUE}.` } },
+        status: 409,
+      })
       const ids = await staleRules()
       expect(ids.length).toBe(1)
       const removed = await agent.send<Batch>("DELETE", "/api/v1/admin/allowlist", { ids })
