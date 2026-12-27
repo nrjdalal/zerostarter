@@ -9,6 +9,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/co
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { errorText, NO_CONNECTION, UserError } from "@/lib/error-text"
 import { relativeTime } from "@/lib/time"
 
 // KEEP ORDER: Edge and Opera also say Chrome, and Chrome also says Safari
@@ -34,8 +35,10 @@ const SYSTEMS: [string, RegExp][] = [
 export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
   const sessions = useQuery({
     queryFn: async () => {
-      const { data, error } = await authClient.listSessions()
-      if (error) throw new Error(error.message)
+      const { data, error } = await authClient.listSessions().catch(() => {
+        throw new UserError(NO_CONNECTION)
+      })
+      if (error) throw error
       return data
     },
     queryKey: ["user-sessions"],
@@ -46,11 +49,15 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
       const { error } = token
         ? await authClient.revokeSession({ token })
         : await authClient.revokeOtherSessions()
-      if (error) throw new Error(error.message)
+      if (error) throw error
     },
     // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
     networkMode: "always",
-    onError: () => toast.add({ title: "Failed to log out. Please try again.", type: "error" }),
+    onError: (error) =>
+      toast.add({
+        title: errorText(error, "Log out failed. Try again."),
+        type: "error",
+      }),
     onSuccess: () => sessions.refetch(),
   })
 
@@ -80,7 +87,7 @@ export const Devices = ({ currentSessionId }: { currentSessionId: string }) => {
       {sessions.isPending && <Spinner />}
       {sessions.isError && (
         <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-          Something went wrong
+          {errorText(sessions.error, sessions.data ? undefined : "Can't load your devices.")}
           <RetryButton onRetry={() => sessions.refetch()} />
         </div>
       )}

@@ -30,6 +30,7 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - \`packages/db/\` - Drizzle ORM schema + client (PostgreSQL via Bun's SQL driver).
 - \`packages/env/\` - type-safe environment variables (t3-oss/env + Zod); one validated entrypoint per consumer.
 - \`packages/config/\` - app data: \`site\` (brand identity + injectable content), the console's vocabulary, limits and feature flags.
+- \`packages/shared/\` - what both the API and the web app import: the error codes and the sentences both say.
 
 ## Workspace Imports
 
@@ -38,6 +39,7 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - DB client + schema tables: \`import { db, user, session } from "@packages/db"\`
 - Env, per consumer: \`import { env } from "@packages/env/web-next"\` (also \`/web-next-client\` for code the browser loads, \`/api-hono\`, \`/db\`, \`/auth\`)
 - Brand/site config: \`import { site } from "@packages/config/site"\`
+- Error codes and sentences: \`import { OUR_FAULT } from "@packages/shared/errors"\`
 
 ## Tech Stack
 
@@ -71,8 +73,6 @@ Major versions are listed where they matter; see the root \`package.json\` catal
   },
   tagline: "Production-ready SaaS infrastructure with world-class human and agent DX",
 } as const
-
-export type Site = typeof site
 
 // Optional surfaces a fork enables or disables. Typed boolean (not `as const`) so a fork can flip them and the runtime gates are not dead code. Off means the routes 404 and the links, nav, sitemap, llms, and search drop the surface; the CLI init sets these per fork, and any can be turned back on later. waitlist off makes the home a plain landing page.
 export const features: Record<FeatureKey, boolean> = {

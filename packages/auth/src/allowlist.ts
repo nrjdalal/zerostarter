@@ -1,5 +1,13 @@
 import { features } from "@packages/config/site"
-import { activity, allowlist, db, recordActivity, roleChangeSummary, user } from "@packages/db"
+import {
+  activity,
+  allowlist,
+  db,
+  logError,
+  recordActivity,
+  roleChangeSummary,
+  user,
+} from "@packages/db"
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 
 import { ALLOWLIST_KINDS, CONSOLE_ROLES, findAllowlistRule, roleAtLeast } from "@/access"
@@ -80,6 +88,6 @@ export const grantConsoleAccessOnSignIn = async (session: {
       })
     })
   } catch (error) {
-    console.error("allowlist grant failed during sign-in:", error)
+    logError("allowlist grant failed during sign-in:", error)
   }
 }

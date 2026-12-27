@@ -1,7 +1,7 @@
 # Node API index
 
 Per-file inventory of every Node built-in used in the repo, for the [`runtime-apis`](SKILL.md) skill.
-Snapshot: 2026-12-21. Regenerate with the `rg "node:..."` command in `SKILL.md`.
+Snapshot: 2026-12-27. Regenerate with the `rg "node:..."` command in `SKILL.md`.
 
 The `Runtime` column drives the rule: **Node**, **Both** and **Build** files stay on `node:` (no `Bun.*`);
 **Bun** files may move a call to a `Bun.*` equivalent where one exists. `web/next` is **Both**: `next dev`
@@ -30,7 +30,6 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `packages/scripts/src/sync-shadcn.ts` | Bun | `node:fs/promises` (rm) |
 | `packages/scripts/src/sync.ts` | Bun | `node:fs` (readdirSync) |
 | `.tests/api/hono/src/lib/server.test.ts` | Bun | `node:http` (Server, type only) |
-| `.tests/github/patches/next@16.5.3.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/github/workflows/auto-labeler.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/oxlintrc.test.ts` | Bun | `node:fs` (symlinkSync) |
 | `.tests/packages/cli/bin/commands/_prompt.test.ts` | Bun | `node:stream` (PassThrough) |
@@ -55,7 +54,6 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/commit-msg.test.ts` | Bun | `node:fs` (writeFileSync) |
 | `.tests/packages/scripts/src/deps-manager.test.ts` | Bun | `node:fs` (mkdirSync, writeFileSync) |
 | `.tests/packages/scripts/src/e2e-env.test.ts` | Bun | `node:fs` (readFileSync, writeFileSync) |
-| `.tests/packages/scripts/src/shadcn-conform.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/packages/scripts/src/shadcn-css.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, rmSync, writeFileSync) |
 | `.tests/packages/scripts/src/standalone-assets.test.ts` | Bun | `node:fs` (existsSync, mkdirSync, readFileSync, writeFileSync) |
 | `.tests/packages/scripts/src/sync-config.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, symlinkSync) |
@@ -65,21 +63,13 @@ runs under the system Node while Docker and Vercel serve it under Bun.
 | `.tests/packages/scripts/src/sync-schema.test.ts` | Bun | `node:fs` (cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync) |
 | `.tests/packages/scripts/src/sync-shadcn.test.ts` | Bun | `node:fs` (chmodSync, existsSync, mkdirSync, writeFileSync) |
 | `.tests/root.test.ts` | Bun | `node:fs` (existsSync) |
+| `.tests/root.ts` | Bun | `node:module` (createRequire) |
 | `.tests/tmp.test.ts` | Bun | `node:fs` (existsSync, writeFileSync) |
 | `.tests/tmp.ts` | Bun | `node:fs` (mkdtempSync, realpathSync, rmSync); `node:os` (tmpdir) |
-| `.tests/web/next/cache-handler.test.ts` | Bun | `node:fs` (existsSync); `node:module` (createRequire) |
+| `.tests/web/next/cache-handler.test.ts` | Bun | `node:fs` (existsSync) |
 | `.tests/web/next/content/docs/resources/ai-skills.test.ts` | Bun | `node:fs` (existsSync, readFileSync, readdirSync) |
-| `.tests/web/next/next.config.test.ts` | Bun | `node:module` (createRequire) |
 | `.tests/web/next/postcss.config.test.ts` | Bun | `node:fs` (symlinkSync); `node:module` (createRequire) |
-| `.tests/web/next/source.config.render.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/components/common/confirm-dialog.test.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/components/common/navbar.test.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/components/data-table.test.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/components/marketing/api-status.test.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/components/ui/button.test.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/components/ui/toast.test.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/lib/auth/index.test.ts` | Bun | `node:module` (createRequire) |
-| `.tests/web/next/src/lib/data-table-layout.test.ts` | Bun | `node:module` (createRequire) |
+| `.tests/web/next/src/app/globals.test.ts` | Bun | `node:fs` (cpSync, symlinkSync); `node:module` (createRequire) |
 | `web/next/next.config.ts` | Both | `node:fs` (readFileSync) |
 | `web/next/postcss.config.mjs` | Both | `node:fs` (readFileSync, readdirSync, statSync) |
 | `web/next/src/app/layout.tsx` | Both | `node:fs` (existsSync) |

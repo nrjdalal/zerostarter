@@ -1,7 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../../../../root"
+import { fromRoot, web } from "../../../../../root"
 
 const read = (path: string) => Bun.file(fromRoot("web/next/src", path)).text()
 
@@ -39,7 +38,6 @@ describe("navbar links", () => {
 describe("navbar session read", () => {
   test("a failed session read is thrown, so it never passes for a signed-out visitor", async () => {
     process.env.SKIP_ENV_VALIDATION = "true"
-    const web = createRequire(fromRoot("web/next/package.json"))
     // WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the navbar's import.
     using _fetch = spyOn(globalThis, "fetch").mockImplementation(
       Object.assign(async () => Response.json({ message: "down" }, { status: 503 }), {

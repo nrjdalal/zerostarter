@@ -17,9 +17,10 @@ declare module "@tanstack/react-table" {
     label?: string
     wrap?: boolean
   }
-  // WHY: a cell that writes, such as the users role select, reaches useDataTable's refresh here, since its columns are built before the hook runs.
+  // WHY: a cell that writes, such as the users role select, reaches useDataTable's patch and refresh here, since its columns are built before the hook runs.
   // oxlint-disable-next-line typescript/consistent-type-definitions -- only an interface can merge into TanStack's TableMeta
   interface TableMeta<TFeatures extends TableFeatures, TData extends RowData> {
+    patch: (change: (row: TData) => TData) => void
     refresh: () => Promise<void>
   }
 }
@@ -46,12 +47,8 @@ export const measureLabelPx = (label: string): number => {
   let widthPx = 0
   let previous = ""
   for (const char of label) {
-    const advance = fontMetrics.advances[char]
-    widthPx += advance !== undefined ? advance : fontMetrics.average
-    if (previous) {
-      const pair = fontMetrics.kerning[previous + char]
-      if (pair !== undefined) widthPx += pair
-    }
+    widthPx += fontMetrics.advances[char] ?? fontMetrics.average
+    if (previous) widthPx += fontMetrics.kerning[previous + char] ?? 0
     previous = char
   }
   return widthPx
@@ -62,17 +59,16 @@ export const autoWidthUnits = (label: string, extraUnits: number): number => {
   return Math.ceil((measureLabelPx(label) / 4 + extraUnits) / 3) * 3
 }
 
+export const columnId = <TData extends RowData>(column: ColumnDef<Features, TData, unknown>) =>
+  column.id ? column.id : "accessorKey" in column ? String(column.accessorKey) : undefined
+
 // Folds a table's column config into its defs by column id (id, else accessorKey), so useTable sees size plus the align/flex/wrap meta. A widthless config sizes from its header label via the bundled metrics. Flex capability reaches back from a flex column to every column before it. useDataTable applies this via its columnConfig option; client-side tables call it directly.
 export const applyColumnManager = <TData extends RowData>(
   columns: ColumnDef<Features, TData, unknown>[],
   columnConfig: Record<string, ColumnConfig>,
 ): ColumnDef<Features, TData, unknown>[] => {
   const configFor = (column: ColumnDef<Features, TData, unknown>) => {
-    const id = column.id
-      ? column.id
-      : "accessorKey" in column
-        ? String(column.accessorKey)
-        : undefined
+    const id = columnId(column)
     return { id, config: id ? columnConfig[id] : undefined }
   }
   let lastFlex = -1
@@ -165,7 +161,7 @@ export const createListFetcher = <
       },
       input,
     )
-    if (error) throw new Error(error.message)
+    if (error) throw error
     return { hasNextPage: data.hasNextPage, page: data.page, rows: rows(data), total: data.total }
   }
 }

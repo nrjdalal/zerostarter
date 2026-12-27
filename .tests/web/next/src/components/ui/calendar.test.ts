@@ -1,25 +1,10 @@
-import { afterAll, expect, test } from "bun:test"
-import { createRequire } from "node:module"
+import { expect, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { openDom } from "../../../../../dom"
 
-import { fromRoot } from "../../../../../root"
+const { createElement: h, createRoot, flushSync } = await openDom()
 
-const web = createRequire(fromRoot("web/next/package.json"))
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement: h } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
 const { Calendar } = await import("../../../../../../web/next/src/components/ui/calendar")
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 test("the arrow keys move the focus from day to day", async () => {
   const host = document.body.appendChild(document.createElement("div"))

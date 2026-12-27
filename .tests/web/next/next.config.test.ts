@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import { join } from "pathe"
 
-import { fromRoot } from "../../root"
+import { fromRoot, web } from "../../root"
 import { tmpDir } from "../../tmp"
 
 process.env.SKIP_ENV_VALIDATION = "true"
@@ -13,8 +12,7 @@ const dir = tmpDir("agent-upgrade")
 describe("web/next/next.config.ts", () => {
   test("next dev writes no upgrade block into AGENTS.md", async () => {
     const { default: config } = await import("../../../web/next/next.config")
-    const next = createRequire(fromRoot("web/next/package.json"))
-    const { syncAgentUpgradeForDev } = next("next/dist/server/lib/app-info-log")
+    const { syncAgentUpgradeForDev } = web("next/dist/server/lib/app-info-log")
     await syncAgentUpgradeForDev(dir, config.experimental?.agentUpgrade !== false)
     expect(await Bun.file(join(dir, "AGENTS.md")).exists()).toBe(false)
   })
@@ -45,8 +43,7 @@ describe("web/next/next.config.ts development origins", () => {
   ])(
     "an app at %s is answered at its own address and one name before it",
     (host, answered, others) => {
-      const next = createRequire(fromRoot("web/next/package.json"))
-      const { isCsrfOriginAllowed } = next("next/dist/server/app-render/csrf-protection")
+      const { isCsrfOriginAllowed } = web("next/dist/server/app-render/csrf-protection")
       const origins = devOrigins(`https://${host}`)
       for (const origin of answered) expect(isCsrfOriginAllowed(origin, origins)).toBe(true)
       for (const origin of others) expect(isCsrfOriginAllowed(origin, origins)).toBe(false)

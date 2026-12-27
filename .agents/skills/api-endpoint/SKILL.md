@@ -6,7 +6,7 @@ source: local
 
 # API Endpoint
 
-Every response is an envelope: `{ data }` on success, `{ error: { code, message } }` on failure. Never hand-build the failure envelope, throw `ApiError` and let `errorHandler` (`api/hono/src/lib/error.ts`) shape it in ONE place. OpenAPI comes from `hono-openapi`, end-to-end types from Hono RPC. The reference routers are `api/hono/src/routers/waitlist.ts` (public, body-validated POST) and `api/hono/src/routers/v1.ts` (auth-gated).
+Every response is an envelope: `{ data }` on success, `{ error: { code, message } }` on failure. Never hand-build the failure envelope, throw `ApiError` and let `errorHandler` (`api/hono/src/lib/error.ts`) shape it in ONE place. A person reads an `ApiError`'s message as it is, so write one short sentence of 48 characters or fewer, with no path, constant or code in it; any other error answers with a sentence from `MESSAGES` there, and its own words go to the log through `logError` from `@packages/db`. The codes are `ERROR_CODES` in `packages/shared/src/errors.ts`, which also exports each sentence that the API answers with and the web also says by itself, each from a file of its own in `src/errors/`, since a page loads a file whole. OpenAPI comes from `hono-openapi`, end-to-end types from Hono RPC. The reference routers are `api/hono/src/routers/waitlist.ts` (public, body-validated POST) and `api/hono/src/routers/v1.ts` (auth-gated).
 
 ## 1. Create the router
 
@@ -39,7 +39,7 @@ export const exampleRouter = new Hono().post(
 )
 ```
 
-- Validate with `validated(target, schema)` from `@/lib/error`, never `hono-openapi`'s `validator` with a hook of its own: it wraps that `validator`, which also writes the route's query params and body into the OpenAPI spec, and throws the one 400 `VALIDATION_ERROR` ("Invalid request payload", with the failing fields in `issues`). An email field caps at the shared `MAX_EMAIL_LENGTH`.
+- Validate with `validated(target, schema)` from `@/lib/error`, never `hono-openapi`'s `validator` with a hook of its own: it wraps that `validator`, which also writes the route's query params and body into the OpenAPI spec, and throws the one 400 `VALIDATION_ERROR` ("Some details are wrong.", with the failing fields in `issues`). An email field caps at the shared `MAX_EMAIL_LENGTH`.
 - Give every request and response field a `.meta({ example })`, and a timestamp `isoTimestamp(example)` from `@/lib/schema`. `.tests/api/hono/src/index.test.ts` checks that a validated route shows its params and body in the spec. In the canonical starter, `openapi.test.ts` beside it also checks that every route under `/api` has a spec entry (or a reason on its short list), and that every field carries an example.
 - Gate a route on a feature flag, or on a check read per request, with `.use(requireFeature(...))` from `@/middlewares`: it answers 404 while the gate is off and keeps the route mounted.
 - `route()` (`@/lib/route`) declares the docs and the request validation in one call: `ok` is the 200 body's `data`, `json` and `query` each add a `validated(...)` and the 400 response, `sample` is a hand-written sample for a route that keeps its own text (other example values, or a wrapped call), and `errors` names the rest (`"auth"` 401, `"forbidden"` 403, `"conflict"` 409) for an auth, admin or racing route. 429 and 500 are added globally in `index.ts`, so never per route. Spread it before the handler, as `...route({...})`.
@@ -76,7 +76,7 @@ import { apiClient, unwrap } from "@/lib/api/client"
 const { data, error } = await unwrap(apiClient.<name>.$post({ json: { ... } }))
 ```
 
-A client component reading REST data uses TanStack Query (see `components/common/access-dialog.tsx`).
+A client component reading REST data uses TanStack Query (see `components/common/access-dialog.tsx`), and its `queryFn` throws `unwrap`'s `error` as it is, since its `status` decides whether the read is sent again.
 
 ## A route that returns a list
 
@@ -100,11 +100,11 @@ const inputSchema = batchInput({ banned: z.boolean() })   // adds a capped, non-
 - **Guards that count** (the last owner, for example) must count once under the lock and stay in step as the loop passes each row, since a set can hold several rows the single-row guard would each judge in isolation.
 
 - **Drop the by-id error responses.** A set route has no `notFoundErrorResponses` or `conflictErrorResponses`: those arrive per row inside `{ data }`, so listing them in `responses` would document statuses the route never returns.
-- **Write and record once for the set.** A loop that judges each row only checks: it collects the ids that pass and their events, then one `update ... where id in (...)` and one `recordActivity`, which takes an array, write them after it, rather than statements per row inside the transaction.
+- **Write and record once for the set.** After the loop, write the ids that pass with one `update ... where id in (...)`, and their events with one `recordActivity`, which takes an array.
 
 Two rules the routes depend on and a reader will not guess:
 
-- **Check in sorted id order, answer in the order asked** (`answerFor`), so a guard that counts always refuses the same row of one set. The write after the loop needs no order, since the lock below already holds every row.
+- **Check in sorted id order, answer in the order asked** (`answerFor`), so a guard that counts always refuses the same row of one set. On a set over accounts, the write after the loop needs no order, since the lock below already holds every row.
 - **Lock the guard's rows, the actor and the targets in one statement, in id order**, on every set over accounts. The owner lock is the live example: `lockTargets` locks every owner, the acting admin and every target in one `select ... order by id for update`, so every set takes its locks in one global order. Owners locked in a statement of their own deadlocked two sets when an account was made an owner between their locks, and an actor left out deadlocked when its activity row key-shared the actor's row.
 
 Both helpers are unit-tested from `.tests/api/hono/src/lib/`. A test there can import a module that imports `zod`, but cannot import `zod` itself, so pin the parts that do not need it and leave a route's own extra fields to the route.

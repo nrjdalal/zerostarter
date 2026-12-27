@@ -1,11 +1,11 @@
 import { site } from "@packages/config/site"
 import type { Route } from "next"
 import { cookies } from "next/headers"
-import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { SidebarAdaptive, SidebarAdaptiveTrigger } from "@/components/shell/sidebar-adaptive"
 import { SidebarFloatingTrigger } from "@/components/shell/sidebar-floating-trigger"
+import { SidebarLink } from "@/components/shell/sidebar-nav"
 import { Badge } from "@/components/ui/badge"
 import {
   Sidebar,
@@ -63,7 +63,7 @@ export const SidebarShell = async ({
       <SidebarAdaptive role="navigation" aria-label={badge ?? "Dashboard"}>
         <SidebarHeader>
           <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:mx-auto">
-            <Link
+            <SidebarLink
               href={homeHref}
               className="flex items-center gap-2 px-1.5 py-2 font-bold group-data-[collapsible=icon]:hidden"
             >
@@ -73,7 +73,7 @@ export const SidebarShell = async ({
                   {badge}
                 </Badge>
               )}
-            </Link>{" "}
+            </SidebarLink>{" "}
             <SidebarTrigger variant="secondary" className="border bg-sidebar" />
           </div>
           {header}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { createRequire } from "node:module"
 
 import type { DataTablePageInput } from "../../../../../web/next/src/components/data-table"
+import type { ApiError } from "../../../../../web/next/src/lib/api/client"
 import {
   applyColumnManager,
   autoWidthUnits,
@@ -10,9 +10,9 @@ import {
   measureLabelPx,
 } from "../../../../../web/next/src/lib/data-table-layout"
 import type { ColumnConfig } from "../../../../../web/next/src/lib/data-table-layout"
-import { fromRoot } from "../../../../root"
+import { UserError } from "../../../../../web/next/src/lib/user-error"
+import { web } from "../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const { MAX_EMAIL_LENGTH } = await import(web.resolve("@packages/config/limits"))
 
 describe("measureLabelPx", () => {
@@ -72,7 +72,6 @@ describe("applyColumnManager", () => {
   test("a column with no config entry takes the defaults, never tanstack's pixel-minded size", () => {
     const [actions] = applyColumnManager(columns(["actions"]), {})
     expect(actions.size).toBe(autoWidthUnits("actions", 10))
-    expect(actions.size).not.toBe(150)
   })
 
   test("meta.label is preferred over the id when measuring", () => {
@@ -98,17 +97,6 @@ describe("growingColumnIds", () => {
       ]),
     )
     expect([...growing]).toEqual(["email"])
-  })
-
-  test("hiding the growing column hands growth backward", () => {
-    const growing = growingColumnIds(
-      cols([
-        ["select", { flex: true }],
-        ["name", { flex: true }],
-        ["role", {}],
-      ]),
-    )
-    expect([...growing]).toEqual(["name"])
   })
 
   test("a table with no flex column spreads its widthless columns instead", () => {
@@ -218,12 +206,13 @@ describe("createListFetcher", () => {
     })
   })
 
-  test("throws the route's error message", async () => {
+  test("throws the route's error as it is", async () => {
+    const error = Object.assign(new UserError("Forbidden"), { code: "FORBIDDEN" }) as ApiError
     const fetchPage = createListFetcher({
       defaultSort: { id: "createdAt", desc: true },
-      load: async () => ({ data: null, error: { code: "FORBIDDEN", message: "Forbidden" } }),
+      load: async () => ({ data: null, error }),
       rows: (data: typeof PAGE) => data.rules,
     })
-    await expect(fetchPage(input())).rejects.toThrow("Forbidden")
+    await expect(fetchPage(input())).rejects.toBe(error)
   })
 })

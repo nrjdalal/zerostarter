@@ -157,6 +157,12 @@
   }
 }
 
+/* WHY: a long name in an error is cut after two lines. */
+[data-slot="toast-title"],
+[data-slot="field-error"] {
+  @apply line-clamp-2 wrap-anywhere;
+}
+
 /* fumadocs */
 #nd-page {
   @apply mt-10;

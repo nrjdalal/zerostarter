@@ -104,6 +104,8 @@ export const LandingBackground = () => {
             left: x,
             opacity: BASE_OPACITY,
             top: y,
+            // WHY: a mouse move writes this on each icon out of its reach, and with no transform here the first move would start a transition on every icon of the page.
+            transform: "translate(0px, 0px) scale(1)",
             transition: "transform .75s ease-out, opacity .75s ease-out",
             width: CELL,
           }}

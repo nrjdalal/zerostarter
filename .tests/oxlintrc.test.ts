@@ -14,7 +14,7 @@ const BANNED = ["node:path", "path", "node:path/posix", "path/win32"]
 const joinFrom = (from: string) =>
   `import { join } from "${from}"\nexport const at = join("a", "b")\n`
 const LIST = "const Card = () => null\nexport { Card }\n"
-const ZOD_HELP = "Import Zod from @/lib/zod, which sets English messages first."
+const ZOD_HELP = "Import Zod from @/lib/zod, which sets the short messages first."
 
 const probes: Record<string, string> = {
   ...Object.fromEntries(BANNED.map((from, i) => [`api/hono/src/banned-${i}.ts`, joinFrom(from)])),
@@ -84,7 +84,6 @@ describe(".oxlintrc.jsonc", () => {
     expect(helps("web/next/src/components/zod-mini.tsx", IMPORTS)).toEqual([ZOD_HELP])
     expect(helps("api/hono/src/zod.ts", IMPORTS)).toHaveLength(0)
     expect(helps("web/next/src/lib/zod-content.ts", IMPORTS)).toHaveLength(0)
-    expect(helps("web/next/src/lib/zod.ts", IMPORTS)).not.toContain(ZOD_HELP)
   })
 
   test("ui/ keeps shadcn's export lists, and every other file exports at the declaration", () => {

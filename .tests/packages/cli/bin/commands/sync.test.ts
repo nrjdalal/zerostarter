@@ -208,7 +208,7 @@ describe("a sync against a local copy of the starter", () => {
     return project
   }
 
-  const fetchFrom = (source: string) => ({
+  const starterEnv = (source: string) => ({
     GIT_CONFIG_COUNT: "1",
     GIT_CONFIG_KEY_0: `url.${source}.insteadOf`,
     GIT_CONFIG_VALUE_0: "https://github.com/nrjdalal/zerostarter.git",
@@ -259,7 +259,7 @@ describe("a sync against a local copy of the starter", () => {
         'const links = [\n  { href: "/docs", label: "Guides" },\n  { href: "/hire", label: "Hire" },\n]\n',
       [PAGE]: "starter new\n\n\n\n\nend\n",
     })
-    Object.assign(process.env, fetchFrom(starter))
+    Object.assign(process.env, starterEnv(starter))
     const { error, out } = await capture(() => sync([project]))
     expect(error).toBe("")
 
@@ -313,7 +313,7 @@ describe("a sync against a local copy of the starter", () => {
     const file = `${deleted[0]?.split("/")[0]}/new.ts`
     await ship(starter, { [file]: "new\n", "new/new.ts": "new\n" })
 
-    Object.assign(process.env, fetchFrom(starter))
+    Object.assign(process.env, starterEnv(starter))
     const { error } = await capture(() => sync([project]))
     expect(error).toBe("")
     expect(existsSync(join(project, file))).toBe(arrives)
@@ -349,7 +349,7 @@ describe("a sync against a local copy of the starter", () => {
       [process.execPath, fromRoot("packages/cli/bin/index.ts"), "sync", project],
       {
         detached: interrupted,
-        env: { ...process.env, ...fetchFrom(starter) },
+        env: { ...process.env, ...starterEnv(starter) },
         stderr: "pipe",
         stdout: "pipe",
         ...(inTerminal && {
@@ -414,7 +414,7 @@ describe("a sync against a local copy of the starter", () => {
       "packages/db/drizzle/0001_file.sql": "file\n",
     })
 
-    Object.assign(process.env, fetchFrom(starter))
+    Object.assign(process.env, starterEnv(starter))
     const { error, out } = await capture(() => sync([project]))
     expect(error).toBe("")
     expect(git(project, "status", "--porcelain", "-uall", "--", "packages/db")).toBe(
@@ -423,9 +423,135 @@ describe("a sync against a local copy of the starter", () => {
     expect(out.includes(`Added new tables. Export each one from ${SCHEMA}/index.ts`)).toBe(arrives)
   })
 
+  describe("the patch lines in package.json", () => {
+    const A = ".github/patches/a@1.0.0.patch"
+    const B = ".github/patches/b@1.0.0.patch"
+    const MINE = "patches/mine.patch"
+    const PATCH = "diff --git a/x.js b/x.js\nnew file mode 100644\nindex 0000000..e69de29\n"
+
+    const syncPatches = async (sides: {
+      deleted?: string
+      edited?: string
+      latest: Record<string, string>
+      own: Record<string, string>
+    }) => {
+      const starter = tmpDir("sync-starter")
+      git(starter, "init", "-q", "-b", "main")
+      const manifest = (name: string, patchedDependencies: Record<string, string>) =>
+        JSON.stringify({ name, patchedDependencies, private: true })
+      await ship(starter, {
+        ".gitpickignore": "# PRESERVE_ON_SYNC - AGENTS.md\n",
+        ...MANIFESTS,
+        [A]: PATCH,
+        [B]: PATCH,
+        "package.json": manifest("zerostarter", { "a@1.0.0": A }),
+      })
+      const project = convertedCopyOf(starter)
+      if (sides.deleted) rmSync(join(project, sides.deleted))
+      if (sides.edited)
+        await Bun.write(join(project, sides.edited), PATCH.replaceAll("x.js", "mine.js"))
+      await ship(project, { [MINE]: PATCH, "package.json": manifest("acme", sides.own) })
+      if (!Object.values(sides.latest).includes(A)) rmSync(join(starter, A))
+      await ship(starter, { "new.ts": "", "package.json": manifest("zerostarter", sides.latest) })
+
+      Object.assign(process.env, starterEnv(starter))
+      const { error, out } = await capture(() => sync([project]))
+      expect(error).toBe("")
+      const { patchedDependencies } = await Bun.file(join(project, "package.json")).json()
+      return { lines: patchedDependencies, out }
+    }
+
+    test("the project's own stay, and the starter's new one comes in", async () => {
+      const { lines, out } = await syncPatches({
+        latest: { "a@1.0.0": A, "b@1.0.0": B },
+        own: { "a@1.0.0": A, "mine@1.0.0": MINE },
+      })
+      expect(lines).toEqual({ "a@1.0.0": A, "b@1.0.0": B, "mine@1.0.0": MINE })
+      expect(out).not.toContain("patchedDependencies")
+    })
+
+    test.each([
+      ["", undefined],
+      [", with the starter's patch file deleted", A],
+    ])(
+      "the project's one stays where the starter has another for the same version, and is named%s",
+      async (_, deleted) => {
+        const { lines, out } = await syncPatches({
+          deleted,
+          latest: { "a@1.0.0": A, "b@1.0.0": B },
+          own: { "a@1.0.0": MINE },
+        })
+        expect(lines).toEqual({ "a@1.0.0": MINE, "b@1.0.0": B })
+        expect(out).toContain(
+          `Kept your own patchedDependencies lines where the starter has another patch:
+  │  a@1.0.0: ${MINE}, not ${A}
+`,
+        )
+        expect(out).not.toContain("Left these lines out")
+      },
+    )
+
+    test("one whose patch file is not in the project is left out and named, whoever wrote it", async () => {
+      const { lines, out } = await syncPatches({
+        deleted: A,
+        latest: { "a@1.0.0": A, "b@1.0.0": B },
+        own: { "a@1.0.0": A, "gone@1.0.0": "patches/gone.patch", "mine@1.0.0": MINE },
+      })
+      expect(lines).toEqual({ "b@1.0.0": B, "mine@1.0.0": MINE })
+      expect(out).toContain(
+        `Left these lines out of patchedDependencies, since your project has no such patch file:
+  │  a@1.0.0: ${A}
+  │  gone@1.0.0: patches/gone.patch
+`,
+      )
+    })
+
+    test.each([
+      ["", { "a@1.0.0": B }],
+      [", with the old file still in the starter", { "a@1.0.0": B, "old@1.0.0": A }],
+    ])(
+      "one the project never changed follows the starter's patch to its new path%s",
+      async (_, latest) => {
+        const { lines, out } = await syncPatches({ latest, own: { "a@1.0.0": A } })
+        expect(lines).toEqual(latest)
+        expect(out).not.toContain("patchedDependencies")
+      },
+    )
+
+    test("a project that deleted the starter's only patch file syncs to the end with no patch line", async () => {
+      const { lines, out } = await syncPatches({
+        deleted: A,
+        latest: { "a@1.0.0": A },
+        own: { "a@1.0.0": A },
+      })
+      expect(lines).toBeUndefined()
+      expect(out).toContain(`since your project has no such patch file:\n  │  a@1.0.0: ${A}\n`)
+      expect(out).toContain("Synced to the latest ZeroStarter.")
+    })
+
+    test("one whose patch the owner edited stays when the starter's patch has a new path", async () => {
+      const { lines, out } = await syncPatches({
+        edited: A,
+        latest: { "a@1.0.0": B },
+        own: { "a@1.0.0": A },
+      })
+      expect(lines).toEqual({ "a@1.0.0": A })
+      expect(out).toContain(`  │  a@1.0.0: ${A}, not ${B}\n`)
+    })
+
+    test("one the starter dropped stays, and its patch file is named along with it", async () => {
+      const { lines, out } = await syncPatches({
+        latest: { "b@1.0.0": B },
+        own: { "a@1.0.0": A },
+      })
+      expect(lines).toEqual({ "a@1.0.0": A, "b@1.0.0": B })
+      expect(out).toContain(`  │  ${A} (and its line in patchedDependencies)\n`)
+    })
+  })
+
   test("a history it cannot read stops the sync before it writes anything", async () => {
     committedRepo(dir)
-    Object.assign(process.env, fetchFrom(join(dir, "no-such-starter")))
+    Object.assign(process.env, starterEnv(join(dir, "no-such-starter")))
     const { error } = await capture(() => sync([dir]))
     expect(error).toBe(
       "Could not read the starter's history from https://github.com/nrjdalal/zerostarter.git, so nothing was changed. Check your connection and sync again.",

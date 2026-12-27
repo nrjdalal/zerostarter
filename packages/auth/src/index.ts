@@ -3,6 +3,7 @@ import {
   account,
   db,
   invitation,
+  logError,
   member,
   organization,
   session,
@@ -21,6 +22,7 @@ import { deleteUser } from "@/delete-user"
 import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
+import { logOutOthers } from "@/log-out-others"
 import { adapterConfig, schemaOptions } from "@/schema"
 
 // The app host's tldts breakdown, inlined at build by @packages/scripts/src/generate-env.ts (see tsdown.config.ts define), so no Public Suffix List ships at runtime. A runtime .localhost host (portless dev, injected after the build) overrides it so web and api share the cookie.
@@ -42,13 +44,9 @@ const nonApiOrigins = [
     }).filter((o) => o && o !== apiOrigin),
   ),
 ]
-const webOrigin = isPrivate
-  ? env.HONO_WEB_URL
-    ? new URL(env.HONO_WEB_URL).origin
-    : nonApiOrigins[0]
-  : undefined
+const webOrigin = env.HONO_WEB_URL ? new URL(env.HONO_WEB_URL).origin : nonApiOrigins[0]
 
-// HONO_WEB_URL names the web origin explicitly. Without it, a public-suffix host infers the first non-api HONO_TRUSTED_ORIGINS entry: with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
+// HONO_WEB_URL names the web origin explicitly. Without it, the first non-api HONO_TRUSTED_ORIGINS entry is inferred, for where a failed sign-in lands and for a public-suffix host's baseURL. On such a host, with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
 if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
   console.warn(
     `[auth] HONO_APP_URL is a public-suffix host but no HONO_TRUSTED_ORIGINS entry differs from it, so baseURL falls back to the api and sign-in cannot complete (cross-origin OAuth will fail). Set HONO_WEB_URL to your web origin, or use a custom domain.`,
@@ -81,13 +79,21 @@ const listedPicture = (value: unknown) => {
   throw new APIError("BAD_REQUEST", {
     message:
       url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
-        ? `Pictures from ${url.hostname} are not allowed.`
-        : "This picture address is not allowed.",
+        ? `Can't use pictures from ${url.hostname}.`
+        : "Can't use this picture.",
   })
 }
 
+// WHY: these hosts send the visitor's address in a header of their own.
+const HOST_HEADERS = {
+  FLY_APP_NAME: "fly-client-ip",
+  RAILWAY_PROJECT_ID: "x-real-ip",
+  RENDER: "cf-connecting-ip",
+}
+const hostHeader = Object.entries(HOST_HEADERS).find(([name]) => process.env[name])?.[1]
+
 export const auth = betterAuth({
-  baseURL: webOrigin ?? env.HONO_APP_URL,
+  baseURL: (isPrivate && webOrigin) || env.HONO_APP_URL,
   database: drizzleAdapter(db, {
     ...adapterConfig,
     schema: {
@@ -107,9 +113,26 @@ export const auth = betterAuth({
       create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
       update: { after: recordLastActive },
     },
-    user: { delete: { before: deleteUser } },
+    user: {
+      create: {
+        // WHY: one answer for every address that the provider has not confirmed
+        before: async ({ emailVerified }, context) => {
+          if (emailVerified) return
+          if (context?.path === "/callback/:id") {
+            context.context.logger.error("account_not_linked")
+            throw new APIError("UNAUTHORIZED", { code: "account_not_linked" })
+          }
+          if (context?.path === "/sign-in/social") {
+            const refusal = { code: "OAUTH_LINK_ERROR", message: "account not linked" }
+            throw APIError.from("UNAUTHORIZED", refusal)
+          }
+        },
+      },
+      delete: { before: deleteUser },
+    },
   },
   hooks: {
+    after: logOutOthers,
     before: createAuthMiddleware(async ({ body, path }) => {
       const field = PICTURE_FIELDS[path]
       const inData = path === "/organization/update"
@@ -119,7 +142,11 @@ export const auth = betterAuth({
       return { context: { body: inData ? { data: picture } : picture } }
     }),
   },
+  // WHY: the library's own lines go through the same log as ours.
+  logger: { log: (_level, message, ...parts) => logError(`[Better Auth] ${message}`, ...parts) },
   onAPIError: {
+    // WHY: with none, a sign-in that fails before its own page is known ends on the library's page.
+    errorURL: webOrigin,
     throw: true,
   },
   session: {
@@ -133,6 +160,11 @@ export const auth = betterAuth({
   trustedOrigins: env.HONO_TRUSTED_ORIGINS,
   ...schemaOptions,
   advanced: {
+    ipAddress: {
+      ipAddressHeaders: [env.HONO_CLIENT_IP_HEADER, "x-forwarded-for", hostHeader].filter(
+        (header) => header !== undefined,
+      ),
+    },
     // The environment name-prefix isolates cookie names across envs; it applies independent of the cookie-mode switch below (a private-suffix env would still want it).
     ...(cookiePrefix && { cookiePrefix }),
     // Cross-subdomain (custom domains, portless localhost) shares one Domain cookie. A public hosting suffix (isPrivate) and a bare host both stay host-only with SameSite=Lax: on a public suffix the client routes same-origin through the web proxy so the cookie is first-party to the web, and a bare host has no shareable parent to widen to.

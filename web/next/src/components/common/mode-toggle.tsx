@@ -10,14 +10,9 @@ export const ModeToggle = () => {
 
   const smartToggle = () => {
     /* The smart toggle by @nrjdalal */
-    const prefersDarkScheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-    if (theme === "system") {
-      setTheme(prefersDarkScheme ? "light" : "dark")
-    } else if (
-      (theme === "light" && !prefersDarkScheme) ||
-      (theme === "dark" && prefersDarkScheme)
-    ) {
-      setTheme(theme === "light" ? "dark" : "light")
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+    if (theme === "system" || theme === (prefersDark ? "dark" : "light")) {
+      setTheme(prefersDark ? "light" : "dark")
     } else {
       setTheme("system")
     }

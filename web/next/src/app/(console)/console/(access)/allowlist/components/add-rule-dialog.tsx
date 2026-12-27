@@ -3,6 +3,7 @@
 import { parseAllowlistRule } from "@packages/auth/access"
 import type { AllowlistRule } from "@packages/auth/access"
 import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
+import { EMAIL_OR_DOMAIN } from "@packages/shared/errors"
 import { useForm } from "@tanstack/react-form"
 
 import { Form, SubmitButton } from "@/components/form/form"
@@ -21,13 +22,11 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { z } from "@/lib/zod"
 
-const RULE_MAX = MAX_EMAIL_LENGTH
-
 const formSchema = z.object({
   value: z.string().check(
-    z.maxLength(RULE_MAX, `Enter a rule of at most ${RULE_MAX} characters.`),
+    z.maxLength(MAX_EMAIL_LENGTH),
     z.refine((input) => parseAllowlistRule(input) !== null, {
-      message: "Enter a domain like @example.com or a full email address.",
+      message: EMAIL_OR_DOMAIN,
     }),
   ),
 })
@@ -52,7 +51,7 @@ export const AddRuleDialog = ({
     defaultValues: { value: "" },
     onSubmit: async ({ value }) => {
       const { data, error } = await unwrap(apiClient.v1.admin.allowlist.$post({ json: value }))
-      if (error) throw new Error(error.message)
+      if (error) throw error
       setOpen(false)
       form.reset()
       toast.add({ title: `${data.rule.value} added`, type: "success" })

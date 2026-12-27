@@ -4,14 +4,10 @@ import { features } from "../../../../../packages/config/src/site"
 import { Client, enabled, WEB } from "../../../../stack"
 
 describe.skipIf(!enabled)("web/next/src/app/sitemap.ts", () => {
-  test("sitemap.xml answers as XML", async () => {
+  test("sitemap.xml lists the home, and the docs and the blog posts while they are on, sorted, under a must-revalidate header", async () => {
     const response = await new Client(WEB).fetch("/sitemap.xml")
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("xml")
-  })
-
-  test("sitemap.xml lists the home, and the docs and the blog posts while they are on, sorted, under a must-revalidate header", async () => {
-    const response = await new Client(WEB).fetch("/sitemap.xml")
     expect(response.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate")
     const xml = await response.text()
     expect(xml).toStartWith('<?xml version="1.0" encoding="UTF-8"?>')

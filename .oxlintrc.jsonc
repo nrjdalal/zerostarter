@@ -13,7 +13,7 @@
               { "message": "use pathe", "name": "node:path" },
               { "message": "use pathe", "name": "path" },
               {
-                "message": "Import Zod from @/lib/zod, which sets English messages first.",
+                "message": "Import Zod from @/lib/zod, which sets the short messages first.",
                 "name": "zod",
               },
             ],
@@ -21,7 +21,7 @@
               { "group": ["node:path/*", "path/*"], "message": "use pathe" },
               {
                 "group": ["zod/*"],
-                "message": "Import Zod from @/lib/zod, which sets English messages first.",
+                "message": "Import Zod from @/lib/zod, which sets the short messages first.",
               },
             ],
           },

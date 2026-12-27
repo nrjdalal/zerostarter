@@ -16,10 +16,8 @@ const webEnv = ((): { cookiePrefix?: string | null; isPrivate?: boolean } => {
   // KEEP ORDER: paths tried in this order: next build's own folder, then the repo root
   for (const candidate of [".generated/web-env.json", "../../.generated/web-env.json"]) {
     try {
-      return JSON.parse(readFileSync(resolve(process.cwd(), candidate), "utf8"))
-    } catch {
-      continue
-    }
+      return JSON.parse(readFileSync(candidate, "utf8"))
+    } catch {}
   }
   return {}
 })()
@@ -154,7 +152,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactCompiler: true,
   redirects: async () => [
-    { destination: "/", missing: signedOut, permanent: false, source: "/dashboard/:path*" },
+    {
+      destination: "/?error=signed_out",
+      missing: signedOut,
+      permanent: false,
+      source: "/dashboard/:path*",
+    },
   ],
   rewrites: async () => ({
     afterFiles: [

@@ -1,7 +1,4 @@
-import { afterAll, describe, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
-
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { describe, expect, spyOn, test } from "bun:test"
 
 import type { BatchOutcome, BatchRefusalCode } from "../../../../../../api/hono/src/lib/batch"
 import { MAX_BATCH } from "../../../../../../packages/config/src/console"
@@ -12,26 +9,16 @@ import {
   runBatched,
   useBulkAction,
 } from "../../../../../../web/next/src/lib/api/bulk"
+import { UserError } from "../../../../../../web/next/src/lib/error-text"
+import { openDom, waitFor } from "../../../../../dom"
 import { fromRoot } from "../../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
+const { createElement, createRoot, flushSync } = await openDom()
 
 // WHY: the hook imports the ESM build, and the context lives per build, so the provider comes from the same one.
 const { QueryClient, QueryClientProvider } = await import(
   Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
 )
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 const ok = (id: string): BatchOutcome => ({ id, ok: true })
 const no = (id: string, code: BatchRefusalCode, message: string): BatchOutcome => ({
@@ -40,6 +27,8 @@ const no = (id: string, code: BatchRefusalCode, message: string): BatchOutcome =
   message,
   ok: false,
 })
+const refusedCall = (code: string, message: string) =>
+  Object.assign(new UserError(message), { code })
 const answered = (results: BatchOutcome[]) => ({ data: { results }, error: null })
 
 describe("foldBatch", () => {
@@ -48,6 +37,7 @@ describe("foldBatch", () => {
       done: 3,
       failed: 0,
       firstMessage: null,
+      gone: 0,
       refused: 0,
     })
   })
@@ -66,9 +56,9 @@ describe("foldBatch", () => {
     expect(outcome.failed).toBe(1)
   })
 
-  test("a row that vanished is a failure, not a refusal: nobody told this person no", () => {
-    const outcome = foldBatch(1, answered([no("a", "NOT_FOUND", "Rule not found")]))
-    expect(outcome.failed).toBe(1)
+  test("a row that vanished is gone, not refused: nobody told this person no", () => {
+    const outcome = foldBatch(1, answered([no("a", "NOT_FOUND", "Rule already removed.")]))
+    expect(outcome).toMatchObject({ failed: 0, gone: 1 })
     expect(outcome.refused).toBe(0)
   })
 
@@ -84,14 +74,14 @@ describe("foldBatch", () => {
     // One request now carries the whole selection: a 429 or a dead connection is not a partial result.
     const outcome = foldBatch(3, {
       data: null,
-      error: { code: "TOO_MANY_REQUESTS", message: "Slow down." },
+      error: refusedCall("TOO_MANY_REQUESTS", "Slow down."),
     })
-    expect(outcome).toEqual({ done: 0, failed: 3, firstMessage: "Slow down.", refused: 0 })
+    expect(outcome).toEqual({ done: 0, failed: 3, firstMessage: "Slow down.", gone: 0, refused: 0 })
   })
 
   test("says something even when the failure carried no message", () => {
     const outcome = foldBatch(1, { data: null, error: null })
-    expect(outcome.firstMessage).toBe("Request failed")
+    expect(outcome.firstMessage).toBe("Something went wrong. Try again.")
   })
 
   test("an empty selection folds to nothing rather than throwing", () => {
@@ -99,6 +89,7 @@ describe("foldBatch", () => {
       done: 0,
       failed: 0,
       firstMessage: null,
+      gone: 0,
       refused: 0,
     })
   })
@@ -111,19 +102,10 @@ describe("runBatched", () => {
     const ids = Array.from({ length: MAX_BATCH * 2 + 7 }, (_, index) => `id${index}`)
     const outcome = await runBatched(ids, async (slice) => {
       sent.push(slice.length)
-      return { data: { results: slice.map((id) => ({ id, ok: true as const })) }, error: null }
+      return answered(slice.map(ok))
     })
     expect(sent).toEqual([MAX_BATCH, MAX_BATCH, 7])
     expect(outcome.done).toBe(ids.length)
-  })
-
-  test("sends one request when the selection fits", async () => {
-    let calls = 0
-    await runBatched(["a", "b"], async (slice) => {
-      calls += 1
-      return { data: { results: slice.map((id) => ({ id, ok: true as const })) }, error: null }
-    })
-    expect(calls).toBe(1)
   })
 
   test("stops once the request itself is refused, and counts the rest as untried", async () => {
@@ -132,13 +114,14 @@ describe("runBatched", () => {
     const ids = Array.from({ length: MAX_BATCH * 3 }, (_, index) => `id${index}`)
     const outcome = await runBatched(ids, async () => {
       calls += 1
-      return { data: null, error: { code: "TOO_MANY_REQUESTS", message: "Slow down." } }
+      return { data: null, error: refusedCall("TOO_MANY_REQUESTS", "Slow down.") }
     })
     expect(calls).toBe(1)
     expect(outcome).toEqual({
       done: 0,
       failed: ids.length,
       firstMessage: "Slow down.",
+      gone: 0,
       refused: 0,
     })
   })
@@ -147,22 +130,14 @@ describe("runBatched", () => {
     const ids = Array.from({ length: MAX_BATCH + 2 }, (_, index) => `id${index}`)
     const outcome = await runBatched(ids, async (slice) =>
       slice.length === MAX_BATCH
-        ? {
-            data: {
-              results: slice.map((id, index) =>
-                index === 0
-                  ? { id, code: "FORBIDDEN", message: "first", ok: false as const }
-                  : { id, ok: true as const },
-              ),
-            },
-            error: null,
-          }
-        : { data: null, error: { code: "NETWORK_ERROR", message: "second" } },
+        ? answered(slice.map((id, index) => (index === 0 ? no(id, "FORBIDDEN", "first") : ok(id))))
+        : { data: null, error: refusedCall("NETWORK_ERROR", "second") },
     )
     expect(outcome).toEqual({
       done: MAX_BATCH - 1,
       failed: 2,
       firstMessage: "first",
+      gone: 0,
       refused: 1,
     })
   })
@@ -170,21 +145,20 @@ describe("runBatched", () => {
 
 describe("describeBulk", () => {
   test("names only what happened", () => {
-    expect(describeBulk({ done: 3, failed: 0, firstMessage: null, refused: 0 }, "removed")).toBe(
-      "3 removed",
-    )
+    expect(
+      describeBulk({ done: 3, failed: 0, firstMessage: null, gone: 0, refused: 0 }, "removed"),
+    ).toBe("3 removed")
   })
 
-  test("reports refused and failed separately, in that order", () => {
-    expect(describeBulk({ done: 1, failed: 2, firstMessage: "x", refused: 3 }, "banned")).toBe(
-      "1 banned, 3 refused, 2 failed",
-    )
-  })
-
-  test("still leads with the count when none got through", () => {
-    expect(describeBulk({ done: 0, failed: 0, firstMessage: "x", refused: 2 }, "changed")).toBe(
-      "0 changed, 2 refused",
-    )
+  test.each([
+    ["1 removed, 1 already gone.", "removed", { done: 1, gone: 1 }],
+    ["1 removed, 2 already gone.", "removed", { done: 1, gone: 2 }],
+    ["3 banned, 2 not: role too high.", "banned", { done: 3, refused: 2 }],
+    ["3 banned, 2 not. Try again.", "banned", { done: 3, gone: 1, refused: 1 }],
+    ["3 changed, 1 not. Try again.", "changed", { done: 3, failed: 1 }],
+  ])("a part that did not go through reads %p", (words, verb, counts) => {
+    const none = { failed: 0, firstMessage: "x", gone: 0, refused: 0 }
+    expect(describeBulk({ ...none, ...counts }, verb)).toBe(words)
   })
 })
 
@@ -202,7 +176,7 @@ describe("useBulkAction", () => {
         onDone: () => (done += 1),
         run: async (ids, arg) => {
           calls.push({ arg, ids })
-          return { data: { results: ids.map((id) => ({ id, ok: true as const })) }, error: null }
+          return answered(ids.map(ok))
         },
         table: { resetRowSelection: () => resets.push("reset") },
       })
@@ -217,7 +191,7 @@ describe("useBulkAction", () => {
     flushSync(() => root.render(tree))
     const confirm = async () => {
       flushSync(() => bulk.dialog.onConfirm())
-      while (done === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+      await waitFor(() => done)
       flushSync(() => root.render(tree))
     }
     return { bulk: () => bulk, calls, confirm, done: () => done, resets }

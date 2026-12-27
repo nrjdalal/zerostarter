@@ -101,6 +101,7 @@ test("a dependency already in the catalog is not moved again", () => {
 })
 
 test("object keys sort at every depth while array order is kept", () => {
+  // WHY: the linter sorts the keys of an object literal, so the unsorted input is a string.
   const sorted = sortObjectDeep(JSON.parse('{"z":1,"a":{"d":[3,1,2],"b":{"y":true,"c":null}}}'))
   expect(JSON.stringify(sorted)).toBe('{"a":{"b":{"c":null,"y":true},"d":[3,1,2]},"z":1}')
 })

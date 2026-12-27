@@ -11,7 +11,8 @@ const web = createRequire(fromRoot("web/next/package.json"))
 GlobalRegistrator.register()
 
 const { createElement: h } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
+const { createRoot, hydrateRoot } = await import(web.resolve("react-dom/client"))
+const { renderToString } = await import(web.resolve("react-dom/server"))
 const { flushSync } = await import(web.resolve("react-dom"))
 const { useForm } = await import(Bun.resolveSync("@tanstack/react-form", fromRoot("web/next")))
 const { CheckboxField } =
@@ -28,6 +29,7 @@ const { TextField } = await import("../../../../../../web/next/src/components/fo
 const { TextareaField } =
   await import("../../../../../../web/next/src/components/form/textarea-field")
 const { toast } = await import("../../../../../../web/next/src/components/ui/toast")
+const { UserError } = await import("../../../../../../web/next/src/lib/error-text")
 const { z } = await import("../../../../../../web/next/src/lib/zod")
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
@@ -327,7 +329,14 @@ test("a number field holds a number, and an empty one holds nothing, never 0", a
   expect(alerts()).toEqual(["Enter a number of seats."])
 })
 
-test("a send that throws shows the error's message and lets nothing escape", async () => {
+test.each([
+  ["our own sentence", new UserError("That rule is on the list."), "That rule is on the list."],
+  [
+    "none of a library's words",
+    new TypeError("Failed to fetch"),
+    "Something went wrong. Try again.",
+  ],
+])("a send that throws shows %s and lets nothing escape", async (_, thrown, words) => {
   const shown: unknown[] = []
   const { add } = toast
   toast.add = (options: { title?: unknown }) => {
@@ -339,11 +348,80 @@ test("a send that throws shows the error's message and lets nothing escape", asy
   })
   const { find, send } = mount({
     onSubmit: () => {
-      throw new Error("That rule is on the list.")
+      throw thrown
     },
   })
   send()
   await settle()
-  expect(shown).toEqual(["That rule is on the list."])
+  expect(shown).toEqual([words])
   expect(find("[type=submit]").getAttribute("aria-disabled")).toBe("false")
+})
+
+test.each([
+  ["goes out with an early send", true],
+  ["waits for a later one", false],
+])("text typed before the page is ready is kept, and %s", async (_, isEarly) => {
+  const sent: (typeof GOOD)[] = []
+  const Trial = () => {
+    const form = useForm({
+      defaultValues: { ...GOOD, name: "", bio: "", seats: undefined },
+      onSubmit: ({ value }: { value: typeof GOOD }) => sent.push(value),
+      validators: { onSubmit: formSchema },
+    })
+    return h(
+      Form,
+      { form },
+      ...FIELDS.map(([name, Field, own]) =>
+        h(form.Field, {
+          name,
+          children: (field: unknown) => h(Field, { field, ...own }),
+          key: name,
+        }),
+      ),
+      h(SubmitButton, { form }, "Save"),
+    )
+  }
+  const host = document.body.appendChild(document.createElement("div"))
+  host.innerHTML = renderToString(h(Trial))
+  // WHY: a script set through innerHTML does not run, and React's own one is what keeps an early send.
+  for (const script of host.querySelectorAll("script")) new Function(script.textContent!)()
+  const find = (selector: string) => host.querySelector<HTMLInputElement>(selector)!
+  find("[name=name]").value = "Ada"
+  find("[name=seats]").value = "7"
+  find("[name=bio]").value = "Counts."
+  const send = () =>
+    find("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  if (isEarly) expect(send()).toBe(false)
+  const root = hydrateRoot(host, h(Trial))
+  ends.push(() => {
+    flushSync(() => root.unmount())
+    host.remove()
+  })
+  await settle()
+  if (!isEarly) {
+    expect(sent).toEqual([])
+    send()
+  }
+  // WHY: React runs an early send in a later task, which a busy machine is slow to reach.
+  while (!sent.length) await settle()
+  expect(sent).toEqual([{ ...GOOD, name: "Ada", bio: "Counts.", seats: 7 }])
+  expect(["name", "seats", "bio"].map((name) => find(`[name=${name}]`).value)).toEqual([
+    "Ada",
+    "7",
+    "Counts.",
+  ])
+})
+
+// WHY: a dialog that renders the form as its own box moves the focus and closes through this ref.
+test("a ref given to the form holds the form", () => {
+  const ref: { current: HTMLFormElement | null } = { current: null }
+  const Trial = () => h(Form, { form: useForm({ defaultValues: GOOD }), ref })
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  ends.push(() => {
+    flushSync(() => root.unmount())
+    host.remove()
+  })
+  flushSync(() => root.render(h(Trial)))
+  expect(ref.current).toBe(host.querySelector("form"))
 })

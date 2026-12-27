@@ -26,11 +26,20 @@ import {
   waitlistRemoveSummary,
 } from "@packages/db"
 import type { ActivityEvent, Transaction } from "@packages/db"
+import { EMAIL_OR_DOMAIN } from "@packages/shared/errors"
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 
-import { answerFor, batchInput, batchResponseSchema, refused, uniqueIds } from "@/lib/batch"
+import {
+  answerFor,
+  batchInput,
+  batchResponseSchema,
+  gone,
+  refused,
+  SELF_BAN,
+  uniqueIds,
+} from "@/lib/batch"
 import type { BatchOutcome } from "@/lib/batch"
 import { ApiError } from "@/lib/error"
 import { countedTotal, listQueryShape, paging, pagingFields } from "@/lib/paging"
@@ -62,16 +71,16 @@ const usersQuerySchema = z.object({
 
 // Refusals reach the user, so each says what to do rather than that something was forbidden.
 const ROLE_CHANGE_MESSAGES: Record<RoleChangeRefusal, string> = {
-  "last-owner": "This is the last owner. Promote someone else to owner first.",
+  "last-owner": "No other owner can sign in. Add one first.",
   outranked: "You can only change people below your own role.",
   "owner-only": "Only an owner can make someone an owner.",
-  self: "You cannot change your own role.",
-  "unknown-role": "That is not a console role.",
+  self: "You can't change your own role.",
+  "unknown-role": "Choose another role.",
 }
 
 const BAN_MESSAGES: Record<BanRefusal, string> = {
   outranked: "You can only ban people below your own role.",
-  self: "You cannot ban yourself.",
+  self: SELF_BAN,
 }
 
 const allowlistSchema = z.object({
@@ -83,7 +92,6 @@ const allowlistSchema = z.object({
   createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
-// One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
 const ALLOWLIST_SORTS = ["actor", "createdAt", "kind", "value"] as const
 
 const allowlistQuerySchema = z.object({
@@ -116,7 +124,6 @@ const waitlistSchema = z.object({
   createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
-// One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
 const WAITLIST_SORTS = ["createdAt", "email"] as const
 
 const waitlistQuerySchema = z.object({
@@ -129,13 +136,11 @@ const waitlistSortColumns = {
   createdAt: waitlist.createdAt,
 } satisfies Record<(typeof WAITLIST_SORTS)[number], unknown>
 
-const allowlistBatchSchema = batchInput({})
+const idsBatchSchema = batchInput({})
 
 const roleBatchSchema = batchInput({ role: z.enum(CONSOLE_ROLES).meta({ example: "member" }) })
 
 const statusBatchSchema = batchInput({ banned: z.boolean().meta({ example: true }) })
-
-const waitlistBatchSchema = batchInput({})
 
 const activityQuerySchema = z.object({
   ...listQueryShape,
@@ -160,28 +165,7 @@ const lockTargets = async (tx: Transaction, actorId: string, targets: string[]) 
   }
 }
 
-const alreadyListed = (value: string) => `${value} is already on the list.`
-
-const asUserResponse = (row: {
-  banned: boolean | null
-  createdAt: Date
-  email: string
-  emailVerified: boolean
-  id: string
-  image: string | null
-  lastActive?: Date | null
-  name: string
-  role: string | null
-}) => ({
-  ...row,
-  banned: row.banned ? true : false,
-  createdAt: row.createdAt.toISOString(),
-  // Absent when the caller never asked for it, null when no session write has stamped it: an account that never signed in, or whose sessions were gone before the backfill.
-  ...(row.lastActive === undefined
-    ? {}
-    : { lastActive: row.lastActive ? row.lastActive.toISOString() : null }),
-  role: consoleRole(row.role),
-})
+const alreadyListed = (value: string) => `Already on the list: ${value}.`
 
 const consoleUserSchema = z.object({
   id: z.string().meta({ example: "iO8PZYiiwR6e0o9XDtqyAmUemv1Pc8tc" }),
@@ -190,7 +174,7 @@ const consoleUserSchema = z.object({
   email: z.string().meta({ example: "user@example.com" }),
   emailVerified: z.boolean().meta({ example: true }),
   image: z.string().nullable().meta({ example: "https://example.com/avatar.png" }),
-  // Optional rather than nullable-and-always-present: only the list selects it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
+  // WHY: the list always sends it, null for an account never seen; it stays optional so the API's own document does not change
   lastActive: isoTimestamp("2026-01-21T13:06:25.712Z").nullable().optional(),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
   createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
@@ -276,7 +260,14 @@ export const adminRouter = new Hono<{
       ])
 
       const data = {
-        users: rows.map(asUserResponse),
+        users: rows.map((row) => ({
+          ...row,
+          banned: row.banned ? true : false,
+          // Null when no session write has stamped it: an account that never signed in, or whose sessions were gone before the backfill.
+          lastActive: row.lastActive ? row.lastActive.toISOString() : null,
+          role: consoleRole(row.role),
+          createdAt: row.createdAt.toISOString(),
+        })),
         ...paging({ page, perPage, total }),
       }
       return c.json({ data })
@@ -303,7 +294,7 @@ export const adminRouter = new Hono<{
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
         // Counted once under the lock, then kept in step as the loop passes each person. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
-        let owners = locked.owners.length
+        let owners = locked.owners.filter((owner) => !owner.banned).length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: ActivityEvent[] = []
@@ -312,14 +303,14 @@ export const adminRouter = new Hono<{
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
-            outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
+            outcomes.set(id, gone(id))
             continue
           }
           const refusal = refuseRoleChange({
             actorRole: actor.role,
             isSelf: actor.id === target.id,
             nextRole,
-            targetIsLastOwner: target.role === "owner" && owners <= 1,
+            targetIsLastOwner: target.role === "owner" && !target.banned && owners <= 1,
             targetRole: target.role,
           })
           if (refusal) {
@@ -327,8 +318,7 @@ export const adminRouter = new Hono<{
             continue
           }
           changed.push(id)
-          if (target.role === "owner" && nextRole !== "owner") owners -= 1
-          if (target.role !== "owner" && nextRole === "owner") owners += 1
+          if (target.role === "owner" && !target.banned && nextRole !== "owner") owners -= 1
           records.push({
             action: "role.change",
             actor,
@@ -370,7 +360,6 @@ export const adminRouter = new Hono<{
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop passes each person, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
-        // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
         let active = locked.owners.filter((owner) => !owner.banned).length
 
         const outcomes = new Map<string, BatchOutcome>()
@@ -384,7 +373,7 @@ export const adminRouter = new Hono<{
         for (const id of targets.toSorted()) {
           const target = locked.byId.get(id)
           if (!target) {
-            outcomes.set(id, refused(id, "NOT_FOUND", "User not found"))
+            outcomes.set(id, gone(id))
             continue
           }
           const refusal = refuseBan({
@@ -397,14 +386,7 @@ export const adminRouter = new Hono<{
             continue
           }
           if (banned && target.role === "owner" && !target.banned && active <= 1) {
-            outcomes.set(
-              id,
-              refused(
-                id,
-                "FORBIDDEN",
-                "This is the last owner who can still sign in. Promote someone else to owner first.",
-              ),
-            )
+            outcomes.set(id, refused(id, "FORBIDDEN", ROLE_CHANGE_MESSAGES["last-owner"]))
             continue
           }
           changed.push(id)
@@ -483,7 +465,7 @@ export const adminRouter = new Hono<{
 
       return c.json({
         data: {
-          // The action travels as it was stored. Coercing an unrecognised verb into one of ours would put a row in the trail claiming a change that never happened, and a trail that invents entries is worse than one with a code the reader has to look up. The UI falls back to the code when it has no label for it.
+          // The action travels as it was stored. Coercing an unrecognised verb into one of ours would put a row in the trail claiming a change that never happened, and a trail that invents entries is worse than one with a code the reader has to look up. The UI says "Other change" when it has no label for it.
           events: rows.map((row) => ({
             ...row,
             createdAt: row.createdAt.toISOString(),
@@ -494,7 +476,6 @@ export const adminRouter = new Hono<{
     },
   )
   // The flag reaches the routes as well as the page and the nav: with it off, a rule can grant nothing, since the sign-in hook returns on the same flag, so an API that still accepted rules would only be collecting dead rows.
-  .use("/allowlist", requireFeature("allowlist"))
   .use("/allowlist/*", requireFeature("allowlist"))
   .get(
     "/allowlist",
@@ -514,11 +495,10 @@ export const adminRouter = new Hono<{
     }),
     async (c) => {
       const { dir, kind, page, perPage, q, sort } = c.req.valid("query")
-      const conditions = [
+      const where = and(
         search(q, allowlist.value, user.name),
         kind.length ? or(...kind.map((value) => eq(allowlist.kind, value))) : undefined,
-      ].filter((condition) => condition !== undefined)
-      const where = conditions.length ? and(...conditions) : undefined
+      )
 
       const [rows, counted] = await Promise.all([
         db
@@ -576,11 +556,7 @@ export const adminRouter = new Hono<{
     async (c) => {
       const rule = parseAllowlistRule(c.req.valid("json").value)
       if (!rule) {
-        throw new ApiError(
-          400,
-          "VALIDATION_ERROR",
-          "Enter a domain like @example.com or a full email address.",
-        )
+        throw new ApiError(400, "VALIDATION_ERROR", EMAIL_OR_DOMAIN)
       }
       const [existing] = await db
         .select({ id: allowlist.id })
@@ -599,7 +575,6 @@ export const adminRouter = new Hono<{
             .insert(allowlist)
             .values({ actorId: actor.id, actor: actor.email, value: rule.value })
             .returning()
-          if (!row) return undefined
           await recordActivity(tx, {
             action: "allowlist.add",
             actor,
@@ -612,10 +587,6 @@ export const adminRouter = new Hono<{
           throw new ApiError(409, "CONFLICT", alreadyListed(rule.value))
         }
         throw error
-      }
-      if (!created) {
-        // Not a duplicate: the insert above either returns its row, throws, or the constraint path caught it. Reporting this as a conflict would name a cause that cannot be the cause.
-        throw new ApiError(500, "INTERNAL_SERVER_ERROR", "The rule could not be saved.")
       }
       return c.json({
         data: {
@@ -639,7 +610,7 @@ export const adminRouter = new Hono<{
       description:
         "Remove a set of rules in one transaction. A rule that is already gone comes back as its own not-found outcome rather than failing the request.",
       errors: ["auth", "forbidden"],
-      json: allowlistBatchSchema,
+      json: idsBatchSchema,
       ok: batchResponseSchema.shape.data,
       sample: `const { data, error } = await unwrap(
   apiClient.v1.admin.allowlist.$delete({ json: { ids } }),
@@ -666,15 +637,13 @@ export const adminRouter = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Rule not found"),
+          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Rule already removed."),
         )
       })
       return c.json({ data: { results } })
     },
   )
   // The waitlist is a public signup list rather than an access decision, so it sits behind its own flag: with the surface off, these routes 404 like the page and the nav entry do.
-  // Both paths are listed, like the allowlist above, so each gate names the bare route as well as every sub-path, and without the wildcard a sub-path added later would be ungated with nothing pointing at the omission.
-  .use("/waitlist", requireFeature("waitlist"))
   .use("/waitlist/*", requireFeature("waitlist"))
   .get(
     "/waitlist",
@@ -695,7 +664,7 @@ export const adminRouter = new Hono<{
       const { dir, page, perPage, q, sort } = c.req.valid("query")
       const where = search(q, waitlist.email)
 
-      const [rows, counted] = await Promise.all([
+      const [rows, total] = await Promise.all([
         db
           .select({
             id: waitlist.id,
@@ -710,15 +679,12 @@ export const adminRouter = new Hono<{
           )
           .limit(perPage)
           .offset((page - 1) * perPage),
-        db
-          .select({ value: sql<number>`count(*)::int` })
-          .from(waitlist)
-          .where(where),
+        db.$count(waitlist, where),
       ])
 
       const data = {
         signups: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
-        ...paging({ page, perPage, total: countedTotal(counted) }),
+        ...paging({ page, perPage, total }),
       }
       return c.json({ data })
     },
@@ -729,7 +695,7 @@ export const adminRouter = new Hono<{
       description:
         "Remove a set of signups in one transaction. A signup that is already gone comes back as its own not-found outcome rather than failing the request.",
       errors: ["auth", "forbidden"],
-      json: waitlistBatchSchema,
+      json: idsBatchSchema,
       ok: batchResponseSchema.shape.data,
       sample: `const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } }))`,
       tags: ["Admin"],
@@ -754,7 +720,7 @@ export const adminRouter = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Signup not found"),
+          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Signup already removed."),
         )
       })
       return c.json({ data: { results } })

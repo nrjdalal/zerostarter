@@ -15,6 +15,13 @@ import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
 import { leanTree } from "@/lib/page-tree"
 import { getMDXComponents } from "@/mdx-components"
 
+// WHY: Fumadocs looks a text up by its English and, in brackets, the place it shows.
+const searchWords = {
+  "Search failed, showing results for {query}(search dialog)":
+    "Search failed. These are old results.",
+  "Search failed(search dialog)": "Search failed. Try again.",
+}
+
 export const ContentLayout = <K extends ContentKind>({
   source,
   search,
@@ -25,7 +32,7 @@ export const ContentLayout = <K extends ContentKind>({
   children: ReactNode
 }) => {
   return (
-    <RootProvider theme={{ enabled: false }} search={search}>
+    <RootProvider i18n={{ translations: searchWords }} theme={{ enabled: false }} search={search}>
       <DocsLayout
         nav={{ enabled: false }}
         sidebar={{ enabled: false }}
@@ -109,27 +116,22 @@ export const generatePageMetadata = async <K extends ContentKind>(
   const images = imageUrl
     ? [{ alt: page.data.title, height: 630, url: imageUrl, width: 1200 }]
     : undefined
-  const openGraph = article
-    ? {
-        title: page.data.title,
-        authors: article.data.author ? [article.data.author] : undefined,
-        description: page.data.description,
-        images,
-        modifiedTime,
-        publishedTime,
-        siteName: site.name,
-        tags: article.data.tags,
-        type: "article" as const,
-        url: pageUrl,
-      }
-    : {
-        title: page.data.title,
-        description: page.data.description,
-        images,
-        siteName: site.name,
-        type: "website" as const,
-        url: pageUrl,
-      }
+  const openGraph = {
+    title: page.data.title,
+    description: page.data.description,
+    images,
+    siteName: site.name,
+    url: pageUrl,
+    ...(article
+      ? {
+          authors: article.data.author ? [article.data.author] : undefined,
+          modifiedTime,
+          publishedTime,
+          tags: article.data.tags,
+          type: "article" as const,
+        }
+      : { type: "website" as const }),
+  }
 
   return {
     title: page.data.title,

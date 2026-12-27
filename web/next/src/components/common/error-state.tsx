@@ -1,3 +1,7 @@
+"use no memo"
+
+// WHY: every page ships this file, and React Compiler's caching would be most of it for a card that draws once.
+
 import { RiRefreshLine } from "@remixicon/react"
 import type { ReactNode } from "react"
 
@@ -25,17 +29,19 @@ export const ErrorState = ({
   description,
   level,
   onRetry,
+  title = "Can't load this page",
 }: {
   className?: string
   description?: ReactNode
   level?: 1
   onRetry?: () => void
+  title?: string
 }) => {
   return (
     <Empty className={className}>
       <EmptyHeader>
         <EmptyTitle role={level && "heading"} aria-level={level}>
-          Something went wrong
+          {title}
         </EmptyTitle>
         {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>

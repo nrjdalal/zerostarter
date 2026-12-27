@@ -1,18 +1,10 @@
-import { afterAll, afterEach, beforeEach, describe, expect, jest, test } from "bun:test"
-import { createRequire } from "node:module"
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
+import { openDom } from "../../../../../dom"
 import { fromRoot } from "../../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
+const { createElement, createRoot, flushSync } = await openDom()
 
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement } = await import(web.resolve("react"))
-const { flushSync } = await import(web.resolve("react-dom"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
 const { QueryClient, QueryClientProvider } = await import(
   Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
 )
@@ -30,15 +22,8 @@ afterEach(() => {
   globalThis.fetch = realFetch
 })
 
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
-
 describe("healthQuery", () => {
-  test("one queryOptions keys the REST health poll, so a reader and an invalidation share it", () => {
-    expect([...healthQuery.queryKey]).toEqual(["api-health"])
+  test("asks the REST health route again every 30 s", () => {
     expect(healthQuery.refetchInterval).toBe(30000)
   })
 

@@ -8,9 +8,9 @@ const NotFound = () => {
     <PageShell className="flex flex-1 flex-col justify-center">
       <RouteNotFound
         action="Back to the console"
-        description="This page does not exist, or your role does not reach it. Ask an owner or admin if you think it should."
+        description="It does not exist, or your role can't open it."
         href="/console"
-        title="Not found"
+        title="Page not found"
       />
     </PageShell>
   )

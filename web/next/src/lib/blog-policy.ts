@@ -55,7 +55,6 @@ export const normalizeBlogTimestamp = (value: unknown): string | null => {
   const offsetHour = Number(dateTimeMatch[8] ?? "0")
   const offsetMinute = Number(dateTimeMatch[9] ?? "0")
   if (
-    !zone ||
     !isValidDateParts(year, month, day) ||
     hour > 23 ||
     minute > 59 ||
@@ -71,8 +70,7 @@ export const normalizeBlogTimestamp = (value: unknown): string | null => {
 const blogTimestampToDate = (timestamp: string): Date | null => {
   const normalized = normalizeBlogTimestamp(timestamp)
   if (!normalized) return null
-  const date = new Date(normalized.includes("T") ? normalized : `${normalized}T00:00:00.000Z`)
-  return Number.isNaN(date.getTime()) ? null : date
+  return new Date(normalized.includes("T") ? normalized : `${normalized}T00:00:00.000Z`)
 }
 
 export const toBlogDate = (timestamp: string): Date => {

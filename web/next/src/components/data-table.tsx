@@ -12,7 +12,8 @@ import {
   RiMoreLine,
 } from "@remixicon/react"
 import type { RemixiconComponentType } from "@remixicon/react"
-import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import type { InfiniteData } from "@tanstack/react-query"
 import { flexRender, useTable } from "@tanstack/react-table"
 import type {
   Column,
@@ -28,7 +29,7 @@ import type {
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { ErrorState, RetryButton } from "@/components/common/error-state"
@@ -68,8 +69,9 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { features } from "@/lib/data-table-features"
 import type { Features } from "@/lib/data-table-features"
-import { applyColumnManager, growingColumnIds } from "@/lib/data-table-layout"
+import { applyColumnManager, columnId, growingColumnIds } from "@/lib/data-table-layout"
 import type { ColumnConfig } from "@/lib/data-table-layout"
+import { errorText } from "@/lib/error-text"
 
 // The whole data-table family as one module (the sidebar.tsx pattern: one file, many exports). Everything reading a table or column instance lives behind the module-level "use no memo": TanStack Table mutates one stable instance during render, and compiler-memoized consumers would freeze one render behind.
 // The layout math it composes (the column config contract, the font-metric widths, the slack rule) is pure and lives in @/lib/data-table-layout, and the registered features every table type is generic over live in @/lib/data-table-features; both are re-exported here so a table still has one import site.
@@ -87,14 +89,13 @@ const parseAsSorting = createParser<SortingState>({
     )
   },
   parse(value) {
-    const sorting: SortingState = []
     for (const part of value.split(",")) {
       const [id, direction] = part.split(".")
       if (id && (direction === "asc" || direction === "desc")) {
-        sorting.push({ id, desc: direction === "desc" })
+        return [{ id, desc: direction === "desc" }]
       }
     }
-    return sorting.length ? [sorting[0]] : null
+    return null
   },
   serialize(value) {
     return value.map((entry) => `${entry.id}.${entry.desc ? "desc" : "asc"}`).join(",")
@@ -111,6 +112,8 @@ const baseParsers = {
   q: parseAsString.withDefault(""),
   sort: parseAsSorting.withDefault([]),
 }
+
+const SEARCH_WAIT_MS = 300
 
 const resolveUpdater = <T,>(updater: Updater<T>, previous: T): T => {
   return typeof updater === "function" ? (updater as (old: T) => T)(previous) : updater
@@ -247,7 +250,7 @@ export const textColumn = <TData extends Partial<Record<TKey, ReactNode>>, TKey 
 
 // The generic server-driven table wiring. A page brings only what a generic hook cannot know (its columns, its fetcher, its filter ids, its column config) and spreads tableProps into DataTable. Client-side tables skip this and use useDataTableState directly.
 export const useDataTable = <TRow extends RowData>({
-  batchSize = 25,
+  batchSize = 50,
   columnConfig,
   columns,
   defaultSorting = EMPTY_SORTING,
@@ -277,13 +280,7 @@ export const useDataTable = <TRow extends RowData>({
         managedColumns
           // enableSorting: false columns are excluded, or a URL naming one would become real state that no header can show or clear
           .filter((column) => column.enableSorting !== false)
-          .map((column) =>
-            column.id
-              ? column.id
-              : "accessorKey" in column
-                ? String(column.accessorKey)
-                : undefined,
-          )
+          .map(columnId)
           .filter((id): id is string => id !== undefined),
       ),
     [managedColumns],
@@ -297,17 +294,36 @@ export const useDataTable = <TRow extends RowData>({
     sorting,
   } = useDataTableState(filterIds, defaultSorting, sortableIds)
 
-  // Defer the search term so fast typing batches requests instead of firing one per keystroke.
-  const search = useDeferredValue(globalFilter)
   const filters = useMemo(() => {
     const record: Record<string, string[]> = {}
-    for (const filter of columnFilters) {
-      if (Array.isArray(filter.value) && filter.value.length) {
-        record[filter.id] = filter.value as string[]
-      }
-    }
+    for (const { id, value } of columnFilters) record[id] = value as string[]
     return record
   }, [columnFilters])
+
+  const scope = selectionKey(filters, globalFilter, sorting)
+  // WHY: only a typed search waits, so the rows on screen stay the ones asked for before it; a sort, a filter, Reset or a new address changes the scope and asks at once.
+  const [waiting, setWaiting] = useState<{ asked: string; scope: string }>()
+  const search = waiting?.scope === scope ? waiting.asked : globalFilter
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setWaiting(undefined), SEARCH_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [waiting])
+  // WHY: Next hides a page that a person leaves and keeps its state, so a wait left on would ask for the older search on the return.
+  useEffect(() => () => setWaiting(undefined), [])
+  const onSearchChange = (updater: Updater<string | undefined>) => {
+    const next = resolveUpdater(updater, globalFilter)
+    // WHY: an emptied box asks at once, as Reset does, or a search with no rows would leave the table's empty text up for the wait.
+    setWaiting(next ? { asked: search, scope: selectionKey(filters, next, sorting) } : undefined)
+    onGlobalFilterChange(next)
+  }
+  // WHY: a sort or a filter ends the wait here and not on a changed scope, since the address catches up a moment late and would end it between two letters.
+  const endingWait =
+    <T,>(change: OnChangeFn<T>): OnChangeFn<T> =>
+    (updater) => {
+      setWaiting(undefined)
+      change(updater)
+    }
 
   const pagesKey = [queryKey, search, sorting, filters]
   // oxlint-disable perfectionist/sort-objects -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
@@ -324,15 +340,12 @@ export const useDataTable = <TRow extends RowData>({
     initialPageParam: 1,
     // The server says whether another page exists, so nothing here has to infer it from how many rows have accumulated against a total that may have moved.
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
-    placeholderData: keepPreviousData,
+    // WHY: keepPreviousData is one function for good, so the query holds on to the rows it first gave, and a change patched into them would not show
+    placeholderData: (previous) => previous,
+    // WHY: a return to the tab asks for every loaded batch again, so a quick one keeps the rows; a staleTime would also show old rows on a page opened after a change.
+    refetchOnWindowFocus: (query) => Date.now() - query.state.dataUpdatedAt > 30_000,
   })
   // oxlint-enable perfectionist/sort-objects
-
-  // Stable identity so DataTable's load-more callback and effect do not re-arm on every render.
-  const fetchNextPage = query.fetchNextPage
-  const onLoadMore = useCallback(() => {
-    fetchNextPage()
-  }, [fetchNextPage])
 
   const rows = useMemo(
     () => (query.data ? query.data.pages.flatMap((page) => page.rows) : []),
@@ -343,24 +356,47 @@ export const useDataTable = <TRow extends RowData>({
   const queryClient = useQueryClient()
   const [, redraw] = useState({})
   const refresh = () => {
-    const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
-    // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
+    // WHY: invalidating joins a view's first load instead of cancelling it, and its answer from before the write would count as fresh
+    void queryClient.cancelQueries({ queryKey: [queryKey] })
+    return queryClient.invalidateQueries({ queryKey: [queryKey] })
+  }
+  // WHY: a write's answer says what changed, so the loaded rows take it at once, not once every page has reloaded
+  const patch = (change: (row: TRow) => TRow | undefined) => {
+    queryClient.setQueriesData<InfiniteData<DataTablePage<TRow>>>(
+      { queryKey: [queryKey] },
+      (data) => {
+        if (!data) return data
+        let gone = 0
+        const pages = data.pages.map((page) => {
+          const kept = page.rows.flatMap((row) => change(row) ?? [])
+          gone += page.rows.length - kept.length
+          return { ...page, rows: kept }
+        })
+        return { ...data, pages: pages.map((page) => ({ ...page, total: page.total - gone })) }
+      },
+    )
+    // WHY: the query tells the table of a change one task later, and a cell that lets go of its own value first, as the role menu does, would show the old one until then
     redraw({})
-    return reloaded
+  }
+  const drop = (ids: string[]) => {
+    const removed = new Set(ids)
+    patch((row) => (getRowId && removed.has(getRowId(row)) ? undefined : row))
+    void refresh()
   }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
   const refreshing =
     query.fetchStatus !== "idle" && queryClient.getQueryState(pagesKey)?.isInvalidated
 
-  const scope = selectionKey(filters, search, sorting)
-  const [stored, setStored] = useState<ScopedSelection>({ key: scope, rows: {} })
-  const selection = keepSelection(stored, scope)
+  // WHY: the search asked is in the key too, so a row ticked during the wait is not ticked for the new search.
+  const selectionScope = scope + search
+  const [stored, setStored] = useState<ScopedSelection>({ key: selectionScope, rows: {} })
+  const selection = keepSelection(stored, selectionScope)
   if (selection !== stored) setStored(selection)
   const rowSelection = selection.rows
   const setRowSelection: OnChangeFn<RowSelectionState> = (updater) =>
     setStored((previous) => {
-      const current = keepSelection(previous, scope)
-      return { key: scope, rows: resolveUpdater(updater, current.rows) }
+      const current = keepSelection(previous, selectionScope)
+      return { key: selectionScope, rows: resolveUpdater(updater, current.rows) }
     })
 
   const table = useTable({
@@ -375,29 +411,36 @@ export const useDataTable = <TRow extends RowData>({
     getRowId,
     manualFiltering: true,
     manualSorting: true,
-    meta: { refresh },
-    onColumnFiltersChange,
-    onGlobalFilterChange,
+    meta: { patch, refresh },
+    onColumnFiltersChange: endingWait(onColumnFiltersChange),
+    onGlobalFilterChange: onSearchChange,
     onRowSelectionChange: setRowSelection,
-    onSortingChange,
+    onSortingChange: endingWait(onSortingChange),
     state: { columnFilters, globalFilter, rowSelection, sorting },
   })
 
+  const failure = query.error ? errorText(query.error) : undefined
+
   return {
+    drop,
     error: query.error,
     isError: query.isError,
+    patch,
     refetch: query.refetch,
     refresh,
     // The filtered model, so what the selection bar counts and what an action touches cannot drift apart on a client-filtered table.
     selected: table.getFilteredSelectedRowModel().rows.map((row) => row.original),
     table,
     tableProps: {
-      errorMessage: query.error ? query.error.message : undefined,
+      errorMessage: query.isFetchNextPageError ? "Can't load more rows." : failure,
       hasMore: query.hasNextPage && !refreshing,
       isError: query.isError,
-      isLoading: query.isPending,
+      // WHY: with every loaded row dropped and more on the server, the reload or a new view brings the next ones, so the table is loading and not empty
+      isLoading:
+        query.isPending ||
+        Boolean((refreshing || query.isPlaceholderData) && !rows.length && total),
       isLoadingMore: query.isFetchingNextPage,
-      onLoadMore,
+      onLoadMore: query.fetchNextPage,
       onRetry: query.refetch,
       table,
       total,
@@ -475,7 +518,8 @@ export const DataTable = <TData extends RowData>({
 
   // Back to the top whenever sorting, search, or filters reshape the list; these state slices keep stable identities between changes, so they work as deps directly. The virtualizer instance is stable and deliberately not a dep.
   const { columnFilters, globalFilter, sorting } = table.state
-  const filtering = Boolean(globalFilter) || columnFilters.length > 0
+  // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
+  const unfilled = globalFilter || columnFilters.length > 0 ? undefined : empty
   useEffect(() => {
     if (rowVirtualizer.getVirtualItems().length) rowVirtualizer.scrollToIndex(0)
   }, [columnFilters, globalFilter, sorting])
@@ -596,42 +640,43 @@ export const DataTable = <TData extends RowData>({
             </TableBody>
           )}
         </Table>
-        {isLoading && (
-          <div className="flex h-96 items-center justify-center">
-            <Spinner />
-          </div>
-        )}
-        {!isLoading &&
-          rows.length === 0 &&
-          // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
-          (isError ? (
-            <ErrorState description={errorMessage} onRetry={onRetry} />
-          ) : empty && !filtering ? (
-            // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>{empty.title}</EmptyTitle>
-                <EmptyDescription>{empty.description}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No results</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          ))}
-        {isLoadingMore && (
-          <div className="flex items-center justify-center py-2">
-            <Spinner />
-          </div>
-        )}
-        {isError && rows.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-            Something went wrong
-            {onRetry && <RetryButton onRetry={onRetry} />}
-          </div>
-        )}
+        {/* WHY: the table scrolls sideways on a phone, and these lines stay in view. */}
+        <div className="sticky left-0">
+          {isLoading && (
+            <div className="flex h-96 items-center justify-center">
+              <Spinner />
+            </div>
+          )}
+          {!isLoading &&
+            rows.length === 0 &&
+            // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
+            (isError ? (
+              <ErrorState
+                description={errorMessage}
+                onRetry={onRetry}
+                title="Can't load this list"
+              />
+            ) : (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>{unfilled ? unfilled.title : "No results"}</EmptyTitle>
+                  {unfilled && <EmptyDescription>{unfilled.description}</EmptyDescription>}
+                </EmptyHeader>
+              </Empty>
+            ))}
+          {isLoadingMore && (
+            <div className="flex items-center justify-center py-2">
+              <Spinner />
+            </div>
+          )}
+          {isError && rows.length > 0 && (
+            // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
+            <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
+              {errorMessage}
+              {onRetry && <RetryButton onRetry={onRetry} />}
+            </div>
+          )}
+        </div>
       </div>
       {selectionActions && selectedCount > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-20 flex justify-center">
@@ -666,8 +711,6 @@ export const DataTable = <TData extends RowData>({
   )
 }
 
-// Column header: a plain title with a bare sort icon.
-
 // Sortable column header: the title stays text so it aligns with cell content natively; the only control is the icon, a native button for keyboard and screen readers with a focus ring as its only chrome, toggling asc and desc (hiding lives in the view options). A right-aligned header mirrors the icon to the left so the title stays flush with the cell text. Falls back to a plain label for non-sortable columns.
 export const DataTableColumnHeader = <TData extends RowData, TValue>({
   className,
@@ -677,8 +720,7 @@ export const DataTableColumnHeader = <TData extends RowData, TValue>({
   column: Column<Features, TData, TValue>
 }) => {
   // meta.label is the one source for this column's header text, its measured width, and its view-options entry; a separate title prop would silently desync the width from what the header actually renders.
-  const title =
-    column.columnDef.meta && column.columnDef.meta.label ? column.columnDef.meta.label : column.id
+  const title = column.columnDef.meta?.label || column.id
   if (!column.getCanSort()) {
     return <div className={className}>{title}</div>
   }
@@ -710,8 +752,6 @@ export const DataTableColumnHeader = <TData extends RowData, TValue>({
   )
 }
 
-// Cell text: overflow behavior from the column config.
-
 // Text cells render through this so column widths never move with content. The mode comes from the column config's wrap flag through column meta: false truncates to one line with an ellipsis and reveals the full value in a tooltip only when actually cut (measured on hover); true flows onto multiple lines and lets the self-measured virtual row grow. Truncation is CSS-only, so the full value stays in the DOM and assistive tech reads it whether or not the tooltip ever opens; the tooltip is a sighted-pointer convenience, which is why the trigger takes no tab stop (one per text cell would bury the table's real controls).
 export const DataTableCellText = <TData extends RowData, TValue>({
   children,
@@ -725,8 +765,7 @@ export const DataTableCellText = <TData extends RowData, TValue>({
   const ref = useRef<HTMLSpanElement>(null)
   const [truncated, setTruncated] = useState(false)
 
-  const wrap = Boolean(column && column.columnDef.meta && column.columnDef.meta.wrap)
-  if (wrap) {
+  if (column?.columnDef.meta?.wrap) {
     return (
       <span className={cn("min-w-0 wrap-break-word whitespace-normal", className)}>{children}</span>
     )
@@ -766,7 +805,6 @@ export const DataTableRowActions = ({ children }: { children: ReactNode }) => (
   </DropdownMenu>
 )
 
-// Search box wired to the table's global filter, a children slot for faceted filters, a reset button once anything filters, and on the right the view-options toggle followed by an actions slot.
 export const DataTableToolbar = <TData extends RowData>({
   actions,
   children,
@@ -842,18 +880,15 @@ export const DataTableViewOptions = <TData extends RowData>({
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-          {columns.map((column) => {
-            const meta = column.columnDef.meta
-            return (
-              <DropdownMenuCheckboxItem
-                key={column.id}
-                checked={column.getIsVisible()}
-                onCheckedChange={(value) => column.toggleVisibility(!!value)}
-              >
-                {meta && meta.label ? meta.label : column.id}
-              </DropdownMenuCheckboxItem>
-            )
-          })}
+          {columns.map((column) => (
+            <DropdownMenuCheckboxItem
+              key={column.id}
+              checked={column.getIsVisible()}
+              onCheckedChange={(value) => column.toggleVisibility(!!value)}
+            >
+              {column.columnDef.meta?.label || column.id}
+            </DropdownMenuCheckboxItem>
+          ))}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
