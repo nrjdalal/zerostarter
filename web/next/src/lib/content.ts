@@ -76,7 +76,7 @@ export const contentSource = <K extends ContentKind>(kind: K): ContentSource<K> 
     return source.getPageTree()
   }
 
-  // Resolve relative markdown links against this kind's own source: each has its own baseUrl and file tree, so a blog or console page must not resolve against docs.
+  // WHY: each kind has its own baseUrl and file tree, so a blog or console page must not resolve against docs.
   const relativeLink = (page: PageOf<K>): ReturnType<typeof createRelativeLink> =>
     createRelativeLink(source, page)
 

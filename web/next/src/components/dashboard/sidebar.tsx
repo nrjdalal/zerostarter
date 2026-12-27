@@ -51,7 +51,7 @@ const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
 const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
 
 const orgIcon = (
-  <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
+  <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
     <RiBuildingLine className="size-4" />
   </div>
 )

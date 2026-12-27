@@ -3,7 +3,7 @@
 import { env } from "@packages/env/web-next-client"
 import { RiExternalLinkLine, RiSearchLine } from "@remixicon/react"
 import type { DefaultSearchDialogProps } from "fumadocs-ui/components/dialog/search-default"
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 
 import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { VersionLabel } from "@/components/shell/version-label"
@@ -70,8 +70,8 @@ export const DocsSearch = () => {
   const { isMobile } = useSidebar()
   const handleSearchTrigger = useSidebarClose()
 
-  const handleClick = useCallback(() => {
-    // Dispatch keyboard event for fumadocs to catch; the listener below closes the sidebar on it
+  const handleClick = () => {
+    // WHY: fumadocs opens its search on this key press, and the listener below closes the sidebar on it
     const isMac = isMacPlatform()
     const event = new KeyboardEvent("keydown", {
       bubbles: true,
@@ -82,7 +82,7 @@ export const DocsSearch = () => {
       metaKey: isMac,
     })
     document.dispatchEvent(event)
-  }, [])
+  }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
