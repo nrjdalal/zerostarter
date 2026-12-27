@@ -121,12 +121,8 @@ const NavLinks = ({ active, onNavigate }: { active?: string; onNavigate?: () => 
   })
 }
 
-const DashboardLabel = () => {
-  return useLinkStatus().pending ? (
-    <Spinner />
-  ) : (
-    <span className="animate-in duration-1000 fade-in">Dashboard</span>
-  )
+const DashboardLabel = ({ className }: { className?: string }) => {
+  return useLinkStatus().pending ? <Spinner /> : <span className={className}>Dashboard</span>
 }
 
 export const Navbar = ({ active }: { active?: string }) => {
@@ -140,6 +136,8 @@ export const Navbar = ({ active }: { active?: string }) => {
   })
 
   const [open, setOpen] = useState(false)
+  // WHY: a page that opens with the session already read shows its label at once, so a click on the logo does not blink.
+  const [fade] = useState(isPending ? "animate-in fade-in duration-1000" : undefined)
 
   return (
     <header className="fixed top-0 left-0 z-50 w-full border-b bg-background">
@@ -166,10 +164,10 @@ export const Navbar = ({ active }: { active?: string }) => {
             />
           ) : session?.user && !isBanned(session.user) ? (
             <Link href="/dashboard" className={cn(buttonVariants({ variant: "outline" }), "w-24")}>
-              <DashboardLabel />
+              <DashboardLabel className={fade} />
             </Link>
           ) : (
-            <Access labelClassName="animate-in fade-in duration-1000" />
+            <Access labelClassName={fade} />
           )}
 
           <div className="lg:-mr-2.5">

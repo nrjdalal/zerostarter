@@ -54,7 +54,7 @@ One nuance: the API routers stay mounted behind a runtime 404 guard so a fork ca
 
 A fresh fork's home (`web/next/src/app/page.tsx`) reads `features.waitlist` at runtime:
 
-- **on** it redirects to the `/waitlist` capture page;
+- **on** it is the waitlist itself, the same page as `/waitlist`, with no redirect;
 - **off** it renders a plain landing page (your product name and tagline).
 
 Flip `features.waitlist` and the home re-themes on the next request. Nothing is regenerated. (The starter's own marketing home is separate and always renders; the landing branch is for forks.)

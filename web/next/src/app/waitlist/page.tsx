@@ -4,6 +4,7 @@ import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { features, site } from "@packages/config/site"
 import { useForm } from "@tanstack/react-form"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { cn } from "cn"
 import { notFound } from "next/navigation"
 import { useState } from "react"
 
@@ -23,7 +24,7 @@ const formSchema = z.object({
 
 const WaitlistCount = () => {
   // the API returns a display-ready count (floored and rounded server-side)
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryFn: async () => {
       const { data, error } = await unwrap(apiClient.waitlist.$get())
       // swallowing the error is deliberate: the count is non-critical chrome, so a failure just hides it
@@ -32,12 +33,13 @@ const WaitlistCount = () => {
     },
     queryKey: ["waitlist-count"],
   })
+  const [fade] = useState(isPending && "animate-in duration-500 fade-in")
 
   // fixed-height slot so the count appearing never shifts the layout
   return (
     <div className="mt-10 flex h-7 items-center justify-center">
       {data && data.count > 0 && (
-        <div className="flex animate-in items-center gap-3 duration-500 fade-in">
+        <div className={cn("flex items-center gap-3", fade)}>
           <AvatarGroup>
             <Avatar className="size-7">
               <AvatarFallback className="bg-chart-2 text-xs text-white">A</AvatarFallback>
