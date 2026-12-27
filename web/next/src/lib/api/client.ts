@@ -18,9 +18,10 @@ const honoClient = hcWithType(apiUrl, {
 
 export const apiClient = honoClient.api
 
-// Standard error shape, a UserError since the API writes each message for a person, matching the jsonError envelope in api/hono/src/lib/error.ts; extras like the validation `issues` array are preserved. `code` is the API's ErrorCode union plus the transport codes unwrap itself produces.
+// Standard error shape, a UserError since the API writes each message for a person, matching the jsonError envelope in api/hono/src/lib/error.ts; extras like the validation `issues` array are preserved. `code` is the API's ErrorCode union plus the transport codes unwrap itself produces, and `status` is the HTTP one, absent when no answer came.
 export type ApiError = UserError & {
   code: ErrorCode | "NETWORK_ERROR" | "UNKNOWN_ERROR"
+  status?: number
 } & Record<string, unknown>
 
 // Success payload from the { data } envelope; a body without `data` yields never and unwrap reports it as an error.
@@ -32,12 +33,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null
 }
 
-const failed = (code: ApiError["code"], message: string, extra?: Record<string, unknown>) => ({
+const failed = (
+  code: ApiError["code"],
+  message: string,
+  status?: number,
+  extra?: Record<string, unknown>,
+) => ({
   data: null,
-  error: Object.assign(new UserError(message), extra, { code, message }),
+  error: Object.assign(new UserError(message), extra, { code, message, status }),
 })
 
-type RpcResponse = { ok: boolean; json: () => Promise<unknown> }
+type RpcResponse = { json: () => Promise<unknown>; ok: boolean; status: number }
 
 // Turn a Hono RPC call into a { data, error } result (exactly one is non-null); never throws.
 export const unwrap = async <R extends RpcResponse>(
@@ -53,9 +59,9 @@ export const unwrap = async <R extends RpcResponse>(
     const { code, message } = body.error
     // WHY: a host answers a crashed function in this same shape, with a number for its code and words of its own.
     if (typeof code === "string" && /^[A-Z]/.test(code) && typeof message === "string" && message)
-      return failed(code as ApiError["code"], message, body.error)
+      return failed(code as ApiError["code"], message, res.status, body.error)
   }
   // oxlint-disable-next-line no-console
   console.error(res, body)
-  return failed("UNKNOWN_ERROR", OUR_FAULT)
+  return failed("UNKNOWN_ERROR", OUR_FAULT, res.status)
 }
