@@ -1,6 +1,7 @@
 import { describeRoute, resolver } from "hono-openapi"
 import { z } from "zod"
 
+import { codeSamples } from "@/lib/api-reference"
 import {
   authErrorResponses,
   conflictErrorResponses,
@@ -48,15 +49,7 @@ export const route = <const O extends RouteOptions>(options: O): Handlers<O> => 
   return [
     describeRoute({
       description,
-      ...({
-        "x-codeSamples": sample && [
-          {
-            label: "hono/client",
-            lang: "typescript",
-            source: `import { apiClient, unwrap } from "@/lib/api/client"\n\n${sample}`,
-          },
-        ],
-      } as object),
+      ...({ "x-codeSamples": sample && codeSamples(sample) } as object),
       responses: {
         200: {
           content: { "application/json": { schema: resolver(z.object({ data: ok })) } },

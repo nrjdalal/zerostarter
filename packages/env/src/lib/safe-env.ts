@@ -16,10 +16,7 @@ export const getSafeEnv = (env: Record<string, unknown>, appName?: string) => {
       const isRedacted = redactKeys.some((redactKey) =>
         key.toLowerCase().includes(redactKey.toLowerCase()),
       )
-      if (isRedacted) {
-        return [key, "******** REDACTED ********"]
-      }
-      return [key, value]
+      return [key, isRedacted ? "******** REDACTED ********" : value]
     }),
   )
   if (isLocal(process.env.NODE_ENV)) {

@@ -4,7 +4,7 @@ import { join } from "pathe"
 
 import { root } from "../../../root"
 
-Object.assign(globalThis, { __BUILD_VERSION__: "1.2.3", __GIT_SHA__: "", __VERSION__: "1.2.3" })
+Object.assign(globalThis, { __BUILD_VERSION__: "1.2.3", __VERSION__: "1.2.3" })
 Object.assign(process.env, {
   NEXT_PUBLIC_API_URL: "https://api.example.com",
   NEXT_PUBLIC_APP_URL: "https://example.com",

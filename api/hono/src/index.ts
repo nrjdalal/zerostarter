@@ -103,13 +103,7 @@ socket.addEventListener("message", (event) => {
     }),
     upgradeWebSocket(() => {
       let heartbeat: ReturnType<typeof setInterval> | null = null
-      const snapshot = () =>
-        JSON.stringify({
-          environment: env.NODE_ENV,
-          message: "ok",
-          timestamp: new Date().toISOString(),
-          version: BUILD_VERSION,
-        })
+      const snapshot = () => JSON.stringify({ ...health.data, timestamp: new Date().toISOString() })
       return {
         // onClose fires on every disconnect on both adapters (Bun has no error event; ws always emits close after error), so this covers all cleanup.
         onClose() {

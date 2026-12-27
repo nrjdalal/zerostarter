@@ -48,8 +48,6 @@ export const site = {
   tagline: "Your tagline, ready when you are.",
 } as const
 
-export type Site = typeof site
-
 ${featuresBlock(features)}
 `
 }
