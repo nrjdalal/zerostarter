@@ -17,7 +17,7 @@ const { QueryClient, QueryClientProvider } = await import(
 const { NuqsTestingAdapter } = await import(
   Bun.resolveSync("nuqs/adapters/testing", fromRoot("web/next"))
 )
-const { createElement } = await import(web.resolve("react"))
+const { Activity, createElement } = await import(web.resolve("react"))
 const { flushSync } = await import(web.resolve("react-dom"))
 const { createRoot } = await import(web.resolve("react-dom/client"))
 const { DataTable, DataTableToolbar, textColumn, useDataTable } =
@@ -63,13 +63,17 @@ const mount = async (address = "") => {
   const container = document.createElement("div")
   const root = createRoot(container)
   const client = new QueryClient()
-  const open = (searchParams: string) =>
+  const open = (searchParams: string, mode = "visible") =>
     flushSync(() =>
       root.render(
         createElement(
           QueryClientProvider,
           { client },
-          createElement(NuqsTestingAdapter, { hasMemory: true, searchParams }, createElement(Rows)),
+          createElement(
+            NuqsTestingAdapter,
+            { hasMemory: true, searchParams },
+            createElement(Activity, { mode }, createElement(Rows)),
+          ),
         ),
       ),
     )
@@ -154,6 +158,29 @@ test("a page opened with a search asks for it at once, and Reset and a new addre
   page.open("?q=grace")
   await settle()
   expect(page.asked).toEqual(["ada", "", "grace"])
+})
+
+test("a new address within the wait asks for its own search at once, and only once", async () => {
+  using page = await mount()
+  await page.type("ad")
+  page.open("?q=grace")
+  await settle()
+  expect(page.asked).toEqual(["", "grace"])
+  await settle(350)
+  expect(page.asked).toEqual(["", "grace"])
+})
+
+test("a page left within the wait and opened again asks for its own search alone", async () => {
+  using page = await mount("?q=ad")
+  flushSync(() => page.data().table.setGlobalFilter("ada"))
+  await settle(40)
+  // WHY: Next hides a page that a person leaves, and keeps its state.
+  page.open("?q=ad", "hidden")
+  await settle(350)
+  const left = page.asked.length
+  page.open("?q=ad")
+  await settle(350)
+  expect(page.asked.slice(left)).toEqual(["ada"])
 })
 
 test("the selection empties at the first letter", async () => {

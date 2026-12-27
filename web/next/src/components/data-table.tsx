@@ -320,6 +320,8 @@ export const useDataTable = <TRow extends RowData>({
     const timer = setTimeout(() => setWaiting(undefined), SEARCH_WAIT_MS)
     return () => clearTimeout(timer)
   }, [waiting])
+  // WHY: Next hides a page that a person leaves and keeps its state, so a wait left on would ask for the older search on the return.
+  useEffect(() => () => setWaiting(undefined), [])
   const onSearchChange = (updater: Updater<string | undefined>) => {
     const next = resolveUpdater(updater, globalFilter)
     // WHY: an emptied box asks at once, as Reset does, or a search with no rows would leave the table's empty text up for the wait.
