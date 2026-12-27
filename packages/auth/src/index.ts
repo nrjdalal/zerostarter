@@ -105,7 +105,23 @@ export const auth = betterAuth({
       create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
       update: { after: recordLastActive },
     },
-    user: { delete: { before: deleteUser } },
+    user: {
+      create: {
+        // WHY: one answer for every address that the provider has not confirmed
+        before: async ({ emailVerified }, context) => {
+          if (emailVerified) return
+          if (context?.path === "/callback/:id") {
+            context.context.logger.error("account_not_linked")
+            throw new APIError("UNAUTHORIZED", { code: "account_not_linked" })
+          }
+          if (context?.path === "/sign-in/social") {
+            const refusal = { code: "OAUTH_LINK_ERROR", message: "account not linked" }
+            throw APIError.from("UNAUTHORIZED", refusal)
+          }
+        },
+      },
+      delete: { before: deleteUser },
+    },
   },
   hooks: {
     after: logOutOthers,

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 
+import { probe } from "../../../probe"
 import { fromRoot } from "../../../root"
 
 // WHY: the app's own hooks, with `databaseHooks.user` so a check on every new account fails here, a database in memory, and a provider the app does not have
@@ -237,4 +238,120 @@ test("a session read asks for the session and its person in one statement", asyn
   expect(statements).toHaveLength(1)
   expect(statements[0]).toContain('from "session"')
   expect(statements[0]).toContain('from "user"')
+})
+
+// WHY: the app's own hook on every new account, with a database in memory and a GitHub that is made up
+const SIGN_INS = `
+import { auth } from "@packages/auth"
+import { betterAuth } from "better-auth"
+import { memoryAdapter } from "better-auth/adapters/memory"
+
+const origin = "http://localhost:4000"
+const email = "ada@example.com"
+
+const signIn = async ({ accountId, address, route }) => {
+  const now = new Date()
+  const db = { account: [], session: [], user: [], verification: [] }
+  if (accountId) {
+    const dates = { createdAt: now, updatedAt: now }
+    db.user.push({ ...dates, email, emailVerified: true, id: "1", name: "Ada" })
+    db.account.push({ ...dates, accountId, id: "1", providerId: "github", userId: "1" })
+  }
+  const answers = {
+    "https://api.github.com/user": () => Response.json({ email, id: 7, login: "ada", name: "Ada" }),
+    "https://api.github.com/user/emails": () =>
+      address === "unread"
+        ? Response.json({ message: "Resource not accessible by integration" }, { status: 403 })
+        : Response.json([{ email, primary: true, verified: address === "confirmed" }]),
+    "https://github.com/login/oauth/access_token": () =>
+      Response.json({ access_token: "token", token_type: "bearer" }),
+  }
+  globalThis.fetch = async (input) => answers[String(input.url ?? input)]()
+  const log = []
+  console.error = (...parts) => log.push(parts.join(" "))
+  const { logger, onAPIError } = auth.options
+  const app = betterAuth({
+    baseURL: origin,
+    database: memoryAdapter(db),
+    databaseHooks: { user: auth.options.databaseHooks.user },
+    logger,
+    onAPIError,
+    secret: "test-only-made-up-secret-0123456789abcdef",
+    socialProviders: {
+      github: { clientId: "id", clientSecret: "secret", verifyIdToken: async () => true },
+    },
+  })
+  const post = (body) => {
+    const headers = { "content-type": "application/json", origin }
+    const init = { body: JSON.stringify({ ...body, provider: "github" }), headers, method: "POST" }
+    return app.handler(new Request(origin + "/api/auth/sign-in/social", init))
+  }
+  const cookies = (res) => res.headers.getSetCookie().map((line) => line.split(";")[0])
+  let res
+  if (route === "ID token") res = await post({ idToken: { accessToken: "token", token: "token" } })
+  else {
+    const start = await post({ callbackURL: "/dashboard", errorCallbackURL: "/" })
+    const state = new URL((await start.json()).url).searchParams.get("state")
+    const headers = { cookie: cookies(start).join("; ") }
+    const url = origin + "/api/auth/callback/github?code=code&state=" + state
+    res = await app.handler(new Request(url, { headers }))
+  }
+  const answer = [res.status, res.headers.get("location") ?? (await res.text())]
+  const names = cookies(res).map((cookie) => cookie.replace(/=.+/, ""))
+  return { answer: [...answer, names], log, rows: [db.user, db.account, db.session].map((rows) => rows.length) }
+}
+const out = []
+for (const each of JSON.parse(process.env.SIGN_INS)) out.push(await signIn(each))
+console.log(JSON.stringify(out))
+`
+
+type SignIn = {
+  accountId?: string
+  address: "confirmed" | "unconfirmed" | "unread"
+  route?: "ID token"
+}
+type Outcome = {
+  answer: [status: number, body: string, cookies: string[]]
+  log: string[]
+  rows: number[]
+}
+
+const signIns = async (...requests: SignIn[]): Promise<Outcome[]> =>
+  (await probe(SIGN_INS, { SIGN_INS: JSON.stringify(requests) })).answer
+
+const REFUSED: Omit<Outcome, "rows"> = {
+  answer: [302, "/?error=account_not_linked", ["better-auth.state="]],
+  log: ["[Better Auth] account_not_linked"],
+}
+const REFUSED_TOKEN: typeof REFUSED = {
+  answer: [401, `{"message":"account not linked","code":"OAUTH_LINK_ERROR"}`, []],
+  log: [],
+}
+
+test.each<[string, SignIn, typeof REFUSED]>([
+  ["the callback", { address: "unconfirmed" }, REFUSED],
+  ["an ID token", { address: "unconfirmed", route: "ID token" }, REFUSED_TOKEN],
+  ["an address list that can't be read", { address: "unread" }, REFUSED],
+])(
+  "sign-in takes only an address that the provider has confirmed: %s",
+  async (_, request, refused) => {
+    const outcomes = await signIns({ ...request, accountId: "8" }, request)
+    expect(outcomes).toEqual([
+      { ...refused, rows: [1, 1, 0] },
+      { ...refused, rows: [0, 0, 0] },
+    ])
+  },
+)
+
+test.each<[string, SignIn, rows: number[]]>([
+  [
+    "a person who has signed in with that provider before",
+    { accountId: "7", address: "unconfirmed" },
+    [1, 1, 1],
+  ],
+  ["a new person with a confirmed address", { address: "confirmed" }, [1, 1, 1]],
+])("sign-in lets in %s", async (_, request, rows) => {
+  const [outcome] = await signIns(request)
+  expect(outcome!.answer.slice(0, 2)).toEqual([302, "/dashboard"])
+  expect(outcome!.rows).toEqual(rows)
 })
