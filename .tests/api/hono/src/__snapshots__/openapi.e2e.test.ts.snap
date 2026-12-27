@@ -4475,7 +4475,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -4542,7 +4542,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -4550,7 +4550,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -4592,7 +4592,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -4600,7 +4600,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -4642,7 +4642,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "413": {
             "content": {
@@ -5035,7 +5035,7 @@ const { data, error } = await unwrap(apiClient.v1.files.presets.$get())"
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -5102,7 +5102,7 @@ const { data, error } = await unwrap(apiClient.v1.files.presets.$get())"
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -5110,7 +5110,7 @@ const { data, error } = await unwrap(apiClient.v1.files.presets.$get())"
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -5152,7 +5152,7 @@ const { data, error } = await unwrap(apiClient.v1.files.presets.$get())"
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -5160,7 +5160,7 @@ const { data, error } = await unwrap(apiClient.v1.files.presets.$get())"
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -5202,7 +5202,7 @@ const { data, error } = await unwrap(apiClient.v1.files.presets.$get())"
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "404": {
             "content": {
@@ -5404,7 +5404,7 @@ const { data, error } = await unwrap(apiClient.v1.files["{id}"].$delete())"
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -5471,7 +5471,7 @@ const { data, error } = await unwrap(apiClient.v1.files["{id}"].$delete())"
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "404": {
             "content": {
@@ -5774,7 +5774,7 @@ const { data, error } = await unwrap(apiClient.v1.files["{id}"].$get())"
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -5816,7 +5816,7 @@ const { data, error } = await unwrap(apiClient.v1.files["{id}"].$get())"
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -6060,7 +6060,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -6102,7 +6102,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
