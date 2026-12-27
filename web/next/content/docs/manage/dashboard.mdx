@@ -59,8 +59,9 @@ The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link w
 
 ## Settings
 
-`/dashboard/user/settings` (`web/next/src/app/(protected)/dashboard/user/settings/page.tsx`) is where a signed-in person looks after their own account. It runs on Better Auth's client calls, so it has no table or API route of its own:
+`/dashboard/user/settings` (`web/next/src/app/(protected)/dashboard/user/settings/page.tsx`) is where a signed-in person looks after their own account. It runs on Better Auth's client calls and the [files API](/docs/manage/file-uploads):
 
+- **Picture** (`components/picture.tsx`) shows the picked photo at once, sends it smaller, and falls back to the old one with an error under the field when it cannot be saved. **Remove** deletes an uploaded picture, or takes a GitHub or Google one off the account. The field is hidden while uploads are off.
 - **Name** saves through `updateUser`, then `router.refresh()` reads the layout again, so the sidebar shows the new name without a reload.
 - **Email** is shown only.
 - **Devices** lists the person's sessions (`listSessions`), this device first, each named from the browser and system in its stored user agent. The time beside another device is right to about a day, since Better Auth moves a session's `updatedAt` once a day. **Log out** ends one session (`revokeSession`) and **Log out others** ends all but this one (`revokeOtherSessions`). A logged-out device is sent home on its next dashboard page load, while an API call that reads the [cached session](/docs/manage/authentication#sessions-and-cookies) can still answer it for up to 5 minutes.

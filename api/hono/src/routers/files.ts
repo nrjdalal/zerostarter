@@ -4,6 +4,7 @@ import { FILE_PRESETS } from "@packages/config/files"
 import type { FilePreset } from "@packages/config/files"
 import { db, file as files, user as users } from "@packages/db"
 import { FilesError, files as storage, objectKey, removeStored } from "@packages/files"
+import { UNREADABLE_PICTURE } from "@packages/shared/errors"
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import type { Context } from "hono"
@@ -127,7 +128,7 @@ export const filesRouter = new Hono<{ Variables: Session }>()
       const { id: userId } = c.get("user")
       if (file.size > FILE_PRESETS[preset].maxSize) tooLarge()
       const pictures = await toPictures(await file.bytes(), FILE_PRESETS[preset]).catch(() => {
-        throw new ApiError(400, "BAD_REQUEST", "Can't read this picture.")
+        throw new ApiError(400, "BAD_REQUEST", UNREADABLE_PICTURE)
       })
 
       const id = crypto.randomUUID()
