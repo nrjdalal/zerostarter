@@ -67,16 +67,16 @@ What it preserves: your content, `public/`, marketing, `packages/config/src/site
 
 Before it writes anything, sync downloads the starter's public git history (about 15 MB, no login) and compares each of your committed files with every version the starter ever shipped at that path. If the history cannot be read, sync stops and changes nothing.
 
-| Your file                             | What sync does                                                              |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| Same as a version the starter shipped | Updates it                                                                  |
-| Changed by you                        | Leaves it as it is and names it                                             |
-| Deleted by you                        | Leaves it deleted and names it                                              |
-| On disk, but ignored by your git      | Leaves it as it is, and does not name it                                    |
-| New in the starter                    | Adds it, unless it is in a package or a folder you deleted                  |
-| Dropped by the starter                | Leaves it, and names it for you to delete if you never changed it           |
-| A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays |
-| A skill or `AGENTS.md`                | Follows the rules in the next two sections                                  |
+| Your file                             | What sync does                                                                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same as a version the starter shipped | Updates it                                                                                                                                                           |
+| Changed by you                        | Leaves it as it is and names it                                                                                                                                      |
+| Deleted by you                        | Leaves it deleted and names it                                                                                                                                       |
+| On disk, but ignored by your git      | Leaves it as it is, and does not name it                                                                                                                             |
+| New in the starter                    | Adds it, unless it is in a package or a folder you deleted                                                                                                           |
+| Dropped by the starter                | Leaves it, and names it for you to delete if you never changed it                                                                                                    |
+| A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays. In `patchedDependencies` your own patch wins, and a line with no patch file is left out |
+| A skill or `AGENTS.md`                | Follows the rules in the next two sections                                                                                                                           |
 
 The line `init` strips from the navbar does not count as a change of yours.
 

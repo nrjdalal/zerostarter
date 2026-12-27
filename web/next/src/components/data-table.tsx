@@ -12,7 +12,8 @@ import {
   RiMoreLine,
 } from "@remixicon/react"
 import type { RemixiconComponentType } from "@remixicon/react"
-import { keepPreviousData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import type { InfiniteData } from "@tanstack/react-query"
 import { flexRender, useTable } from "@tanstack/react-table"
 import type {
   Column,
@@ -325,7 +326,8 @@ export const useDataTable = <TRow extends RowData>({
     initialPageParam: 1,
     // The server says whether another page exists, so nothing here has to infer it from how many rows have accumulated against a total that may have moved.
     getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
-    placeholderData: keepPreviousData,
+    // WHY: keepPreviousData is one function for good, so the query holds on to the rows it first gave, and a change patched into them would not show
+    placeholderData: (previous) => previous,
   })
   // oxlint-enable perfectionist/sort-objects
 
@@ -344,10 +346,32 @@ export const useDataTable = <TRow extends RowData>({
   const queryClient = useQueryClient()
   const [, redraw] = useState({})
   const refresh = () => {
-    const reloaded = queryClient.invalidateQueries({ queryKey: [queryKey] })
-    // WHY: a write saved while a reload runs starts another, but the query redraws nothing for that, and refreshing below would keep its old answer
+    // WHY: invalidating joins a view's first load instead of cancelling it, and its answer from before the write would count as fresh
+    void queryClient.cancelQueries({ queryKey: [queryKey] })
+    return queryClient.invalidateQueries({ queryKey: [queryKey] })
+  }
+  // WHY: a write's answer says what changed, so the loaded rows take it at once, not once every page has reloaded
+  const patch = (change: (row: TRow) => TRow | undefined) => {
+    queryClient.setQueriesData<InfiniteData<DataTablePage<TRow>>>(
+      { queryKey: [queryKey] },
+      (data) => {
+        if (!data) return data
+        let gone = 0
+        const pages = data.pages.map((page) => {
+          const kept = page.rows.flatMap((row) => change(row) ?? [])
+          gone += page.rows.length - kept.length
+          return { ...page, rows: kept }
+        })
+        return { ...data, pages: pages.map((page) => ({ ...page, total: page.total - gone })) }
+      },
+    )
+    // WHY: the query tells the table of a change one task later, and a cell that lets go of its own value first, as the role menu does, would show the old one until then
     redraw({})
-    return reloaded
+  }
+  const drop = (ids: string[]) => {
+    const removed = new Set(ids)
+    patch((row) => (getRowId && removed.has(getRowId(row)) ? undefined : row))
+    void refresh()
   }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
   const refreshing =
@@ -376,7 +400,7 @@ export const useDataTable = <TRow extends RowData>({
     getRowId,
     manualFiltering: true,
     manualSorting: true,
-    meta: { refresh },
+    meta: { patch, refresh },
     onColumnFiltersChange,
     onGlobalFilterChange,
     onRowSelectionChange: setRowSelection,
@@ -384,19 +408,26 @@ export const useDataTable = <TRow extends RowData>({
     state: { columnFilters, globalFilter, rowSelection, sorting },
   })
 
+  const failure = query.error ? errorText(query.error) : undefined
+
   return {
+    drop,
     error: query.error,
     isError: query.isError,
+    patch,
     refetch: query.refetch,
     refresh,
     // The filtered model, so what the selection bar counts and what an action touches cannot drift apart on a client-filtered table.
     selected: table.getFilteredSelectedRowModel().rows.map((row) => row.original),
     table,
     tableProps: {
-      errorMessage: query.error ? errorText(query.error) : undefined,
+      errorMessage: query.isFetchNextPageError ? "Can't load more rows." : failure,
       hasMore: query.hasNextPage && !refreshing,
       isError: query.isError,
-      isLoading: query.isPending,
+      // WHY: with every loaded row dropped and more on the server, the reload or a new view brings the next ones, so the table is loading and not empty
+      isLoading:
+        query.isPending ||
+        Boolean((refreshing || query.isPlaceholderData) && !rows.length && total),
       isLoadingMore: query.isFetchingNextPage,
       onLoadMore,
       onRetry: query.refetch,
@@ -606,11 +637,7 @@ export const DataTable = <TData extends RowData>({
           rows.length === 0 &&
           // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
           (isError ? (
-            <ErrorState
-              description={errorMessage}
-              onRetry={onRetry}
-              title="Can't load this list."
-            />
+            <ErrorState description={errorMessage} onRetry={onRetry} title="Can't load this list" />
           ) : empty && !filtering ? (
             // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
             <Empty>
@@ -632,8 +659,9 @@ export const DataTable = <TData extends RowData>({
           </div>
         )}
         {isError && rows.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-            Can't load more rows. Try again.
+          // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
+          <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
+            {errorMessage}
             {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
         )}

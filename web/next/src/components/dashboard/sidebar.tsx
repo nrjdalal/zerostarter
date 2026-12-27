@@ -123,7 +123,7 @@ export const OrgSwitcher = () => {
       showSwitched(organizationId)
     } catch (error) {
       toast.add({
-        title: errorText(error, "Can't switch organization. Try again."),
+        title: errorText(error, "Can't switch. Try again."),
         type: "error",
       })
     } finally {
@@ -140,7 +140,7 @@ export const OrgSwitcher = () => {
     (!!activeOrgId && isPendingOrgs)
   const notLoaded = !activeOrg && orgsError && (
     <span className="block text-xs leading-tight whitespace-normal">
-      Can't load your organizations. Reload the page.
+      Can't load. Reload the page.
     </span>
   )
 

@@ -538,7 +538,7 @@ socket.addEventListener("message", (event) => {
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -605,7 +605,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -613,7 +613,7 @@ socket.addEventListener("message", (event) => {
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -655,7 +655,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -663,7 +663,7 @@ socket.addEventListener("message", (event) => {
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -705,7 +705,7 @@ socket.addEventListener("message", (event) => {
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -957,7 +957,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -1024,7 +1024,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -1032,7 +1032,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -1074,7 +1074,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -1082,7 +1082,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -1124,7 +1124,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -1429,7 +1429,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -1496,7 +1496,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -1504,7 +1504,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -1546,7 +1546,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -1554,7 +1554,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -1596,7 +1596,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -1829,7 +1829,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -1896,7 +1896,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -1904,7 +1904,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -1946,7 +1946,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -1954,7 +1954,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -1996,7 +1996,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "409": {
             "content": {
@@ -2376,7 +2376,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -2443,7 +2443,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -2451,7 +2451,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -2493,7 +2493,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -2501,7 +2501,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -2543,7 +2543,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -2806,7 +2806,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -2873,7 +2873,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -2881,7 +2881,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -2923,7 +2923,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -2931,7 +2931,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -2973,7 +2973,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -3230,7 +3230,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -3297,7 +3297,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -3305,7 +3305,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -3347,7 +3347,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -3355,7 +3355,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -3397,7 +3397,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -3649,7 +3649,7 @@ const { data, error } = await unwrap(
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -3716,7 +3716,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -3724,7 +3724,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -3766,7 +3766,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -3774,7 +3774,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -3816,7 +3816,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -4084,7 +4084,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -4151,7 +4151,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "401": {
             "content": {
@@ -4159,7 +4159,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -4201,7 +4201,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "403": {
             "content": {
@@ -4209,7 +4209,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 "example": {
                   "error": {
                     "code": "FORBIDDEN",
-                    "message": "Your role does not allow this.",
+                    "message": "Your role can't do this.",
                   },
                 },
                 "schema": {
@@ -4251,7 +4251,7 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                 },
               },
             },
-            "description": "Your role does not allow this.",
+            "description": "Your role can't do this.",
           },
           "429": {
             "content": {
@@ -4456,7 +4456,7 @@ const { data, error } = await unwrap(
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -4498,7 +4498,7 @@ const { data, error } = await unwrap(
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "429": {
             "content": {
@@ -4692,7 +4692,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 "example": {
                   "error": {
                     "code": "UNAUTHORIZED",
-                    "message": "You are signed out. Sign in again.",
+                    "message": "Signed out. Sign in again.",
                   },
                 },
                 "schema": {
@@ -4734,7 +4734,7 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                 },
               },
             },
-            "description": "You are signed out. Sign in again.",
+            "description": "Signed out. Sign in again.",
           },
           "429": {
             "content": {
@@ -5073,7 +5073,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                         ],
                       },
                     ],
-                    "message": "Some details are wrong. Check them.",
+                    "message": "Some details are wrong.",
                   },
                 },
                 "schema": {
@@ -5140,7 +5140,7 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                 },
               },
             },
-            "description": "Some details are wrong. Check them.",
+            "description": "Some details are wrong.",
           },
           "429": {
             "content": {

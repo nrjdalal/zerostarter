@@ -74,7 +74,7 @@ export const AccessDialog = ({
       .catch(() => ({ error: new UserError(NO_CONNECTION) }))
     if (!error) return
     toast.add({
-      title: errorText(error, `Can't start the ${name} sign-in. Try again.`),
+      title: errorText(error, `${name} sign-in failed. Try again.`),
       type: "error",
     })
     setLoader(null)
@@ -94,7 +94,7 @@ export const AccessDialog = ({
         .catch(() => {
           throw new UserError(NO_CONNECTION)
         })
-      if (error) throw new UserError(errorText(error, "The link was not sent. Try again."))
+      if (error) throw new UserError(errorText(error, "Link not sent. Try again."))
       toast.add({ title: "Check your email for the magic link!", type: "success" })
       form.reset()
     },

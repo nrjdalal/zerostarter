@@ -44,7 +44,7 @@ test.each([
     shown: "Use 254 characters or fewer.",
     value: `${"a".repeat(243)}@example.com`,
   },
-  { name: "the wrong shape says so", shown: "Enter an email like you@example.com.", value: "ada" },
+  { name: "the wrong shape says so", shown: "Enter a full email address.", value: "ada" },
 ])("a waitlist email of $name", async ({ value, shown }) => {
   const container = document.createElement("div")
   const root = createRoot(container)

@@ -65,7 +65,7 @@ describe("error state", () => {
 })
 
 describe("refresh after a write", () => {
-  test("no table restates its query key to invalidate it; each hands refresh on", async () => {
+  test("no table restates its query key to invalidate it; each hands refresh or drop on", async () => {
     const files = [
       `${TABLES.users}/data-table.tsx`,
       `${TABLES.users}/user-role-select.tsx`,
@@ -78,11 +78,22 @@ describe("refresh after a write", () => {
         file,
         invalidates: false,
       })
-      expect({ file, refreshes: /\bonDone: refresh\b|\brefresh\(\)/.test(source) }).toEqual({
+      expect({ file, refreshes: /\bonDone: drop\b|\brefresh\(\)/.test(source) }).toEqual({
         file,
         refreshes: true,
       })
     }
+  })
+
+  test("a ban and a role change are written into the rows of the people they reached", async () => {
+    const table = await read(`${TABLES.users}/data-table.tsx`)
+    for (const field of ["banned", "role"]) {
+      expect(table).toContain(`patch((row) => (ids.includes(row.id) ? { ...row, ${field} } : row))`)
+    }
+    expect(await read(`${TABLES.users}/user-role-select.tsx`)).toContain("patch(changed)")
+    expect(await read(`${TABLES.users}/data-columns.tsx`)).toContain(
+      "user.id === row.original.id ? { ...user, role } : user",
+    )
   })
 
   test("useDataTable returns refresh, invalidating every page of its own key", async () => {

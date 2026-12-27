@@ -77,8 +77,8 @@ export const describeBulk = (
 ): string => {
   const rest = failed + gone + refused
   if (!rest) return `${done} ${verb}`
-  if (gone === rest) return `${done} ${verb}, ${gone} ${gone === 1 ? "was" : "were"} already gone.`
-  if (refused === rest) return `${done} ${verb}, ${refused} not: their role is too high.`
+  if (gone === rest) return `${done} ${verb}, ${gone} already gone.`
+  if (refused === rest) return `${done} ${verb}, ${refused} not: role too high.`
   return `${done} ${verb}, ${rest} not. Try again.`
 }
 
@@ -91,7 +91,7 @@ const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string) => {
     return toast.add({ title: singular, type: "success" })
   }
   const message = describeBulk(outcome, verb)
-  // A refusal is the system working, so it stays a success; a failure is not, and green over "2 removed, 1 was already gone." overstates it.
+  // A refusal is the system working, so it stays a success; a failure is not, and green over "2 removed, 1 already gone." overstates it.
   return lost === 0
     ? toast.add({ title: message, type: "success" })
     : toast.add({ title: message, type: "warning" })
@@ -107,7 +107,7 @@ export const useBulkAction = <TRow extends { id: string }, TArg = void>({
   table,
 }: {
   message: (rows: TRow[], arg: TArg) => { singular?: string; verb: string }
-  onDone: () => void
+  onDone: (ids: string[], arg: TArg) => void
   run: (ids: string[], arg: TArg) => ReturnType<BulkCall>
   table: { resetRowSelection: () => void }
 }) => {
@@ -118,18 +118,26 @@ export const useBulkAction = <TRow extends { id: string }, TArg = void>({
   } | null>(null)
 
   const mutation = useMutation({
-    mutationFn: async ({ arg, rows }: { arg: TArg; fromSelection: boolean; rows: TRow[] }) =>
-      runBatched(
+    mutationFn: async ({ arg, rows }: { arg: TArg; fromSelection: boolean; rows: TRow[] }) => {
+      // WHY: a caller writes these into its rows, so an id the set route refused or never reached is not one
+      const ok: string[] = []
+      const outcome = await runBatched(
         rows.map((row) => row.id),
-        (ids) => run(ids, arg),
-      ),
+        async (ids) => {
+          const result = await run(ids, arg)
+          if (result.data) ok.push(...result.data.results.filter((r) => r.ok).map((r) => r.id))
+          return result
+        },
+      )
+      return { ...outcome, ok }
+    },
     onSuccess: (outcome, { arg, fromSelection, rows }) => {
       setPending(null)
       // WHY: only what the selection bar started clears the selection: a row-menu action has nothing to do with the rows someone has staged for a batch, and throwing that away is silent work lost.
       if (fromSelection) table.resetRowSelection()
       const { singular, verb } = message(rows, arg)
       toastBulk(outcome, verb, singular)
-      onDone()
+      onDone(outcome.ok, arg)
     },
   })
 

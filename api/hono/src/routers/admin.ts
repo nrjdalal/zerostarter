@@ -75,7 +75,7 @@ const ROLE_CHANGE_MESSAGES: Record<RoleChangeRefusal, string> = {
   outranked: "You can only change people below your own role.",
   "owner-only": "Only an owner can make someone an owner.",
   self: "You can't change your own role.",
-  "unknown-role": "Choose a role from the list.",
+  "unknown-role": "Choose another role.",
 }
 
 const BAN_MESSAGES: Record<BanRefusal, string> = {
@@ -613,7 +613,7 @@ export const adminRouter = new Hono<{
       }
       if (!created) {
         // Not a duplicate: the insert above either returns its row, throws, or the constraint path caught it. Reporting this as a conflict would name a cause that cannot be the cause.
-        throw new ApiError(500, "INTERNAL_SERVER_ERROR", "The rule was not saved. Try again.")
+        throw new ApiError(500, "INTERNAL_SERVER_ERROR", "Rule not saved. Try again.")
       }
       return c.json({
         data: {
@@ -664,9 +664,7 @@ export const adminRouter = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          byId.has(id)
-            ? { id, ok: true }
-            : refused(id, "NOT_FOUND", "This rule was already removed."),
+          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Rule already removed."),
         )
       })
       return c.json({ data: { results } })
@@ -754,9 +752,7 @@ export const adminRouter = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          byId.has(id)
-            ? { id, ok: true }
-            : refused(id, "NOT_FOUND", "This signup was already removed."),
+          byId.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "Signup already removed."),
         )
       })
       return c.json({ data: { results } })

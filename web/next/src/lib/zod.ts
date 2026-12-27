@@ -1,6 +1,6 @@
 import { config } from "zod/mini"
 
-export const EMAIL_SHAPE = "Enter an email like you@example.com."
+export const EMAIL_SHAPE = "Enter a full email address."
 export const atMost = (maximum: unknown) => `Use ${maximum} characters or fewer.`
 const EMPTY = "Fill this in."
 

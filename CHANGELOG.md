@@ -1,3 +1,34 @@
+## v0.1.72
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.71...v0.1.72)
+
+### 🔥 Performance
+
+- **web:** Pages load the stand-in for URL.canParse alone ([#1351](https://github.com/nrjdalal/zerostarter/pull/1351))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
+## v0.1.71
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.70...v0.1.71)
+
+### 🔥 Performance
+
+- **web:** The docs search shows results while a reader types ([#1343](https://github.com/nrjdalal/zerostarter/pull/1343))
+- **web:** A docs page loads as the mouse reaches its sidebar link ([#1344](https://github.com/nrjdalal/zerostarter/pull/1344))
+- **web:** The landing page rests after 30 seconds with no input ([#1346](https://github.com/nrjdalal/zerostarter/pull/1346))
+- **web:** The landing page's social card goes out in the screen's size ([#1350](https://github.com/nrjdalal/zerostarter/pull/1350))
+
+### 🩹 Fixes
+
+- **web:** A scroll near the end no longer cancels a table's reload ([#1341](https://github.com/nrjdalal/zerostarter/pull/1341))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.70
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.69...v0.1.70)

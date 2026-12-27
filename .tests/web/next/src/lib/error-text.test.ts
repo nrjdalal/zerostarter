@@ -41,7 +41,7 @@ describe("errorText", () => {
 
   test("a status with words of its own shows them, before the caller's", () => {
     expect(errorText({ status: 429 })).toBe("Too many tries. Wait a minute.")
-    expect(errorText({ status: 401 }, "Not saved.")).toBe("You are signed out. Sign in again.")
+    expect(errorText({ status: 401 }, "Not saved.")).toBe("Signed out. Sign in again.")
     expect(errorText({ status: 500 }, "Not saved.")).toBe("Not saved.")
   })
 })

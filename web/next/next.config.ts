@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 
 import { AVATAR_ORIGINS } from "@packages/config/limits"
-import { getSafeEnv } from "@packages/env"
+import { getBuildVersion, getSafeEnv } from "@packages/env"
 // Must stay above the web-next import: that module validates env when it evaluates, and imports hoist, so a call placed lower would run too late. bun fmt leaves a bare import in its place but sorts named imports around it, so keep this one above the web-next import by hand.
 import "@packages/env/load-dotenv"
 import { env } from "@packages/env/web-next"
@@ -95,12 +95,15 @@ const signedOut = [
   { key: "cookie", type: "header" as const, value: `(?:.*;\\s*)?${sessionCookie}=.*` },
 ]
 
+const buildVersion = getBuildVersion()
+
 const nextConfig: NextConfig = {
   // Off because this repo writes its own agent guides: the root AGENTS.md is generated (skills-manager owns its skills tables) and CLAUDE.md is a symlink to it, so a second writer would fight both. Left on, `next dev` upserts a managed block whenever it detects an AI agent, and its own text says removing it from a diff only re-creates it. The Next 16.3 docs it points at are worth reading; see the AI agents note in web/next/content/docs/getting-started/working-with-agents.mdx.
   agentRules: false,
   cacheComponents: true,
   cacheLife: { blog: { expire: 31536000, revalidate: 60 } },
-  env: { NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },
+  // WHY: the landing page writes BUILD_VERSION into its card's address, and localPatterns below allows that one address, so both take it from here and cannot differ.
+  env: { BUILD_VERSION: buildVersion, NEXT_PUBLIC_IS_PRIVATE: String(isPrivate) },
   // WHY: since 16.5, next dev writes a second managed block into AGENTS.md on every start, off for the same reason as agentRules; this also turns off Next's upgrade and security reminders in next dev and next build.
   experimental: { agentUpgrade: false, turbopackRustReactCompiler: true },
   headers: async () => [
@@ -119,7 +122,15 @@ const nextConfig: NextConfig = {
       source: "/((?!api/).*)",
     },
   ],
-  images: { formats: ["image/avif", "image/webp"], maximumDiskCacheSize: 100_000_000 },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    // WHY: the first entry is Next's own default, which takes no picture with a query.
+    localPatterns: [
+      { pathname: "**", search: "" },
+      { pathname: "/og", search: `?v=${buildVersion}` },
+    ],
+    maximumDiskCacheSize: 100_000_000,
+  },
   // Standalone is the Docker runner's input only. Vercel builds through a Next adapter, and since 16.3.0 an adapter build writes no .nft.json trace files, so the standalone copy step reads next-server.js.nft.json and fails the build with ENOENT.
   ...(!process.env.VERCEL && {
     cacheHandler: resolve(process.cwd(), "cache-handler.cjs"),
