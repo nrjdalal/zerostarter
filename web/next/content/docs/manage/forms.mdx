@@ -68,7 +68,7 @@ You write nothing for these:
 - A refused send moves the focus to the first field with an error.
 - A second click or Enter while a send runs is dropped. The fields are read-only and the button shows a spinner until it ends.
 - The focus stays where it was, during the send and after it.
-- Text typed before the page is ready is kept, and Enter and the button work with it.
+- Text typed before the page is ready is kept, and Enter and the button work with it. One case is not: a `TextareaField` that opens with a saved text goes back to that text.
 - A send that throws shows a sentence in a toast ([which words](#error-words)), and the text stays. So `onSubmit` throws what the server refused, and catches only what it words itself. A refusal the person has to act on stays on screen instead, in an `Alert` above the buttons, as the Delete account dialog in Settings does.
 - A screen reader gets the label, the hint and the error with each field.
 
@@ -703,7 +703,7 @@ const form = useForm({
 </form.FormGroup>
 ```
 
-A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `Form` checks and sends the whole. So it does the rest of `Form`'s work itself: `group.validate("submit")` drops the old error of a rule across two fields, and the focus moves to the first error. The last step's `onSubmit` catches its own failed request.
+A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `Form` checks and sends the whole. So it does the rest of `Form`'s work itself: `group.validate("submit")` drops the old error of a rule across two fields, and the focus moves to the first error. Text typed in it before the page is ready is not kept. The last step's `onSubmit` catches its own failed request.
 
 The last step sends the whole form, and drops a second send while the first runs:
 
