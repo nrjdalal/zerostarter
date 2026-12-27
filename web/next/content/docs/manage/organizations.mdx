@@ -31,7 +31,7 @@ An org has three roles from Better Auth's defaults: `owner`, `admin`, and `membe
 
 ## Reading the current context
 
-The client plugin (`web/next/src/lib/auth/client.ts`) exposes the org surface as hooks and methods on `authClient`. The starter's sidebar uses these:
+The client plugin (`web/next/src/lib/auth/client.ts`) exposes the org surface as hooks and methods on `authClient`. For example:
 
 ```ts
 import { authClient } from "@/lib/auth/client"
@@ -42,6 +42,8 @@ const { data: activeOrg } = authClient.useActiveOrganization()
 await authClient.organization.create({ name, slug })
 await authClient.organization.setActive({ organizationId })
 ```
+
+`useActiveOrganization` reads the whole organization, its members, teams and invitations included, so use it on a page that shows them. The starter's sidebar shows only a name and a slug, so it takes the active id from `useSession` and finds that organization in the list. It reads the whole organization only when the list does not hold the active one: the person has left it, which also clears it from their session, they are in more than the 100 the list returns, or it was made or joined elsewhere since the list loaded.
 
 The same plugin also provides everything the starter does not yet call: `organization.inviteMember`, `acceptInvitation`, `listInvitations`, `removeMember`, `updateMemberRole`, the team methods (`createTeam`, `setActiveTeam`, and friends, since teams are enabled), and permission checks (`hasPermission`). They work against the backend as soon as you build UI for them.
 
@@ -72,7 +74,7 @@ Capable in the backend, but with no UI (and no email) yet:
 
 <Callout type="warn" title="Role and org changes can lag ~5 minutes">
 
-Better Auth caches the session in a cookie for `maxAge: 300`, so a role or active-org change made elsewhere can take up to five minutes to appear unless the cache is bypassed. The console gate reads the session with the cache disabled for exactly this reason; the org switcher refetches its queries after each mutation so the UI stays current.
+Better Auth caches the session in a cookie for `maxAge: 300`, so a role or active-org change made elsewhere can take up to five minutes to appear unless the cache is bypassed. The console gate reads the session with the cache disabled for exactly this reason; after a switch the org switcher shows the new org at once and the auth client reads the session again, and after a create it reads the org list again too.
 
 </Callout>
 

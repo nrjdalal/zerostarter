@@ -71,7 +71,7 @@ const usersQuerySchema = z.object({
 
 // Refusals reach the user, so each says what to do rather than that something was forbidden.
 const ROLE_CHANGE_MESSAGES: Record<RoleChangeRefusal, string> = {
-  "last-owner": "Make someone else an owner first.",
+  "last-owner": "No other owner can sign in. Add one first.",
   outranked: "You can only change people below your own role.",
   "owner-only": "Only an owner can make someone an owner.",
   self: "You can't change your own role.",
@@ -310,7 +310,7 @@ export const adminRouter = new Hono<{
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
         // Counted once under the lock, then kept in step as the loop passes each person. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
-        let owners = locked.owners.length
+        let owners = locked.owners.filter((owner) => !owner.banned).length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: ActivityEvent[] = []
@@ -326,7 +326,7 @@ export const adminRouter = new Hono<{
             actorRole: actor.role,
             isSelf: actor.id === target.id,
             nextRole,
-            targetIsLastOwner: target.role === "owner" && owners <= 1,
+            targetIsLastOwner: target.role === "owner" && !target.banned && owners <= 1,
             targetRole: target.role,
           })
           if (refusal) {
@@ -334,8 +334,7 @@ export const adminRouter = new Hono<{
             continue
           }
           changed.push(id)
-          if (target.role === "owner" && nextRole !== "owner") owners -= 1
-          if (target.role !== "owner" && nextRole === "owner") owners += 1
+          if (target.role === "owner" && !target.banned && nextRole !== "owner") owners -= 1
           records.push({
             action: "role.change",
             actor,
@@ -377,7 +376,6 @@ export const adminRouter = new Hono<{
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop passes each person, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
-        // Unbanned only, where the role route counts every owner: a banned owner cannot sign in to grant anyone else, so they do not keep the install reachable, while a banned owner still outranks an admin.
         let active = locked.owners.filter((owner) => !owner.banned).length
 
         const outcomes = new Map<string, BatchOutcome>()
@@ -404,7 +402,7 @@ export const adminRouter = new Hono<{
             continue
           }
           if (banned && target.role === "owner" && !target.banned && active <= 1) {
-            outcomes.set(id, refused(id, "FORBIDDEN", "No other owner can sign in. Add one first."))
+            outcomes.set(id, refused(id, "FORBIDDEN", ROLE_CHANGE_MESSAGES["last-owner"]))
             continue
           }
           changed.push(id)
