@@ -5,7 +5,7 @@
 
 import { useSelector } from "@tanstack/react-form"
 import type { AnyFormApi } from "@tanstack/react-form"
-import { useImperativeHandle, useLayoutEffect, useRef } from "react"
+import { useEffect, useImperativeHandle, useRef } from "react"
 import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -27,7 +27,7 @@ export const Form = ({
   useImperativeHandle(ref, () => own.current!, [])
 
   // WHY: text typed before the page is ready is in the input alone, and the first render after that would clear it.
-  useLayoutEffect(() => {
+  useEffect(() => {
     for (const input of own.current!.querySelectorAll<HTMLInputElement>(TYPED)) {
       const { defaultValue, name, type, value, valueAsNumber } = input
       if (!name || value === defaultValue) continue
