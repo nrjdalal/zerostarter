@@ -11,11 +11,9 @@ test("docs.ts type-checks beside a small docs.config.ts with two pages in each c
   for (const file of [
     "packages/scripts/src/docs.ts",
     "packages/scripts/tsconfig.json",
-    "web/next/src/lib/blog-policy.ts",
-    "web/next/src/lib/docs.ts",
-    "web/next/src/lib/nav.ts",
+    "web/next/src/lib",
   ]) {
-    cpSync(fromRoot(file), join(dir, file))
+    cpSync(fromRoot(file), join(dir, file), { recursive: true })
   }
   for (const folder of ["packages/scripts/node_modules", "web/next/node_modules"]) {
     symlinkSync(fromRoot(folder), join(dir, folder))

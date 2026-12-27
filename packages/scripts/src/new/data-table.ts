@@ -3,7 +3,7 @@ import { PgTable } from "drizzle-orm/pg-core"
 import { join } from "pathe"
 
 import type { Template } from "../new"
-import { consolePage } from "./page"
+import { consolePage } from "./console-page"
 
 const SECRETS = new Set([
   "accessToken",
