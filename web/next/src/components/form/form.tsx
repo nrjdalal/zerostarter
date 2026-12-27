@@ -10,6 +10,7 @@ import type { ComponentProps } from "react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { errorText } from "@/lib/error-text"
 
 export const Form = ({
   form,
@@ -27,10 +28,7 @@ export const Form = ({
       try {
         await form.handleSubmit()
       } catch (error) {
-        toast.add({
-          title: error instanceof Error ? error.message : "Request failed",
-          type: "error",
-        })
+        toast.add({ title: errorText(error), type: "error" })
       }
       const invalid = currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")
       invalid?.focus()

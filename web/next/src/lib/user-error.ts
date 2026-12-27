@@ -1,0 +1,6 @@
+export { OUR_FAULT } from "@packages/shared/errors"
+
+// WHY: apart from error-text.ts, since every page that calls the API loads this, and only a page that shows an error of its own loads the rest.
+export class UserError extends Error {}
+
+export const NO_CONNECTION = "Can't connect. Try again."

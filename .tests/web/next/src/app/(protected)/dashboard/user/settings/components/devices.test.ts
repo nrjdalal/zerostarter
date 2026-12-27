@@ -34,6 +34,7 @@ const phone = device(
 
 let devices = [current]
 let refuse = ""
+let unreachable = ""
 let sent: { body: unknown; path: string }[] = []
 
 // WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the section's import.
@@ -41,6 +42,7 @@ const fetch = spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(
     async (url: string | URL | Request, init?: RequestInit) => {
       const path = new URL(String(url)).pathname.split("/").pop()!
+      if (path === unreachable) throw new TypeError("Failed to fetch")
       if (path === refuse) return Response.json({ message: "no" }, { status: 500 })
       if (path === "list-sessions") return Response.json(devices)
       if (!path.startsWith("revoke-")) return Response.json(null)
@@ -70,6 +72,7 @@ beforeEach(() => {
   devices = [current]
   refuse = ""
   sent = []
+  unreachable = ""
 })
 
 // WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
@@ -183,13 +186,42 @@ test.each([
   })
   const toasts = add.mock.calls.map(([options]) => options)
   add.mockRestore()
-  expect(toasts).toEqual([{ title: "Failed to log out. Please try again.", type: "error" }])
+  expect(toasts).toEqual([{ title: "Log out failed. Try again.", type: "error" }])
+})
+
+test("a reload that fails after a log out keeps the list and shows its cause", async () => {
+  devices = [current, phone]
+  await withDevices(async (host) => {
+    refuse = "list-sessions"
+    host.querySelector<HTMLElement>('[aria-label="Log out Safari on iPhone"]')!.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(rows(host)).toHaveLength(2)
+    expect(host.textContent).toContain("Something went wrong. Try again.")
+    expect(host.textContent).not.toContain("Can't load your devices.")
+  })
+})
+
+test("with no connection, the first load and a reload both say so", async () => {
+  devices = [current, phone]
+  unreachable = "list-sessions"
+  await withDevices(async (host) => {
+    expect(rows(host)).toHaveLength(0)
+    expect(host.textContent).toContain("Can't connect. Try again.")
+  })
+  unreachable = ""
+  await withDevices(async (host) => {
+    unreachable = "list-sessions"
+    host.querySelector<HTMLElement>('[aria-label="Log out Safari on iPhone"]')!.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(rows(host)).toHaveLength(2)
+    expect(host.textContent).toContain("Can't connect. Try again.")
+  })
 })
 
 test("a list that fails to load comes back on Try again", async () => {
   refuse = "list-sessions"
   await withDevices(async (host) => {
-    expect(host.textContent).toContain("Something went wrong")
+    expect(host.textContent).toContain("Can't load your devices.")
     refuse = ""
     host.querySelector("button")!.click()
     await new Promise((resolve) => setTimeout(resolve, 50))

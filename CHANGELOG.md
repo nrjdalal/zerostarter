@@ -1,3 +1,99 @@
+## v0.1.72
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.71...v0.1.72)
+
+### 🔥 Performance
+
+- **web:** Pages load the stand-in for URL.canParse alone ([#1351](https://github.com/nrjdalal/zerostarter/pull/1351))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
+## v0.1.71
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.70...v0.1.71)
+
+### 🔥 Performance
+
+- **web:** The docs search shows results while a reader types ([#1343](https://github.com/nrjdalal/zerostarter/pull/1343))
+- **web:** A docs page loads as the mouse reaches its sidebar link ([#1344](https://github.com/nrjdalal/zerostarter/pull/1344))
+- **web:** The landing page rests after 30 seconds with no input ([#1346](https://github.com/nrjdalal/zerostarter/pull/1346))
+- **web:** The landing page's social card goes out in the screen's size ([#1350](https://github.com/nrjdalal/zerostarter/pull/1350))
+
+### 🩹 Fixes
+
+- **web:** A scroll near the end no longer cancels a table's reload ([#1341](https://github.com/nrjdalal/zerostarter/pull/1341))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
+## v0.1.70
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.69...v0.1.70)
+
+### 🚀 Enhancements
+
+- **auth:** Sign-up and organization logos take pictures from your listed hosts ([#1300](https://github.com/nrjdalal/zerostarter/pull/1300))
+- **auth:** Account deletion asks for another owner who can sign in ([#1320](https://github.com/nrjdalal/zerostarter/pull/1320))
+- **ci:** The build fails when a page loads over 8 KB more than its number ([#1311](https://github.com/nrjdalal/zerostarter/pull/1311))
+
+### 🔥 Performance
+
+- **ci:** The e2e images build while the database starts and migrates ([#1297](https://github.com/nrjdalal/zerostarter/pull/1297))
+- **scripts:** Bun run new runs the one generator its templates need ([#1298](https://github.com/nrjdalal/zerostarter/pull/1298))
+- **web:** A page loads only the site fields it reads ([#1291](https://github.com/nrjdalal/zerostarter/pull/1291))
+- **ci:** The e2e check stops its containers at once ([#1308](https://github.com/nrjdalal/zerostarter/pull/1308))
+- **ci:** The build check works out its cache key once, and only canary saves ([#1306](https://github.com/nrjdalal/zerostarter/pull/1306))
+- **ci:** The tests start at once, with no job before or after them ([#1305](https://github.com/nrjdalal/zerostarter/pull/1305))
+- **web:** The dashboard loads the docs only when you go to their link ([#1314](https://github.com/nrjdalal/zerostarter/pull/1314))
+- **auth:** The database answers a sign-in read in one trip ([#1322](https://github.com/nrjdalal/zerostarter/pull/1322))
+- **web:** The home page badge closes its socket in a hidden tab ([#1323](https://github.com/nrjdalal/zerostarter/pull/1323))
+- **web:** Pages that do not exist are not stored on the server ([#1318](https://github.com/nrjdalal/zerostarter/pull/1318))
+- **api:** A bulk role change or ban writes once ([#1331](https://github.com/nrjdalal/zerostarter/pull/1331))
+- **web:** Every page loads 14 KB less, with no styles for parts that nothing imports ([#1319](https://github.com/nrjdalal/zerostarter/pull/1319))
+- **web:** Most pages load 40 to 150 KB less ([#1309](https://github.com/nrjdalal/zerostarter/pull/1309))
+- **web:** The server folder is 17 MB smaller ([#1332](https://github.com/nrjdalal/zerostarter/pull/1332))
+- **web:** A table scroll redraws no row that is already on screen ([#1342](https://github.com/nrjdalal/zerostarter/pull/1342))
+
+### 🩹 Fixes
+
+- **ci:** The test checks carry their workflow's name ([#1302](https://github.com/nrjdalal/zerostarter/pull/1302))
+- **api:** The API docs setting covers every docs page ([#1317](https://github.com/nrjdalal/zerostarter/pull/1317))
+- **ci:** The workflows look at this repo's own pull requests ([#1325](https://github.com/nrjdalal/zerostarter/pull/1325))
+- **web:** A page whose file name is not in a to z opens on its first visit ([#1335](https://github.com/nrjdalal/zerostarter/pull/1335))
+- **web:** A long address stays in its box, and a docs page holds its place ([#1333](https://github.com/nrjdalal/zerostarter/pull/1333))
+- Times, the crash page, the sitemap and a failed commit say the right thing ([#1330](https://github.com/nrjdalal/zerostarter/pull/1330))
+- **api:** The API's request log shows the names in a query, without their values ([#1321](https://github.com/nrjdalal/zerostarter/pull/1321))
+- **web:** A later-dated post's text version and picture open on its date ([#1338](https://github.com/nrjdalal/zerostarter/pull/1338))
+- **web:** The dev server accepts an app address under a two-part ending such as .co.uk ([#1327](https://github.com/nrjdalal/zerostarter/pull/1327))
+
+### 💅 Refactors
+
+- **cli:** The command line tool is shorter ([#1329](https://github.com/nrjdalal/zerostarter/pull/1329))
+- **scripts:** The build and generator scripts are shorter ([#1334](https://github.com/nrjdalal/zerostarter/pull/1334))
+- **ci:** The labeler and the changelog step are shorter ([#1337](https://github.com/nrjdalal/zerostarter/pull/1337))
+
+### 📖 Documentation
+
+- Upgrade notes for the test shards ([#1328](https://github.com/nrjdalal/zerostarter/pull/1328))
+- Comments and samples that repeat something are gone ([#1326](https://github.com/nrjdalal/zerostarter/pull/1326))
+
+### 📦 Build
+
+- **deps:** Refresh every dependency, typescript 7.1 included ([#1301](https://github.com/nrjdalal/zerostarter/pull/1301))
+
+### ✅ Tests
+
+- Cut the tests that catch nothing, and make the slow ones fast ([#1303](https://github.com/nrjdalal/zerostarter/pull/1303))
+- Tests share their set-up in place of copies ([#1336](https://github.com/nrjdalal/zerostarter/pull/1336))
+- A temp folder has its long name on Windows ([#1347](https://github.com/nrjdalal/zerostarter/pull/1347))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.69
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.68...v0.1.69)

@@ -3,6 +3,7 @@ import {
   account,
   db,
   invitation,
+  logError,
   member,
   organization,
   session,
@@ -21,6 +22,7 @@ import { deleteUser } from "@/delete-user"
 import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
+import { logOutOthers } from "@/log-out-others"
 import { adapterConfig, schemaOptions } from "@/schema"
 
 // The app host's tldts breakdown, inlined at build by @packages/scripts/src/generate-env.ts (see tsdown.config.ts define), so no Public Suffix List ships at runtime. A runtime .localhost host (portless dev, injected after the build) overrides it so web and api share the cookie.
@@ -42,13 +44,9 @@ const nonApiOrigins = [
     }).filter((o) => o && o !== apiOrigin),
   ),
 ]
-const webOrigin = isPrivate
-  ? env.HONO_WEB_URL
-    ? new URL(env.HONO_WEB_URL).origin
-    : nonApiOrigins[0]
-  : undefined
+const webOrigin = env.HONO_WEB_URL ? new URL(env.HONO_WEB_URL).origin : nonApiOrigins[0]
 
-// HONO_WEB_URL names the web origin explicitly. Without it, a public-suffix host infers the first non-api HONO_TRUSTED_ORIGINS entry: with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
+// HONO_WEB_URL names the web origin explicitly. Without it, the first non-api HONO_TRUSTED_ORIGINS entry is inferred, for where a failed sign-in lands and for a public-suffix host's baseURL. On such a host, with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
 if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
   console.warn(
     `[auth] HONO_APP_URL is a public-suffix host but no HONO_TRUSTED_ORIGINS entry differs from it, so baseURL falls back to the api and sign-in cannot complete (cross-origin OAuth will fail). Set HONO_WEB_URL to your web origin, or use a custom domain.`,
@@ -81,8 +79,8 @@ const listedPicture = (value: unknown) => {
   throw new APIError("BAD_REQUEST", {
     message:
       url?.hostname && !AVATAR_ORIGINS.includes(`https://${url.hostname}`)
-        ? `Pictures from ${url.hostname} are not allowed.`
-        : "This picture address is not allowed.",
+        ? `Can't use pictures from ${url.hostname}.`
+        : "Can't use this picture.",
   })
 }
 
@@ -95,7 +93,7 @@ const HOST_HEADERS = {
 const hostHeader = Object.entries(HOST_HEADERS).find(([name]) => process.env[name])?.[1]
 
 export const auth = betterAuth({
-  baseURL: webOrigin ?? env.HONO_APP_URL,
+  baseURL: (isPrivate && webOrigin) || env.HONO_APP_URL,
   database: drizzleAdapter(db, {
     ...adapterConfig,
     schema: {
@@ -118,6 +116,7 @@ export const auth = betterAuth({
     user: { delete: { before: deleteUser } },
   },
   hooks: {
+    after: logOutOthers,
     before: createAuthMiddleware(async ({ body, path }) => {
       const field = PICTURE_FIELDS[path]
       const inData = path === "/organization/update"
@@ -127,7 +126,11 @@ export const auth = betterAuth({
       return { context: { body: inData ? { data: picture } : picture } }
     }),
   },
+  // WHY: the library's own lines go through the same log as ours.
+  logger: { log: (_level, message, ...parts) => logError(`[Better Auth] ${message}`, ...parts) },
   onAPIError: {
+    // WHY: with none, a sign-in that fails before its own page is known ends on the library's page.
+    errorURL: webOrigin,
     throw: true,
   },
   session: {

@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../../root"
-
-const API = fromRoot("api/hono")
+import { probe } from "../../../../probe"
 
 const ORGANIZATIONS = `
 import { features } from "@packages/config/site"
@@ -18,29 +16,10 @@ for (const on of [false, true]) {
 console.log(JSON.stringify(out))
 `
 
-const run = async (probe: string, env: Record<string, string> = {}) => {
-  const proc = Bun.spawn([process.execPath, "-e", probe], {
-    cwd: API,
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-      ...env,
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [out, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited])
-  expect(code).toBe(0)
-  return JSON.parse(out.trim().split("\n").at(-1)!)
-}
-
 test("the organization routes 404 while features.organizations is off, and reach Better Auth while it is on", async () => {
-  const status = await run(ORGANIZATIONS)
-  expect(status.off).toBe(404)
-  expect(status.on).not.toBe(404)
+  const { answer } = await probe(ORGANIZATIONS)
+  expect(answer.off).toBe(404)
+  expect(answer.on).not.toBe(404)
 })
 
 const DOCS = `
@@ -64,13 +43,13 @@ console.log(JSON.stringify({ off, on }))
 `
 
 test("the API docs setting covers every docs page", async () => {
-  const { off, on } = await run(DOCS)
-  expect(off).toEqual(Array(8).fill(404))
-  expect(on).toEqual(Array(4).fill(200))
+  const { answer } = await probe(DOCS)
+  expect(answer.off).toEqual(Array(8).fill(404))
+  expect(answer.on).toEqual(Array(4).fill(200))
 })
 
-const signIn = (cases: string, env: Record<string, string> = {}) =>
-  run(
+const signIn = async (cases: string, env: Record<string, string> = {}) => {
+  const { answer } = await probe(
     `
 import { routes } from "./src/index"
 
@@ -102,6 +81,8 @@ console.log(JSON.stringify({ ${cases} }))
       ...env,
     },
   )
+  return answer
+}
 
 test("sign-in reads the visitor's address from the named header", async () => {
   const cases = `

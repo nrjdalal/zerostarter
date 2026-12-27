@@ -55,13 +55,31 @@ test("the dialog awaits onCreated inside its try, so the switcher keeps loading 
   expect(submit).toContain("await onCreated(result.data.id)\n        }\n      } finally {")
 })
 
+test("a name of spaces alone is too short", async () => {
+  const root = createRoot(document.createElement("div"))
+  const nothing = () => {}
+  const props = { onCreated: async () => {}, open: true, setOpen: nothing }
+  flushSync(() =>
+    root.render(createElement(CreateOrgDialog, { ...props, setOrgTransitioning: nothing })),
+  )
+  const input = document.querySelector<HTMLInputElement>("#create-org input")!
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "    ")
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+  document
+    .querySelector("#create-org")!
+    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const words = document.querySelector("#create-org [role=alert]")?.textContent
+  flushSync(() => root.unmount())
+  expect(words).toBe("Use at least 2 characters.")
+})
+
 const failed = {
-  title:
-    "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
+  title: "Your organization is ready. Reload to open it.",
   type: "error",
 }
 const switched = { title: "Organization created!", type: "success" }
-const notCreated = { title: "Failed to create organization", type: "error" }
+const notCreated = { title: "Organization not created. Try again.", type: "error" }
 
 test.each([
   { name: "a switch that passes", created: 1, shown: switched },
@@ -71,7 +89,7 @@ test.each([
     name: "a create that is refused",
     createAnswer: refused,
     open: true,
-    shown: { title: "no", type: "error" },
+    shown: notCreated,
   },
   { name: "a create that is dropped", createAnswer: dropped, open: true, shown: notCreated },
 ])(
@@ -80,6 +98,7 @@ test.each([
     create = createAnswer
     setActive = activeAnswer
     const add = spyOn(toast, "add")
+    const log = spyOn(console, "error").mockImplementation(() => {})
     const onCreated = mock(async () => {})
     const setOpen = mock<(open: boolean) => void>(() => {})
     const settled = Promise.withResolvers<void>()
@@ -104,10 +123,13 @@ test.each([
     const { value } = input
     flushSync(() => root.unmount())
     add.mockRestore()
+    const reasons = log.mock.calls.length
+    log.mockRestore()
     expect(stuck).toBe(false)
     expect(value).toBe(open ? "Acme" : "")
     expect(onCreated).toHaveBeenCalledTimes(created)
     expect(setOpen.mock.calls).toEqual(open ? [] : [[false]])
     expect(toasts).toEqual([shown])
+    expect(reasons).toBe(shown === switched ? 0 : 1)
   },
 )

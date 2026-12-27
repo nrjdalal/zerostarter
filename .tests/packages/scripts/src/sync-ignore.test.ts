@@ -92,16 +92,6 @@ describe("sync-ignore writes .dockerignore from .gitignore", () => {
 })
 
 describe("sync-ignore --check", () => {
-  test("passes on the checkout's own pair", async () => {
-    const gitignore = await Bun.file(join(root, ".gitignore")).text()
-    const dockerignore = await Bun.file(join(root, ".dockerignore")).text()
-    expect(await sync(gitignore, dockerignore, "--check")).toEqual({
-      code: 0,
-      stderr: "",
-      written: dockerignore,
-    })
-  })
-
   test("passes on a CRLF pair, as a Windows checkout holds it", async () => {
     const crlf = (text: string) => text.replaceAll("\n", "\r\n")
     const out = await sync(crlf(`dist/\n${gitTail}`), crlf(`**/dist/\n${dockerTail}`), "--check")

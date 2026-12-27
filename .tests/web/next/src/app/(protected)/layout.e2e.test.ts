@@ -15,13 +15,13 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
   test("an anonymous visitor is sent home", async () => {
     const response = await new Client(WEB).fetch("/dashboard")
     expect(response.status).toBe(307)
-    expect(response.headers.get("location")).toBe("/")
+    expect(response.headers.get("location")).toBe("/?error=signed_out")
   })
 
   test("an anonymous visitor's client navigation is sent home", async () => {
     const response = await new Client(WEB).fetch("/dashboard", { headers: { rsc: "1" } })
     expect(response.status).toBe(307)
-    expect(response.headers.get("location")).toBe("/")
+    expect(response.headers.get("location")).toBe("/?error=signed_out")
   })
 
   test("the signed-in agent gets the dashboard", async () => {

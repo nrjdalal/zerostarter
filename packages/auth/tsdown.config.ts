@@ -29,7 +29,7 @@ if (existsSync(generatedPath)) {
   )
 }
 
-// @packages/config stays a devDependency on purpose: tsdown inlines it, so the built dist has no runtime dependency to resolve. Moving it to dependencies makes dist import it at runtime, which then has to resolve inside the pruned Docker image and the Vercel bundle.
+// @packages/config and @packages/shared stay devDependencies on purpose: tsdown inlines them, so the built dist has no runtime dependency to resolve. Moving one to dependencies makes dist import it at runtime, which then has to resolve inside the pruned Docker image and the Vercel bundle.
 export default definePackageConfig({
   name: "@packages/auth",
   define: { __DERIVED_TLDTS__: JSON.stringify(breakdown) },

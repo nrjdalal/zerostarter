@@ -34,5 +34,6 @@ if (env.NODE_ENV === "production") {
 }
 
 export * from "@/console"
+export * from "@/log-error"
 export * from "@/schema"
 export type * from "@/types"

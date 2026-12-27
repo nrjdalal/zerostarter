@@ -1,7 +1,8 @@
 import { auth } from "@packages/auth"
 import { site } from "@packages/config/site"
-import { db, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
+import { db, logError, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
 import { env } from "@packages/env/api-hono"
+import { ACCOUNT_BLOCKED } from "@packages/shared/errors"
 import { isAPIError } from "better-auth/api"
 import { makeSignature } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
@@ -52,7 +53,7 @@ export const agentsRouter = new Hono()
         )
         created = true
       } catch (err) {
-        console.error("POST /api/agents/sign-in-as createUser failed:", err)
+        logError("POST /api/agents/sign-in-as createUser failed:", err)
         const raced = await ctx.internalAdapter.findUserByEmail(AGENT_EMAIL)
         if (!raced) return fail("user creation failed")
         user = raced.user
@@ -76,7 +77,7 @@ export const agentsRouter = new Hono()
 
     const session = await ctx.internalAdapter.createSession(user.id).catch((err: unknown) => {
       if (isAPIError(err) && err.body?.code === "BANNED_USER") {
-        throw new ApiError(403, "FORBIDDEN", err.message)
+        throw new ApiError(403, "FORBIDDEN", ACCOUNT_BLOCKED)
       }
       throw err
     })

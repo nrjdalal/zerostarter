@@ -43,7 +43,7 @@ if (features.organizations) {
             const send = window.fetch
             window.fetch = (input, init) =>
               /organization\\/(create|set-active)$/.test(input.url ?? input)
-                ? new Promise((resolve) => setTimeout(resolve, 100)).then(() => Response.json({ message: "The server said no" }, { status: 500 }))
+                ? new Promise((resolve) => setTimeout(resolve, 100)).then(() => Response.json({ message: "Internal words" }, { status: 500 }))
                 : send(input, init)
           }`,
           })
@@ -77,7 +77,7 @@ if (features.organizations) {
           await click(trigger)
           await click(find("No organization selected"))
           await click(find("Toast Acme"))
-          expect(await readToast("Failed to switch organization")).toBe(true)
+          expect(await readToast("Can't switch. Try again.")).toBe(true)
           expect(await view.evaluate<string>("document.cookie")).not.toContain("last-active-org")
 
           await click(find("No organization selected"))
@@ -86,7 +86,7 @@ if (features.organizations) {
           await view.evaluate(until(`document.activeElement === ${input}`))
           await view.type("Initech")
           await click(`document.querySelector("#create-org [type=submit]")`)
-          expect(await readToast("The server said no")).toBe(true)
+          expect(await readToast("Organization not created. Try again.")).toBe(true)
           expect(await view.evaluate(`!!${input}`)).toBe(true)
         } finally {
           await agent.send("POST", "/api/auth/organization/delete", { organizationId: org.id })

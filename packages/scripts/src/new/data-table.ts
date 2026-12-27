@@ -255,7 +255,7 @@ export const admin${pascal}Router = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          ids.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "${title} not found"),
+          ids.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "${title} already removed."),
         )
       })
       return c.json({ data: { results } })
@@ -386,7 +386,7 @@ export const ${pascal}DataTable = () => {
     () => ${camel}Columns((row) => remove.ask([row], { arg: undefined, fromSelection: false })),
     [],
   )
-  const { refresh, selected, table, tableProps } = useDataTable({
+  const { drop, selected, table, tableProps } = useDataTable({
     columnConfig: ${camel}ColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -398,7 +398,7 @@ export const ${pascal}DataTable = () => {
 
   const remove = useBulkAction<${pascal}Row>({
     message: (rows) => ({ singular: \`Removed \${rows[0].id}\`, verb: "removed" }),
-    onDone: refresh,
+    onDone: drop,
     run: (ids) => unwrap(${client}.$delete({ json: { ids } })),
     table,
   })
@@ -480,7 +480,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("api/hono/src/routers/admin-${kebab}.
         data: {
           results: [
             { id: ROW_ID, ok: true },
-            { id: "e2e-missing", code: "NOT_FOUND", message: "${title} not found", ok: false },
+            { id: "e2e-missing", code: "NOT_FOUND", message: "${title} already removed.", ok: false },
           ],
         },
       })

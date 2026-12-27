@@ -8,7 +8,7 @@ const until = (condition: string) => `new Promise((resolve) => {
   read()
 })`
 
-const SHOWN = `document.body.innerText.match(/Failed to load|Something went wrong/)?.[0]`
+const SHOWN = `document.body.innerText.match(/Can't open this|Can't load this page/)?.[0]`
 
 // WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
 const LOSE_CHUNKS = `{
@@ -77,7 +77,7 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
         await view.evaluate("window.lost = true")
         await open()
         await view.evaluate(until(SHOWN))
-        expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
+        expect(await view.evaluate<string>(SHOWN)).toBe("Can't open this")
         await view.evaluate("window.lost = false")
         // WHY: the message shows once one chunk has failed, and a click while another still fails closes the dialog again.
         await view.evaluate(until("window.failing === 0"))
@@ -87,3 +87,22 @@ describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
     },
   )
 })
+
+test.skipIf(!enabled)(
+  "a refused sign-in shows its words, and a lost file leaves the page as it is",
+  async () => {
+    // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
+    await using view = new Bun.WebView({ backend: { type: "chrome", url: false } })
+    const address = `${WEB}/no-such-page?error=state_mismatch`
+    await view.navigate(address)
+    await view.evaluate(until(`document.body.innerText.includes("That sign-in has ended.")`))
+    await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
+      source: `${LOSE_CHUNKS}; window.lost = true`,
+    })
+    await view.navigate(address)
+    await view.evaluate(until("window.failing === 0 && Object.keys(window.misses).length"))
+    await view.evaluate("new Promise((resolve) => setTimeout(resolve, 500))")
+    expect(await view.evaluate<string>("document.body.innerText")).toContain("Login")
+    expect(await view.evaluate<string | null>(`${SHOWN} ?? null`)).toBeNull()
+  },
+)

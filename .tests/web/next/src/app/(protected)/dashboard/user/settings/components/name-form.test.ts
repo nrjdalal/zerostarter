@@ -101,7 +101,7 @@ test.each([
       fieldError: undefined,
       refreshes: 0,
       sent: ["Jane Roe"],
-      toasts: [{ title: "Failed to update your name. Please try again.", type: "error" }],
+      toasts: [{ title: "Your name was not saved. Try again.", type: "error" }],
     },
   ],
   [
@@ -112,7 +112,7 @@ test.each([
       fieldError: undefined,
       refreshes: 0,
       sent: ["Jane Roe"],
-      toasts: [{ title: "Failed to update your name. Please try again.", type: "error" }],
+      toasts: [{ title: "Your name was not saved. Try again.", type: "error" }],
     },
   ],
   [

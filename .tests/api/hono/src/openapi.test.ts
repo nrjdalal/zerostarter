@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../root"
+import { probe } from "../../../probe"
 
 const ROUTES_PROBE = `
 import options, { routes } from "./src/index"
@@ -31,36 +31,13 @@ type SchemaNode = {
 }
 type Media = { example?: unknown; examples?: unknown; schema?: SchemaNode }
 type Operation = {
-  parameters?: {
-    example?: unknown
-    examples?: unknown
-    in: string
-    name: string
-    schema?: SchemaNode
-  }[]
+  parameters?: (Media & { in: string; name: string })[]
   requestBody?: { content?: Record<string, Media> }
   responses?: Record<string, { content?: Record<string, Media> }>
 }
 
-const { exposed, spec } = (() => {
-  const proc = Bun.spawnSync([process.execPath, "-e", ROUTES_PROBE], {
-    cwd: fromRoot("api/hono"),
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      PORT: "0",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "inherit",
-  })
-  // WHY: logger() prints each request Hono sees to stdout, so the probe's answer is the last line.
-  return JSON.parse(proc.stdout.toString().trim().split("\n").at(-1)!) as {
-    exposed: string[]
-    spec: Spec
-  }
-})()
+const { answer } = await probe(ROUTES_PROBE, { PORT: "0" })
+const { exposed, spec }: { exposed: string[]; spec: Spec } = answer
 
 // WHY: the routes with no spec entry on purpose, each with its reason; a route that gains one leaves this list.
 const UNDOCUMENTED: Record<string, string> = {
