@@ -19,6 +19,8 @@ The navbar's Login button reads the code in render and shows its sentence at the
 - **GitHub**: `GITHUB_CLIENT_ID` + `GITHUB_CLIENT_SECRET`
 - **Google**: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`
 
+**Sign-in takes only an address that the provider has confirmed.** A GitHub App needs the permission to read email addresses (Account permissions > Email addresses > Read-only).
+
 `packages/auth/src/index.ts` builds `socialProviders` conditionally from those vars and exports the resulting `enabledSocialProviders`. Adding a brand-new provider is a small code change: register it conditionally there, then add a button in `web/next/src/components/common/access-dialog.tsx`.
 
 **A profile update, an email sign-up and an organization logo take a picture address only from GitHub, Google or a host you add.** A sign-in through a provider keeps the provider's picture. Put a new provider's picture host in `AVATAR_ORIGINS` (`packages/config/src/limits.ts`) as `https://pictures.example.com`, with no slash at the end, since the web's [`img-src`](/docs/manage/security-headers) reads the same list. Addresses already stored stay as they are.
