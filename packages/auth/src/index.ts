@@ -37,7 +37,7 @@ const nonApiOrigins = [
   ...new Set(
     env.HONO_TRUSTED_ORIGINS.map((o) => {
       try {
-        return new URL(o).origin
+        return o.includes("?") ? "" : new URL(o).origin
       } catch {
         return ""
       }

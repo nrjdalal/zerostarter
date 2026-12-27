@@ -46,6 +46,14 @@ test("a sign-in and a write are both refused from any other address", async () =
   )
 })
 
+test("an entry with a ? trusts only what it matches", async () => {
+  const [matched, other] = ["https://example.com", "https://example.co"]
+  expect(await answers([matched, other], "https://example.co?")).toEqual({
+    [matched]: TAKEN,
+    [other]: REFUSED,
+  })
+})
+
 test("a Vercel preview signs in and writes only while its address is trusted", async () => {
   expect(await answers([PREVIEW], WEB)).toEqual({ [PREVIEW]: REFUSED })
   expect(await answers([PREVIEW], `${WEB},https://app-git-*.vercel.app`)).toEqual({
