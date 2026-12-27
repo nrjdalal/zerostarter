@@ -72,14 +72,17 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          render={
-            <Link href="/dashboard/user/settings" className="cursor-pointer" onClick={close} />
-          }
-        >
-          <RiSettings3Line />
-          Settings
-        </DropdownMenuItem>
+        {/* WHY: the page is the person's own account in the dashboard, and in the console "Settings" reads as the site's */}
+        {area !== "console" && (
+          <DropdownMenuItem
+            render={
+              <Link href="/dashboard/user/settings" className="cursor-pointer" onClick={close} />
+            }
+          >
+            <RiSettings3Line />
+            Settings
+          </DropdownMenuItem>
+        )}
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
