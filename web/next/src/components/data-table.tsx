@@ -610,36 +610,43 @@ export const DataTable = <TData extends RowData>({
             </TableBody>
           )}
         </Table>
-        {isLoading && (
-          <div className="flex h-96 items-center justify-center">
-            <Spinner />
-          </div>
-        )}
-        {!isLoading &&
-          rows.length === 0 &&
-          // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
-          (isError ? (
-            <ErrorState description={errorMessage} onRetry={onRetry} title="Can't load this list" />
-          ) : (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>{unfilled ? unfilled.title : "No results"}</EmptyTitle>
-                {unfilled && <EmptyDescription>{unfilled.description}</EmptyDescription>}
-              </EmptyHeader>
-            </Empty>
-          ))}
-        {isLoadingMore && (
-          <div className="flex items-center justify-center py-2">
-            <Spinner />
-          </div>
-        )}
-        {isError && rows.length > 0 && (
-          // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
-          <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
-            {errorMessage}
-            {onRetry && <RetryButton onRetry={onRetry} />}
-          </div>
-        )}
+        {/* WHY: the table scrolls sideways on a phone, and these lines stay in view. */}
+        <div className="sticky left-0">
+          {isLoading && (
+            <div className="flex h-96 items-center justify-center">
+              <Spinner />
+            </div>
+          )}
+          {!isLoading &&
+            rows.length === 0 &&
+            // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
+            (isError ? (
+              <ErrorState
+                description={errorMessage}
+                onRetry={onRetry}
+                title="Can't load this list"
+              />
+            ) : (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>{unfilled ? unfilled.title : "No results"}</EmptyTitle>
+                  {unfilled && <EmptyDescription>{unfilled.description}</EmptyDescription>}
+                </EmptyHeader>
+              </Empty>
+            ))}
+          {isLoadingMore && (
+            <div className="flex items-center justify-center py-2">
+              <Spinner />
+            </div>
+          )}
+          {isError && rows.length > 0 && (
+            // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
+            <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
+              {errorMessage}
+              {onRetry && <RetryButton onRetry={onRetry} />}
+            </div>
+          )}
+        </div>
       </div>
       {selectionActions && selectedCount > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-20 flex justify-center">
