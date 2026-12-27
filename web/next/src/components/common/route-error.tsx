@@ -1,5 +1,9 @@
 "use client"
+"use no memo"
 
+// WHY: for size alone, as in error-state.tsx.
+
+import { OUR_FAULT } from "@packages/shared/errors"
 import { useEffect } from "react"
 
 import { ErrorState } from "@/components/common/error-state"
@@ -18,12 +22,5 @@ export const RouteError = ({
     console.error(error)
   }, [error])
 
-  return (
-    <ErrorState
-      className={className}
-      description="An unexpected error occurred while loading this page."
-      level={1}
-      onRetry={retry}
-    />
-  )
+  return <ErrorState className={className} description={OUR_FAULT} level={1} onRetry={retry} />
 }

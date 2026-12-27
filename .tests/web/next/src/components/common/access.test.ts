@@ -34,7 +34,8 @@ describe("the sign-in options", () => {
 })
 
 describe("a failed sign-in", () => {
-  test("reads ?error in render and shows the alert where the app's toasts sit, with no effect", async () => {
+  test("reads ?error in render, loads its alert only then, and shows it where the app's toasts sit", async () => {
+    const alert = await read("access-error.tsx").text()
     const viewport = (
       await Bun.file(fromRoot("web/next/src/components/ui/toast.tsx")).text()
     ).match(/"(pointer-events-none fixed [^"]+)"/)?.[1]
@@ -42,27 +43,26 @@ describe("a failed sign-in", () => {
     for (const cls of viewport!
       .split(" ")
       .filter((c) => !["pointer-events-none", "outline-none", "w-auto"].includes(c)))
-      expect(shell).toContain(cls)
-    expect(shell).toContain(`const failed = searchParams.has("error")`)
-    expect(shell).toContain("{failed && (")
-    expect(shell).toContain(`role="alert"`)
-    expect(shell).toContain("RiCloseCircleLine")
-    expect(shell).not.toContain("@/components/ui/alert")
-    expect(shell).toContain("Sign-in failed. Please try again.")
+      expect(alert).toContain(cls)
+    expect(shell).toContain(`const error = searchParams.get("error")`)
+    expect(shell).toContain("{error !== null && (")
+    expect(shell).toContain(`import("./access-error")`)
+    expect(shell).not.toContain(`from "./access-error"`)
+    expect(alert).toContain(`role="alert"`)
+    expect(alert).not.toContain("@/components/ui/alert")
     expect(shell.match(/useEffect\(/g)?.length).toBe(1)
     expect(shell).not.toContain("window.history.replaceState")
   })
 
   test("leaves the dialog closed until a click, so the page behind it hydrates as rendered", () => {
     expect(shell).toContain("open={open}")
-    expect(shell).not.toContain("open || failed")
   })
 
   test("clears the error from the address on dismiss and on the next Login click", () => {
     expect(shell).toContain(`rest.delete("error")`)
     expect(shell).toContain(`rest.delete("error_description")`)
     expect(shell).toContain("router.replace(")
-    expect(shell).toContain("onClick={clearError}")
-    expect(shell).toContain("if (failed) clearError()")
+    expect(shell).toContain("onDismiss={clearError}")
+    expect(shell).toContain("if (error !== null) clearError()")
   })
 })

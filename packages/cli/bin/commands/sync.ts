@@ -8,7 +8,7 @@ import { fixDangling, ownsMarketingFonts, rebrandPortlessFromRoot } from "@/conv
 import { parseForkLayout } from "@/fork-layout"
 import { bunInstall, gitIsClean, gitRestore, requireCleanRepo, withRollback } from "@/git"
 import { exists, findPackageJsons, read, readJson, remove, write, writeJson } from "@/io"
-import { mergePkg } from "@/pkg"
+import { mergePatches, mergePkg } from "@/pkg"
 import type { Pkg } from "@/pkg"
 import {
   missingSkillTableMarkers,
@@ -219,7 +219,7 @@ export const sync = async (argv: string[]) => {
   const forkOwnsMarketingFonts = ownsMarketingFonts(target)
   const skillsBefore = snapshotSkills(target)
   const guideBefore = readGuide(target)
-  const { added, changedToo, guide, kept, removed, skills, tables } = await withRollback(
+  const { added, changedToo, guide, kept, patches, removed, skills, tables } = await withRollback(
     target,
     yellow("Sync failed; rolled the working tree back to your last commit."),
     async () => {
@@ -238,16 +238,16 @@ export const sync = async (argv: string[]) => {
       const tree = await run("git", ["ls-tree", "-r", "-z", "--name-only", "main"], history)
       const starterFiles = new Set(tree.split("\0"))
       const untracked = [...starterFiles].filter((path) => path && !tracked.has(path))
-      const own = preserve.map((path) => `:(exclude,literal)${path}`)
+      const exclude = (path: string) => `:(exclude,literal)${path}`
+      const own = preserve.map(exclude)
       const index = await run("git", ["ls-files", "-s", "-z", "--", ...FILES, ...own], target)
-      const removed = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
-        .filter(([, blob, path = ""]) => !starterFiles.has(path) && shipped.has(`${path} ${blob}`))
+      const untouched = [...index.matchAll(/ (\w+) 0\t([^\0]+)/g)]
+        .filter(([, blob, path = ""]) => shipped.has(`${path} ${blob}`))
         .map(([, , path = ""]) => path)
+      const removed = untouched.filter((path) => !starterFiles.has(path))
       // WHY: the tree is clean, so these are files the fork's git ignores, and no commit holds a copy
       const local = new Set(untracked.filter((path) => exists(join(target, path))))
-      const skipped = [".gitpickignore", ...excludes, ...local].map(
-        (path) => `:(exclude,literal)${path}`,
-      )
+      const skipped = [".gitpickignore", ...excludes, ...local].map(exclude)
       const checkout = ["checkout", "-q", "-f", "main", "--", ".", ...skipped]
       unfinished = true
       await run("git", ["--git-dir", history, "--work-tree", target, ...checkout], target)
@@ -333,6 +333,16 @@ export const sync = async (argv: string[]) => {
         if (!arrived) await run("git", ["checkout", "HEAD", "--", `:(literal)${path}`], target)
       }
 
+      // WHY: the overlay brings back a patch file the owner deleted, and only now is it gone again
+      const pkg = readJson<Pkg>(rootPkg)
+      const patches = mergePatches(forkPkgs.get(rootPkg) ?? {}, pkg, {
+        hasFile: (path) => exists(join(target, path)),
+        untouched,
+      })
+      if (pkg.patchedDependencies) {
+        writeJson(rootPkg, { ...pkg, patchedDependencies: patches.lines })
+      }
+
       const added = addMissingFeatures(target)
       if (added.length > 0)
         logStep(`Added new feature flags to packages/config/src/site.ts: ${added.join(", ")}`)
@@ -348,7 +358,7 @@ export const sync = async (argv: string[]) => {
         if (once && !starterFiles.has(path) && !skills.unverified.includes(name)) removed.push(path)
       }
       const tables = newTables.filter((path) => exists(join(target, path)))
-      return { added, changedToo, guide, kept, removed, skills, tables }
+      return { added, changedToo, guide, kept, patches, removed, skills, tables }
     },
   ).catch(async (err) => {
     unfinished = !(await gitIsClean(target))
@@ -405,7 +415,23 @@ export const sync = async (argv: string[]) => {
     if (removed.length > 0) {
       logStep(
         "The starter has removed these, and you have not changed them. Delete the ones you do not use:",
-        removed,
+        removed.map((path) =>
+          Object.values(patches.lines ?? {}).includes(path)
+            ? `${path} (and its line in patchedDependencies)`
+            : path,
+        ),
+      )
+    }
+    if (patches.kept.length > 0) {
+      logStep(
+        "Kept your own patchedDependencies lines where the starter has another patch:",
+        patches.kept,
+      )
+    }
+    if (patches.leftOut.length > 0) {
+      logStep(
+        "Left these lines out of patchedDependencies, since your project has no such patch file:",
+        patches.leftOut,
       )
     }
     if (kept.length > 0) {

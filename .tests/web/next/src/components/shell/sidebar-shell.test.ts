@@ -19,6 +19,6 @@ describe("SidebarShell modes", () => {
     const shell = await read("components/shell/sidebar-shell.tsx")
     expect(shell).toContain('<SidebarAdaptive role="navigation" aria-label={badge ?? "Dashboard"}>')
     const adaptive = await read("components/shell/sidebar-adaptive.tsx")
-    expect(adaptive).toContain("<Sidebar {...props} collapsible={collapsible}>")
+    expect(adaptive).toContain("<Sidebar {...props} collapsible={collapsible}")
   })
 })

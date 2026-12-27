@@ -1,34 +1,19 @@
-import { afterAll, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
+import { expect, spyOn, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { openDom, submit } from "../../../../../../../../../dom"
+import { web } from "../../../../../../../../../root"
 
-import { fromRoot } from "../../../../../../../../../root"
+const { createElement, createRoot, flushSync, typeInto } = await openDom()
 
-const web = createRequire(fromRoot("web/next/package.json"))
-
-process.env.SKIP_ENV_VALIDATION = "true"
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement, useState } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
+const { useState } = await import(web.resolve("react"))
 const { AddRuleDialog } =
   await import("../../../../../../../../../../web/next/src/app/(console)/console/(access)/allowlist/components/add-rule-dialog")
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 test.each([
   { name: "254 characters passes", shown: undefined, value: `@${"a".repeat(249)}.com` },
   {
     name: "255 characters is refused, and the input never cuts it",
-    shown: "Enter a rule of at most 254 characters.",
+    shown: "Use 254 characters or fewer.",
     value: `@${"a".repeat(250)}.com`,
   },
 ])("an allowlist rule of $name", async ({ value, shown }) => {
@@ -36,13 +21,9 @@ test.each([
   const root = createRoot(document.createElement("div"))
   const props = { onAdded: () => {}, open: true, setOpen: () => {} }
   flushSync(() => root.render(createElement(AddRuleDialog, props)))
-  const input = document.querySelector<HTMLInputElement>("[name=value]")!
-  // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
-  flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))
-  document
-    .querySelector("form")!
-    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  const input = document.querySelector("[name=value]")!
+  typeInto(input, value)
+  submit(document.querySelector("form"))
   await new Promise((resolve) => setTimeout(resolve))
   const cuts = input.hasAttribute("maxlength")
   const error = document.querySelector("[role=alert]")?.textContent
@@ -53,15 +34,7 @@ test.each([
 })
 
 test("a dialog closed during a send and opened again sends nothing more", async () => {
-  let sends = 0
-  const { fetch } = globalThis
-  globalThis.fetch = Object.assign(
-    () => {
-      sends++
-      return new Promise<Response>(() => {})
-    },
-    { preconnect: () => {} },
-  )
+  const fetch = spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}))
   const Trial = () => {
     const [open, setOpen] = useState(true)
     return [
@@ -73,19 +46,10 @@ test("a dialog closed during a send and opened again sends nothing more", async 
   const page = createRoot(host)
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
   const send = async () => {
-    document
-      .querySelector("form")!
-      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+    submit(document.querySelector("form"))
     await settle()
   }
-  const type = () => {
-    const input = document.querySelector<HTMLInputElement>("[name=value]")!
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-      input,
-      "@one.com",
-    )
-    flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))
-  }
+  const type = () => typeInto(document.querySelector("[name=value]")!, "@one.com")
   flushSync(() => page.render(createElement(Trial)))
   type()
   await send()
@@ -98,6 +62,7 @@ test("a dialog closed during a send and opened again sends nothing more", async 
   await send()
   flushSync(() => page.unmount())
   host.remove()
-  globalThis.fetch = fetch
+  const sends = fetch.mock.calls.length
+  fetch.mockRestore()
   expect(sends).toBe(1)
 })

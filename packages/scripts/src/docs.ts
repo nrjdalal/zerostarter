@@ -197,7 +197,7 @@ const run = async () => {
     const dir = base ? base.slice(1) : name
     const onWarn = (msg: string) => warnings.push(`[${name}] ${msg}`)
     const seen = new Set<string>()
-    const declared = collectionPages(collection as DocsCollection, onWarn)
+    const declared = collectionPages(collection as unknown as DocsCollection, onWarn)
       .map(({ slug, meta }) => ({ file: toFile(base, slug), meta, slug }))
       .filter((page) => {
         if (seen.has(page.slug)) {
@@ -238,13 +238,7 @@ const run = async () => {
       else if (result === "wrote") console.log(`[${name}] synced ${file}.mdx frontmatter`)
     }
 
-    const metaPages: string[] = []
-    const inMeta = new Set<string>()
-    for (const { file } of declared) {
-      if (file === null || !existing.has(file) || inMeta.has(file)) continue
-      inMeta.add(file)
-      metaPages.push(file)
-    }
+    const metaPages = [...declaredFiles].filter((file) => existing.has(file))
     await Bun.write(
       path.join(CONTENT, dir, "meta.json"),
       JSON.stringify({ pages: metaPages }, null, 2) + "\n",

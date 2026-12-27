@@ -1,9 +1,7 @@
 import { expect, mock, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../../../../root"
+import { web } from "../../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 const real = await import(web.resolve("@packages/config/site"))
 const site = { ...real.site }
 mock.module(web.resolve("@packages/config/site"), () => ({ ...real, site }))

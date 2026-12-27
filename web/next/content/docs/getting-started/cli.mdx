@@ -67,16 +67,16 @@ What it preserves: your content, `public/`, marketing, `packages/config/src/site
 
 Before it writes anything, sync downloads the starter's public git history (about 15 MB, no login) and compares each of your committed files with every version the starter ever shipped at that path. If the history cannot be read, sync stops and changes nothing.
 
-| Your file                             | What sync does                                                              |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| Same as a version the starter shipped | Updates it                                                                  |
-| Changed by you                        | Leaves it as it is and names it                                             |
-| Deleted by you                        | Leaves it deleted and names it                                              |
-| On disk, but ignored by your git      | Leaves it as it is, and does not name it                                    |
-| New in the starter                    | Adds it, unless it is in a package or a folder you deleted                  |
-| Dropped by the starter                | Leaves it, and names it for you to delete if you never changed it           |
-| A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays |
-| A skill or `AGENTS.md`                | Follows the rules in the next two sections                                  |
+| Your file                             | What sync does                                                                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same as a version the starter shipped | Updates it                                                                                                                                                           |
+| Changed by you                        | Leaves it as it is and names it                                                                                                                                      |
+| Deleted by you                        | Leaves it deleted and names it                                                                                                                                       |
+| On disk, but ignored by your git      | Leaves it as it is, and does not name it                                                                                                                             |
+| New in the starter                    | Adds it, unless it is in a package or a folder you deleted                                                                                                           |
+| Dropped by the starter                | Leaves it, and names it for you to delete if you never changed it                                                                                                    |
+| A `package.json`                      | Merges it: the starter's versions and scripts win, and what you added stays. In `patchedDependencies` your own patch wins, and a line with no patch file is left out |
+| A skill or `AGENTS.md`                | Follows the rules in the next two sections                                                                                                                           |
 
 The line `init` strips from the navbar does not count as a change of yours.
 
@@ -139,6 +139,10 @@ The checks of `auto-test` and `auto-e2e` now carry their workflow's name: `test`
 ### New feature flags in `site.ts`
 
 Your `packages/config/src/site.ts` is yours, so sync keeps every value in it. A `features` key the starter added since your last sync arrives with the starter's value, in its A to Z place, and sync names it; flip it there like any other flag. For example, a fork made before the `organizations` flag gets `organizations: true`, so its organizations keep working.
+
+### A sibling subdomain in development needs an entry
+
+The dev server answers your app's own address and one name before it. If you open the app in development at a sibling of `NEXT_PUBLIC_APP_URL`, such as `feature.example.com` for `shop.example.com`, add that name to `allowedDevOrigins` in `web/next/next.config.ts`. A `.localhost` name needs none.
 
 ## The fork boundary
 

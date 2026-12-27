@@ -10,8 +10,10 @@ The root `package.json` globs workspaces as `api/*`, `packages/*`, `web/*`. A sh
 
 ## Pick the shape
 
-- **Library** (`env`, `db`, `auth`, `config`, `files`): tsdown-built to `dist/` and imported by other workspaces through an `exports` map. Use it when code is consumed at runtime.
+- **Library** (`env`, `db`, `auth`, `config`, `files`, `shared`): tsdown-built to `dist/` and imported by other workspaces through an `exports` map. Use it when code is consumed at runtime.
 - **Build-only script** (`scripts`): never bundled, never imported at runtime. Its `.ts` files run via `bun src/<x>.ts`, either during another package's build (`@packages/auth`'s `build` runs `bun ../scripts/src/generate-env.ts auth` first) or on demand from a root script (`bun run sync:auth-schema` runs `sync-auth-schema.ts`). Use it for build-time codegen, for regenerators of committed source, and for every build, CI, or repo tooling script (`release-version.ts` decides the release number for the workflows from here), as `AGENTS.md` requires.
+
+A file that both the API and the web app import needs no new package: it goes in `@packages/shared`, which takes nothing that only one of them imports.
 
 ## Common skeleton (both shapes)
 
@@ -63,7 +65,7 @@ The `check-types` script and those four devDependencies are the type-check set. 
 }
 ```
 
-Set `types` to the runtime that the package's own code runs on. `bun check` does not load `@types/*` by itself, so `types` names what the package's own code can use. Code that runs on the Bun server keeps the template's `["bun"]`: `api/hono`, `auth`, `db`, `files` and `scripts`. Code that also runs under Node takes `["node"]`: `cli` (the npm binary), and `env` and `web/next` (`next dev` runs them under Node). In those three, a `Bun.*` call fails the type check with `Cannot find name 'Bun'`, not the Node process.
+Set `types` to the runtime that the package's own code runs on. `bun check` does not load `@types/*` by itself, so `types` names what the package's own code can use. Code that runs on the Bun server keeps the template's `["bun"]`: `api/hono`, `auth`, `db`, `files` and `scripts`. Code that also runs under Node takes `["node"]`: `cli` (the npm binary), and `env`, `shared` and `web/next` (`next dev` runs them under Node). In those four, a `Bun.*` call fails the type check with `Cannot find name 'Bun'`, not the Node process.
 
 A dependency can still bring types in, whatever `types` says. `@packages/db` uses drizzle-orm's `bun-sql` driver, so Bun's types reach `db` and every package that imports it. `auth` shows the limit: its `access` entry also runs in `web/next` under Node, but `auth` imports `@packages/db`, so no `types` value makes its check catch a `Bun.*` call there. Keep `auth/src/access.ts` free of `Bun.*` by hand.
 

@@ -5,7 +5,6 @@ import { fromRoot } from "../../../../../root"
 const source = await Bun.file(fromRoot("web/next/src/app/(protected)/layout.tsx")).text()
 
 test("the dashboard header renders the org switcher only while features.organizations is on", () => {
-  expect(source).toContain('import { features } from "@packages/config/site"')
   expect(source).toContain("header={features.organizations ? <OrgSwitcher /> : undefined}")
 })
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { features } from "@packages/config/site"
+import { SIGN_IN_AGAIN } from "@packages/shared/errors"
 import { useForm, useSelector } from "@tanstack/react-form"
 import { useState } from "react"
 
@@ -19,9 +20,11 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { errorText, STILL_SIGNED_IN } from "@/lib/error-text"
 import { z } from "@/lib/zod"
 
-const SIGN_IN_AGAIN = "Sign in again to delete your account."
+// WHY: the codes packages/auth/src/delete-user.ts refuses with, whose sentences are ours to show.
+const OURS = ["DELETE_REFUSED", "ONLY_ORGANIZATION_OWNER"]
 
 export const DeleteAccountDialog = ({
   email,
@@ -37,17 +40,21 @@ export const DeleteAccountDialog = ({
   userId: string
 }) => {
   const [error, setError] = useState(signInAgain ? SIGN_IN_AGAIN : "")
+  const [onlyOwner, setOnlyOwner] = useState(false)
   const form = useForm({
     defaultValues: { email: "" },
     onSubmit: async () => {
       setError("")
-      const result = await authClient.deleteUser().catch(() => null)
-      if (!result || result.error) {
-        const { code, message } = result?.error ?? {}
+      const { error } = await authClient.deleteUser().catch((error) => ({ error }))
+      if (error) {
+        const { code, message } = error
+        setOnlyOwner(code === "ONLY_ORGANIZATION_OWNER")
         setError(
           code === "SESSION_NOT_FRESH" || code === "UNAUTHORIZED"
             ? SIGN_IN_AGAIN
-            : message || "Failed to delete your account. Please try again.",
+            : OURS.includes(code)
+              ? message
+              : errorText(error, "Your account was not deleted. Try again."),
         )
         return
       }
@@ -79,7 +86,6 @@ export const DeleteAccountDialog = ({
         // WHY: a delete on its way cannot be called back, so nothing closes the dialog until it ends.
         if (isSubmitting) return
         setOpen(next)
-        if (next) return
         form.reset()
         if (error !== SIGN_IN_AGAIN) setError("")
       }}
@@ -109,6 +115,7 @@ export const DeleteAccountDialog = ({
         {error && (
           <Alert variant="destructive">
             <AlertDescription className="wrap-anywhere">{error}</AlertDescription>
+            {onlyOwner && <AlertDescription>Ask the site's team to pass it on.</AlertDescription>}
           </Alert>
         )}
         <DialogFooter>
@@ -119,9 +126,14 @@ export const DeleteAccountDialog = ({
             <Button
               type="button"
               onClick={async () => {
-                const result = await authClient.signOut().catch(() => null)
-                if (result?.data) window.location.assign("/")
-                else toast.add({ title: "Failed to sign out. Please try again.", type: "error" })
+                const { data, error } = await authClient
+                  .signOut()
+                  .catch((error) => ({ data: null, error }))
+                if (data) return window.location.assign("/")
+                toast.add({
+                  title: errorText(error, STILL_SIGNED_IN),
+                  type: "error",
+                })
               }}
             >
               Sign in again

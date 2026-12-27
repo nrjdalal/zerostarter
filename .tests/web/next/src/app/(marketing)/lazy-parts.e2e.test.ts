@@ -1,45 +1,14 @@
 import { expect, test } from "bun:test"
 
 import { enabled, WEB } from "../../../../../stack"
-
-const until = (condition: string) => `new Promise((resolve) => {
-  const read = () => ((${condition}) ? resolve(true) : requestAnimationFrame(read))
-  read()
-})`
-
-const SHOWN = `document.body.innerText.match(/Failed to load|Something went wrong/)?.[0]`
+import { LOSE_CHUNKS, openView, SHOWN, until } from "../../../../../view"
 
 test.skipIf(!enabled)(
   "the home page and the docs stay when a part they load later fails, and a later search opens",
   async () => {
-    // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-    await using view = new Bun.WebView({
-      backend: { type: "chrome", url: false },
-      height: 900,
-      width: 1440,
-    })
-    await view.navigate("about:blank")
-    // WHY: a page's own chunks are script tags in its HTML, so a script appended later is one it loads on demand.
+    await using view = await openView()
     await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
-      source: `{
-        const append = Node.prototype.appendChild
-        window.failing = 0
-        window.lost = true
-        window.misses = {}
-        Node.prototype.appendChild = function (node) {
-          const { src } = node
-          if (window.lost && src?.includes("/_next/static/chunks/")) {
-            node.src = "/missing.js"
-            window.failing++
-            window.misses[src] ??= 0
-            node.addEventListener("error", () => {
-              window.failing--
-              window.misses[src]++
-            })
-          }
-          return append.call(this, node)
-        }
-      }`,
+      source: `${LOSE_CHUNKS}; window.lost = true`,
     })
     for (const path of ["/", "/docs"]) {
       await view.navigate(`${WEB}${path}`)
@@ -55,7 +24,7 @@ test.skipIf(!enabled)(
     const search = `[...document.querySelectorAll("button")].find((node) => node.textContent.startsWith("Search")).click()`
     await view.evaluate(search)
     await view.evaluate(until(SHOWN))
-    expect(await view.evaluate<string>(SHOWN)).toBe("Failed to load")
+    expect(await view.evaluate<string>(SHOWN)).toBe("Can't open this")
     await view.evaluate("window.lost = false")
     await view.evaluate(until("window.failing === 0"))
     await view.evaluate(search)

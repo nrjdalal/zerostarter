@@ -5,7 +5,7 @@ import { env } from "@packages/env/api-hono"
 import type { Context, Next } from "hono"
 import { createMiddleware } from "hono/factory"
 
-import { ApiError } from "@/lib/error"
+import { ApiError, MESSAGES } from "@/lib/error"
 import { createRateLimiter } from "@/middlewares/rate-limiter"
 
 const userRateLimiter = createRateLimiter({
@@ -26,7 +26,7 @@ export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c,
   }
 
   if (!session || isBanned(session.user)) {
-    throw new ApiError(401, "UNAUTHORIZED", "Unauthorized")
+    throw new ApiError(401, "UNAUTHORIZED", MESSAGES.unauthorized)
   }
 
   c.set("session", session.session)

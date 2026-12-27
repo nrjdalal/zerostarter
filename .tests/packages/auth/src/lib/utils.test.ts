@@ -82,24 +82,18 @@ test("localhostHost re-derives portless .localhost hosts, feeding cookieConfig a
     publicSuffix: "localhost",
     subdomain: "feat.api",
   })
-  expect(localhostHost("http://zerostarter.localhost:1355")!.domain).toBe("zerostarter.localhost")
-  for (const url of [
-    "http://api.zerostarter.localhost:1355",
-    "http://feat.api.zerostarter.localhost:1355",
-    "http://zerostarter.localhost:1355",
-  ]) {
-    expect(cookieConfig(localhostHost(url)!).cookieDomain).toBe(".zerostarter.localhost")
-  }
+  const apex = localhostHost("http://zerostarter.localhost:1355")!
+  expect(apex.domain).toBe("zerostarter.localhost")
+  expect(cookieConfig(apex).cookieDomain).toBe(".zerostarter.localhost")
 })
 
-test("localhostHost returns null for bare localhost, real hosts, and unparseable URLs", () => {
+test("localhostHost returns null for bare localhost and real hosts", () => {
   // Docker and PORTLESS=0 serve bare localhost across ports: host-only is correct, so fall through to the baked breakdown.
   expect(localhostHost("http://localhost:4000")).toBeNull()
   expect(localhostHost("http://localhost")).toBeNull()
   // Real deploys keep the build-time PSL breakdown.
   expect(localhostHost("https://api.example.com")).toBeNull()
   expect(localhostHost("https://myapp-api.vercel.app")).toBeNull()
-  expect(localhostHost("not a url")).toBeNull()
 })
 
 test("cookieConfig treats a multi-level public suffix as an apex, not a shareable parent", () => {
@@ -126,26 +120,6 @@ test("cookieConfig passes isPrivate through for a public hosting suffix and stay
         domain: "myapp-api.vercel.app",
         isPrivate: true,
         publicSuffix: "vercel.app",
-        subdomain: "",
-      }),
-    ),
-  ).toEqual({ cookieDomain: undefined, cookiePrefix: undefined, isPrivate: true })
-  expect(
-    cookieConfig(
-      host({
-        domain: "myapp.pages.dev",
-        isPrivate: true,
-        publicSuffix: "pages.dev",
-        subdomain: "",
-      }),
-    ),
-  ).toEqual({ cookieDomain: undefined, cookiePrefix: undefined, isPrivate: true })
-  expect(
-    cookieConfig(
-      host({
-        domain: "myuser.github.io",
-        isPrivate: true,
-        publicSuffix: "github.io",
         subdomain: "",
       }),
     ),

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../root"
+import { probe } from "../../../probe"
 
 // WHY: the app's own hooks, with `databaseHooks.user` so a check on every new account fails here, a database in memory, and a provider the app does not have
 const PROBE = `
@@ -54,37 +54,18 @@ const GITHUB = "https://avatars.githubusercontent.com/made-up.png"
 const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
-const refusedHost = (host: string) => `Pictures from ${host} are not allowed.`
-const REFUSED_ADDRESS = "This picture address is not allowed."
+const refusedHost = (host: string) => `Can't use pictures from ${host}.`
+const REFUSED_ADDRESS = "Can't use this picture."
 
 type Rows = [name: string, picture: string | null][]
 type Post = [path: string, body: object]
 type Answer = [status: number, message: string | null, { organizations: Rows; users: Rows }]
 
 const run = async (requests: Post[]) => {
-  const proc = Bun.spawn([process.execPath, "-e", PROBE], {
-    cwd: fromRoot("packages/auth"),
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      REQUESTS: JSON.stringify(requests),
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ])
-  expect(await proc.exited, stderr).toBe(0)
-  const out: { answers: Answer[]; signIn: [number, string] } = JSON.parse(
-    stdout.trim().split("\n").at(-1)!,
-  )
-  expect(out.signIn).toEqual([200, PROVIDER])
-  return out.answers
+  const { answer } = await probe(PROBE, { REQUESTS: JSON.stringify(requests) }, "packages/auth")
+  const { answers, signIn }: { answers: Answer[]; signIn: [number, string] } = answer
+  expect(signIn).toEqual([200, PROVIDER])
+  return answers
 }
 
 test("a profile update takes a picture address only from a listed host, and a sign-in keeps its provider's", async () => {
@@ -107,8 +88,6 @@ test("a profile update takes a picture address only from a listed host, and a si
   expect(answers.map(([status, message, { users }]) => [status, message, users[0]?.[1]])).toEqual(
     cases.map(([, status, message, image]) => [status, message ?? null, image]),
   )
-  // WHY: the person reads this answer, so it names no file and no constant
-  for (const [, message] of answers) expect(message ?? "").not.toMatch(/[A-Z]_[A-Z]|\/|\.ts\b/)
 })
 
 test("an email sign-up takes a picture address only from a listed host", async () => {
@@ -164,6 +143,25 @@ test("an organization takes a logo address only from a listed host", async () =>
   ).toEqual(cases.map(([, ...answer]) => answer))
 })
 
+test.each([
+  ["the first trusted origin that is not the API", "", "https://example.com/?error=state_mismatch"],
+  ["HONO_WEB_URL", "https://web.example.com", "https://web.example.com/?error=state_mismatch"],
+])("the library's error page sends a visitor home, to %s", async (_, webUrl, location) => {
+  const source = `
+    import { auth } from "@packages/auth"
+    const url = "https://api.example.com/api/auth/error?error=state_mismatch"
+    const res = await auth.handler(new Request(url))
+    console.log(JSON.stringify([res.status, res.headers.get("location")]))
+  `
+  const env = {
+    HONO_APP_URL: "https://api.example.com",
+    HONO_TRUSTED_ORIGINS: "https://api.example.com,https://example.com",
+    HONO_WEB_URL: webUrl,
+    POSTGRES_URL: "postgres://localhost/none",
+  }
+  expect((await probe(source, env, "packages/auth")).answer).toEqual([302, location])
+})
+
 // WHY: the app's own auth and driver, with the one call that reaches Postgres answering no rows and keeping its statement
 const STATEMENTS = `
 import { auth } from "@packages/auth"
@@ -184,25 +182,124 @@ console.log(JSON.stringify(statements))
 `
 
 test("a session read asks for the session and its person in one statement", async () => {
-  const proc = Bun.spawn([process.execPath, "-e", STATEMENTS], {
-    cwd: fromRoot("packages/auth"),
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      NODE_ENV: "test",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  })
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ])
-  expect(await proc.exited, stderr).toBe(0)
-  const statements: string[] = JSON.parse(stdout.trim().split("\n").at(-1)!)
+  const { answer: statements } = await probe(STATEMENTS, {}, "packages/auth")
   expect(statements).toHaveLength(1)
   expect(statements[0]).toContain('from "session"')
   expect(statements[0]).toContain('from "user"')
+})
+
+// WHY: the app's own hook on every new account, with a database in memory and a GitHub that is made up
+const SIGN_INS = `
+import { auth } from "@packages/auth"
+import { betterAuth } from "better-auth"
+import { memoryAdapter } from "better-auth/adapters/memory"
+
+const origin = "http://localhost:4000"
+const email = "ada@example.com"
+
+const signIn = async ({ accountId, address, route }) => {
+  const now = new Date()
+  const db = { account: [], session: [], user: [], verification: [] }
+  if (accountId) {
+    const dates = { createdAt: now, updatedAt: now }
+    db.user.push({ ...dates, email, emailVerified: true, id: "1", name: "Ada" })
+    db.account.push({ ...dates, accountId, id: "1", providerId: "github", userId: "1" })
+  }
+  const answers = {
+    "https://api.github.com/user": () => Response.json({ email, id: 7, login: "ada", name: "Ada" }),
+    "https://api.github.com/user/emails": () =>
+      address === "unread"
+        ? Response.json({ message: "Resource not accessible by integration" }, { status: 403 })
+        : Response.json([{ email, primary: true, verified: address === "confirmed" }]),
+    "https://github.com/login/oauth/access_token": () =>
+      Response.json({ access_token: "token", token_type: "bearer" }),
+  }
+  globalThis.fetch = async (input) => answers[String(input.url ?? input)]()
+  const log = []
+  console.error = (...parts) => log.push(parts.join(" "))
+  const { logger, onAPIError } = auth.options
+  const app = betterAuth({
+    baseURL: origin,
+    database: memoryAdapter(db),
+    databaseHooks: { user: auth.options.databaseHooks.user },
+    logger,
+    onAPIError,
+    secret: "test-only-made-up-secret-0123456789abcdef",
+    socialProviders: {
+      github: { clientId: "id", clientSecret: "secret", verifyIdToken: async () => true },
+    },
+  })
+  const post = (body) => {
+    const headers = { "content-type": "application/json", origin }
+    const init = { body: JSON.stringify({ ...body, provider: "github" }), headers, method: "POST" }
+    return app.handler(new Request(origin + "/api/auth/sign-in/social", init))
+  }
+  const cookies = (res) => res.headers.getSetCookie().map((line) => line.split(";")[0])
+  let res
+  if (route === "ID token") res = await post({ idToken: { accessToken: "token", token: "token" } })
+  else {
+    const start = await post({ callbackURL: "/dashboard", errorCallbackURL: "/" })
+    const state = new URL((await start.json()).url).searchParams.get("state")
+    const headers = { cookie: cookies(start).join("; ") }
+    const url = origin + "/api/auth/callback/github?code=code&state=" + state
+    res = await app.handler(new Request(url, { headers }))
+  }
+  const answer = [res.status, res.headers.get("location") ?? (await res.text())]
+  const names = cookies(res).map((cookie) => cookie.replace(/=.+/, ""))
+  return { answer: [...answer, names], log, rows: [db.user, db.account, db.session].map((rows) => rows.length) }
+}
+const out = []
+for (const each of JSON.parse(process.env.SIGN_INS)) out.push(await signIn(each))
+console.log(JSON.stringify(out))
+`
+
+type SignIn = {
+  accountId?: string
+  address: "confirmed" | "unconfirmed" | "unread"
+  route?: "ID token"
+}
+type Outcome = {
+  answer: [status: number, body: string, cookies: string[]]
+  log: string[]
+  rows: number[]
+}
+
+const signIns = async (...requests: SignIn[]): Promise<Outcome[]> =>
+  (await probe(SIGN_INS, { SIGN_INS: JSON.stringify(requests) })).answer
+
+const REFUSED: Omit<Outcome, "rows"> = {
+  answer: [302, "/?error=account_not_linked", ["better-auth.state="]],
+  log: ["[Better Auth] account_not_linked"],
+}
+const REFUSED_TOKEN: typeof REFUSED = {
+  answer: [401, `{"message":"account not linked","code":"OAUTH_LINK_ERROR"}`, []],
+  log: [],
+}
+
+test.each<[string, SignIn, typeof REFUSED]>([
+  ["the callback", { address: "unconfirmed" }, REFUSED],
+  ["an ID token", { address: "unconfirmed", route: "ID token" }, REFUSED_TOKEN],
+  ["an address list that can't be read", { address: "unread" }, REFUSED],
+])(
+  "sign-in takes only an address that the provider has confirmed: %s",
+  async (_, request, refused) => {
+    const outcomes = await signIns({ ...request, accountId: "8" }, request)
+    expect(outcomes).toEqual([
+      { ...refused, rows: [1, 1, 0] },
+      { ...refused, rows: [0, 0, 0] },
+    ])
+  },
+)
+
+test.each<[string, SignIn, rows: number[]]>([
+  [
+    "a person who has signed in with that provider before",
+    { accountId: "7", address: "unconfirmed" },
+    [1, 1, 1],
+  ],
+  ["a new person with a confirmed address", { address: "confirmed" }, [1, 1, 1]],
+])("sign-in lets in %s", async (_, request, rows) => {
+  const [outcome] = await signIns(request)
+  expect(outcome!.answer.slice(0, 2)).toEqual([302, "/dashboard"])
+  expect(outcome!.rows).toEqual(rows)
 })

@@ -11,7 +11,8 @@ import { config } from "@/lib/config"
 export const assertDashboardAccess = cache(async () => {
   const session = await auth.api.getSession({ disableCookieCache: true })
 
-  if (!session?.user || isBanned(session.user)) redirect("/")
+  if (!session?.user) redirect("/?error=signed_out")
+  if (isBanned(session.user)) redirect("/?error=BANNED_USER")
 
   if (features.organizations && !session.session.activeOrganizationId) {
     const cookieStore = await cookies()

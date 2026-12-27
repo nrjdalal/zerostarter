@@ -1,5 +1,6 @@
 import { DELETE_ACCOUNT_SIGN_IN_AGE } from "@packages/config/limits"
 import { db, member, organization, team, teamMember, user } from "@packages/db"
+import { SIGN_IN_AGAIN } from "@packages/shared/errors"
 import type { GenericEndpointContext } from "better-auth"
 import { APIError } from "better-auth/api"
 import { and, asc, eq, gt, inArray, ne, or, sql } from "drizzle-orm"
@@ -14,7 +15,8 @@ export const deleteUser = async (
   const session = context?.context.session?.session
   if (session?.impersonatedBy) {
     throw new APIError("FORBIDDEN", {
-      message: "You are acting as this person, so you cannot delete their account.",
+      code: "DELETE_REFUSED",
+      message: "Only this person can delete their account.",
     })
   }
   // WHY: freshAge is 0 for the device list, which turns off Better Auth's own check of the sign-in's age here.
@@ -24,7 +26,7 @@ export const deleteUser = async (
   ) {
     throw new APIError("FORBIDDEN", {
       code: "SESSION_NOT_FRESH",
-      message: "Sign in again to delete your account.",
+      message: SIGN_IN_AGAIN,
     })
   }
   await db.transaction(async (tx) => {
@@ -39,13 +41,15 @@ export const deleteUser = async (
     if (!self) return
     if (isBanned(self)) {
       throw new APIError("FORBIDDEN", {
-        message: "This account is banned, so it cannot be deleted.",
+        code: "DELETE_REFUSED",
+        message: "A blocked account can't be deleted.",
       })
     }
     const owners = accounts.filter((account) => account.role === "owner" && !isBanned(account))
     if (owners.length === 1 && owners[0].id === id) {
       throw new APIError("FORBIDDEN", {
-        message: "You are the last console owner. Make someone else an owner first.",
+        code: "DELETE_REFUSED",
+        message: "Make someone else a console owner first.",
       })
     }
 
@@ -58,9 +62,10 @@ export const deleteUser = async (
     const others = await tx
       .select({
         id: member.organizationId,
-        owned: sql<boolean>`bool_or('owner' = any(string_to_array(${member.role}, ',')))`,
+        owned: sql<boolean>`bool_or('owner' = any(string_to_array(${member.role}, ',')) and not coalesce(${user.banned}, false))`,
       })
       .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
       .where(
         and(
           inArray(
@@ -78,7 +83,8 @@ export const deleteUser = async (
     if (led.length > 0) {
       const names = led.map((row) => row.name).join(", ")
       throw new APIError("FORBIDDEN", {
-        message: `You are the only owner of ${names}, so make another member an owner first.`,
+        code: "ONLY_ORGANIZATION_OWNER",
+        message: `You are the only owner of ${names}.`,
       })
     }
     const alone = organizations.filter((row) => !owned.has(row.id)).map((row) => row.id)

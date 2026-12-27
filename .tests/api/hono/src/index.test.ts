@@ -1,10 +1,7 @@
 import { expect, test } from "bun:test"
 
-import { fromRoot } from "../../../root"
+import { probe } from "../../../probe"
 
-const API = fromRoot("api/hono")
-
-// The api's default export served by Bun.serve() in a child process of its own, since env and server.ts read process.env once, when they load.
 const PROBE = `
 import options from "./src/index"
 
@@ -29,34 +26,39 @@ console.log(JSON.stringify(out))
 // WHY: the spec is not found while the API docs are off, so each probe turns them on.
 const API_DOCS_ON = 'import { features } from "@packages/config/site"\nfeatures.apiDocs = true\n'
 
-const runProbe = async (probe: string) => {
-  const proc = Bun.spawn([process.execPath, "-e", API_DOCS_ON + probe], {
-    cwd: API,
-    env: {
-      ...process.env,
-      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
-      HONO_TRUSTED_ORIGINS: "https://app.example,https://admin.example",
-      NODE_ENV: "test",
-      PORT: "0",
-      SKIP_ENV_VALIDATION: "true",
-      VERCEL: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
+const run = async (source: string) => {
+  const { answer, err, lines } = await probe(API_DOCS_ON + source, {
+    HONO_TRUSTED_ORIGINS: "https://app.example,https://admin.example",
+    PORT: "0",
   })
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
   expect(err).toBe("")
-  expect(code).toBe(0)
-  // logger() prints each request Hono sees to stdout, so the probe's answer is the last line
-  return JSON.parse(out.trim().split("\n").at(-1)!)
+  return { answer, lines }
 }
 
+test("the API's request log shows the names in a query, without their values", async () => {
+  const shown = {
+    "/api/none": "/api/none",
+    "/api/none?page": "/api/none?page",
+    "/api/none?page=2&sort=name": "/api/none?page&sort",
+    "/api/none?q=a=b%26c=d&page=2": "/api/none?q&page",
+    "/api/none/a=b?page=2": "/api/none/a=b?page",
+  }
+  const { lines } = await run(`
+import options from "./src/index"
+
+const server = Bun.serve(options as Parameters<typeof Bun.serve>[0])
+for (const path of ${JSON.stringify(Object.keys(shown))}) await fetch(new URL(path, server.url))
+server.stop(true)
+console.log(null)
+`)
+  expect(lines.map((line) => line.replace(/ \S*404\S* \d+m?s$/, " 404"))).toEqual(
+    Object.values(shown).flatMap((path) => ["<-- GET " + path, "--> GET " + path + " 404"]),
+  )
+})
+
 test("Bun answers GET /api/health before Hono, as cors() would, and the preflight and other methods still reach Hono", async () => {
-  const { trusted, untrusted, none, head, preflight, post } = await runProbe(PROBE)
+  const { answer } = await run(PROBE)
+  const { trusted, untrusted, none, head, preflight, post } = answer
 
   for (const res of [trusted, untrusted, none]) {
     expect(res.status).toBe(200)
@@ -87,7 +89,9 @@ test("Bun answers GET /api/health before Hono, as cors() would, and the prefligh
 
   // a method the route does not hold falls through to Hono: its 404 envelope, behind the rate limiter
   expect(post.status).toBe(404)
-  expect(JSON.parse(post.body)).toEqual({ error: { code: "NOT_FOUND", message: "Not Found" } })
+  expect(JSON.parse(post.body)).toEqual({
+    error: { code: "NOT_FOUND", message: "Not found. Check the address." },
+  })
   expect(post.headers["ratelimit-limit"]).toBeDefined()
 })
 
@@ -114,7 +118,7 @@ test("the OpenAPI spec documents the query params and the body of every validate
   const query = (...names: string[]) => names.map((name) => "query:" + name)
   const json = ["body:application/json"]
   // WHY: a generated admin router adds its own requests, which its own test holds.
-  expect(await runProbe(SPEC_PROBE)).toMatchObject({
+  expect((await run(SPEC_PROBE)).answer).toMatchObject({
     "DELETE /api/v1/admin/allowlist": json,
     "DELETE /api/v1/admin/waitlist": json,
     "GET /api/v1/admin/activity": query("dir", "page", "perPage", "q", "action"),
@@ -165,7 +169,8 @@ const pick = (headers: Record<string, string>) =>
   Object.fromEntries(Object.keys(SECURITY).map((key) => [key, headers[key]]))
 
 test("every route and the /api/health fast path send the same security headers, and the Scalar page its own policy", async () => {
-  const { root, health, healthHead, docs } = await runProbe(SECURITY_PROBE)
+  const { answer } = await run(SECURITY_PROBE)
+  const { root, health, healthHead, docs } = answer
 
   for (const res of [root, health, healthHead]) {
     expect(res.status).toBe(200)

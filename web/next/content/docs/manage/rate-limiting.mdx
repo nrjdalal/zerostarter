@@ -33,7 +33,7 @@ Authenticated users get **twice** the base limit: the auth middleware constructs
 Exceeding a limit returns `429` in the standard [error envelope](/docs/manage/api-conventions):
 
 ```json
-{ "error": { "code": "TOO_MANY_REQUESTS", "message": "Too Many Requests" } }
+{ "error": { "code": "TOO_MANY_REQUESTS", "message": "Too many tries. Wait a minute." } }
 ```
 
 Every response the limiter sees also carries the `draft-6` standard headers (`RateLimit-Limit`, `RateLimit-Policy`, `RateLimit-Remaining`, and `RateLimit-Reset`), the limiter's default, and a throttled one adds `Retry-After`, so a client can back off without guessing. The `429` is documented on every route in the OpenAPI spec, so it shows up in the [Scalar reference](/docs/getting-started/type-safe-api) too. The WebSocket upgrade is the one exception, since its client sees a refused upgrade as a closed socket.
@@ -59,6 +59,18 @@ Each limiter uses an in-memory store scoped to one server instance, so limits ar
 ## The API-key tier is a stub
 
 The key resolver has an API-key branch, but nothing supplies it: no limiter passes a key resolver, and the starter has no API-key authentication at all. Auth is session-based (a cookie or session token resolved by Better Auth), so in practice requests key by user id or IP. To add API-key auth, validate the key in a middleware and pass a resolver into the limiter so the `apikey:` tier starts firing.
+
+## The visitor's address at sign-in
+
+Sign-in has a limit of its own, which Better Auth keeps for each visitor's address. It reads that address from `x-forwarded-for`. On Fly, Railway and Render it also knows the host's own header.
+
+Behind a CDN, a load balancer or two proxies in a row, name the header that carries the visitor's address:
+
+```bash
+HONO_CLIENT_IP_HEADER=cf-connecting-ip
+```
+
+The header must hold one address, the visitor's, and not a list. Name a header only if your host always writes it, and only if nobody can reach the API past your host. Otherwise a visitor can choose the address. If the API logs "Rate limiting could not determine a client IP" behind a CDN, a load balancer or two proxies, this is the setting to write. The limits above do not read it.
 
 ## Next
 

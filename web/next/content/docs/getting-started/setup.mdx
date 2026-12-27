@@ -73,6 +73,8 @@ Turborepo starts both apps together through [portless](https://portless.sh), whi
 
 Both dev servers listen on `127.0.0.1` alone, so no other device on your network can reach them. To open them to the network, set `HOST=0.0.0.0` with `PORTLESS=0` (`HOST=0.0.0.0 PORTLESS=0 bun run dev`): portless always hands its apps `127.0.0.1`, and reaches other devices through its own [LAN mode](https://portless.sh/commands#lan-mode) instead. A production build and the Docker images listen as before, unless you set `HOST` where the api runs.
 
+**A development address of your own** goes in `NEXT_PUBLIC_APP_URL` and `HONO_TRUSTED_ORIGINS` in `.env`. Start it with `PORTLESS=0 bun run dev`, since portless sets its own. To stay signed in, give the API a name beside it, such as `api.example.com` for `shop.example.com`, in `HONO_APP_URL` and `NEXT_PUBLIC_API_URL`. The dev server accepts an app address under a two-part ending such as `.co.uk`. It answers that host and one name before it: `https://shop.example.com` also covers `feature.shop.example.com`. To use a sibling such as `feature.example.com`, add it to `allowedDevOrigins` in `web/next/next.config.ts`.
+
 ## Sign in
 
 A fresh scaffold has no OAuth configured yet, so the home page shows no social buttons. `init` already set `AGENT_SIGNIN_ENABLED=true` in your local `.env`, so the dev-only **Login (agents)** button is ready in the sign-in dialog: click it (or use one `curl`) to mint a real session locally with no OAuth round-trip, an `owner` the first time it creates the account. See [Working with Agents](/docs/getting-started/working-with-agents) for that flow.

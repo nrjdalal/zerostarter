@@ -20,7 +20,7 @@ Five fields, flat on purpose:
 | `createdAt` | when                                                                                                           |
 | `summary`   | the sentence the table shows, already written for a reader                                                     |
 
-The table renders `createdAt` as a relative time (`5 min. ago`), and `action` through a label (`Set role`), so the column reads as English while the row keeps the stored code. A code with no label, a fork's own verb or one retired after rows already carried it, renders as the code. Nothing rewrites a stored action into a known one: a trail that invents entries is worse than one with a code you have to look up.
+The table renders `createdAt` as a relative time (`5 min. ago`), and `action` through a label (`Set role`), so the column reads as English while the row keeps the stored code. A code with no label, a fork's own verb or one retired after rows already carried it, renders as "Other change", and the row's summary says what happened. The row keeps the code, which a copy of it carries.
 
 `summary` is prose, not a payload. There is no `before`/`after` JSON, no `target_type`, no `metadata` column, because a flat table you can read at a glance is the thing being built here. Each one is a sentence that stands on its own, because the Action column is a filter rather than the other half of the sentence, and a line pasted into a ticket has no column beside it at all:
 
@@ -38,6 +38,8 @@ The table renders `createdAt` as a relative time (`5 min. ago`), and `action` th
 Every one of these sentences is written in `packages/db/src/console.ts`, so the console routes and the sign-in grant all word an event the same way, and rewording one is one edit. `bun run console:roles` is the exception: it runs from the repo root, where `@packages/db` does not resolve, so it restates the three rung sentences inline and a test compares the two files, failing if either side is reworded alone.
 
 The trade that buys is worth knowing: only the **actor** has an id, so only the actor follows a rename. The person a line was about is frozen in the text as they were addressed at the time, and if they later change their address, an old line names the old one. That is the right way round for a trail, which is meant to say what was true when it was written, but it means `summary` is not a way to look a target up. If you need that, the place to add it is a `target_id` beside the text, the same pairing `actor` and `actorId` already use.
+
+The console and `console:roles` record each role change. The [allowlist](/docs/manage/allowlist) reads the newest line at a new sign-up.
 
 ## Who the actor is
 
@@ -102,7 +104,7 @@ The API is `GET /api/v1/admin/activity`, `admin` and above, paged and enveloped 
 
 Two decisions the starter does not make for you:
 
-- **Retention.** The table grows without bound. Nothing prunes it, because how long a trail is worth keeping is a policy call, and a starter that silently deleted your history after 90 days would be worse than one that grows. If you prune it, keep the newest `role.change` line for each person. The [allowlist](/docs/manage/allowlist) reads it, so that a person whom an admin set to `user` stays `user` after they delete their account and sign up again.
+- **Retention.** The table grows without bound. Nothing prunes it, because how long a trail is worth keeping is a policy call, and a starter that silently deleted your history after 90 days would be worse than one that grows. If you prune it, keep the newest `role.change` line for each person, so that a person whom an admin set to `user` stays `user` after they delete their account and sign up again.
 - **Indexes.** There are none beyond the primary key. At the sizes a console generates, the sequential scan is faster than an index read; add one on `created_at` or `action` when your own numbers say so.
 
 ## Next

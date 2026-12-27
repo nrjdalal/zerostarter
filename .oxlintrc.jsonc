@@ -13,7 +13,7 @@
               { "message": "use pathe", "name": "node:path" },
               { "message": "use pathe", "name": "path" },
               {
-                "message": "Import Zod from @/lib/zod, which sets English messages first.",
+                "message": "Import Zod from @/lib/zod, which sets the short messages first.",
                 "name": "zod",
               },
             ],
@@ -21,7 +21,7 @@
               { "group": ["node:path/*", "path/*"], "message": "use pathe" },
               {
                 "group": ["zod/*"],
-                "message": "Import Zod from @/lib/zod, which sets English messages first.",
+                "message": "Import Zod from @/lib/zod, which sets the short messages first.",
               },
             ],
           },
@@ -33,7 +33,7 @@
       "rules": { "local/export-at-declaration": "off" },
     },
     {
-      "files": ["web/next/src/lib/zod.ts"],
+      "files": ["web/next/src/lib/zod-content.ts", "web/next/src/lib/zod.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",

@@ -14,13 +14,11 @@ const githubGet = async <T>(token: string, path: string): Promise<T> => {
 }
 
 const extractEmailAndUsername = (
-  contributorLine: string,
+  content: string,
 ): {
   email: string | null
   username: string | null
 } => {
-  const content = contributorLine.replace(/^-\s+/, "").trim()
-
   const markdownLinkMatch = content.match(/\(\[@(\w+)\]\(https?:\/\/github\.com\/[\w-]+\/?\)\)/)
   if (markdownLinkMatch) {
     return { email: null, username: markdownLinkMatch[1] }
@@ -77,39 +75,20 @@ export const getFullNameByUsername = async (
 }
 
 const updateCompareLinks = (lines: string[], repoOwner: string, repoName: string): void => {
-  const versionSections: number[] = []
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim().match(/^## v\d+\.\d+\.\d+/)) {
-      versionSections.push(i)
-    }
-  }
+  const sections = lines.flatMap((line, index) => {
+    const version = line.trim().match(/^## (v\d+\.\d+\.\d+)/)?.[1]
+    return version ? [{ index, version }] : []
+  })
 
-  for (let i = 0; i < versionSections.length; i++) {
-    const versionSectionIndex = versionSections[i]
-    const currentVersionMatch = lines[versionSectionIndex].trim().match(/^## (v\d+\.\d+\.\d+)/)
-    if (!currentVersionMatch) continue
-
-    const currentVersion = currentVersionMatch[1]
-    const compareLineIndex = versionSectionIndex + 2
-
-    if (compareLineIndex >= lines.length) continue
-
-    const compareLine = lines[compareLineIndex].trim()
-    const compareMatch = compareLine.match(
-      /\[compare changes\]\(https:\/\/github\.com\/[\w-]+\/[\w-]+\/compare\/([\da-f]+)\.\.\.([\w.-]+)\)/,
-    )
-
-    if (!compareMatch) continue
-
-    if (i + 1 < versionSections.length) {
-      const nextVersionSectionIndex = versionSections[i + 1]
-      const prevVersionMatch = lines[nextVersionSectionIndex].trim().match(/^## (v\d+\.\d+\.\d+)/)
-      if (prevVersionMatch) {
-        const prevVersion = prevVersionMatch[1]
-        const newCompareLink = `[compare changes](https://github.com/${repoOwner}/${repoName}/compare/${prevVersion}...${currentVersion})`
-        lines[compareLineIndex] = newCompareLink
-      }
-    }
+  for (let i = 0; i < sections.length - 1; i++) {
+    const { index, version } = sections[i]
+    const isCompareLine =
+      /\[compare changes\]\(https:\/\/github\.com\/[\w-]+\/[\w-]+\/compare\/[\da-f]+\.\.\.[\w.-]+\)/.test(
+        lines[index + 2] ?? "",
+      )
+    if (isCompareLine)
+      lines[index + 2] =
+        `[compare changes](https://github.com/${repoOwner}/${repoName}/compare/${sections[i + 1].version}...${version})`
   }
 }
 
@@ -267,8 +246,6 @@ export const processChangelog = async () => {
     if (username) {
       const fullName = await getFullNameByUsername(token, username)
       lines[i] = `- ${fullName || fallbackName} @${username}`
-    } else {
-      lines[i] = entry
     }
   }
 

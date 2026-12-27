@@ -79,11 +79,7 @@ export const SidebarDropdownMenu = ({
         }
       >
         {trigger.leading}
-        <SidebarIdentity
-          primary={trigger.primary}
-          secondary={trigger.secondary}
-          secondaryClassName={trigger.secondaryClassName}
-        />
+        <SidebarIdentity {...trigger} />
         <RiExpandUpDownLine className="ml-auto size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent

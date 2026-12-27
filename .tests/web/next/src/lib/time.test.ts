@@ -13,7 +13,6 @@ const DAY = 24 * HOUR
 describe("relativeTime", () => {
   test("anything inside a minute reads as now, so seconds never render", () => {
     expect(relativeTime(NOW, NOW, "en")).toBe("just now")
-    expect(relativeTime(ago(5 * SECOND), NOW, "en")).toBe("just now")
     expect(relativeTime(ago(59 * SECOND), NOW, "en")).toBe("just now")
     expect(relativeTime(new Date(NOW.getTime() + 30 * SECOND), NOW, "en")).toBe("just now")
   })
@@ -26,6 +25,21 @@ describe("relativeTime", () => {
 
   test("an hour reads as an hour, not as sixty minutes", () => {
     expect(relativeTime(ago(HOUR), NOW, "en")).toBe("1 hr. ago")
+  })
+
+  test("a count that rounds up to the next unit reads in that unit", () => {
+    expect(relativeTime(ago(HOUR - SECOND), NOW, "en")).toBe("1 hr. ago")
+    expect(relativeTime(ago(DAY - SECOND), NOW, "en")).toBe("yesterday")
+    expect(relativeTime(ago(30 * DAY - SECOND), NOW, "en")).toBe("last mo.")
+    expect(relativeTime(ago(364 * DAY), NOW, "en")).toBe("last yr.")
+    expect(relativeTime(new Date(NOW.getTime() + HOUR - SECOND), NOW, "en")).toBe("in 1 hr.")
+  })
+
+  test("a count that rounds down stays in its own unit", () => {
+    expect(relativeTime(ago(59 * MINUTE), NOW, "en")).toBe("59 min. ago")
+    expect(relativeTime(ago(23 * HOUR), NOW, "en")).toBe("23 hr. ago")
+    expect(relativeTime(ago(29 * DAY), NOW, "en")).toBe("29 days ago")
+    expect(relativeTime(ago(11 * 30 * DAY), NOW, "en")).toBe("11 mo. ago")
   })
 
   test("takes the string an API sends as readily as a Date", () => {

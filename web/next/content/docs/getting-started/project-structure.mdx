@@ -8,7 +8,7 @@ The whole repo is one mental model: two deployable apps, their packages, and a s
 
 - **`web/next`**: the Next.js frontend (App Router, React 19).
 - **`api/hono`**: the Hono backend that owns every route and talks to the database.
-- **`packages/*`**, the shared code plus build tooling: the auth instance, the Drizzle schema, validated env, the file storage, the brand config, and a build-only scripts package.
+- **`packages/*`**, the shared code plus build tooling: the auth instance, the Drizzle schema, validated env, the file storage, the brand config, what both apps import, and a build-only scripts package.
 
 Three import aliases wire it together: `@api/hono` gives the frontend its API types, `@packages/*` pulls in a shared package, and `@/` is the local-to-this-app alias. Imports only point _down_ that list: apps depend on packages, never the reverse.
 
@@ -25,6 +25,7 @@ Three import aliases wire it together: `@api/hono` gives the frontend its API ty
 │  ├─ env/          # type-safe, validated environment variables
 │  ├─ files/        # where uploaded files are kept (files-sdk)
 │  ├─ scripts/      # build tooling, auth schema regenerator; never bundled
+│  ├─ shared/       # what both apps import: the error codes and the sentences both say
 │  └─ tooling/      # the TypeScript base and the tsdown factory; never bundled
 ├─ .tests/          # the whole suite, mirroring each subject's path
 └─ AGENTS.md        # the rules every agent reads first (CLAUDE.md symlinks to it)
@@ -65,6 +66,7 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 | `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                        |
 | `files`   | Where uploaded files are kept: AWS S3, Cloudflare R2 or a folder                                                               |
 | `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                                    |
+| `shared`  | What both the API and the web app import, and nothing else: the error codes and the sentences both say, in `src/errors.ts`     |
 | `tooling` | The TypeScript base every package's `tsconfig.json` extends and the `tsdown` factory. Never bundled                            |
 
 Some have a detail worth knowing before you edit:

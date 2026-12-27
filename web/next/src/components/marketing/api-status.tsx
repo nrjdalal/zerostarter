@@ -25,7 +25,7 @@ const isOperational = (raw: unknown): boolean => {
 export const healthQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await unwrap(apiClient.health.$get())
-    if (error) throw new Error(error.message)
+    if (error) throw error
     return data
   },
   queryKey: ["api-health"],
@@ -102,10 +102,8 @@ export const ApiStatus = () => {
   }, [])
 
   let status: "connecting" | "operational" | "down"
-  let live = false
   if (wsFrame !== null) {
     status = wsFrame ? "operational" : "down"
-    live = wsFrame
   } else if (rest.isError) {
     status = "down"
   } else if (rest.data) {
@@ -114,48 +112,32 @@ export const ApiStatus = () => {
     status = "connecting"
   }
 
-  if (status === "connecting") {
-    return (
-      <Badge
-        variant="outline"
-        role="status"
-        aria-label="API status"
-        className="invisible h-8 gap-2 rounded-full border px-4 py-1.5 text-sm"
-      >
-        <span className="size-2 shrink-0 rounded-full" />
-        <span className="min-w-48 text-center whitespace-nowrap">All systems are operational</span>
-      </Badge>
-    )
-  }
-
-  if (status === "down") {
-    return (
-      <Badge
-        variant="destructive"
-        role="status"
-        aria-label="API status"
-        className="h-8 gap-2 rounded-full border border-destructive/20 px-4 py-1.5 text-sm duration-2000 motion-safe:animate-in motion-safe:fade-in"
-      >
-        <span className="size-2 shrink-0 rounded-full bg-destructive" />
-        <span className="min-w-48 text-center whitespace-nowrap">Systems are facing issues</span>
-      </Badge>
-    )
-  }
-
   return (
     <Badge
-      variant="outline"
+      variant={status === "down" ? "destructive" : "outline"}
       role="status"
       aria-label="API status"
-      className="h-8 gap-2 rounded-full border border-success/20 bg-success/10 px-4 py-1.5 text-sm text-success duration-2000 motion-safe:animate-in motion-safe:fade-in"
+      className={cn(
+        "h-8 gap-2 rounded-full border px-4 py-1.5 text-sm transition-none",
+        status === "connecting"
+          ? "invisible"
+          : "duration-2000 motion-safe:animate-in motion-safe:fade-in",
+        status === "down" && "border-destructive/20",
+        status === "operational" && "border-success/20 bg-success/10 text-success",
+      )}
     >
       <span
         className={cn(
-          "size-2 shrink-0 rounded-full bg-success",
-          live && "motion-safe:animate-pulse",
+          "size-2 shrink-0 rounded-full",
+          status === "down" && "bg-destructive",
+          status === "operational" && "bg-success",
+          wsFrame &&
+            "motion-safe:animate-pulse motion-safe:in-data-resting:[animation-play-state:paused]",
         )}
       />
-      <span className="min-w-48 text-center whitespace-nowrap">All systems are operational</span>
+      <span className="min-w-48 text-center whitespace-nowrap">
+        {status === "down" ? "Systems are facing issues" : "All systems are operational"}
+      </span>
     </Badge>
   )
 }

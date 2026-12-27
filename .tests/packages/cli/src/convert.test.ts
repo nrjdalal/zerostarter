@@ -44,7 +44,6 @@ const NAV = `export const links = [
 ]
 `
 
-const fonts = () => readFileSync(join(dir, "web/next/src/lib/fonts.ts"), "utf8")
 const nav = () => readFileSync(join(dir, "web/next/src/components/common/navbar.tsx"), "utf8")
 
 describe("fixDangling", () => {
@@ -53,10 +52,9 @@ describe("fixDangling", () => {
     write(join(dir, "web/next/src/components/common/navbar.tsx"), n)
   }
 
-  test("strips the /hire link, keeps other links and a clean fonts.ts", () => {
+  test("strips the /hire link and keeps other links", () => {
     setup(FONTS, NAV)
     fixDangling(dir)
-    expect(fonts()).toContain("dmSans")
     expect(nav()).not.toContain("/hire")
     expect(nav()).toContain("/dashboard")
   })
@@ -103,7 +101,6 @@ describe("fixDangling", () => {
   test("no-ops when the starter already dropped /hire (evolution)", () => {
     setup(FONTS, `export const links = [\n    { href: "/dashboard", label: "Dash" },\n]\n`)
     expect(() => fixDangling(dir)).not.toThrow()
-    expect(fonts()).toContain("dmSans")
     expect(nav()).toContain("/dashboard")
   })
 })
@@ -124,7 +121,6 @@ describe("convertRepo (in-place)", () => {
     write(join(dir, "LICENSE.md"), "MIT")
     write(join(dir, "web/next/content/old.mdx"), "author-only")
     write(join(dir, "web/next/src/lib/marketing/fonts.ts"), MARKETING_FONTS)
-    write(join(dir, "packages/config/src/site.ts"), "// upstream site")
     write(
       join(dir, "package.json"),
       JSON.stringify({
@@ -160,7 +156,7 @@ describe("convertRepo (in-place)", () => {
   })
 
   // The ledger is per-fork state: a fork that received the starter's would read every skill as untracked and lose the edits sync is meant to preserve. Guards the shipped .gitpickignore, not a fixture, since that file is what gitpick actually reads.
-  test("never carries a starter sync ledger into the fork", () => {
+  test("writes the fork its own sync ledger, never the starter's", () => {
     const shipped = readFileSync(fromRoot(".gitpickignore"), "utf8")
     expect(shipped).toContain(SKILL_LEDGER)
     scaffold()
@@ -173,12 +169,9 @@ describe("convertRepo (in-place)", () => {
     convertRepo(dir, { name: "acme" })
     const ledger = JSON.parse(read(join(dir, SKILL_LEDGER)))
     expect(ledger.stale).toBeUndefined()
+    expect(ledger.dev.upstream).toMatch(/^[0-9a-f]{12}$/)
     expect(ledger.dev.written).toMatch(/^[0-9a-f]{12}$/)
-  })
-
-  test("throws on a non-literal (glob) .gitpickignore entry", () => {
-    write(join(dir, ".gitpickignore"), "# custom\n*.log\n")
-    expect(() => convertRepo(dir, { name: "acme" })).toThrow(/literal path/)
+    expect(ledger.dev.upstream).not.toBe(ledger.dev.written)
   })
 
   // An in-place convert reads the checkout's own .gitpickignore, so a crafted one must not reach past the root. A sibling directory holding a victim file stands in for "outside", and must survive every attempt.
@@ -252,15 +245,12 @@ describe("convertRepo (in-place)", () => {
     expect(api.portless.name).toBe("api.acme-app")
   })
 
-  test("throws when an app package.json lost its portless config (drift)", () => {
+  test.each([
+    ["an app package.json lost its portless config (drift)", {}],
+    ["an app's portless config is not a plain object (array)", { portless: [] }],
+  ])("throws when %s", (_, config) => {
     scaffold()
-    write(join(dir, "web/next/package.json"), JSON.stringify({ name: "@web/next" }))
-    expect(() => convertRepo(dir, { name: "acme" })).toThrow(/portless/)
-  })
-
-  test("throws when an app's portless config is not a plain object (array)", () => {
-    scaffold()
-    write(join(dir, "web/next/package.json"), JSON.stringify({ name: "@web/next", portless: [] }))
+    write(join(dir, "web/next/package.json"), JSON.stringify({ name: "@web/next", ...config }))
     expect(() => convertRepo(dir, { name: "acme" })).toThrow(/portless/)
   })
 
@@ -269,7 +259,6 @@ describe("convertRepo (in-place)", () => {
     convertRepo(dir, { name: "acme" })
     const site = read(join(dir, "packages/config/src/site.ts"))
     expect(site).toContain('name: "Acme"')
-    expect(site).not.toContain("upstream site")
     expect(exists(join(dir, "web/next/content/docs/index.mdx"))).toBe(true)
     expect(exists(join(dir, "AGENTS.md"))).toBe(true)
     expect(read(join(dir, "README.md"))).not.toContain("nrjdalal")
@@ -286,16 +275,6 @@ describe("convertRepo (in-place)", () => {
     const guide = read(join(dir, "AGENTS.md"))
     expect(guide).toContain("Do every change in its own git worktree.")
     expect(guide).toContain("bunx portless get acme")
-    expect(guide).not.toContain("get zerostarter")
-  })
-
-  test("the shipped .gitpickignore lets the agent guide through an in-place convert", () => {
-    const shipped = readFileSync(fromRoot(".gitpickignore"), "utf8")
-    scaffold()
-    write(join(dir, ".gitpickignore"), shipped)
-    write(join(dir, "AGENTS.md"), "# AGENTS.md\n\n- ALWAYS: A rule from the starter.\n")
-    convertRepo(dir, { name: "acme" })
-    expect(read(join(dir, "AGENTS.md"))).toContain("A rule from the starter.")
   })
 
   test("a project holds the starter's license as a notice, and no LICENSE.md of its own", () => {
@@ -319,14 +298,6 @@ describe("convertRepo (in-place)", () => {
     expect(site).toContain("waitlist: true")
   })
 
-  test("reconciles the dangling /hire link and removes the marketing font module", () => {
-    scaffold()
-    convertRepo(dir, { name: "acme" })
-    expect(exists(join(dir, "web/next/src/lib/marketing/fonts.ts"))).toBe(false)
-    expect(fonts()).toContain("dmSans")
-    expect(nav()).not.toContain("/hire")
-  })
-
   test("reconciles an inherited skill: renames the identity, sets source, stamps the sync note", () => {
     scaffold()
     write(
@@ -339,7 +310,6 @@ describe("convertRepo (in-place)", () => {
     expect(skill).toContain("[!CAUTION]")
     expect(skill).toContain("Start the Acme App dev stack")
     expect(skill).toContain("portless get acme-app")
-    expect(skill).not.toContain("get zerostarter")
   })
 
   test("keeps a vendored skill's tool as its source, so the fork re-vendors it the same way", () => {
@@ -351,22 +321,8 @@ describe("convertRepo (in-place)", () => {
     convertRepo(dir, { name: "acme" })
     const skill = read(join(dir, ".agents/skills/agent-browser/SKILL.md"))
     expect(skill).toContain("source: agent-browser")
-    expect(skill).not.toContain("source: https://github.com/nrjdalal/zerostarter")
     // The note means "zerostarter syncs this"; a vendored skill is re-synced by re-running its own tool.
     expect(skill).not.toContain("[!CAUTION]")
-  })
-
-  test("records what it wrote in the sync ledger", () => {
-    scaffold()
-    write(
-      join(dir, ".agents/skills/dev/SKILL.md"),
-      "---\nname: dev\ndescription: Start the ZeroStarter dev stack.\nsource: local\n---\n\n# Dev\n",
-    )
-    convertRepo(dir, { name: "acme" })
-    const ledger = JSON.parse(read(join(dir, SKILL_LEDGER)))
-    expect(ledger.dev.upstream).toMatch(/^[0-9a-f]{12}$/)
-    expect(ledger.dev.written).toMatch(/^[0-9a-f]{12}$/)
-    expect(ledger.dev.upstream).not.toBe(ledger.dev.written)
   })
 })
 

@@ -21,10 +21,10 @@ import {
   useDataTable,
 } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/toast"
 import { useBulkAction } from "@/lib/api/bulk"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { acceptedFacet, createListFetcher, facetOptions } from "@/lib/data-table-layout"
+import { openLazy } from "@/lib/open-lazy"
 
 const DEFAULT_SORT = { id: "createdAt", desc: true }
 const DEFAULT_SORTING = [DEFAULT_SORT]
@@ -73,7 +73,7 @@ export const AllowlistDataTable = () => {
     () => allowlistColumns((rule) => remove.ask([rule], { arg: undefined, fromSelection: false })),
     [],
   )
-  const { refresh, selected, table, tableProps } = useDataTable({
+  const { drop, refresh, selected, table, tableProps } = useDataTable({
     columnConfig: allowlistColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -86,7 +86,7 @@ export const AllowlistDataTable = () => {
 
   const remove = useBulkAction<AllowlistRuleRow>({
     message: () => ({ singular: "Rule removed", verb: "removed" }),
-    onDone: refresh,
+    onDone: drop,
     run: (ids) => unwrap(apiClient.v1.admin.allowlist.$delete({ json: { ids } })),
     table,
   })
@@ -100,16 +100,7 @@ export const AllowlistDataTable = () => {
               ref={warmAddRule}
               aria-expanded={addOpen}
               aria-haspopup="dialog"
-              onClick={() => {
-                setAddOpen(true)
-                loadAddRuleDialog().then(setAddDialog, () => {
-                  setAddOpen(false)
-                  toast.add({
-                    title: "Failed to load. Please try again, or reload the page.",
-                    type: "error",
-                  })
-                })
-              }}
+              onClick={() => openLazy(loadAddRuleDialog, setAddDialog, setAddOpen)}
             >
               Add rule
             </Button>

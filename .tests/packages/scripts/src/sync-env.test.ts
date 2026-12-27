@@ -38,6 +38,7 @@ test("envKeys reads every slice's server and client keys", () => {
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "HONO_APP_URL",
+    "HONO_CLIENT_IP_HEADER",
     "HONO_PORT",
     "HONO_RATE_LIMIT",
     "HONO_RATE_LIMIT_WINDOW_MS",

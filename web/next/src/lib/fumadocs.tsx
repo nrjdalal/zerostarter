@@ -1,5 +1,6 @@
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env/web-next-client"
+import { findNeighbour } from "fumadocs-core/page-tree"
 import { DocsLayout } from "fumadocs-ui/layouts/docs"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page"
 import { RootProvider } from "fumadocs-ui/provider/next"
@@ -11,7 +12,15 @@ import { CopyAsMarkdown } from "@/components/docs/copy-as-markdown"
 import { formatBlogDate, toBlogDate } from "@/lib/blog-policy"
 import { config } from "@/lib/config"
 import type { ContentKind, ContentSource, PageOf } from "@/lib/content"
+import { leanTree } from "@/lib/page-tree"
 import { getMDXComponents } from "@/mdx-components"
+
+// WHY: Fumadocs looks a text up by its English and, in brackets, the place it shows.
+const searchWords = {
+  "Search failed, showing results for {query}(search dialog)":
+    "Search failed. These are old results.",
+  "Search failed(search dialog)": "Search failed. Try again.",
+}
 
 export const ContentLayout = <K extends ContentKind>({
   source,
@@ -23,8 +32,12 @@ export const ContentLayout = <K extends ContentKind>({
   children: ReactNode
 }) => {
   return (
-    <RootProvider theme={{ enabled: false }} search={search}>
-      <DocsLayout nav={{ enabled: false }} sidebar={{ enabled: false }} tree={source.tree()}>
+    <RootProvider i18n={{ translations: searchWords }} theme={{ enabled: false }} search={search}>
+      <DocsLayout
+        nav={{ enabled: false }}
+        sidebar={{ enabled: false }}
+        tree={leanTree(source.tree())}
+      >
         {children}
       </DocsLayout>
     </RootProvider>
@@ -47,33 +60,37 @@ export const renderPageContent = async <K extends ContentKind>(
   const publishedAt = article?.data.publishedAt
 
   return (
-    <DocsPage
-      toc={isBlogMainPage ? undefined : toc}
-      full={page.data.full}
-      footer={isBlogMainPage ? { enabled: false } : undefined}
-    >
-      <DocsTitle>
-        {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}
-      </DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
-      <DocsBody>
-        <MDX
-          components={getMDXComponents({
-            a: cs.relativeLink(page),
-          })}
-        />
-      </DocsBody>
-      {article && publishedAt && (
-        <div className="not-prose mt-4 flex flex-wrap justify-end gap-x-3 gap-y-1 text-right text-sm text-muted-foreground">
-          <time dateTime={publishedAt}>Published {formatBlogDate(publishedAt)}</time>
-          {article.data.updatedAt && article.data.updatedAt !== publishedAt && (
-            <time dateTime={article.data.updatedAt}>
-              Updated {formatBlogDate(article.data.updatedAt)}
-            </time>
-          )}
-        </div>
-      )}
-    </DocsPage>
+    <>
+      {/* WHY: Fumadocs reserves the right column from the column's own element, which the HTML holds after the article, so this reserves it first */}
+      {!page.data.full && <div className="hidden xl:layout:[--fd-toc-width:268px]" />}
+      <DocsPage
+        toc={isBlogMainPage ? undefined : toc}
+        full={page.data.full}
+        footer={isBlogMainPage ? { enabled: false } : { items: findNeighbour(cs.tree(), page.url) }}
+      >
+        <DocsTitle>
+          {page.data.title} {isDocsPage && <CopyAsMarkdown url={page.url} />}
+        </DocsTitle>
+        <DocsDescription>{page.data.description}</DocsDescription>
+        <DocsBody>
+          <MDX
+            components={getMDXComponents({
+              a: cs.relativeLink(page),
+            })}
+          />
+        </DocsBody>
+        {article && publishedAt && (
+          <div className="not-prose mt-4 flex flex-wrap justify-end gap-x-3 gap-y-1 text-right text-sm text-muted-foreground">
+            <time dateTime={publishedAt}>Published {formatBlogDate(publishedAt)}</time>
+            {article.data.updatedAt && article.data.updatedAt !== publishedAt && (
+              <time dateTime={article.data.updatedAt}>
+                Updated {formatBlogDate(article.data.updatedAt)}
+              </time>
+            )}
+          </div>
+        )}
+      </DocsPage>
+    </>
   )
 }
 
@@ -99,27 +116,22 @@ export const generatePageMetadata = async <K extends ContentKind>(
   const images = imageUrl
     ? [{ alt: page.data.title, height: 630, url: imageUrl, width: 1200 }]
     : undefined
-  const openGraph = article
-    ? {
-        title: page.data.title,
-        authors: article.data.author ? [article.data.author] : undefined,
-        description: page.data.description,
-        images,
-        modifiedTime,
-        publishedTime,
-        siteName: site.name,
-        tags: article.data.tags,
-        type: "article" as const,
-        url: pageUrl,
-      }
-    : {
-        title: page.data.title,
-        description: page.data.description,
-        images,
-        siteName: site.name,
-        type: "website" as const,
-        url: pageUrl,
-      }
+  const openGraph = {
+    title: page.data.title,
+    description: page.data.description,
+    images,
+    siteName: site.name,
+    url: pageUrl,
+    ...(article
+      ? {
+          authors: article.data.author ? [article.data.author] : undefined,
+          modifiedTime,
+          publishedTime,
+          tags: article.data.tags,
+          type: "article" as const,
+        }
+      : { type: "website" as const }),
+  }
 
   return {
     title: page.data.title,

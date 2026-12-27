@@ -14,6 +14,11 @@ export const env = defineEnv({
     GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+    HONO_CLIENT_IP_HEADER: z
+      .string()
+      .trim()
+      .regex(/^[\w-]+$/)
+      .optional(),
     HONO_WEB_URL: z.url().optional(),
   },
 })

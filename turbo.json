@@ -21,6 +21,7 @@
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "HONO_APP_URL",
+    "HONO_CLIENT_IP_HEADER",
     "HONO_PORT",
     "HONO_RATE_LIMIT",
     "HONO_RATE_LIMIT_WINDOW_MS",
@@ -42,13 +43,16 @@
     "NEXT_PUBLIC_USERJOT_URL"
   ],
   "globalPassThroughEnv": [
+    "FLY_APP_NAME",
     "GIT_SHA",
     "HOST",
     "PORTLESS",
     "PORTLESS_HTTPS",
     "PORTLESS_PORT",
     "PORTLESS_STATE_DIR",
-    "PORTLESS_SYNC_HOSTS"
+    "PORTLESS_SYNC_HOSTS",
+    "RAILWAY_PROJECT_ID",
+    "RENDER"
   ],
   "tasks": {
     // the root version and a deploy's sha are baked into this build (BUILD_VERSION), so a version-only commit or a new deploy sha must miss its cache; the apps rebuild behind it through their dependency hashes. A plain build reads its sha from git, unhashed, so it keeps its cache across commits

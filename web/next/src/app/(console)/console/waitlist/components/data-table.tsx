@@ -48,7 +48,7 @@ export const WaitlistDataTable = () => {
       waitlistColumns((signup) => remove.ask([signup], { arg: undefined, fromSelection: false })),
     [],
   )
-  const { refresh, selected, table, tableProps } = useDataTable({
+  const { drop, selected, table, tableProps } = useDataTable({
     columnConfig: waitlistColumnConfig,
     columns,
     defaultSorting: DEFAULT_SORTING,
@@ -61,7 +61,7 @@ export const WaitlistDataTable = () => {
   const remove = useBulkAction<WaitlistSignup>({
     // WHY: the rows are one from the menu or the selection, which only renders with something in it, so there is always a first.
     message: (signups) => ({ singular: `Removed ${signups[0].email}`, verb: "removed" }),
-    onDone: refresh,
+    onDone: drop,
     run: (ids) => unwrap(apiClient.v1.admin.waitlist.$delete({ json: { ids } })),
     table,
   })

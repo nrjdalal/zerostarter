@@ -108,6 +108,14 @@ type Operation = {
   }
 }
 
+export const codeSamples = (call: string) => [
+  {
+    label: "hono/client",
+    lang: "typescript",
+    source: `import { apiClient, unwrap } from "@/lib/api/client"\n\n${call}`,
+  },
+]
+
 // WHY: builds each operation's hono/client sample from its path, method and the examples on its query parameters and required body fields, so a route never hand-writes one; an operation that brings its own keeps it.
 export const addCodeSamples = (spec: { paths?: Record<string, Record<string, unknown>> }) => {
   for (const [path, methods] of Object.entries(spec.paths ?? {})) {
@@ -137,13 +145,7 @@ export const addCodeSamples = (spec: { paths?: Record<string, Record<string, unk
           /^[A-Za-z_$][\w$]*$/.test(segment) ? `.${segment}` : `[${JSON.stringify(segment)}]`,
         )
       const call = `apiClient${segments.join("")}.$${method}(${input})`
-      operation["x-codeSamples"] = [
-        {
-          label: "hono/client",
-          lang: "typescript",
-          source: `import { apiClient, unwrap } from "@/lib/api/client"\n\nconst { data, error } = await unwrap(${call})`,
-        },
-      ]
+      operation["x-codeSamples"] = codeSamples(`const { data, error } = await unwrap(${call})`)
     }
   }
 }
