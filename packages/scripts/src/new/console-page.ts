@@ -1,16 +1,16 @@
 import type { Template } from "../new"
 
 export const consolePage = ({
+  component,
   description,
   icon,
   kebab,
-  table,
   title,
 }: {
+  component?: string
   description: string
   icon: string
   kebab: string
-  table?: string
   title: string
 }): Awaited<ReturnType<Template>> => ({
   edits: [
@@ -39,7 +39,7 @@ export const consolePage = ({
       path: `web/next/src/app/(console)/console/${kebab}/page.tsx`,
       text: `import { ACCESS_ROLE } from "@packages/auth/access"
 
-${table ? `import { ${table} } from "@/app/(console)/console/${kebab}/components/data-table"\n` : ""}import { PageHeader } from "@/components/shell/page-header"
+${component ? `import { ${component} } from "@/app/(console)/console/${kebab}/components/data-table"\n` : ""}import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
 import { assertConsoleAccess, consoleMetadata } from "@/lib/auth/console"
 
@@ -57,9 +57,9 @@ export const generateMetadata = consoleMetadata(
 const Page = async () => {
   await assertConsoleAccess(ACCESS_ROLE)
   return (
-    <PageShell${table ? ' className="flex h-svh flex-col"' : ""}>
+    <PageShell${component ? ' className="flex h-svh flex-col"' : ""}>
       <PageHeader title="${title}" description="${description}" />
-${table ? `      <${table} />\n` : ""}    </PageShell>
+${component ? `      <${component} />\n` : ""}    </PageShell>
   )
 }
 

@@ -106,10 +106,10 @@ export const dataTable: Template = async ({ camel, kebab, root, title }) => {
 
   const page = consolePage({
     title,
+    component: `${pascal}DataTable`,
     description: `The rows of the ${words} table. Each removal is recorded in Activity.`,
     icon: "RiTableLine",
     kebab,
-    table: `${pascal}DataTable`,
   })
 
   return {
