@@ -32,7 +32,6 @@ const getInitials = (name: string) => {
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
   const [signingOut, setSigningOut] = useState(false)
 
-  // The user menu is shared, so the cross-link points at the other workspace: dashboard -> console, console -> dashboard.
   const crossLink =
     area === "dashboard"
       ? { href: "/console" as const, icon: <RiTerminalBoxLine />, label: "Console" }
@@ -94,7 +93,6 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         <DropdownMenuItem
           disabled={signingOut}
           onClick={async () => {
-            if (signingOut) return
             setSigningOut(true)
             const { data, error } = await authClient
               .signOut()

@@ -4,13 +4,9 @@ import { hc } from "hono/client"
 import { config } from "@/lib/config"
 import { NO_CONNECTION, OUR_FAULT, UserError } from "@/lib/user-error"
 
-type Client = ReturnType<typeof hc<AppType>>
-
-const hcWithType = (...args: Parameters<typeof hc>): Client => hc<AppType>(...args)
-
 export const apiUrl = config.api.internalUrl ? config.api.internalUrl : config.api.url
 
-const honoClient = hcWithType(apiUrl, {
+const honoClient = hc<AppType>(apiUrl, {
   init: {
     credentials: "include",
   },
