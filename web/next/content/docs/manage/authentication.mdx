@@ -146,16 +146,6 @@ The ladder above lives on `user.role` and governs this install. Organizations ha
 
 The [Organization plugin](https://www.better-auth.com/docs/plugins/organization) (with `teams` enabled) makes the app multi-tenant while `features.organizations` is on ([Features](/docs/manage/features)), which a fresh fork turns off. Users create and switch organizations from the dashboard sidebar; the last active org is stored in a cookie and restored on next login. Members carry a `role` within an org (default `member`), and the backing tables (`organization`, `member`, `team`, `teamMember`, `invitation`) live in [the schema](/docs/manage/database). Creating and switching organizations is wired; invitations, teams, and member management are available in the plugin but not yet built into the UI. See [Organizations & Teams](/docs/manage/organizations) for the full data model and what to build on top.
 
-Read the current context on the client:
-
-```ts
-import { authClient } from "@/lib/auth/client"
-
-const { data: orgs } = authClient.useListOrganizations()
-const { data: activeOrg } = authClient.useActiveOrganization()
-await authClient.organization.setActive({ organizationId: "..." })
-```
-
 ## Sessions and cookies
 
 Sessions live in the `session` table and travel as a secure cookie; the active `organizationId` and `teamId` ride along on the row.

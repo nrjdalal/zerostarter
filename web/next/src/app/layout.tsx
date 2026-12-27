@@ -15,15 +15,10 @@ import { dmSans, jetbrainsMono } from "@/lib/fonts"
 import "@/app/globals.css"
 
 // Intentional cache-bust (same rationale as generatePageMetadata): the commit version ties the home OG URL to each deployed commit so scrapers refetch the regenerated image; not a bug.
-const getOgImageUrl = (): string => {
-  const staticOgPath = join(process.cwd(), "public", "og", "home.png")
-  if (existsSync(staticOgPath)) {
-    return `${config.app.url}/og/home.png?v=${getBuildVersion()}`
-  }
-  return `${config.app.url}/og/home?v=${getBuildVersion()}`
-}
-
-const ogImageUrl = getOgImageUrl()
+const ogImagePath = existsSync(join(process.cwd(), "public/og/home.png"))
+  ? "/og/home.png"
+  : "/og/home"
+const ogImageUrl = `${config.app.url}${ogImagePath}?v=${getBuildVersion()}`
 
 // Off Vercel the beacon posts to a route nothing serves, so it is never rendered there. Platform-injected, so it is read here rather than through @packages/env, matching api/hono/src/lib/server.ts.
 const onVercel = process.env.VERCEL === "1"

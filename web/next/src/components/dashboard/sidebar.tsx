@@ -50,6 +50,12 @@ const clearStaleLastOrgId = (userId: string, orgs: { id: string }[]) => {
 
 const loadCreateOrgDialog = () => import("@/components/dashboard/create-org-dialog")
 
+const orgIcon = (
+  <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
+    <RiBuildingLine className="size-4" />
+  </div>
+)
+
 export const OrgSwitcher = () => {
   const [createDialog, setCreateDialog] =
     useState<Awaited<ReturnType<typeof loadCreateOrgDialog>>>()
@@ -121,11 +127,7 @@ export const OrgSwitcher = () => {
         align="start"
         mobileSide="bottom"
         trigger={{
-          leading: (
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
-              <RiBuildingLine className="size-4" />
-            </div>
-          ),
+          leading: orgIcon,
           primary: isOrgLoading ? (
             <Spinner aria-label="Loading organization" />
           ) : (
@@ -137,11 +139,7 @@ export const OrgSwitcher = () => {
         }}
         tooltip={activeOrg?.name ?? "Select Organization"}
         header={{
-          leading: (
-            <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
-              <RiBuildingLine className="size-4" />
-            </div>
-          ),
+          leading: orgIcon,
           primary: notLoaded || (activeOrg?.name ?? "No organization"),
           secondary: notLoaded ? null : (activeOrg?.slug ?? "Create one to get started"),
           secondaryClassName: "text-muted-foreground",

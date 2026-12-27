@@ -18,37 +18,27 @@ import {
 import { toast } from "@/components/ui/toast"
 import { CANNOT_OPEN } from "@/lib/open-lazy"
 
-export const DocsFooter = () => {
-  if (env.NEXT_PUBLIC_USERJOT_URL) {
-    return (
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            render={
-              <a href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
-            }
-          >
-            <span>Feedback</span>
-            <RiExternalLinkLine className="size-4 text-muted-foreground" />
-            <VersionLabel className="ml-auto" />
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    )
-  }
-
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
+export const DocsFooter = () => (
+  <SidebarMenu>
+    <SidebarMenuItem>
+      {env.NEXT_PUBLIC_USERJOT_URL ? (
+        <SidebarMenuButton
+          render={
+            <a href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
+          }
+        >
+          <span>Feedback</span>
+          <RiExternalLinkLine className="size-4 text-muted-foreground" />
+          <VersionLabel className="ml-auto" />
+        </SidebarMenuButton>
+      ) : (
         <VersionLabel className="block px-2 py-1.5" />
-      </SidebarMenuItem>
-    </SidebarMenu>
-  )
-}
+      )}
+    </SidebarMenuItem>
+  </SidebarMenu>
+)
 
-const isMacPlatform = (): boolean => {
-  return typeof window !== "undefined" && window.navigator.userAgent.includes("Mac")
-}
+const isMacPlatform = () => navigator.userAgent.includes("Mac")
 
 const MetaOrControl = () => {
   const [key, setKey] = useState<string | null>(null)
@@ -81,8 +71,7 @@ export const DocsSearch = () => {
   const handleSearchTrigger = useSidebarClose()
 
   const handleClick = useCallback(() => {
-    handleSearchTrigger()
-    // Dispatch keyboard event for fumadocs to catch
+    // Dispatch keyboard event for fumadocs to catch; the listener below closes the sidebar on it
     const isMac = isMacPlatform()
     const event = new KeyboardEvent("keydown", {
       bubbles: true,
@@ -93,20 +82,11 @@ export const DocsSearch = () => {
       metaKey: isMac,
     })
     document.dispatchEvent(event)
-  }, [handleSearchTrigger])
+  }, [])
 
   useEffect(() => {
-    const hotKey = [
-      {
-        key: (e: KeyboardEvent) => e.metaKey || e.ctrlKey,
-      },
-      {
-        key: "k",
-      },
-    ]
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (hotKey.every((v) => (typeof v.key === "string" ? e.key === v.key : v.key(e)))) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         const target = e.target as HTMLElement
         if (
           target.isContentEditable ||

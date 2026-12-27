@@ -9,19 +9,11 @@ import { getLLMText, llmTextHeaders, sortByMeta } from "@/lib/llms"
 const docs = contentSource("docs")
 const blog = contentSource("blog")
 
-const createPageResponse = async (page: Parameters<typeof getLLMText>[0], isDocs: boolean) => {
-  const content = await getLLMText(page)
+const DOCS_FOOTER = `
 
-  const footer = isDocs
-    ? `---
+---
 
 > To find navigation and other pages in this documentation, fetch the llms.txt file at: ${config.app.url}/llms.txt`
-    : undefined
-
-  return new Response(footer ? `${content}\n\n${footer}` : content, {
-    headers: llmTextHeaders,
-  })
-}
 
 export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) => {
   const body = await text((await params).slug)
@@ -34,10 +26,6 @@ export const GET = async (_req: Request, { params }: { params: Promise<{ slug?: 
 const text = async (slug: string[] | undefined) => {
   "use cache"
   cacheLife("blog")
-  return (await respond(slug))?.text() ?? null
-}
-
-const respond = async (slug: string[] | undefined) => {
   if (!slug || slug.length === 0) {
     const docsSection = docs.enabled
       ? `
@@ -58,31 +46,22 @@ ${sortByMeta(docs.pages(), docsMeta.pages, "/docs")
 - [Blog](${config.app.url}/blog.md): Latest articles and updates about ${site.name}`
       : ""
 
-    return new Response(
-      `# ${site.name}
+    return `# ${site.name}
 
 > ${site.description}${docsSection}${blogSection}
-`,
-      {
-        headers: llmTextHeaders,
-      },
-    )
+`
   }
 
-  const kind = slug[0] === "blog" ? "blog" : slug[0] === "docs" ? "docs" : null
-  if (!kind) return null
+  const source = [blog, docs].find(({ kind }) => kind === slug[0])
+  if (!source?.enabled) return null
 
-  const source = kind === "blog" ? blog : docs
-  if (!source.enabled) return null
-
-  if (kind === "blog" && slug.length === 1) {
+  if (source === blog && slug.length === 1) {
     const blogIndex = blog
       .pages()
       .map((p) => `- [${p.data.title}](${config.app.url}${p.url}.md): ${p.data.description}`)
       .join("\n")
 
-    return new Response(
-      `# ${site.name}
+    return `# ${site.name}
 
 > ${site.description}
 
@@ -95,16 +74,14 @@ ${blogIndex}
 ## Optional
 
 - [Documentation](${config.app.url}/llms.txt): Complete documentation for ${site.name}
-`,
-      {
-        headers: llmTextHeaders,
-      },
-    )
+`
   }
 
-  const pageSlug = slug.length === 1 ? [] : slug.slice(1)
-  const page = source.getPage(pageSlug)
-  return page && createPageResponse(page, kind === "docs")
+  const page = source.getPage(slug.slice(1))
+  if (!page) return null
+
+  const content = await getLLMText(page)
+  return source === docs ? content + DOCS_FOOTER : content
 }
 
 export const generateStaticParams = () => {

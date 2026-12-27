@@ -86,7 +86,6 @@ export const DeleteAccountDialog = ({
         // WHY: a delete on its way cannot be called back, so nothing closes the dialog until it ends.
         if (isSubmitting) return
         setOpen(next)
-        if (next) return
         form.reset()
         if (error !== SIGN_IN_AGAIN) setError("")
       }}
