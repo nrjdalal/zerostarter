@@ -15,4 +15,4 @@ What is unresolved is whether a starter should ship the sign-up gate at all, and
 
 No verdict. It sits here because the concern is real and was in the original problem statement, not because a plan exists.
 
-Worth noting what already exists if a fork wants it today: `parseAllowlistRule` and `matchesAllowlist` in `@packages/auth/access` are pure and take any list, so the matching half is written and tested; only the policy and the storage are missing.
+Worth noting what already exists if a fork wants it today: `parseAllowlistRule` and `findAllowlistRule` in `@packages/auth/access` are pure and take any list, so the matching half is written and tested; only the policy and the storage are missing.

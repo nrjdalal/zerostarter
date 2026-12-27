@@ -6,7 +6,6 @@ import {
   findAllowlistRule,
   grantableRoles,
   isBanned,
-  matchesAllowlist,
   parseAllowlistRule,
   reachesConsole,
   refuseBan,
@@ -282,31 +281,31 @@ describe("findAllowlistRule", () => {
   })
 })
 
-describe("matchesAllowlist", () => {
+describe("what a rule covers", () => {
   const domain = parseAllowlistRule("@example.com")!
   const address = parseAllowlistRule("ada@other.com")!
 
   test("an empty list grants nothing, so a rule is always a deliberate grant", () => {
-    expect(matchesAllowlist("anyone@anywhere.com", [])).toBe(false)
+    expect(findAllowlistRule("anyone@anywhere.com", [])).toBeUndefined()
   })
 
   test("a domain rule covers every address at that domain", () => {
-    expect(matchesAllowlist("ada@example.com", [domain])).toBe(true)
-    expect(matchesAllowlist("grace+test@example.com", [domain])).toBe(true)
+    expect(findAllowlistRule("ada@example.com", [domain])).toBe(domain)
+    expect(findAllowlistRule("grace+test@example.com", [domain])).toBe(domain)
   })
 
   test("a domain rule does not cover a subdomain, which needs its own rule", () => {
-    expect(matchesAllowlist("ada@mail.example.com", [domain])).toBe(false)
+    expect(findAllowlistRule("ada@mail.example.com", [domain])).toBeUndefined()
   })
 
   test("an address rule covers only that address", () => {
-    expect(matchesAllowlist("ada@other.com", [address])).toBe(true)
-    expect(matchesAllowlist("grace@other.com", [address])).toBe(false)
-    expect(matchesAllowlist("ada+test@other.com", [address])).toBe(false)
+    expect(findAllowlistRule("ada@other.com", [address])).toBe(address)
+    expect(findAllowlistRule("grace@other.com", [address])).toBeUndefined()
+    expect(findAllowlistRule("ada+test@other.com", [address])).toBeUndefined()
   })
 
   test("matching ignores case on both sides", () => {
-    expect(matchesAllowlist("ADA@Example.COM", [domain])).toBe(true)
-    expect(matchesAllowlist("Ada@Other.com", [address])).toBe(true)
+    expect(findAllowlistRule("ADA@Example.COM", [domain])).toBe(domain)
+    expect(findAllowlistRule("Ada@Other.com", [address])).toBe(address)
   })
 })
