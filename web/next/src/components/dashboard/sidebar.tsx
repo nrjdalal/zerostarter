@@ -21,13 +21,6 @@ import { authClient } from "@/lib/auth/client"
 import { errorText } from "@/lib/error-text"
 import { openLazy } from "@/lib/open-lazy"
 
-type Organization = {
-  id: string
-  name: string
-  slug: string
-  logo?: string | null
-}
-
 const LAST_ORG_COOKIE = "last-active-org"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 400
 
@@ -137,7 +130,7 @@ export const OrgSwitcher = () => {
     }
   }
 
-  const organizations: Organization[] = orgs ?? []
+  const organizations = orgs ?? []
   const isOrgLoading =
     isPendingSession ||
     orgTransitioning ||
