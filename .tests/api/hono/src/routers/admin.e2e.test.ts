@@ -23,7 +23,7 @@ import {
   withSql,
 } from "../../../../stack"
 
-// The console routes in api/hono/src/routers/admin.ts on a running stack, as the owner: the agent in the users list, the refusal to change one's own role, a seeded account promoted then banned and unbanned (only when E2E_POSTGRES_URL names the database, since no route creates a user), the activity those writes leave, bans that race another write to the same account, sets that race each other without a deadlock, and the allowlist and waitlist as the console sees them. Golden after normalize(). Re-runnable: rows a dead run left are removed first.
+// The console routes in api/hono/src/routers/admin.ts on a running stack, as the owner: the agent in the users list, the refusal to change one's own role, a seeded account promoted then banned and unbanned (only when E2E_POSTGRES_URL names the database, since no route creates a user), the activity those writes leave, bans that race another write to the same account, sets that race each other without a deadlock, a set written once with a refused person in it, and the allowlist and waitlist as the console sees them. Golden after normalize(). Re-runnable: rows a dead run left are removed first.
 
 type Outcome = { id: string; ok: boolean; code?: string; message?: string }
 type Batch = { data: { results: Outcome[] } }
@@ -437,6 +437,11 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     test("the allowlist takes a value, lists it, and removes it", async () => {
       const added = await agent.send("POST", "/api/v1/admin/allowlist", { value: ALLOWLIST_VALUE })
       expect(added.status).toBe(200)
+      const again = await agent.send("POST", "/api/v1/admin/allowlist", { value: ALLOWLIST_VALUE })
+      expect(again).toEqual({
+        body: { error: { code: "CONFLICT", message: `Already on the list: ${ALLOWLIST_VALUE}.` } },
+        status: 409,
+      })
       const ids = await staleRules()
       expect(ids.length).toBe(1)
       const removed = await agent.send<Batch>("DELETE", "/api/v1/admin/allowlist", { ids })

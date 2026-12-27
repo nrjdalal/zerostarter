@@ -58,14 +58,7 @@ export const refuseBan = (input: ActorTarget): BanRefusal | null => {
 // The rungs this actor could grant this target, from the same guard the API asks, so a menu cannot offer what the server would refuse. targetIsLastOwner is unknowable without the database, so a demotion it refuses can still be offered.
 export const grantableRoles = (input: ActorTarget): ConsoleRole[] => {
   return CONSOLE_ROLES.filter(
-    (nextRole) =>
-      refuseRoleChange({
-        actorRole: input.actorRole,
-        isSelf: input.isSelf,
-        nextRole,
-        targetIsLastOwner: false,
-        targetRole: input.targetRole,
-      }) === null,
+    (nextRole) => refuseRoleChange({ ...input, nextRole, targetIsLastOwner: false }) === null,
   )
 }
 
@@ -132,8 +125,4 @@ export const findAllowlistRule = (
   const exact = rules.find((rule) => rule.kind === "email" && covers(rule))
   if (exact) return exact
   return rules.find(covers)
-}
-
-export const matchesAllowlist = (email: string, rules: AllowlistRule[]): boolean => {
-  return findAllowlistRule(email, rules) !== undefined
 }

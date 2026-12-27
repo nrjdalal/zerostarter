@@ -3,6 +3,7 @@ import { PgTable } from "drizzle-orm/pg-core"
 import { join } from "pathe"
 
 import type { Template } from "../new"
+import { consolePage } from "./console-page"
 
 const SECRETS = new Set([
   "accessToken",
@@ -103,6 +104,14 @@ export const dataTable: Template = async ({ camel, kebab, root, title }) => {
     }
   })
 
+  const page = consolePage({
+    title,
+    component: `${pascal}DataTable`,
+    description: `The rows of the ${words} table. Each removal is recorded in Activity.`,
+    icon: "RiTableLine",
+    kebab,
+  })
+
   return {
     edits: [
       {
@@ -141,25 +150,7 @@ export const dataTable: Template = async ({ camel, kebab, root, title }) => {
         pattern: /^ {2}"[^".]+\.[^".]+": "[^"]+",$/gm,
         separator: "\n",
       },
-      {
-        item: `  {
-    title: "${title}",
-    nav: { group: "${title}", icon: RiTableLine },
-    path: "/console/${kebab}",
-    role: "admin",
-  },
-`,
-        path: "web/next/src/lib/routes.ts",
-        pattern: /^(?= {2}\{ title: "Console")/gm,
-        separator: "",
-      },
-      {
-        item: "RiTableLine",
-        path: "web/next/src/lib/routes.ts",
-        pattern: /Ri\w+(?=[\w\s,]*\} from "@remixicon\/react")/g,
-        separator: ", ",
-        shared: true,
-      },
+      ...page.edits,
     ],
     files: [
       {
@@ -263,42 +254,7 @@ export const admin${pascal}Router = new Hono<{
   )
 `,
       },
-      {
-        path: `web/next/src/app/(console)/console/${kebab}/page.tsx`,
-        text: `import { ACCESS_ROLE } from "@packages/auth/access"
-
-import { ${pascal}DataTable } from "@/app/(console)/console/${kebab}/components/data-table"
-import { PageHeader } from "@/components/shell/page-header"
-import { PageShell } from "@/components/shell/page-shell"
-import { assertConsoleAccess, consoleMetadata } from "@/lib/auth/console"
-
-// WHY: allowed to block, since the page awaits the session gate, and an authed area holds the current page until the next is ready rather than paint a fallback (design skill, Loading).
-export const instant = false
-
-export const generateMetadata = consoleMetadata(
-  {
-    title: "${title}",
-    alternates: { canonical: "/console/${kebab}" },
-  },
-  ACCESS_ROLE,
-)
-
-const Page = async () => {
-  await assertConsoleAccess(ACCESS_ROLE)
-  return (
-    <PageShell className="flex h-svh flex-col">
-      <PageHeader
-        title="${title}"
-        description="The rows of the ${words} table. Each removal is recorded in Activity."
-      />
-      <${pascal}DataTable />
-    </PageShell>
-  )
-}
-
-export default Page
-`,
-      },
+      ...page.files,
       {
         path: `web/next/src/app/(console)/console/${kebab}/components/data-columns.tsx`,
         text: `"use client"

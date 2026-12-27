@@ -4,17 +4,15 @@ import path from "pathe"
 
 import { NODE_ENV } from "@/lib/node-env"
 
-if (typeof window === "undefined") {
-  try {
-    const envPath = path.resolve(process.cwd(), "../../.env")
-    config({ path: envPath, quiet: true })
+try {
+  const envPath = path.resolve(process.cwd(), "../../.env")
+  config({ path: envPath, quiet: true })
 
-    const nodeEnv = process.env.NODE_ENV
-    if (nodeEnv && NODE_ENV.safeParse(nodeEnv).success) {
-      const envSpecificPath = path.resolve(process.cwd(), `../../.env.${nodeEnv}`)
-      config({ override: true, path: envSpecificPath, quiet: true })
-    }
-  } catch (e) {
-    console.error(e)
+  const nodeEnv = process.env.NODE_ENV
+  if (nodeEnv && NODE_ENV.safeParse(nodeEnv).success) {
+    const envSpecificPath = path.resolve(process.cwd(), `../../.env.${nodeEnv}`)
+    config({ override: true, path: envSpecificPath, quiet: true })
   }
+} catch (e) {
+  console.error(e)
 }

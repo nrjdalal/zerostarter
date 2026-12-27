@@ -9,29 +9,19 @@ declare global {
   var db: Database
 }
 
-export let db: Database
+const production = env.NODE_ENV === "production"
 
-if (env.NODE_ENV === "production") {
+const connect = () => {
   const client = new SQL(env.POSTGRES_URL, {
     connectionTimeout: 10,
     idleTimeout: 30,
     maxLifetime: 0,
-    tls: {
-      rejectUnauthorized: true,
-    },
+    ...(production && { tls: { rejectUnauthorized: true } }),
   })
-  db = drizzle({ client, schema })
-} else {
-  if (!global.db) {
-    const client = new SQL(env.POSTGRES_URL, {
-      connectionTimeout: 10,
-      idleTimeout: 30,
-      maxLifetime: 0,
-    })
-    global.db = drizzle({ client, schema })
-  }
-  db = global.db
+  return drizzle({ client, schema })
 }
+
+export const db: Database = production ? connect() : (global.db ??= connect())
 
 export * from "@/console"
 export * from "@/log-error"
