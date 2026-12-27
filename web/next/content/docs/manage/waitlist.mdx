@@ -13,7 +13,7 @@ The public `/waitlist` page takes an address and reports an approximate count, r
 - **Search** by address, and sort by address or by when they signed up. Newest first by default, because the question is usually who arrived since you last looked.
 - **Copy** a selection. The addresses come back one per line, oldest first, because a copy here exists to be pasted into whatever sends the mail. Not JSON: field names would only be in the way, which is the opposite of [Activity](/docs/manage/activity), whose rows go into a ticket where the field names carry the meaning.
 
-  A selection covers **the rows that have loaded**, not the whole list. The table loads as you scroll, so select-all after two batches selects fifty signups out of however many there are, and the toast says fifty. That is fine for reaching the people who signed up this week and wrong for a mailout: for the whole list, page through `GET /api/v1/admin/waitlist` rather than scrolling the table until it ends.
+  A selection covers **the rows that have loaded**, not the whole list. The table loads as you scroll, so select-all after two batches selects a hundred signups out of however many there are, and the toast says 100. That is fine for reaching the people who signed up this week and wrong for a mailout: for the whole list, page through `GET /api/v1/admin/waitlist` rather than scrolling the table until it ends.
 
 - **Remove** a signup, one row or a selection. It is deleted, they can sign up again, and the removal is recorded in Activity, because the row is gone afterwards and the record is the only place the address survives.
 
