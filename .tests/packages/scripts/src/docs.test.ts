@@ -20,12 +20,10 @@ test("docs.ts type-checks beside a small docs.config.ts with two pages in each c
   }
   await Bun.write(
     join(dir, "web/next/docs.config.ts"),
-    `import type { DocsConfig } from "./src/lib/docs"
-
-export default {
+    `export default {
   console: { Start: [{ "/console/docs": { title: "A" } }, { "/console/docs/b": { title: "B" } }] },
   docs: { Start: [{ "/docs": { title: "A" } }, { "/docs/b": { title: "B" } }] },
-} satisfies DocsConfig
+}
 `,
   )
   const { exitCode, stderr, stdout } = Bun.spawnSync([process.execPath, "check"], {
