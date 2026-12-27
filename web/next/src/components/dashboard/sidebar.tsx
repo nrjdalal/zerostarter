@@ -60,13 +60,32 @@ export const OrgSwitcher = () => {
     callback: loadCreateOrgDialog,
   })
 
-  const { data: session } = authClient.useSession()
-  const { data: orgs, error: orgsError, refetch: refetchOrgs } = authClient.useListOrganizations()
   const {
-    data: activeOrg,
-    isPending: isPendingActiveOrg,
-    refetch: refetchActiveOrg,
-  } = authClient.useActiveOrganization()
+    data: session,
+    isPending: isPendingSession,
+    refetch: refetchSession,
+  } = authClient.useSession()
+  const {
+    data: orgs,
+    error: orgsError,
+    isPending: isPendingOrgs,
+    refetch: refetchOrgs,
+  } = authClient.useListOrganizations()
+
+  // WHY: the session is read again a moment after a switch or a create, so this names the active one until that read lands
+  const [switched, setSwitched] = useState<{ organizationId: string; session: typeof session }>()
+  const activeOrgId =
+    switched?.session === session ? switched?.organizationId : session?.session.activeOrganizationId
+  const listedOrg = orgs?.find((org) => org.id === activeOrgId)
+
+  // WHY: the list stops at 100 and misses one joined elsewhere since it loaded, and this read also clears an active organization that the person has left
+  const { data: unlistedOrg, isFetching: isFetchingUnlistedOrg } = useQuery({
+    enabled: !!activeOrgId && !!orgs && !orgsError && !listedOrg && !orgTransitioning,
+    queryFn: async () => (await authClient.organization.getFullOrganization()).data,
+    queryKey: ["unlisted-org", activeOrgId],
+    staleTime: Infinity,
+  })
+  const activeOrg = listedOrg ?? unlistedOrg
 
   // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
   const { isFetching: isRefreshingSession } = useQuery({
@@ -75,7 +94,7 @@ export const OrgSwitcher = () => {
       if (!session || !readLastOrgId(session.user.id)) return false
       const { error } = await authClient.getSession({ query: { disableCookieCache: true } })
       if (error) throw error
-      await refetchActiveOrg()
+      await refetchSession()
       return true
     },
     queryKey: ["restored-org", session?.user.id],
@@ -89,13 +108,19 @@ export const OrgSwitcher = () => {
     staleTime: Infinity,
   })
 
+  const showSwitched = (organizationId: string) => {
+    if (session?.user.id) setLastOrgId(session.user.id, organizationId)
+    // WHY: a session read from before the server switched can still land and name an older one, so a new read stops it now; it also stands in for the auth client's own, 10 ms later
+    authClient.$store.notify("$sessionSignal")
+    setSwitched({ organizationId, session: authClient.$store.atoms.session!.get().data })
+  }
+
   const handleSetActive = async (organizationId: string) => {
     try {
       setOrgTransitioning(true)
       const { error } = await authClient.organization.setActive({ organizationId })
       if (error) throw error
-      if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-      await Promise.all([refetchOrgs(), refetchActiveOrg()])
+      showSwitched(organizationId)
     } catch (error) {
       toast.add({
         title: errorText(error, "Can't switch. Try again."),
@@ -107,7 +132,12 @@ export const OrgSwitcher = () => {
   }
 
   const organizations: Organization[] = orgs ?? []
-  const isOrgLoading = isPendingActiveOrg || orgTransitioning || isRefreshingSession
+  const isOrgLoading =
+    isPendingSession ||
+    orgTransitioning ||
+    isRefreshingSession ||
+    isFetchingUnlistedOrg ||
+    (!!activeOrgId && isPendingOrgs)
   const notLoaded = !activeOrg && orgsError && (
     <span className="block text-xs leading-tight whitespace-normal">
       Can't load. Reload the page.
@@ -171,8 +201,8 @@ export const OrgSwitcher = () => {
       {createDialog && (
         <createDialog.CreateOrgDialog
           onCreated={async (organizationId) => {
-            if (session?.user.id) setLastOrgId(session.user.id, organizationId)
-            await Promise.all([refetchOrgs(), refetchActiveOrg()])
+            showSwitched(organizationId)
+            await refetchOrgs()
           }}
           open={createDialogOpen}
           setOpen={setCreateDialogOpen}
