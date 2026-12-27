@@ -15,6 +15,7 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
+import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { SidebarMenuItem } from "@/components/ui/sidebar"
@@ -30,6 +31,7 @@ const getInitials = (name: string) => {
 
 // Shared sidebar user dropdown (avatar, identity, home link, settings, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
+  const close = useSidebarClose()
   const [signingOut, setSigningOut] = useState(false)
 
   const crossLink =
@@ -57,19 +59,23 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         mobileSide="top"
       >
         {/* The sidebar brand stays inside the app, so this is the one way back to the landing page. */}
-        <DropdownMenuItem render={<Link href="/" className="cursor-pointer" />}>
+        <DropdownMenuItem render={<Link href="/" className="cursor-pointer" onClick={close} />}>
           <RiHome4Line />
           Home
         </DropdownMenuItem>
         {crossLink && (
-          <DropdownMenuItem render={<Link href={crossLink.href} className="cursor-pointer" />}>
+          <DropdownMenuItem
+            render={<Link href={crossLink.href} className="cursor-pointer" onClick={close} />}
+          >
             {crossLink.icon}
             {crossLink.label}
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          render={<Link href="/dashboard/user/settings" className="cursor-pointer" />}
+          render={
+            <Link href="/dashboard/user/settings" className="cursor-pointer" onClick={close} />
+          }
         >
           <RiSettings3Line />
           Settings
