@@ -25,7 +25,7 @@ Four strategies. Each guard is idempotent and throws when its target is absent, 
 
 - `bun.lock` + `web/next/package.json` + root `package.json`: `add -a` rewrites deps off `catalog:` to pinned ranges, and adds every dependency a registry item declares to the root catalog even when no component imports it (`calendar` declares `date-fns`; `react-day-picker` 10 needs no such peer). The root `catalog` is the source of truth, so reset all three to HEAD. A dependency a component really needs still surfaces: step 3's type-check fails, and the catalog is bumped by hand, as it once was for `@shadcn/react`.
 - `web/next/src/app/layout.tsx`: `init` injects `next/font/google`; we self-host instead (see the `fonts` skill).
-- `web/next/src/lib/utils.ts`: `init` drops the repo helpers `slugify` and `isActive` (and internal `generateId`).
+- `web/next/src/lib/utils.ts`: `init` drops the repo helpers `slugify` and `isActive` (and internal `decodePath` and `generateId`).
 
 **Patch in place**, registry components we extend, located by AST shape with oxc-parser (so attribute or param reordering can't break them) and edited through `splice`, which applies span edits from the last to the first, plus one guarded string swap for CSS. Each patch is a pure function in `shadcn-conform.ts` with its test:
 
