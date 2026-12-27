@@ -9,7 +9,7 @@ const find = (label: string) =>
   `[...document.querySelectorAll("button, [role=menuitem]")].find((node) => node.textContent.includes(${JSON.stringify(label)}))`
 
 test.skipIf(!enabled)(
-  "on a phone, Settings and the brand open their page and close the sidebar",
+  "on a phone, the brand and the menu's links open their page and close the sidebar, also for the way back",
   async () => {
     await withAgent(async (agent) => {
       // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
@@ -52,6 +52,22 @@ test.skipIf(!enabled)(
       await click(`document.querySelector("[data-mobile=true] [data-sidebar=header] a")`)
       expect(await comes(`location.pathname === "/dashboard"`)).toBe(true)
       expect(await comes(`!${SHEET}`)).toBe(true)
+
+      for (const [label, path] of [
+        ["Console", "/console"],
+        ["Home", "/"],
+      ] as const) {
+        await click(TRIGGER)
+        await click(find(AGENT_EMAIL))
+        await click(find(label))
+        expect(await comes(`location.pathname === "${path}"`)).toBe(true)
+        await view.evaluate("history.back()")
+        // WHY: the page that was left stays in the document, hidden, and comes back as it was.
+        expect(
+          await comes(`location.pathname === "/dashboard" && ${TRIGGER}?.checkVisibility()`),
+        ).toBe(true)
+        expect(await comes(`!${SHEET}?.checkVisibility()`)).toBe(true)
+      }
     })
   },
 )

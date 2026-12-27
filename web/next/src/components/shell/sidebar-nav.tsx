@@ -30,7 +30,7 @@ export const useSidebarClose = () => {
   }
 }
 
-export const SidebarLink = (props: ComponentProps<typeof Link>) => {
+export const SidebarLink = (props: Omit<ComponentProps<typeof Link>, "onClick">) => {
   const close = useSidebarClose()
   return <Link {...props} onClick={close} />
 }

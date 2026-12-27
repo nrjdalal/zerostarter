@@ -60,12 +60,14 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         mobileSide="top"
       >
         {/* The sidebar brand stays inside the app, so this is the one way back to the landing page. */}
-        <DropdownMenuItem render={<Link href="/" className="cursor-pointer" />}>
+        <DropdownMenuItem render={<Link href="/" className="cursor-pointer" onClick={close} />}>
           <RiHome4Line />
           Home
         </DropdownMenuItem>
         {crossLink && (
-          <DropdownMenuItem render={<Link href={crossLink.href} className="cursor-pointer" />}>
+          <DropdownMenuItem
+            render={<Link href={crossLink.href} className="cursor-pointer" onClick={close} />}
+          >
             {crossLink.icon}
             {crossLink.label}
           </DropdownMenuItem>
