@@ -1,4 +1,4 @@
-import type { Folder, Node, Root } from "fumadocs-core/page-tree"
+import type { Node, Root } from "fumadocs-core/page-tree"
 
 import { compareBlogPostPublishOrder, isBlogPostPublished } from "@/lib/blog-policy"
 import type { BlogPostMeta } from "@/lib/blog-policy"
@@ -25,7 +25,6 @@ export const isPublicBlogPage = (page: BlogPage, now = new Date()): boolean => {
 
 const toBlogPostMeta = (page: BlogPage): BlogPostMeta => {
   return {
-    draft: page.data.draft,
     slug: page.slugs.join("/"),
     createdAt: page.data.createdAt,
     publishedAt: page.data.publishedAt,
@@ -54,17 +53,13 @@ const filterPublishedBlogNode = (node: Node, publishedUrls: Set<string>): Node |
   if (node.type === "page") return publishedUrls.has(node.url) ? node : null
   if (node.type !== "folder") return node
 
-  const children = node.children.flatMap((child) => {
-    const filtered = filterPublishedBlogNode(child, publishedUrls)
-    return filtered ? [filtered] : []
-  })
+  const children = node.children.flatMap(
+    (child) => filterPublishedBlogNode(child, publishedUrls) ?? [],
+  )
   const index = node.index && publishedUrls.has(node.index.url) ? node.index : undefined
 
   if (!index && children.length === 0) return null
-  if (index) return { ...node, children, index }
-
-  const { index: _index, ...folder } = node
-  return { ...folder, children } satisfies Folder
+  return { ...node, children, index }
 }
 
 export const getPublicBlogPageTree = (now = new Date()): Root => {
@@ -78,10 +73,7 @@ export const getPublicBlogPageTree = (now = new Date()): Root => {
 
   return {
     ...tree,
-    children: tree.children.flatMap((child) => {
-      const filtered = filterPublishedBlogNode(child, publishedUrls)
-      return filtered ? [filtered] : []
-    }),
+    children: tree.children.flatMap((child) => filterPublishedBlogNode(child, publishedUrls) ?? []),
     fallback: undefined,
   }
 }

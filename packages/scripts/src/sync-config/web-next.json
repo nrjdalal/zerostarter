@@ -17,12 +17,6 @@
       ],
       "types": ["node"]
     },
-    "include": [
-      ".next/dev/types/**/*.ts",
-      ".next/types/**/*.ts",
-      "**/*.ts",
-      "**/*.tsx",
-      "next-env.d.ts"
-    ]
+    "include": [".next/dev/types/**/*.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"]
   }
 }

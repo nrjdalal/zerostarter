@@ -92,7 +92,6 @@ const allowlistSchema = z.object({
   createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
-// One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
 const ALLOWLIST_SORTS = ["actor", "createdAt", "kind", "value"] as const
 
 const allowlistQuerySchema = z.object({
@@ -125,7 +124,6 @@ const waitlistSchema = z.object({
   createdAt: isoTimestamp("2026-01-21T13:06:25.712Z"),
 })
 
-// One tuple feeds the enum and the column map, so a sortable column cannot exist in one and not the other.
 const WAITLIST_SORTS = ["createdAt", "email"] as const
 
 const waitlistQuerySchema = z.object({

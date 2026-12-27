@@ -148,12 +148,10 @@ export const Navbar = ({ active }: { active?: string }) => {
           {site.name}
         </Link>
         <div className="flex items-center gap-2.5">
-          {/* Desktop Navigation */}
           <nav aria-label="Main navigation" className="mx-5 hidden items-center gap-8 lg:flex">
             <NavLinks active={active} />
           </nav>
 
-          {/* Social Links */}
           <div className="mr-5 hidden items-center gap-2.5 lg:flex">
             <SocialLinks />
           </div>
@@ -178,7 +176,6 @@ export const Navbar = ({ active }: { active?: string }) => {
             <ModeToggle />
           </div>
 
-          {/* Mobile Navigation */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
@@ -221,7 +218,6 @@ export const Navbar = ({ active }: { active?: string }) => {
                   </a>
                 )}
               </nav>
-              {/* Mobile Social Links */}
               <div className="mt-2.5 ml-4 flex items-center gap-2.5">
                 <SocialLinks onClick={() => setOpen(false)} />
               </div>
