@@ -313,23 +313,26 @@ export const useDataTable = <TRow extends RowData>({
 
   const scope = selectionKey(filters, globalFilter, sorting)
   // WHY: only a typed search waits, so the rows on screen stay the ones asked for before it; a sort, a filter, Reset or a new address changes the scope and asks at once.
-  const [typed, setTyped] = useState<{ asked: string; scope: string }>()
-  const search = typed?.scope === scope ? typed.asked : globalFilter
+  const [waiting, setWaiting] = useState<{ asked: string; scope: string }>()
+  const search = waiting?.scope === scope ? waiting.asked : globalFilter
   useEffect(() => {
-    if (!typed) return
-    const timer = setTimeout(() => setTyped(undefined), SEARCH_WAIT_MS)
+    if (!waiting) return
+    const timer = setTimeout(() => setWaiting(undefined), SEARCH_WAIT_MS)
     return () => clearTimeout(timer)
-  }, [typed])
+  }, [waiting])
   const onSearchChange = (updater: Updater<string | undefined>) => {
     const next = resolveUpdater(updater, globalFilter)
-    // WHY: Reset passes undefined and asks at once, while an emptied box passes "" and waits like any letter.
-    setTyped(
-      next === undefined
-        ? undefined
-        : { asked: search, scope: selectionKey(filters, next, sorting) },
-    )
+    // WHY: an emptied box asks at once, as Reset does, or a search with no rows would leave the table's empty text up for the wait.
+    setWaiting(next ? { asked: search, scope: selectionKey(filters, next, sorting) } : undefined)
     onGlobalFilterChange(next)
   }
+  // WHY: a sort or a filter ends the wait here and not on a changed scope, since the address catches up a moment late and would end it between two letters.
+  const endingWait =
+    <T,>(change: OnChangeFn<T>): OnChangeFn<T> =>
+    (updater) => {
+      setWaiting(undefined)
+      change(updater)
+    }
 
   const pagesKey = [queryKey, search, sorting, filters]
   // oxlint-disable perfectionist/sort-objects -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
@@ -399,14 +402,16 @@ export const useDataTable = <TRow extends RowData>({
   const refreshing =
     query.fetchStatus !== "idle" && queryClient.getQueryState(pagesKey)?.isInvalidated
 
-  const [stored, setStored] = useState<ScopedSelection>({ key: scope, rows: {} })
-  const selection = keepSelection(stored, scope)
+  // WHY: the search asked is in the key too, so a row ticked during the wait is not ticked for the new search.
+  const selectionScope = scope + search
+  const [stored, setStored] = useState<ScopedSelection>({ key: selectionScope, rows: {} })
+  const selection = keepSelection(stored, selectionScope)
   if (selection !== stored) setStored(selection)
   const rowSelection = selection.rows
   const setRowSelection: OnChangeFn<RowSelectionState> = (updater) =>
     setStored((previous) => {
-      const current = keepSelection(previous, scope)
-      return { key: scope, rows: resolveUpdater(updater, current.rows) }
+      const current = keepSelection(previous, selectionScope)
+      return { key: selectionScope, rows: resolveUpdater(updater, current.rows) }
     })
 
   const table = useTable({
@@ -422,10 +427,10 @@ export const useDataTable = <TRow extends RowData>({
     manualFiltering: true,
     manualSorting: true,
     meta: { patch, refresh },
-    onColumnFiltersChange,
+    onColumnFiltersChange: endingWait(onColumnFiltersChange),
     onGlobalFilterChange: onSearchChange,
     onRowSelectionChange: setRowSelection,
-    onSortingChange,
+    onSortingChange: endingWait(onSortingChange),
     state: { columnFilters, globalFilter, rowSelection, sorting },
   })
 

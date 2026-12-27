@@ -35,8 +35,13 @@ const settle = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const mount = async (address = "") => {
   const asked: string[] = []
-  const fetchPage = async (input: { search: string; sorting: { id: string; desc: boolean }[] }) => {
-    asked.push([input.search, ...input.sorting.map((sort) => sort.id)].join(" by "))
+  const fetchPage = async (input: {
+    filters: Record<string, string[]>
+    search: string
+    sorting: { id: string; desc: boolean }[]
+  }) => {
+    const view = [...input.sorting.map((sort) => sort.id), ...Object.keys(input.filters)]
+    asked.push([input.search, ...view].join(" by "))
     return { hasNextPage: false, page: 1, rows: [{ id: "1", name: "Ada" }], total: 1 }
   }
   const columns = [textColumn<Row, "name">("name", "Name")]
@@ -46,6 +51,7 @@ const mount = async (address = "") => {
       columns,
       enableRowSelection: true,
       fetchPage,
+      filterIds: ["name"],
       getRowId: (row) => row.id,
       queryKey: "rows",
     })
@@ -74,7 +80,7 @@ const mount = async (address = "") => {
     for (let end = 1; end <= word.length; end++) {
       flushSync(() => data.table.setGlobalFilter(word.slice(0, end)))
       expect(box().value).toBe(word.slice(0, end))
-      await settle(20)
+      await settle(40)
     }
   }
   return {
@@ -102,6 +108,15 @@ test("a letter typed and deleted within the wait asks nothing", async () => {
   expect(page.asked).toEqual([""])
 })
 
+test("an emptied box asks at once", async () => {
+  using page = await mount()
+  await page.type("zz")
+  await settle(350)
+  flushSync(() => page.data().table.setGlobalFilter(""))
+  await settle()
+  expect(page.asked).toEqual(["", "zz", ""])
+})
+
 test("a sort right after a letter asks at once, with the search, and only once", async () => {
   using page = await mount()
   await page.type("ada")
@@ -110,6 +125,24 @@ test("a sort right after a letter asks at once, with the search, and only once",
   expect(page.asked).toEqual(["", "ada by name"])
   await settle(350)
   expect(page.asked).toEqual(["", "ada by name"])
+})
+
+test("a sort or a filter set and cleared within the wait never asks for the older search", async () => {
+  using sorted = await mount()
+  await sorted.type("gr")
+  flushSync(() => sorted.data().table.setSorting([{ id: "name", desc: false }]))
+  await settle(20)
+  flushSync(() => sorted.data().table.setSorting([]))
+  await settle(350)
+  expect(sorted.asked).toEqual(["", "gr by name", "gr"])
+
+  using filtered = await mount()
+  await filtered.type("gr")
+  flushSync(() => filtered.data().table.setColumnFilters([{ id: "name", value: ["Grace"] }]))
+  await settle(20)
+  flushSync(() => filtered.data().table.setColumnFilters([]))
+  await settle(350)
+  expect(filtered.asked).toEqual(["", "gr by name", "gr"])
 })
 
 test("a page opened with a search asks for it at once, and Reset and a new address do too", async () => {
@@ -128,5 +161,15 @@ test("the selection empties at the first letter", async () => {
   flushSync(() => page.data().table.toggleAllRowsSelected(true))
   expect(page.data().selected).toHaveLength(1)
   await page.type("a")
+  expect(page.data().selected).toHaveLength(0)
+})
+
+test("a row ticked within the wait is not ticked for the new search", async () => {
+  using page = await mount()
+  await page.type("a")
+  flushSync(() => page.data().table.toggleAllRowsSelected(true))
+  expect(page.data().selected).toHaveLength(1)
+  await settle(350)
+  expect(page.asked).toEqual(["", "a"])
   expect(page.data().selected).toHaveLength(0)
 })
