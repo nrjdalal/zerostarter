@@ -29,7 +29,7 @@ const getInitials = (name: string) => {
   return name.slice(0, 2).toUpperCase()
 }
 
-// Shared sidebar user dropdown (avatar, identity, home link, settings, feedback, sign out). Used by every sidebar footer so the menu and `getInitials` live in one place.
+// Shared sidebar user dropdown. Used by every sidebar footer so the menu and `getInitials` live in one place.
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
   const close = useSidebarClose()
   const [signingOut, setSigningOut] = useState(false)

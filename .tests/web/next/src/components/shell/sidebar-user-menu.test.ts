@@ -3,6 +3,8 @@ import { expect, test } from "bun:test"
 import { openDom, waitFor } from "../../../../../dom"
 import { fromRoot } from "../../../../../root"
 
+process.env.NEXT_PUBLIC_USERJOT_URL = "https://feedback.example.com"
+
 const { createElement, createRoot, flushSync } = await openDom(async () => Response.json(null))
 const { SidebarProvider } = await import("../../../../../../web/next/src/components/ui/sidebar")
 const { SidebarUserMenu } =
@@ -18,9 +20,9 @@ test("log out leaves with a full page load, so Back shows no signed-in page, onl
 })
 
 test.each([
-  [undefined, ["Home", "Settings", "Log out"]],
-  ["dashboard", ["Home", "Console", "Settings", "Log out"]],
-  ["console", ["Home", "Dashboard", "Log out"]],
+  [undefined, ["Home", "Settings", "Feedback", "Log out"]],
+  ["dashboard", ["Home", "Console", "Settings", "Feedback", "Log out"]],
+  ["console", ["Home", "Dashboard", "Feedback", "Log out"]],
 ] as const)("the menu of area %s holds %j", async (area, labels) => {
   const user = { id: "ada", name: "Ada", email: "ada@example.com" }
   const root = createRoot(document.body.appendChild(document.createElement("div")))
