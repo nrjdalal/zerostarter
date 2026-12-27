@@ -5,7 +5,7 @@
 
 import { useSelector } from "@tanstack/react-form"
 import type { AnyFormApi } from "@tanstack/react-form"
-import { useEffect, useImperativeHandle, useRef } from "react"
+import { useImperativeHandle, useLayoutEffect, useRef } from "react"
 import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -26,8 +26,8 @@ export const Form = ({
   // WHY: a dialog that renders this form gives it a ref of its own.
   useImperativeHandle(ref, () => own.current!, [])
 
-  // WHY: text typed before the page is ready is in the input alone, and the first render after that would clear it.
-  useEffect(() => {
+  // WHY: text typed before the page is ready is in the input alone, and a useEffect would run after an Enter that is already waiting.
+  useLayoutEffect(() => {
     for (const input of own.current!.querySelectorAll<HTMLInputElement>(TYPED)) {
       const { defaultValue, name, type, value, valueAsNumber } = input
       if (!name || value === defaultValue) continue
