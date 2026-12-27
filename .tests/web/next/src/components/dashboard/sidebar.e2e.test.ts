@@ -11,6 +11,9 @@ const until = (condition: string) => `new Promise((resolve) => {
 const find = (label: string) =>
   `[...document.querySelectorAll("button, [role=menuitem]")].find((node) => node.textContent.includes(${JSON.stringify(label)}))`
 
+// WHY: it holds no text while the switcher loads, so only a name counts.
+const NAME = `document.querySelector("[data-slot=dropdown-menu-trigger] .font-medium")?.textContent`
+
 const CLOSE = `document.querySelector("[data-slot=toast-close]")`
 
 if (features.organizations) {
@@ -90,6 +93,57 @@ if (features.organizations) {
           expect(await view.evaluate(`!!${input}`)).toBe(true)
         } finally {
           await agent.send("POST", "/api/auth/organization/delete", { organizationId: org.id })
+        }
+      })
+    },
+  )
+
+  test.skipIf(!enabled)(
+    "a dashboard load names the active organization from the list, and a switch names the new one from the session cookie that the switch wrote",
+    async () => {
+      await withAgent(async (agent) => {
+        const make = async (name: string) => {
+          const slug = `${name.toLowerCase().replace(" ", "-")}-${crypto.randomUUID().slice(0, 8)}`
+          const body = { name, slug }
+          return (await agent.send<{ id: string }>("POST", "/api/auth/organization/create", body))
+            .body.id
+        }
+        const [first, second] = [await make("First Acme"), await make("Second Acme")]
+        try {
+          for (const organizationId of [second, first]) {
+            await agent.send("POST", "/api/auth/organization/set-active", { organizationId })
+            const { body } = await agent.json<{ session: { activeOrganizationId: string } }>(
+              "/api/auth/get-session",
+            )
+            expect(body.session.activeOrganizationId).toBe(organizationId)
+          }
+
+          // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
+          await using view = new Bun.WebView({
+            backend: { type: "chrome", url: false },
+            height: 844,
+            width: 1280,
+          })
+          await view.navigate("about:blank")
+          await view.cdp("Network.enable", {})
+          await view.cdp("Network.setCookies", {
+            cookies: [...agent.cookies].map(([key, value]) => ({ name: key, url: WEB, value })),
+          })
+          const click = async (node: string) => {
+            await view.evaluate(until(node))
+            await view.evaluate(`${node}.click()`)
+          }
+
+          await view.navigate(`${WEB}/dashboard`)
+          await view.evaluate(until(`${NAME} === "First Acme"`))
+          await click(find("First Acme"))
+          await click(find("Second Acme"))
+          await view.evaluate(until(`${NAME} === "Second Acme"`))
+          await view.reload()
+          await view.evaluate(until(`${NAME} === "Second Acme"`))
+        } finally {
+          for (const organizationId of [first, second])
+            await agent.send("POST", "/api/auth/organization/delete", { organizationId })
         }
       })
     },
