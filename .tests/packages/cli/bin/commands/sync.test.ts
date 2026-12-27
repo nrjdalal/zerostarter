@@ -454,7 +454,7 @@ describe("a sync against a local copy of the starter", () => {
       if (!Object.values(sides.latest).includes(A)) rmSync(join(starter, A))
       await ship(starter, { "new.ts": "", "package.json": manifest("zerostarter", sides.latest) })
 
-      Object.assign(process.env, fetchFrom(starter))
+      Object.assign(process.env, starterEnv(starter))
       const { error, out } = await capture(() => sync([project]))
       expect(error).toBe("")
       const { patchedDependencies } = await Bun.file(join(project, "package.json")).json()

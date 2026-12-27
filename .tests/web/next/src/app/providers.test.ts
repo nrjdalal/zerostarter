@@ -1,32 +1,14 @@
-import { afterAll, expect, test } from "bun:test"
-import { createRequire } from "node:module"
+import { expect, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
+import { openDom } from "../../../../dom"
 import { fromRoot } from "../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
+const { createElement, createRoot } = await openDom()
 
-process.env.SKIP_ENV_VALIDATION = "true"
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
 // WHY: the hook imports the ESM build, and the context lives per build, so the reader comes from the same one.
 const { useQuery } = await import(Bun.resolveSync("@tanstack/react-query", fromRoot("web/next")))
 const { OuterProvider } = await import("../../../../../web/next/src/app/providers")
 const { unwrap } = await import("../../../../../web/next/src/lib/api/client")
-
-const page = createRoot(document.body.appendChild(document.createElement("div")))
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  page.unmount()
-  await Bun.sleep(20)
-  await GlobalRegistrator.unregister()
-})
 
 test("the query-state adapter wraps every page, so a table can read its state from the URL", async () => {
   const providers = await Bun.file(fromRoot("web/next/src/app/providers.tsx")).text()
@@ -48,8 +30,10 @@ const callsOf = async (name: string, send: () => Promise<unknown>) => {
     if (isError) resolve()
     return null
   }
-  page.render(createElement(OuterProvider, null, createElement(Reader, { key: name })))
+  const page = createRoot(document.createElement("div"))
+  page.render(createElement(OuterProvider, null, createElement(Reader)))
   await promise
+  page.unmount()
   return calls
 }
 
