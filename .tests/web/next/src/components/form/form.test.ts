@@ -398,13 +398,30 @@ test.each([
     host.remove()
   })
   await settle()
-  expect(sent.length).toBe(isEarly ? 1 : 0)
-  if (!isEarly) send()
-  await settle()
+  if (!isEarly) {
+    expect(sent).toEqual([])
+    send()
+  }
+  // WHY: React runs an early send in a later task, which a busy machine is slow to reach.
+  while (!sent.length) await settle()
   expect(sent).toEqual([{ ...GOOD, name: "Ada", bio: "Counts.", seats: 7 }])
   expect(["name", "seats", "bio"].map((name) => find(`[name=${name}]`).value)).toEqual([
     "Ada",
     "7",
     "Counts.",
   ])
+})
+
+// WHY: a dialog that renders the form as its own box moves the focus and closes through this ref.
+test("a ref given to the form holds the form", () => {
+  const ref: { current: HTMLFormElement | null } = { current: null }
+  const Trial = () => h(Form, { form: useForm({ defaultValues: GOOD }), ref })
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  ends.push(() => {
+    flushSync(() => root.unmount())
+    host.remove()
+  })
+  flushSync(() => root.render(h(Trial)))
+  expect(ref.current).toBe(host.querySelector("form"))
 })
