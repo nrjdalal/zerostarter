@@ -29,7 +29,7 @@ import type {
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { ErrorState, RetryButton } from "@/components/common/error-state"
@@ -113,6 +113,8 @@ const baseParsers = {
   q: parseAsString.withDefault(""),
   sort: parseAsSorting.withDefault([]),
 }
+
+const SEARCH_WAIT_MS = 300
 
 const resolveUpdater = <T,>(updater: Updater<T>, previous: T): T => {
   return typeof updater === "function" ? (updater as (old: T) => T)(previous) : updater
@@ -299,8 +301,6 @@ export const useDataTable = <TRow extends RowData>({
     sorting,
   } = useDataTableState(filterIds, defaultSorting, sortableIds)
 
-  // Defer the search term so fast typing batches requests instead of firing one per keystroke.
-  const search = useDeferredValue(globalFilter)
   const filters = useMemo(() => {
     const record: Record<string, string[]> = {}
     for (const filter of columnFilters) {
@@ -310,6 +310,26 @@ export const useDataTable = <TRow extends RowData>({
     }
     return record
   }, [columnFilters])
+
+  const scope = selectionKey(filters, globalFilter, sorting)
+  // WHY: only a typed search waits, so the rows on screen stay the ones asked for before it; a sort, a filter, Reset or a new address changes the scope and asks at once.
+  const [typed, setTyped] = useState<{ asked: string; scope: string }>()
+  const search = typed?.scope === scope ? typed.asked : globalFilter
+  useEffect(() => {
+    if (!typed) return
+    const timer = setTimeout(() => setTyped(undefined), SEARCH_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [typed])
+  const onSearchChange = (updater: Updater<string | undefined>) => {
+    const next = resolveUpdater(updater, globalFilter)
+    // WHY: Reset passes undefined and asks at once, while an emptied box passes "" and waits like any letter.
+    setTyped(
+      next === undefined
+        ? undefined
+        : { asked: search, scope: selectionKey(filters, next, sorting) },
+    )
+    onGlobalFilterChange(next)
+  }
 
   const pagesKey = [queryKey, search, sorting, filters]
   // oxlint-disable perfectionist/sort-objects -- queryFn stays ahead of getNextPageParam: TS infers the page type in declaration order
@@ -379,7 +399,6 @@ export const useDataTable = <TRow extends RowData>({
   const refreshing =
     query.fetchStatus !== "idle" && queryClient.getQueryState(pagesKey)?.isInvalidated
 
-  const scope = selectionKey(filters, search, sorting)
   const [stored, setStored] = useState<ScopedSelection>({ key: scope, rows: {} })
   const selection = keepSelection(stored, scope)
   if (selection !== stored) setStored(selection)
@@ -404,7 +423,7 @@ export const useDataTable = <TRow extends RowData>({
     manualSorting: true,
     meta: { patch, refresh },
     onColumnFiltersChange,
-    onGlobalFilterChange,
+    onGlobalFilterChange: onSearchChange,
     onRowSelectionChange: setRowSelection,
     onSortingChange,
     state: { columnFilters, globalFilter, rowSelection, sorting },

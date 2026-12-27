@@ -1,0 +1,132 @@
+import { afterAll, expect, test } from "bun:test"
+import { createRequire } from "node:module"
+
+import { GlobalRegistrator } from "@happy-dom/global-registrator"
+
+import { fromRoot } from "../../../../root"
+
+const web = createRequire(fromRoot("web/next/package.json"))
+
+// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
+GlobalRegistrator.register()
+
+// WHY: the table imports the ESM builds, and the context lives per build, so the providers come from the same ones.
+const { QueryClient, QueryClientProvider } = await import(
+  Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
+)
+const { NuqsTestingAdapter } = await import(
+  Bun.resolveSync("nuqs/adapters/testing", fromRoot("web/next"))
+)
+const { createElement } = await import(web.resolve("react"))
+const { flushSync } = await import(web.resolve("react-dom"))
+const { createRoot } = await import(web.resolve("react-dom/client"))
+const { DataTable, DataTableToolbar, textColumn, useDataTable } =
+  await import("../../../../../web/next/src/components/data-table")
+
+// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await GlobalRegistrator.unregister()
+})
+
+type Row = { id: string; name: string }
+
+const settle = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const mount = async (address = "") => {
+  const asked: string[] = []
+  const fetchPage = async (input: { search: string; sorting: { id: string; desc: boolean }[] }) => {
+    asked.push([input.search, ...input.sorting.map((sort) => sort.id)].join(" by "))
+    return { hasNextPage: false, page: 1, rows: [{ id: "1", name: "Ada" }], total: 1 }
+  }
+  const columns = [textColumn<Row, "name">("name", "Name")]
+  let data!: ReturnType<typeof useDataTable<Row>>
+  const Rows = () => {
+    data = useDataTable<Row>({
+      columns,
+      enableRowSelection: true,
+      fetchPage,
+      getRowId: (row) => row.id,
+      queryKey: "rows",
+    })
+    return [
+      createElement(DataTableToolbar, { key: "toolbar", table: data.table }),
+      createElement(DataTable, { ...data.tableProps, "aria-label": "Rows", key: "table" }),
+    ]
+  }
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  const client = new QueryClient()
+  const open = (searchParams: string) =>
+    flushSync(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(NuqsTestingAdapter, { hasMemory: true, searchParams }, createElement(Rows)),
+        ),
+      ),
+    )
+  open(address)
+  await settle()
+  const box = () => container.querySelector("input") as HTMLInputElement
+  const type = async (word: string) => {
+    for (let end = 1; end <= word.length; end++) {
+      flushSync(() => data.table.setGlobalFilter(word.slice(0, end)))
+      expect(box().value).toBe(word.slice(0, end))
+      await settle(20)
+    }
+  }
+  return {
+    asked,
+    data: () => data,
+    open,
+    [Symbol.dispose]: () => flushSync(() => root.unmount()),
+    type,
+  }
+}
+
+test("ten letters typed quickly ask the server once, after the last one", async () => {
+  using page = await mount()
+  await page.type("adalovelac")
+  expect(page.asked).toEqual([""])
+  await settle(350)
+  expect(page.asked).toEqual(["", "adalovelac"])
+})
+
+test("a letter typed and deleted within the wait asks nothing", async () => {
+  using page = await mount()
+  await page.type("a")
+  flushSync(() => page.data().table.setGlobalFilter(""))
+  await settle(350)
+  expect(page.asked).toEqual([""])
+})
+
+test("a sort right after a letter asks at once, with the search, and only once", async () => {
+  using page = await mount()
+  await page.type("ada")
+  flushSync(() => page.data().table.setSorting([{ id: "name", desc: false }]))
+  await settle()
+  expect(page.asked).toEqual(["", "ada by name"])
+  await settle(350)
+  expect(page.asked).toEqual(["", "ada by name"])
+})
+
+test("a page opened with a search asks for it at once, and Reset and a new address do too", async () => {
+  using page = await mount("?q=ada")
+  expect(page.asked).toEqual(["ada"])
+  flushSync(() => page.data().table.resetGlobalFilter())
+  await settle()
+  expect(page.asked).toEqual(["ada", ""])
+  page.open("?q=grace")
+  await settle()
+  expect(page.asked).toEqual(["ada", "", "grace"])
+})
+
+test("the selection empties at the first letter", async () => {
+  using page = await mount()
+  flushSync(() => page.data().table.toggleAllRowsSelected(true))
+  expect(page.data().selected).toHaveLength(1)
+  await page.type("a")
+  expect(page.data().selected).toHaveLength(0)
+})
