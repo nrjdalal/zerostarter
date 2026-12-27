@@ -1,3 +1,52 @@
+## v0.1.73
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.72...v0.1.73)
+
+### 🚀 Enhancements
+
+- **web:** Every error a person can see is short and in plain words ([#1304](https://github.com/nrjdalal/zerostarter/pull/1304))
+- **auth:** Sign-in takes only an address that the provider has confirmed ([#1361](https://github.com/nrjdalal/zerostarter/pull/1361))
+- **auth:** Name the header in which your host sends the visitor's address ([#1340](https://github.com/nrjdalal/zerostarter/pull/1340))
+
+### 🔥 Performance
+
+- **web:** A ban or role change shows in its row at once ([#1349](https://github.com/nrjdalal/zerostarter/pull/1349))
+- **web:** A removed row leaves its table at once ([#1358](https://github.com/nrjdalal/zerostarter/pull/1358))
+- **web:** Switching organizations shows the new name at once ([#1315](https://github.com/nrjdalal/zerostarter/pull/1315))
+- **web:** A refused read shows its error at once ([#1312](https://github.com/nrjdalal/zerostarter/pull/1312))
+- **web:** A quick return to the tab asks for no rows again ([#1324](https://github.com/nrjdalal/zerostarter/pull/1324))
+- **web:** The first mouse move on the landing page moves only the icons near it ([#1359](https://github.com/nrjdalal/zerostarter/pull/1359))
+
+### 🩹 Fixes
+
+- **cli:** A sync keeps a project's own patch lines ([#1353](https://github.com/nrjdalal/zerostarter/pull/1353))
+- **auth:** "Log out others" logs out every other device ([#1356](https://github.com/nrjdalal/zerostarter/pull/1356))
+- **web:** The API status label changes color with no transition ([#1357](https://github.com/nrjdalal/zerostarter/pull/1357))
+- **api:** A role change keeps an owner who can sign in ([#1362](https://github.com/nrjdalal/zerostarter/pull/1362))
+- **scripts:** Check-types passes with a small docs.config.ts ([#1360](https://github.com/nrjdalal/zerostarter/pull/1360))
+- **web:** Text typed before the page is ready is kept ([#1364](https://github.com/nrjdalal/zerostarter/pull/1364))
+- **web:** The console search asks the server once you stop typing ([#1368](https://github.com/nrjdalal/zerostarter/pull/1368))
+- **web:** On a phone, Settings and the brand close the sidebar ([#1369](https://github.com/nrjdalal/zerostarter/pull/1369))
+
+### 💅 Refactors
+
+- **web:** The marketing pages are shorter ([#1339](https://github.com/nrjdalal/zerostarter/pull/1339))
+- **api:** The API and the shared packages are shorter ([#1363](https://github.com/nrjdalal/zerostarter/pull/1363))
+- **web:** The web app's shared pieces are shorter ([#1365](https://github.com/nrjdalal/zerostarter/pull/1365))
+- **console:** The console and its tables say each thing once ([#1370](https://github.com/nrjdalal/zerostarter/pull/1370))
+
+### 📖 Documentation
+
+- Four small notes on sign-in links, Vercel, publishing and activity ([#1366](https://github.com/nrjdalal/zerostarter/pull/1366))
+
+### ✅ Tests
+
+- Web tests share their set-up in place of copies ([#1367](https://github.com/nrjdalal/zerostarter/pull/1367))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.72
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.71...v0.1.72)
