@@ -83,32 +83,19 @@ export const UsersDataTable = () => {
     queryKey: "console-users",
   })
 
+  const rolesFor = (row: ConsoleUser) =>
+    grantableRoles({ actorRole: viewerRole, isSelf: row.id === viewerId, targetRole: row.role })
   // Asked per row, like Ban: selecting only your own account or people you do not outrank offers no Set role at all, rather than a menu whose every pick is refused.
-  const changeable = selected.filter(
-    (row) =>
-      grantableRoles({
-        actorRole: viewerRole,
-        isSelf: row.id === viewerId,
-        targetRole: row.role,
-      }).length > 0,
-  )
-  const grantable = [
-    ...new Set(
-      changeable.flatMap((row) =>
-        grantableRoles({
-          actorRole: viewerRole,
-          isSelf: row.id === viewerId,
-          targetRole: row.role,
-        }),
-      ),
-    ),
-  ]
+  const changeable = selected.filter((row) => rolesFor(row).length > 0)
+  const grantable = [...new Set(changeable.flatMap(rolesFor))]
   // Ban asks the same guard the API asks, per row, so an admin sees no Ban on an owner or on their own account rather than a button whose only outcome is a refusal.
   const bannable = selected.filter(
     (row) =>
       refuseBan({ actorRole: viewerRole, isSelf: row.id === viewerId, targetRole: row.role }) ===
       null,
   )
+  const banned = bannable.filter((row) => row.banned)
+  const active = bannable.filter((row) => !row.banned)
 
   // The guard is per target, so a batch is partly refusable by design: one call for the set, then a count of what changed and what the API turned down. A role change is confirmed here though a single-row one is not, because a mis-picked role in a menu lands on every selected account at once.
   const setRole = useBulkAction<ConsoleUser, ConsoleRole>({
@@ -172,28 +159,18 @@ export const UsersDataTable = () => {
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
-              {bannable.some((row) => row.banned) && (
+              {banned.length > 0 && (
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    status.ask(
-                      bannable.filter((row) => row.banned),
-                      { arg: false, fromSelection: true },
-                    )
-                  }
+                  onClick={() => status.ask(banned, { arg: false, fromSelection: true })}
                 >
                   Unban
                 </Button>
               )}
-              {bannable.some((row) => !row.banned) && (
+              {active.length > 0 && (
                 <Button
                   variant="destructive"
-                  onClick={() =>
-                    status.ask(
-                      bannable.filter((row) => !row.banned),
-                      { arg: true, fromSelection: true },
-                    )
-                  }
+                  onClick={() => status.ask(active, { arg: true, fromSelection: true })}
                 >
                   Ban
                 </Button>

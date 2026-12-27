@@ -96,19 +96,14 @@ export const usersColumns = (
           <DropdownMenuItem onClick={() => copyToClipboard(row.original.email, "Email copied")}>
             Copy email
           </DropdownMenuItem>
-          {canBan &&
-            (row.original.banned ? (
-              <DropdownMenuItem onClick={() => onSetStatus([row.original], false)}>
-                Unban
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => onSetStatus([row.original], true)}
-              >
-                Ban
-              </DropdownMenuItem>
-            ))}
+          {canBan && (
+            <DropdownMenuItem
+              variant={row.original.banned ? "default" : "destructive"}
+              onClick={() => onSetStatus([row.original], !row.original.banned)}
+            >
+              {row.original.banned ? "Unban" : "Ban"}
+            </DropdownMenuItem>
+          )}
         </DataTableRowActions>
       )
     },

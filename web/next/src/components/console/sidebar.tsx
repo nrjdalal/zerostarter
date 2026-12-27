@@ -18,17 +18,12 @@ export const ConsoleHeader = () => {
   const pathname = usePathname()
   const isDocs = pathname ? pathname.startsWith("/console/docs") : false
 
-  return (
-    <>
-      {!isDocs && (
-        <SidebarNavMenu items={[{ title: "Dashboard", icon: RiDashboardLine, url: "/console" }]} />
-      )}
-      {isDocs && (
-        <div className="group-data-[collapsible=icon]:hidden">
-          <DocsSearch />
-        </div>
-      )}
-    </>
+  return isDocs ? (
+    <div className="group-data-[collapsible=icon]:hidden">
+      <DocsSearch />
+    </div>
+  ) : (
+    <SidebarNavMenu items={[{ title: "Dashboard", icon: RiDashboardLine, url: "/console" }]} />
   )
 }
 

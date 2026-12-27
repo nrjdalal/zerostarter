@@ -50,13 +50,12 @@ export const UserRoleSelect = ({
       const [result] = data.results
       if (!result) throw new UserError("Role not changed. Try again.")
       if (!result.ok) throw new UserError(result.message)
-      return next
     },
     onError: (error) => {
       setPending(null)
       toast.add({ title: errorText(error), type: "error" })
     },
-    onSuccess: (changed) => {
+    onSuccess: (_, changed) => {
       // Says who, like every other line this table raises, so the toast still means something after you have scrolled away from the row.
       toast.add({ title: `Changed ${email} to ${changed}`, type: "success" })
       // WHY: the loaded row takes the new role first, so letting go of the value cannot snap the trigger back to the old one

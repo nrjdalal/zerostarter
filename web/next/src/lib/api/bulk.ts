@@ -1,4 +1,4 @@
-import type { BatchAnswer, BatchOutcome } from "@api/hono"
+import type { BatchAnswer } from "@api/hono"
 import { MAX_BATCH } from "@packages/config/console"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
@@ -46,10 +46,7 @@ export const foldBatch = (attempted: number, result: BatchAnswer): BulkOutcome =
 // Sequential, not concurrent: the point of a set route is that one intent costs one request at a time, and a chunked selection should not spend the rate limit or the lock window any faster than one.
 export const runBatched = async (
   ids: string[],
-  call: (slice: string[]) => Promise<{
-    data: { results: BatchOutcome[] } | null
-    error: { code: string; message: string } | null
-  }>,
+  call: (slice: string[]) => Promise<BatchAnswer>,
 ): Promise<BulkOutcome> => {
   const total: BulkOutcome = { done: 0, failed: 0, firstMessage: null, gone: 0, refused: 0 }
   for (let at = 0; at < ids.length; at += MAX_BATCH) {
@@ -92,12 +89,8 @@ const toastBulk = (outcome: BulkOutcome, verb: string, singular?: string) => {
   }
   const message = describeBulk(outcome, verb)
   // A refusal is the system working, so it stays a success; a failure is not, and green over "2 removed, 1 already gone." overstates it.
-  return lost === 0
-    ? toast.add({ title: message, type: "success" })
-    : toast.add({ title: message, type: "warning" })
+  return toast.add({ title: message, type: lost === 0 ? "success" : "warning" })
 }
-
-type BulkCall = Parameters<typeof runBatched>[1]
 
 // WHY: the rows and intent travel together so the row menu and the selection bar open the same confirm and run the same mutation, and one request carries the whole selection, so a row that was already gone is reported as itself rather than failing the rest.
 export const useBulkAction = <TRow extends { id: string }, TArg = void>({
@@ -108,7 +101,7 @@ export const useBulkAction = <TRow extends { id: string }, TArg = void>({
 }: {
   message: (rows: TRow[], arg: TArg) => { singular?: string; verb: string }
   onDone: (ids: string[], arg: TArg) => void
-  run: (ids: string[], arg: TArg) => ReturnType<BulkCall>
+  run: (ids: string[], arg: TArg) => Promise<BatchAnswer>
   table: { resetRowSelection: () => void }
 }) => {
   const [pending, setPending] = useState<{

@@ -69,7 +69,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { features } from "@/lib/data-table-features"
 import type { Features } from "@/lib/data-table-features"
-import { applyColumnManager, growingColumnIds } from "@/lib/data-table-layout"
+import { applyColumnManager, columnId, growingColumnIds } from "@/lib/data-table-layout"
 import type { ColumnConfig } from "@/lib/data-table-layout"
 import { errorText } from "@/lib/error-text"
 
@@ -89,14 +89,13 @@ const parseAsSorting = createParser<SortingState>({
     )
   },
   parse(value) {
-    const sorting: SortingState = []
     for (const part of value.split(",")) {
       const [id, direction] = part.split(".")
       if (id && (direction === "asc" || direction === "desc")) {
-        sorting.push({ id, desc: direction === "desc" })
+        return [{ id, desc: direction === "desc" }]
       }
     }
-    return sorting.length ? [sorting[0]] : null
+    return null
   },
   serialize(value) {
     return value.map((entry) => `${entry.id}.${entry.desc ? "desc" : "asc"}`).join(",")
@@ -281,13 +280,7 @@ export const useDataTable = <TRow extends RowData>({
         managedColumns
           // enableSorting: false columns are excluded, or a URL naming one would become real state that no header can show or clear
           .filter((column) => column.enableSorting !== false)
-          .map((column) =>
-            column.id
-              ? column.id
-              : "accessorKey" in column
-                ? String(column.accessorKey)
-                : undefined,
-          )
+          .map(columnId)
           .filter((id): id is string => id !== undefined),
       ),
     [managedColumns],
@@ -303,11 +296,7 @@ export const useDataTable = <TRow extends RowData>({
 
   const filters = useMemo(() => {
     const record: Record<string, string[]> = {}
-    for (const filter of columnFilters) {
-      if (Array.isArray(filter.value) && filter.value.length) {
-        record[filter.id] = filter.value as string[]
-      }
-    }
+    for (const { id, value } of columnFilters) record[id] = value as string[]
     return record
   }, [columnFilters])
 
@@ -357,12 +346,6 @@ export const useDataTable = <TRow extends RowData>({
     refetchOnWindowFocus: (query) => Date.now() - query.state.dataUpdatedAt > 30_000,
   })
   // oxlint-enable perfectionist/sort-objects
-
-  // Stable identity so DataTable's load-more callback and effect do not re-arm on every render.
-  const fetchNextPage = query.fetchNextPage
-  const onLoadMore = useCallback(() => {
-    fetchNextPage()
-  }, [fetchNextPage])
 
   const rows = useMemo(
     () => (query.data ? query.data.pages.flatMap((page) => page.rows) : []),
@@ -457,7 +440,7 @@ export const useDataTable = <TRow extends RowData>({
         query.isPending ||
         Boolean((refreshing || query.isPlaceholderData) && !rows.length && total),
       isLoadingMore: query.isFetchingNextPage,
-      onLoadMore,
+      onLoadMore: query.fetchNextPage,
       onRetry: query.refetch,
       table,
       total,
@@ -535,7 +518,8 @@ export const DataTable = <TData extends RowData>({
 
   // Back to the top whenever sorting, search, or filters reshape the list; these state slices keep stable identities between changes, so they work as deps directly. The virtualizer instance is stable and deliberately not a dep.
   const { columnFilters, globalFilter, sorting } = table.state
-  const filtering = Boolean(globalFilter) || columnFilters.length > 0
+  // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
+  const unfilled = globalFilter || columnFilters.length > 0 ? undefined : empty
   useEffect(() => {
     if (rowVirtualizer.getVirtualItems().length) rowVirtualizer.scrollToIndex(0)
   }, [columnFilters, globalFilter, sorting])
@@ -656,43 +640,43 @@ export const DataTable = <TData extends RowData>({
             </TableBody>
           )}
         </Table>
-        {isLoading && (
-          <div className="flex h-96 items-center justify-center">
-            <Spinner />
-          </div>
-        )}
-        {!isLoading &&
-          rows.length === 0 &&
-          // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
-          (isError ? (
-            <ErrorState description={errorMessage} onRetry={onRetry} title="Can't load this list" />
-          ) : empty && !filtering ? (
-            // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>{empty.title}</EmptyTitle>
-                <EmptyDescription>{empty.description}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No results</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          ))}
-        {isLoadingMore && (
-          <div className="flex items-center justify-center py-2">
-            <Spinner />
-          </div>
-        )}
-        {isError && rows.length > 0 && (
-          // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
-          <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
-            {errorMessage}
-            {onRetry && <RetryButton onRetry={onRetry} />}
-          </div>
-        )}
+        {/* WHY: the table scrolls sideways on a phone, and these lines stay in view. */}
+        <div className="sticky left-0">
+          {isLoading && (
+            <div className="flex h-96 items-center justify-center">
+              <Spinner />
+            </div>
+          )}
+          {!isLoading &&
+            rows.length === 0 &&
+            // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
+            (isError ? (
+              <ErrorState
+                description={errorMessage}
+                onRetry={onRetry}
+                title="Can't load this list"
+              />
+            ) : (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>{unfilled ? unfilled.title : "No results"}</EmptyTitle>
+                  {unfilled && <EmptyDescription>{unfilled.description}</EmptyDescription>}
+                </EmptyHeader>
+              </Empty>
+            ))}
+          {isLoadingMore && (
+            <div className="flex items-center justify-center py-2">
+              <Spinner />
+            </div>
+          )}
+          {isError && rows.length > 0 && (
+            // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
+            <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
+              {errorMessage}
+              {onRetry && <RetryButton onRetry={onRetry} />}
+            </div>
+          )}
+        </div>
       </div>
       {selectionActions && selectedCount > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-20 flex justify-center">
@@ -736,8 +720,7 @@ export const DataTableColumnHeader = <TData extends RowData, TValue>({
   column: Column<Features, TData, TValue>
 }) => {
   // meta.label is the one source for this column's header text, its measured width, and its view-options entry; a separate title prop would silently desync the width from what the header actually renders.
-  const title =
-    column.columnDef.meta && column.columnDef.meta.label ? column.columnDef.meta.label : column.id
+  const title = column.columnDef.meta?.label || column.id
   if (!column.getCanSort()) {
     return <div className={className}>{title}</div>
   }
@@ -782,8 +765,7 @@ export const DataTableCellText = <TData extends RowData, TValue>({
   const ref = useRef<HTMLSpanElement>(null)
   const [truncated, setTruncated] = useState(false)
 
-  const wrap = Boolean(column && column.columnDef.meta && column.columnDef.meta.wrap)
-  if (wrap) {
+  if (column?.columnDef.meta?.wrap) {
     return (
       <span className={cn("min-w-0 wrap-break-word whitespace-normal", className)}>{children}</span>
     )
@@ -898,18 +880,15 @@ export const DataTableViewOptions = <TData extends RowData>({
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-          {columns.map((column) => {
-            const meta = column.columnDef.meta
-            return (
-              <DropdownMenuCheckboxItem
-                key={column.id}
-                checked={column.getIsVisible()}
-                onCheckedChange={(value) => column.toggleVisibility(!!value)}
-              >
-                {meta && meta.label ? meta.label : column.id}
-              </DropdownMenuCheckboxItem>
-            )
-          })}
+          {columns.map((column) => (
+            <DropdownMenuCheckboxItem
+              key={column.id}
+              checked={column.getIsVisible()}
+              onCheckedChange={(value) => column.toggleVisibility(!!value)}
+            >
+              {column.columnDef.meta?.label || column.id}
+            </DropdownMenuCheckboxItem>
+          ))}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
