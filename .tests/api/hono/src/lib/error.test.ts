@@ -52,7 +52,8 @@ console.log(JSON.stringify(out))
 const OUR_FAULT = [500, "INTERNAL_SERVER_ERROR", "Something went wrong. Try again."]
 
 test("a person reads only our sentences, and the log keeps each unknown error without the values of its query", async () => {
-  const { answer, err: log } = await probe(PROBE, { NODE_ENV: "local" })
+  const { answer, err: log, lines } = await probe(PROBE, { NODE_ENV: "local" })
+  expect(lines).toEqual([])
   const { ours, ...answers } = answer
   expect(ours).toEqual([409, "CONFLICT", "Already on the list: @example.com."])
   const https = {
