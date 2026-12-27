@@ -14,7 +14,7 @@ import {
 import type { RemixiconComponentType } from "@remixicon/react"
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import type { InfiniteData } from "@tanstack/react-query"
-import { flexRender, useTable } from "@tanstack/react-table"
+import { flexRender, functionalUpdate, useTable } from "@tanstack/react-table"
 import type {
   Column,
   ColumnDef,
@@ -69,7 +69,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { features } from "@/lib/data-table-features"
 import type { Features } from "@/lib/data-table-features"
-import { applyColumnManager, growingColumnIds } from "@/lib/data-table-layout"
+import { applyColumnManager, columnId, growingColumnIds } from "@/lib/data-table-layout"
 import type { ColumnConfig } from "@/lib/data-table-layout"
 import { errorText } from "@/lib/error-text"
 
@@ -89,14 +89,13 @@ const parseAsSorting = createParser<SortingState>({
     )
   },
   parse(value) {
-    const sorting: SortingState = []
     for (const part of value.split(",")) {
       const [id, direction] = part.split(".")
       if (id && (direction === "asc" || direction === "desc")) {
-        sorting.push({ id, desc: direction === "desc" })
+        return [{ id, desc: direction === "desc" }]
       }
     }
-    return sorting.length ? [sorting[0]] : null
+    return null
   },
   serialize(value) {
     return value.map((entry) => `${entry.id}.${entry.desc ? "desc" : "asc"}`).join(",")
@@ -112,10 +111,6 @@ const EMPTY_SORTING: SortingState = []
 const baseParsers = {
   q: parseAsString.withDefault(""),
   sort: parseAsSorting.withDefault([]),
-}
-
-const resolveUpdater = <T,>(updater: Updater<T>, previous: T): T => {
-  return typeof updater === "function" ? (updater as (old: T) => T)(previous) : updater
 }
 
 // WHY: selected ids reference rows of one result set, so a selection holds the search, sort and filters it was made under; any other set, a back or forward in the address included, starts empty.
@@ -160,15 +155,15 @@ export const useDataTableState = (
   )
 
   const onSortingChange: OnChangeFn<SortingState> = (updater) => {
-    setBase({ sort: resolveUpdater(updater, sorting) })
+    setBase({ sort: functionalUpdate(updater, sorting) })
   }
   // Widened to undefined: table.resetGlobalFilter() passes initialState.globalFilter, which is undefined here.
   const onGlobalFilterChange = (updater: Updater<string | undefined>) => {
-    const next = resolveUpdater<string | undefined>(updater, globalFilter)
+    const next = functionalUpdate<string | undefined>(updater, globalFilter)
     setBase({ q: next ? next : null })
   }
   const onColumnFiltersChange: OnChangeFn<ColumnFiltersState> = (updater) => {
-    const next = resolveUpdater(updater, columnFilters)
+    const next = functionalUpdate(updater, columnFilters)
     const patch: Record<string, string[] | null> = {}
     for (const id of Object.keys(filterParsers)) {
       const entry = next.find((filter) => filter.id === id)
@@ -279,13 +274,7 @@ export const useDataTable = <TRow extends RowData>({
         managedColumns
           // enableSorting: false columns are excluded, or a URL naming one would become real state that no header can show or clear
           .filter((column) => column.enableSorting !== false)
-          .map((column) =>
-            column.id
-              ? column.id
-              : "accessorKey" in column
-                ? String(column.accessorKey)
-                : undefined,
-          )
+          .map(columnId)
           .filter((id): id is string => id !== undefined),
       ),
     [managedColumns],
@@ -303,11 +292,7 @@ export const useDataTable = <TRow extends RowData>({
   const search = useDeferredValue(globalFilter)
   const filters = useMemo(() => {
     const record: Record<string, string[]> = {}
-    for (const filter of columnFilters) {
-      if (Array.isArray(filter.value) && filter.value.length) {
-        record[filter.id] = filter.value as string[]
-      }
-    }
+    for (const { id, value } of columnFilters) record[id] = value as string[]
     return record
   }, [columnFilters])
 
@@ -332,12 +317,6 @@ export const useDataTable = <TRow extends RowData>({
     refetchOnWindowFocus: (query) => Date.now() - query.state.dataUpdatedAt > 30_000,
   })
   // oxlint-enable perfectionist/sort-objects
-
-  // Stable identity so DataTable's load-more callback and effect do not re-arm on every render.
-  const fetchNextPage = query.fetchNextPage
-  const onLoadMore = useCallback(() => {
-    fetchNextPage()
-  }, [fetchNextPage])
 
   const rows = useMemo(
     () => (query.data ? query.data.pages.flatMap((page) => page.rows) : []),
@@ -387,7 +366,7 @@ export const useDataTable = <TRow extends RowData>({
   const setRowSelection: OnChangeFn<RowSelectionState> = (updater) =>
     setStored((previous) => {
       const current = keepSelection(previous, scope)
-      return { key: scope, rows: resolveUpdater(updater, current.rows) }
+      return { key: scope, rows: functionalUpdate(updater, current.rows) }
     })
 
   const table = useTable({
@@ -431,7 +410,7 @@ export const useDataTable = <TRow extends RowData>({
         query.isPending ||
         Boolean((refreshing || query.isPlaceholderData) && !rows.length && total),
       isLoadingMore: query.isFetchingNextPage,
-      onLoadMore,
+      onLoadMore: query.fetchNextPage,
       onRetry: query.refetch,
       table,
       total,
@@ -509,7 +488,8 @@ export const DataTable = <TData extends RowData>({
 
   // Back to the top whenever sorting, search, or filters reshape the list; these state slices keep stable identities between changes, so they work as deps directly. The virtualizer instance is stable and deliberately not a dep.
   const { columnFilters, globalFilter, sorting } = table.state
-  const filtering = Boolean(globalFilter) || columnFilters.length > 0
+  // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
+  const unfilled = globalFilter || columnFilters.length > 0 ? undefined : empty
   useEffect(() => {
     if (rowVirtualizer.getVirtualItems().length) rowVirtualizer.scrollToIndex(0)
   }, [columnFilters, globalFilter, sorting])
@@ -640,18 +620,11 @@ export const DataTable = <TData extends RowData>({
           // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
           (isError ? (
             <ErrorState description={errorMessage} onRetry={onRetry} title="Can't load this list" />
-          ) : empty && !filtering ? (
-            // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>{empty.title}</EmptyTitle>
-                <EmptyDescription>{empty.description}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
           ) : (
             <Empty>
               <EmptyHeader>
-                <EmptyTitle>No results</EmptyTitle>
+                <EmptyTitle>{unfilled ? unfilled.title : "No results"}</EmptyTitle>
+                {unfilled && <EmptyDescription>{unfilled.description}</EmptyDescription>}
               </EmptyHeader>
             </Empty>
           ))}
@@ -712,8 +685,7 @@ export const DataTableColumnHeader = <TData extends RowData, TValue>({
   column: Column<Features, TData, TValue>
 }) => {
   // meta.label is the one source for this column's header text, its measured width, and its view-options entry; a separate title prop would silently desync the width from what the header actually renders.
-  const title =
-    column.columnDef.meta && column.columnDef.meta.label ? column.columnDef.meta.label : column.id
+  const title = column.columnDef.meta?.label || column.id
   if (!column.getCanSort()) {
     return <div className={className}>{title}</div>
   }
@@ -760,8 +732,7 @@ export const DataTableCellText = <TData extends RowData, TValue>({
   const ref = useRef<HTMLSpanElement>(null)
   const [truncated, setTruncated] = useState(false)
 
-  const wrap = Boolean(column && column.columnDef.meta && column.columnDef.meta.wrap)
-  if (wrap) {
+  if (column?.columnDef.meta?.wrap) {
     return (
       <span className={cn("min-w-0 wrap-break-word whitespace-normal", className)}>{children}</span>
     )
@@ -877,18 +848,15 @@ export const DataTableViewOptions = <TData extends RowData>({
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-          {columns.map((column) => {
-            const meta = column.columnDef.meta
-            return (
-              <DropdownMenuCheckboxItem
-                key={column.id}
-                checked={column.getIsVisible()}
-                onCheckedChange={(value) => column.toggleVisibility(!!value)}
-              >
-                {meta && meta.label ? meta.label : column.id}
-              </DropdownMenuCheckboxItem>
-            )
-          })}
+          {columns.map((column) => (
+            <DropdownMenuCheckboxItem
+              key={column.id}
+              checked={column.getIsVisible()}
+              onCheckedChange={(value) => column.toggleVisibility(!!value)}
+            >
+              {column.columnDef.meta?.label || column.id}
+            </DropdownMenuCheckboxItem>
+          ))}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
