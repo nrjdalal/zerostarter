@@ -1,16 +1,7 @@
-import { afterAll, beforeEach, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
+import { beforeEach, expect, spyOn, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
+import { openDom, waitFor } from "../../../../../../../../../dom"
 import { fromRoot } from "../../../../../../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
-
-process.env.SKIP_ENV_VALIDATION = "true"
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -37,29 +28,20 @@ let refuse = ""
 let unreachable = ""
 let sent: { body: unknown; path: string }[] = []
 
-// WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the section's import.
-const fetch = spyOn(globalThis, "fetch").mockImplementation(
-  Object.assign(
-    async (url: string | URL | Request, init?: RequestInit) => {
-      const path = new URL(String(url)).pathname.split("/").pop()!
-      if (path === unreachable) throw new TypeError("Failed to fetch")
-      if (path === refuse) return Response.json({ message: "no" }, { status: 500 })
-      if (path === "list-sessions") return Response.json(devices)
-      if (!path.startsWith("revoke-")) return Response.json(null)
-      const body = JSON.parse(String(init?.body))
-      sent.push({ body, path })
-      devices = devices.filter(({ id, token }) =>
-        path === "revoke-session" ? token !== body.token : id === current.id,
-      )
-      return Response.json({ status: true })
-    },
-    { preconnect: globalThis.fetch.preconnect },
-  ),
-)
+const { createElement, createRoot, flushSync } = await openDom(async (url, init) => {
+  const path = new URL(url).pathname.split("/").pop()!
+  if (path === unreachable) throw new TypeError("Failed to fetch")
+  if (path === refuse) return Response.json({ message: "no" }, { status: 500 })
+  if (path === "list-sessions") return Response.json(devices)
+  if (!path.startsWith("revoke-")) return Response.json(null)
+  const body = JSON.parse(String(init?.body))
+  sent.push({ body, path })
+  devices = devices.filter(({ id, token }) =>
+    path === "revoke-session" ? token !== body.token : id === current.id,
+  )
+  return Response.json({ status: true })
+})
 
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
 // WHY: the hook imports the ESM build, and the context lives per build, so the provider comes from the same one.
 const { QueryClient, QueryClientProvider } = await import(
   Bun.resolveSync("@tanstack/react-query", fromRoot("web/next"))
@@ -75,13 +57,6 @@ beforeEach(() => {
   unreachable = ""
 })
 
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  fetch.mockRestore()
-  await GlobalRegistrator.unregister()
-})
-
 const withDevices = async (step: (host: HTMLElement) => Promise<void>) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
@@ -95,7 +70,7 @@ const withDevices = async (step: (host: HTMLElement) => Promise<void>) => {
       ),
     ),
   )
-  await new Promise((resolve) => setTimeout(resolve, 50))
+  await waitFor(() => host.querySelector("[data-slot=item], button"))
   try {
     await step(host)
   } finally {
@@ -163,7 +138,7 @@ test.each([
       (b) => (b.getAttribute("aria-label") ?? b.textContent) === name,
     )
     button!.click()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => rows(host).length === 1)
     expect(sent).toEqual([request])
     expect(rows(host)).toEqual([["Chrome on macOS", "This device"]])
   })
@@ -179,9 +154,8 @@ test.each([
   await withDevices(async (host) => {
     window.dispatchEvent(new Event(connection))
     host.querySelector<HTMLElement>('[aria-label="Log out Safari on iPhone"]')!.click()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => add.mock.calls.length && !host.querySelector("[aria-disabled=true]"))
     expect(rows(host)).toHaveLength(2)
-    expect(host.querySelectorAll("[aria-disabled=true]")).toHaveLength(0)
     window.dispatchEvent(new Event("online"))
   })
   const toasts = add.mock.calls.map(([options]) => options)
@@ -194,9 +168,8 @@ test("a reload that fails after a log out keeps the list and shows its cause", a
   await withDevices(async (host) => {
     refuse = "list-sessions"
     host.querySelector<HTMLElement>('[aria-label="Log out Safari on iPhone"]')!.click()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => host.textContent!.includes("Something went wrong. Try again."))
     expect(rows(host)).toHaveLength(2)
-    expect(host.textContent).toContain("Something went wrong. Try again.")
     expect(host.textContent).not.toContain("Can't load your devices.")
   })
 })
@@ -212,9 +185,8 @@ test("with no connection, the first load and a reload both say so", async () => 
   await withDevices(async (host) => {
     unreachable = "list-sessions"
     host.querySelector<HTMLElement>('[aria-label="Log out Safari on iPhone"]')!.click()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => host.textContent!.includes("Can't connect. Try again."))
     expect(rows(host)).toHaveLength(2)
-    expect(host.textContent).toContain("Can't connect. Try again.")
   })
 })
 
@@ -224,7 +196,7 @@ test("a list that fails to load comes back on Try again", async () => {
     expect(host.textContent).toContain("Can't load your devices.")
     refuse = ""
     host.querySelector("button")!.click()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => rows(host).length)
     expect(rows(host)).toEqual([["Chrome on macOS", "This device"]])
   })
 })

@@ -156,7 +156,7 @@ describe("convertRepo (in-place)", () => {
   })
 
   // The ledger is per-fork state: a fork that received the starter's would read every skill as untracked and lose the edits sync is meant to preserve. Guards the shipped .gitpickignore, not a fixture, since that file is what gitpick actually reads.
-  test("never carries a starter sync ledger into the fork", () => {
+  test("writes the fork its own sync ledger, never the starter's", () => {
     const shipped = readFileSync(fromRoot(".gitpickignore"), "utf8")
     expect(shipped).toContain(SKILL_LEDGER)
     scaffold()

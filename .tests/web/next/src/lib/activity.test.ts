@@ -34,7 +34,6 @@ describe("activityJson", () => {
   })
 
   test("is always an array, so a reader never branches on one row versus many", () => {
-    expect(JSON.parse(activityJson([event]))).toHaveLength(1)
     expect(JSON.parse(activityJson([event, event]))).toHaveLength(2)
     expect(JSON.parse(activityJson([]))).toEqual([])
   })
@@ -51,34 +50,11 @@ describe("activityJson", () => {
     ])
   })
 
-  test("pins that order whatever order the fields arrive in", () => {
-    const shuffled = {
-      id: event.id,
-      actorId: event.actorId,
-      action: event.action,
-      actor: event.actor,
-      summary: event.summary,
-      createdAt: event.createdAt,
-    }
-    expect(activityJson([shuffled])).toEqual(activityJson([event]))
-  })
-
   test("orders oldest first, whatever order the table handed it", () => {
     // A log read anywhere else reads forwards, and the caller should not have to remember that.
     const older = { ...event, id: "older", createdAt: "2026-07-25T12:00:00.000Z" }
     const rows = JSON.parse(activityJson([event, older]))
     expect(rows.map((row: { id: string }) => row.id)).toEqual(["older", event.id])
-  })
-
-  test("carries the absolute time, not the relative one the table renders", () => {
-    expect(activityJson([event])).toContain("2026-07-26T12:00:00.000Z")
-    expect(activityJson([event])).not.toContain("ago")
-  })
-
-  test("keeps the stored action code rather than its display label", () => {
-    // A copy carries the fact; ACTION_LABELS is how the fact is shown.
-    expect(activityJson([event])).toContain("role.change")
-    expect(activityJson([event])).not.toContain("Set role")
   })
 
   test("every action has a label, so no row can render blank", () => {

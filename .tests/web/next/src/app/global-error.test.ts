@@ -1,9 +1,7 @@
 import { expect, mock, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../../../root"
+import { web } from "../../../../root"
 
-const web = createRequire(fromRoot("web/next/package.json"))
 // WHY: the real module is an empty file that Next's build fills in, and Bun adds no export to a module it has loaded
 const emptyModule = {}
 mock.module(web.resolve("next/font/local"), () => ({

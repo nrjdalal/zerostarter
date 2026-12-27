@@ -3,11 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { features } from "../../../../../../../../../packages/config/src/site"
 import { enabled, WEB, withAgent } from "../../../../../../../../stack"
 import type { Client } from "../../../../../../../../stack"
-
-const until = (condition: string) => `new Promise((resolve) => {
-  const read = () => ((${condition}) ? resolve(true) : requestAnimationFrame(read))
-  read()
-})`
+import { hydrated, openView, until } from "../../../../../../../../view"
 
 // WHY: the longest address a rule can hold
 const LONGEST = 254
@@ -59,23 +55,9 @@ if (features.allowlist) {
         "a long address stays inside the Add rule dialog, its toast and the Remove dialog at %i px",
         async (width) => {
           await withAgent(async (agent) => {
-            // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-            await using view = new Bun.WebView({
-              backend: { type: "chrome", url: false },
-              height: 900,
-              width,
-            })
-            await view.navigate("about:blank")
-            await view.cdp("Network.setCookies", {
-              cookies: [...agent.cookies].map(([name, value]) => ({ name, url: WEB, value })),
-            })
+            await using view = await openView({ client: agent, width })
             await view.navigate(`${WEB}/console/allowlist`)
-            // WHY: a server-rendered button ignores a click until React hydrates it, which is when it gets its props key.
-            await view.evaluate(
-              until(
-                `Object.keys(${button("Add rule")} ?? {}).some((key) => key.startsWith("__reactProps"))`,
-              ),
-            )
+            await view.evaluate(hydrated(button("Add rule")))
             await view.evaluate(`${button("Add rule")}.click()`)
             await view.evaluate(until(INPUT))
             for (const length of [48, 60, LONGEST]) {

@@ -12,7 +12,6 @@ import {
   withBannedAgent,
 } from "../../../../../../stack"
 
-const ORG_SLUG = "restore-org"
 const HEADER = "page-header"
 
 describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () => {
@@ -70,18 +69,10 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
   if (features.organizations) {
     test("a typed-URL load restores the saved organization", async () => {
       await withAgent(async (agent) => {
-        const { body: organizations } = await agent.json<{ id: string; slug: string }[]>(
-          "/api/auth/organization/list",
-        )
-        for (const org of organizations) {
-          if (org.slug === ORG_SLUG) {
-            await agent.send("POST", "/api/auth/organization/delete", { organizationId: org.id })
-          }
-        }
         const created = await agent.send<{ id: string }>("POST", "/api/auth/organization/create", {
           name: "Restore Org",
           keepCurrentActiveOrganization: true,
-          slug: ORG_SLUG,
+          slug: `restore-org-${crypto.randomUUID().slice(0, 8)}`,
         })
         expect(created.status).toBe(200)
         const organizationId = created.body.id

@@ -1,14 +1,9 @@
-import { afterAll, expect, test } from "bun:test"
-import { createRequire } from "node:module"
+import { expect, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { openDom } from "../../../../dom"
+import { fromRoot, web } from "../../../../root"
 
-import { fromRoot } from "../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
+const { createElement, createRoot, flushSync } = await openDom()
 
 // WHY: the table imports the ESM builds, and the context lives per build, so the providers come from the same ones.
 const { onlineManager, QueryClient, QueryClientProvider } = await import(
@@ -17,19 +12,11 @@ const { onlineManager, QueryClient, QueryClientProvider } = await import(
 const { NuqsTestingAdapter } = await import(
   Bun.resolveSync("nuqs/adapters/testing", fromRoot("web/next"))
 )
-const { createElement, useState } = await import(web.resolve("react"))
-const { flushSync } = await import(web.resolve("react-dom"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
+const { useState } = await import(web.resolve("react"))
 const { DataTable, textColumn, useDataTable } =
   await import("../../../../../web/next/src/components/data-table")
 const { useBulkAction } = await import("../../../../../web/next/src/lib/api/bulk")
 const { UserError } = await import("../../../../../web/next/src/lib/user-error")
-
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
-})
 
 type Row = { id: string; status: string }
 

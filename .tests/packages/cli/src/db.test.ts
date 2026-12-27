@@ -12,20 +12,12 @@ beforeEach(() => {
   dir = tmpDir("db")
 })
 
-const valueOf = (env: string, key: string): string =>
-  env
-    .split("\n")
-    .find((l) => l.startsWith(`${key}=`))
-    ?.slice(`${key}=`.length) ?? ""
-
-const secretOf = (env: string): string => valueOf(env, "BETTER_AUTH_SECRET")
-
 test("seedEnv copies .env.example and fills BETTER_AUTH_SECRET", () => {
   writeFileSync(join(dir, ".env.example"), "NODE_ENV=local\nBETTER_AUTH_SECRET=\nPOSTGRES_URL=\n")
   seedEnv(dir)
   const env = readFileSync(join(dir, ".env"), "utf8")
   expect(env).toContain("NODE_ENV=local")
-  expect(secretOf(env).length).toBeGreaterThan(20)
+  expect(env).toMatch(/^BETTER_AUTH_SECRET=.{21,}$/m)
 })
 
 test("seedEnv enables AGENT_SIGNIN_ENABLED and leaves a set secret alone", () => {

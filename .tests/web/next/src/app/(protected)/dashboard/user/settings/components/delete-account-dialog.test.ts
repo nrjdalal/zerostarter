@@ -1,44 +1,18 @@
 import { afterAll, expect, spyOn, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
-
-import { fromRoot } from "../../../../../../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
-
-process.env.SKIP_ENV_VALIDATION = "true"
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
+import { openDom, submit } from "../../../../../../../../../dom"
 
 let answer: () => Promise<Response>
 
-// WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the dialog's import.
-const fetch = spyOn(globalThis, "fetch").mockImplementation(
-  Object.assign(
-    (url: string | URL | Request) =>
-      /\/(delete-user|sign-out)$/.test(String(url))
-        ? answer()
-        : Promise.resolve(Response.json(null)),
-    { preconnect: globalThis.fetch.preconnect },
-  ),
+const { createElement, createRoot, flushSync, typeInto } = await openDom(async (url) =>
+  /\/(delete-user|sign-out)$/.test(url) ? answer() : Response.json(null),
 )
 const log = spyOn(console, "error").mockImplementation(() => {})
 
-const { createElement } = await import(web.resolve("react"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
-const { flushSync } = await import(web.resolve("react-dom"))
 const { DeleteAccountDialog } =
   await import("../../../../../../../../../../web/next/src/app/(protected)/dashboard/user/settings/components/delete-account-dialog")
 
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  fetch.mockRestore()
-  log.mockRestore()
-  await GlobalRegistrator.unregister()
-})
+afterAll(() => log.mockRestore())
 
 const refused = (code: string, message: string) => () =>
   Promise.resolve(Response.json({ code, message }, { status: 403 }))
@@ -70,16 +44,8 @@ test.each([
   const root = createRoot(document.createElement("div"))
   const props = { userId: "jane", email: "jane@example.com", open: true, signInAgain: false }
   flushSync(() => root.render(createElement(DeleteAccountDialog, { ...props, setOpen: () => {} })))
-  const input = document.querySelector<HTMLInputElement>("form input")!
-  // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-    input,
-    props.email,
-  )
-  input.dispatchEvent(new Event("input", { bubbles: true }))
-  document
-    .querySelector("form")!
-    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+  typeInto(document.querySelector("form input")!, props.email)
+  submit(document.querySelector("form"))
   await new Promise((resolve) => setTimeout(resolve, 50))
   const shown = [...document.querySelectorAll("[data-slot=alert-description]")].map(
     (node) => node.textContent,

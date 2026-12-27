@@ -1,7 +1,6 @@
 import { expect, mock, test } from "bun:test"
-import { createRequire } from "node:module"
 
-import { fromRoot } from "../../../../root"
+import { web } from "../../../../root"
 
 const names = ["100%", "café", "plain-name", "two words", "नमस्ते-दुनिया"]
 const files = names.map((title) => ({
@@ -11,7 +10,7 @@ const files = names.map((title) => ({
 }))
 
 // WHY: outside the bundler, fumadocs-mdx refuses to read the content folders, so these files stand in for them under the real loader.
-const macro = createRequire(fromRoot("web/next/package.json")).resolve("fumadocs-mdx/macro")
+const macro = web.resolve("fumadocs-mdx/macro")
 const real = { ...(await import(macro)) }
 mock.module(macro, () => ({
   ...real,

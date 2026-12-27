@@ -1,26 +1,13 @@
-import { afterAll, expect, jest, test } from "bun:test"
-import { createRequire } from "node:module"
+import { afterEach, expect, jest, test } from "bun:test"
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator"
+import { openDom } from "../../../../../dom"
 
-import { fromRoot } from "../../../../../root"
-
-const web = createRequire(fromRoot("web/next/package.json"))
-
-// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
-GlobalRegistrator.register()
-
-const { createElement } = await import(web.resolve("react"))
-const { flushSync } = await import(web.resolve("react-dom"))
-const { createRoot } = await import(web.resolve("react-dom/client"))
+const { createElement, createRoot, flushSync } = await openDom()
 const { MarketingBackdrops } =
   await import("../../../../../../web/next/src/components/marketing/marketing-backdrops")
 
-// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
-afterAll(async () => {
+afterEach(() => {
   jest.useRealTimers()
-  await new Promise((resolve) => setTimeout(resolve, 50))
-  await GlobalRegistrator.unregister()
 })
 
 test("the landing page is marked at rest after 30 s idle, until the next input or until it is left", () => {
