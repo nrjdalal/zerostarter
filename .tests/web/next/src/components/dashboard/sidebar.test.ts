@@ -342,7 +342,7 @@ describe("org switcher's name", () => {
     })
   })
 
-  const failed = "Can't load your organizations. Reload the page."
+  const failed = "Can't load. Reload the page."
   test.each([
     { name: "loads until a slow list has the new one's name", late: "organization/list" },
     { name: "shows the new one though another tab's switch lands meanwhile", elsewhere: "b" },
