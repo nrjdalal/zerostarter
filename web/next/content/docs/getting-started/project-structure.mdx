@@ -20,7 +20,7 @@ Three import aliases wire it together: `@api/hono` gives the frontend its API ty
 ├─ packages/
 │  ├─ auth/         # Better Auth instance + session types
 │  ├─ cli/          # the zerostarter CLI (canonical repo only; a fork does not take it)
-│  ├─ config/       # app data: site.ts (the brand), console, limits, feature flags
+│  ├─ config/       # app data: site.ts (the brand), console, limits, feature flags, upload presets
 │  ├─ db/           # Drizzle schema + migrations
 │  ├─ env/          # type-safe, validated environment variables
 │  ├─ files/        # where uploaded files are kept (files-sdk)
@@ -35,7 +35,7 @@ What a fork does and does not take is one file, the root `.gitpickignore`; see [
 
 ## `api/hono`
 
-The entry point is `src/index.ts`, which exports the `AppType` the frontend infers from. Routes live in `src/routers/` (auth, the local-only `agents` sign-in, protected `v1` with the console-only `admin` mounted under it, public `waitlist`), middleware in `src/middlewares/` (auth, console access, feature gating, rate limiting), and `src/lib/error.ts` holds the `onError` switchboard that shapes every failure into the `{ error: { code, message } }` envelope.
+The entry point is `src/index.ts`, which exports the `AppType` the frontend infers from. Routes live in `src/routers/` (auth, the local-only `agents` sign-in, `files` for uploads, protected `v1` with the console-only `admin` mounted under it, public `waitlist`), middleware in `src/middlewares/` (auth, console access, feature gating, rate limiting), and `src/lib/error.ts` holds the `onError` switchboard that shapes every failure into the `{ error: { code, message } }` envelope.
 
 ## `web/next`
 
@@ -57,22 +57,22 @@ The `(marketing)/` route group under `src/app/` holds the marketing surfaces: th
 
 ## The packages
 
-| Package   | Holds                                                                                                                          |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `auth`    | The Better Auth config and the console's access rules. Exports session types                                                   |
-| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                              |
-| `config`  | App data: `src/site.ts`, the one file a fork edits to rebrand, plus the console's vocabulary, the limits and the feature flags |
-| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                           |
-| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                        |
-| `files`   | Where uploaded files are kept: AWS S3, Cloudflare R2 or a folder                                                               |
-| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                                    |
-| `shared`  | What both the API and the web app import, and nothing else: the error codes and the sentences both say, in `src/errors.ts`     |
-| `tooling` | The TypeScript base every package's `tsconfig.json` extends and the `tsdown` factory. Never bundled                            |
+| Package   | Holds                                                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`    | The Better Auth config and the console's access rules. Exports session types                                                                       |
+| `cli`     | The `zerostarter` npm CLI: `init`, `reinit`, `sync`. Canonical repo only; a fork does not take it                                                  |
+| `config`  | App data: `src/site.ts`, the one file a fork edits to rebrand, plus the console's vocabulary, the limits, the feature flags and the upload presets |
+| `db`      | The Drizzle schema under `src/schema/` and the generated migrations under `drizzle/`                                                               |
+| `env`     | Every environment variable, validated with [@t3-oss/env-core](https://env.t3.gg) and split per consumer                                            |
+| `files`   | Where uploaded files are kept: AWS S3, Cloudflare R2 or a folder                                                                                   |
+| `scripts` | Bun build tooling. Never bundled, never imported at runtime                                                                                        |
+| `shared`  | What both the API and the web app import, and nothing else: the error codes and the sentences both say, in `src/errors.ts`                         |
+| `tooling` | The TypeScript base every package's `tsconfig.json` extends and the `tsdown` factory. Never bundled                                                |
 
 Some have a detail worth knowing before you edit:
 
 - **`auth`** declares its plugins and any extra column in `src/schema.ts`: optional GitHub/Google OAuth, organizations + teams, and the `admin` plugin, which supplies the `role` and ban columns while every one of its own endpoints is switched off. `packages/db/src/schema/auth.ts` is generated from that file (`bun run sync:auth-schema`). The [role ladder](/docs/manage/authentication#the-console-role-ladder) that gates `/console` lives in `src/access.ts`, a second subpath export (`@packages/auth/access`), so the web can read the rules without pulling the auth runtime.
-- **`db`** groups its schema by concern rather than one file per table: `auth.ts`, `console.ts`, `waitlist.ts`. See [Database](/docs/manage/database).
+- **`db`** groups its schema by concern rather than one file per table: `auth.ts`, `console.ts`, `file.ts`, `waitlist.ts`. See [Database](/docs/manage/database).
 - **`env`** has one slice per consumer: `api-hono.ts`, `auth.ts`, `db.ts`, `files.ts`, `web-next.ts`, plus `web-next-client.ts`, the Zod-free public values for code the browser loads. See [Environment Variables](/docs/manage/environment).
 - **`tooling`** holds `definePackageConfig`, the one tsdown factory every built package's `tsdown.config.ts` calls, and each built package exports its entries one way: a conditional map of `types` and `default` under `./dist/`.
 

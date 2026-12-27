@@ -1,12 +1,37 @@
 ---
 slug: /docs/manage/file-uploads
 title: File Uploads
-description: A folder, an S3 bucket or an R2 bucket to keep uploaded files in, picked by your .env.
+description: One upload route, presets as plain data, and a folder or an S3 bucket to keep the files in.
 ---
 
 On your own machine there is nothing to set: files go in `.uploads/`. [Docker Compose](/docs/deployment/docker) keeps them in a volume, also with nothing to set. Anywhere else, give your project a bucket or a folder in its `.env`.
 
-The starter saves no file yet: `files` is there for your own code on the API. To import it there, add `"@packages/files": "workspace:*"` to the `dependencies` of `api/hono/package.json` and run `bun install`. Build the whole key on the server, from ids that your API made.
+This is a whole upload. A signed-in person picks a photo, and it becomes their picture:
+
+```tsx
+"use client"
+
+import { FILE_PRESETS } from "@packages/config/files"
+
+import { toast } from "@/components/ui/toast"
+import { apiClient, unwrap } from "@/lib/api/client"
+
+export const PictureInput = () => (
+  <input
+    type="file"
+    aria-label="Your picture"
+    accept={FILE_PRESETS["user-avatar"].accept.join()}
+    onChange={async ({ target }) => {
+      const file = target.files?.[0]
+      if (!file) return
+      const { error } = await unwrap(
+        apiClient.v1.files.$post({ form: { file, preset: "user-avatar" } }),
+      )
+      if (error) toast.add({ title: error.message, type: "error" })
+    }}
+  />
+)
+```
 
 ## Where files are kept
 
@@ -19,10 +44,49 @@ The starter saves no file yet: `files` is there for your own code on the API. To
 | Nothing, on your machine                                | `.uploads/` at the repo root                  |
 | Nothing, anywhere else                                  | Nowhere: `files` is `null`, with one log line |
 
-Compose sets `FILES_DIR` to its volume. Vercel has no disk, so it needs a bucket.
+While `files` is `null`, uploads are off, and every route under `/api/v1/files` answers 404. Compose sets `FILES_DIR` to its volume. Vercel has no disk, so it needs a bucket.
 
 An AWS bucket outside `us-east-1` also needs `S3_REGION`, set to its region. For Cloudflare R2, also set `S3_ENDPOINT` to `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` and `S3_REGION` to `auto`. Keep the bucket private: `files` reads it with your keys.
+
+## Presets
+
+A preset in `packages/config/src/files.ts` says what a kind of file may be:
+
+```ts
+"user-avatar": {
+  accept: ["image/avif", "image/jpeg", "image/png", "image/webp"],
+  height: 256,
+  maxSize: 4 * 1024 * 1024,
+  mimeTypes: ["image/avif", "image/webp"],
+  width: 256,
+}
+```
+
+`accept` is what the web's file picker offers, and the API reads the rest: `mimeTypes` is what is kept. Keep `maxSize` under 4.5 MB, the most Vercel lets a request carry.
+
+To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what an upload of that kind changes. Only `user-avatar` sets `user.image`. Each person keeps one file under each preset: a new upload deletes the one before it. The `file` table says only which person a file belongs to. When a new preset is for something else, such as an organization, add that column in the same pull request.
+
+Your own code on the API can use `files` too. Build the whole key on the server, from ids that your API made.
+
+## The API
+
+| Route                       | Who                | What it does                                                                      |
+| --------------------------- | ------------------ | --------------------------------------------------------------------------------- |
+| `GET /api/v1/files/presets` | Anyone             | Lists the presets; a 404 says uploads are off                                     |
+| `POST /api/v1/files`        | A signed-in person | Takes `preset` and `file` as multipart form data; `user-avatar` sets `user.image` |
+| `GET /api/v1/files/<id>`    | Anyone             | Answers AVIF or WebP, by the request's `Accept`                                   |
+| `DELETE /api/v1/files/<id>` | Its owner          | Deletes the file, and clears `user.image` if it was that file                     |
+
+A phone app sends the same request. A photo under `maxSize` can go as it is: the API makes it small.
+
+- **The server checks what a file really is**, by its bytes and never by its name. It takes AVIF, JPEG, PNG and WebP up to 50 megapixels, and drops all metadata, a photo's place included.
+- **A new picture gets a new id**, so a read is cached for good. The one before it is deleted in the same request. A browser that has shown a picture can still show its own copy after that.
+- **`user.image` holds a path**, `/api/v1/files/<id>`, so it outlives a change of domain. The web passes `/api` on to the API; an app on another host reads it with `new URL(image, apiUrl)`, which leaves a GitHub or Google address as it is.
+- **An upload is taken only from the app's own addresses**, `HONO_TRUSTED_ORIGINS`, `HONO_WEB_URL` and the API itself.
+- **Stored files go with the account** when a person deletes it. A storage that fails then never stops the deletion: the API writes one log line.
+- **Ten uploads in 10 minutes** is the most one person may send ([Rate Limiting](/docs/manage/rate-limiting)).
 
 ## Next
 
 - [Environment Variables](/docs/manage/environment): every key on this page.
+- [Delete account](/docs/manage/authentication#delete-account): what goes with an account.

@@ -19,6 +19,7 @@ export const MESSAGES = {
   forbidden: "Your role can't do this.",
   notFound: "Not found. Check the address.",
   serverError: OUR_FAULT,
+  tooLarge: "The file is too large.",
   tooManyRequests: TOO_MANY_TRIES,
   unauthorized: SIGNED_OUT,
 }
@@ -137,12 +138,15 @@ export const authErrorResponses: ResponsesWithResolver = {
 export const conflictErrorResponses: ResponsesWithResolver = {
   409: errorResponse("CONFLICT", "Already on the list: @example.com."),
 }
-// Add to routes behind the console gate, the only thing that returns 403.
+// Add to routes behind authMiddleware, which answers 403 to an untrusted Origin, and so also to those behind the console gate.
 export const forbiddenErrorResponses: ResponsesWithResolver = {
   403: errorResponse("FORBIDDEN", MESSAGES.forbidden),
 }
 export const notFoundErrorResponses: ResponsesWithResolver = {
   404: errorResponse("NOT_FOUND", MESSAGES.notFound),
+}
+export const tooLargeErrorResponses: ResponsesWithResolver = {
+  413: errorResponse("BAD_REQUEST", MESSAGES.tooLarge),
 }
 // Add to routes with a request validator, the only thing that returns 400; the 400 also carries the per-field issues.
 export const validationErrorResponses: ResponsesWithResolver = {

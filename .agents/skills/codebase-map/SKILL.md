@@ -15,7 +15,7 @@ web/next/         # frontend (Next.js App Router): app/, components/, lib/, cont
 packages/auth/    # Better Auth instance
 packages/db/      # Drizzle schema + client
 packages/env/     # type-safe env, one validated entry per consumer
-packages/config/  # app data: site.ts (brand identity), console, limits, feature flags
+packages/config/  # app data: site.ts (brand identity), console, limits, feature flags, upload presets
 packages/files/   # where uploaded files are kept: S3, R2 or a folder, picked by env (files-sdk)
 packages/scripts/ # every build, CI and repo script, in bun TypeScript (codegen, sync-config, sync-ignore, deps-manager, skills-manager, clean); never bundled
 packages/shared/  # what both the API and the web app import: errors.ts, the error codes and the sentences both say
@@ -40,6 +40,7 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Configure auth (providers, cookies, hooks) | `packages/auth/src/index.ts` | - |
 | Add or change an auth plugin, or a column on `user`/`session` | `packages/auth/src/schema.ts` (`additionalFields` for a column) → `bun run sync:auth-schema` regenerates `packages/db/src/schema/auth.ts` | `db-migration` skill |
 | Add a data table | `bun run new data-table <name>` writes a console table over a table the schema already exports: `api/hono/src/routers/admin-<name>.ts`, the page, its `components/`, the Activity action and the route entry. By hand, colocate `data-columns.tsx` + `data-table.tsx` in the page's `components/` folder, composing `web/next/src/components/data-table.tsx` (reference: `(console)/console/(access)/users/`) | `design` skill |
+| Add a kind of upload | a preset in `packages/config/src/files.ts`, then what it does in `api/hono/src/routers/files.ts`; where files are kept is `packages/files/src/index.ts` | - |
 | Add a form | TanStack Form's `useForm`, with the form and the fields in `web/next/src/components/form/` (reference: `(protected)/dashboard/user/settings/components/name-form.tsx`) | `design` skill, Forms |
 | Add a test | `.tests/<path of the file under test>.test.ts`; run the suite with `bun run test`, which gives each test 30 s (`--timeout 30000`). A test builds repo-root paths with `fromRoot` from `.tests/root.ts`, reaches the web app's packages with `web` from the same file, runs a script in the API's folder with `probe` from `.tests/probe.ts`, and renders a component in a page from `openDom` in `.tests/dom.ts`. An end-to-end test is `.tests/<path of the router or page it drives>.e2e.test.ts` on the `.tests/stack.ts` helper, with `openView` from `.tests/view.ts` where it needs a browser, run against a stack with `bun run test:e2e` | `docker-test` skill |
 | Add a build or tooling script | `packages/scripts/src/<name>.ts`, with its deps on that package; a script that writes a generated file takes `syncFiles` from `lib/generated.ts` | - |

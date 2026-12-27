@@ -31,6 +31,6 @@ const splitSite = async () => {
 }
 
 export default definePackageConfig({
-  entry: ["src/console.ts", "src/features.ts", "src/limits.ts", "src/site.ts"],
+  entry: ["src/console.ts", "src/features.ts", "src/files.ts", "src/limits.ts", "src/site.ts"],
   onDone: splitSite,
 })

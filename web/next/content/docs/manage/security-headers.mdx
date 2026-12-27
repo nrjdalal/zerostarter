@@ -17,6 +17,8 @@ Both hosts send a set of security headers on every response, except an API CORS 
 
 `GET` and `HEAD /api/health` on Bun skip Hono ([Middleware](/docs/manage/api-conventions#middleware)), so their prebuilt headers take the same set. The set is read once at start, from one request through `secureHeaders`, so the two paths always match.
 
+A stored file (`GET /api/v1/files/:id`) sends `Cross-Origin-Resource-Policy: cross-origin` in place of Hono's `same-origin`, so a web app on another address can show it too. See [File Uploads](/docs/manage/file-uploads).
+
 The Scalar page at `/api/docs` sets its own report-only CSP:
 
 - Its one inline script is allowed by its SHA-256 hash, which is computed at start.

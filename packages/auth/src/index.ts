@@ -41,10 +41,14 @@ const nonApiOrigins = [
       } catch {
         return ""
       }
-    }).filter((o) => o && o !== apiOrigin),
+    }).filter((o) => o && o !== "null" && o !== apiOrigin),
   ),
 ]
 const webOrigin = env.HONO_WEB_URL ? new URL(env.HONO_WEB_URL).origin : nonApiOrigins[0]
+
+// WHY: the app's own addresses, for sign-in and for the API's signed-in routes. Each entry also stays as written, since a wildcard or an app scheme is no plain origin.
+const trustedOrigins = [apiOrigin, ...nonApiOrigins, ...env.HONO_TRUSTED_ORIGINS]
+if (env.HONO_WEB_URL) trustedOrigins.push(new URL(env.HONO_WEB_URL).origin)
 
 // HONO_WEB_URL names the web origin explicitly. Without it, the first non-api HONO_TRUSTED_ORIGINS entry is inferred, for where a failed sign-in lands and for a public-suffix host's baseURL. On such a host, with none distinct from the api, baseURL falls back to the api and cross-origin OAuth cannot complete; with several, it pins to whichever is listed first. Warn either way and point at HONO_WEB_URL.
 if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
@@ -157,7 +161,7 @@ export const auth = betterAuth({
     // WHY: Better Auth lists devices only for a sign-in younger than freshAge, a day by default, and a sign-in never gets younger, so the settings page would lose the list on its second day.
     freshAge: 0,
   },
-  trustedOrigins: env.HONO_TRUSTED_ORIGINS,
+  trustedOrigins,
   ...schemaOptions,
   advanced: {
     ipAddress: {

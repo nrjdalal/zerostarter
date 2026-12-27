@@ -13,8 +13,8 @@
     }
   },
   "scripts": {
-    "build": "tsdown && bun build dist/index.mjs --outfile bundle/index.mjs --target bun --minify --env disable --external zod-to-json-schema",
-    "build:vercel": "tsdown && bun build dist/index.mjs --outfile vercel-bundle/index.mjs --target bun --minify --env disable --external hono --external zod-to-json-schema",
+    "build": "tsdown && bun build dist/index.mjs --outfile bundle/index.mjs --target bun --minify --env disable --external sharp --external zod-to-json-schema",
+    "build:vercel": "tsdown && bun build dist/index.mjs --outfile vercel-bundle/index.mjs --target bun --minify --env disable --external hono --external sharp --external zod-to-json-schema",
     "check-types": "bun check",
     "dev": "portless",
     "dev:app": "bun run --parallel --no-exit-on-error dev:serve dev:watch",
@@ -30,12 +30,14 @@
     "@packages/config": "workspace:*",
     "@packages/db": "workspace:*",
     "@packages/env": "workspace:*",
+    "@packages/files": "workspace:*",
     "@packages/shared": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "hono-openapi": "catalog:",
     "hono-rate-limiter": "catalog:",
+    "sharp": "catalog:",
     "ws": "catalog:",
     "zod": "catalog:"
   },

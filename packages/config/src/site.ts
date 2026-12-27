@@ -29,7 +29,7 @@ A Bun + Turborepo monorepo with two deployable apps and shared packages under \`
 - \`packages/auth/\` - the Better Auth instance (shared server config + plugins).
 - \`packages/db/\` - Drizzle ORM schema + client (PostgreSQL via Bun's SQL driver).
 - \`packages/env/\` - type-safe environment variables (t3-oss/env + Zod); one validated entrypoint per consumer.
-- \`packages/config/\` - app data: \`site\` (brand identity + injectable content), the console's vocabulary, limits and feature flags.
+- \`packages/config/\` - app data: \`site\` (brand identity + injectable content), the console's vocabulary, limits, feature flags and upload presets.
 - \`packages/files/\` - where uploaded files are kept (files-sdk): S3, R2 or a folder, picked by env.
 - \`packages/shared/\` - what both the API and the web app import: the error codes and the sentences both say.
 

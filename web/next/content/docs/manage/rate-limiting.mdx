@@ -26,7 +26,7 @@ Two environment variables set the budget, both read in `packages/env/src/api-hon
 | `HONO_RATE_LIMIT`           | `60`    | Requests allowed per window (anonymous).  |
 | `HONO_RATE_LIMIT_WINDOW_MS` | `60000` | Window length in milliseconds (1 minute). |
 
-Authenticated users get **twice** the base limit: the auth middleware constructs its per-user limiter with `HONO_RATE_LIMIT * 2`. So out of the box an anonymous caller gets 60 requests per minute per IP, and a signed-in user gets 120 per minute for their account.
+Authenticated users get **twice** the base limit: the auth middleware constructs its per-user limiter with `HONO_RATE_LIMIT * 2`. So out of the box an anonymous caller gets 60 requests per minute per IP, and a signed-in user gets 120 per minute for their account. An [upload](/docs/manage/file-uploads) has a limit of its own on top: 10 in 10 minutes for each person.
 
 ## What a throttled request sees
 

@@ -128,7 +128,7 @@ const docsConfig = {
         "/docs/manage/file-uploads": {
           title: "File Uploads",
           description:
-            "A folder, an S3 bucket or an R2 bucket to keep uploaded files in, picked by your .env.",
+            "One upload route, presets as plain data, and a folder or an S3 bucket to keep the files in.",
         },
       },
       {
