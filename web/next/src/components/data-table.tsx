@@ -14,7 +14,7 @@ import {
 import type { RemixiconComponentType } from "@remixicon/react"
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import type { InfiniteData } from "@tanstack/react-query"
-import { flexRender, functionalUpdate, useTable } from "@tanstack/react-table"
+import { flexRender, useTable } from "@tanstack/react-table"
 import type {
   Column,
   ColumnDef,
@@ -113,6 +113,10 @@ const baseParsers = {
   sort: parseAsSorting.withDefault([]),
 }
 
+const resolveUpdater = <T,>(updater: Updater<T>, previous: T): T => {
+  return typeof updater === "function" ? (updater as (old: T) => T)(previous) : updater
+}
+
 // WHY: selected ids reference rows of one result set, so a selection holds the search, sort and filters it was made under; any other set, a back or forward in the address included, starts empty.
 type ScopedSelection = { key: string; rows: RowSelectionState }
 export const selectionKey = (
@@ -155,15 +159,15 @@ export const useDataTableState = (
   )
 
   const onSortingChange: OnChangeFn<SortingState> = (updater) => {
-    setBase({ sort: functionalUpdate(updater, sorting) })
+    setBase({ sort: resolveUpdater(updater, sorting) })
   }
   // Widened to undefined: table.resetGlobalFilter() passes initialState.globalFilter, which is undefined here.
   const onGlobalFilterChange = (updater: Updater<string | undefined>) => {
-    const next = functionalUpdate<string | undefined>(updater, globalFilter)
+    const next = resolveUpdater<string | undefined>(updater, globalFilter)
     setBase({ q: next ? next : null })
   }
   const onColumnFiltersChange: OnChangeFn<ColumnFiltersState> = (updater) => {
-    const next = functionalUpdate(updater, columnFilters)
+    const next = resolveUpdater(updater, columnFilters)
     const patch: Record<string, string[] | null> = {}
     for (const id of Object.keys(filterParsers)) {
       const entry = next.find((filter) => filter.id === id)
@@ -366,7 +370,7 @@ export const useDataTable = <TRow extends RowData>({
   const setRowSelection: OnChangeFn<RowSelectionState> = (updater) =>
     setStored((previous) => {
       const current = keepSelection(previous, scope)
-      return { key: scope, rows: functionalUpdate(updater, current.rows) }
+      return { key: scope, rows: resolveUpdater(updater, current.rows) }
     })
 
   const table = useTable({
