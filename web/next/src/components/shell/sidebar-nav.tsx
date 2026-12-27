@@ -30,6 +30,11 @@ export const useSidebarClose = () => {
   }
 }
 
+export const SidebarLink = (props: ComponentProps<typeof Link>) => {
+  const close = useSidebarClose()
+  return <Link {...props} onClick={close} />
+}
+
 // WHY: asks for the whole page as the mouse or Tab reaches the link, not on a tap, which navigates anyway, and not for a reader who saves data
 const WarmLink = ({
   href,
