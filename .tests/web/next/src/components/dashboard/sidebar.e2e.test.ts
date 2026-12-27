@@ -104,17 +104,7 @@ if (features.organizations) {
             expect(body.session.activeOrganizationId).toBe(organizationId)
           }
 
-          // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-          await using view = new Bun.WebView({
-            backend: { type: "chrome", url: false },
-            height: 844,
-            width: 1280,
-          })
-          await view.navigate("about:blank")
-          await view.cdp("Network.enable", {})
-          await view.cdp("Network.setCookies", {
-            cookies: [...agent.cookies].map(([key, value]) => ({ name: key, url: WEB, value })),
-          })
+          await using view = await openView({ client: agent, height: 844, width: 1280 })
           const click = async (node: string) => {
             await view.evaluate(until(node))
             await view.evaluate(`${node}.click()`)

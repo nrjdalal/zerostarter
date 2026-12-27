@@ -1,22 +1,13 @@
 import { expect, test } from "bun:test"
 
 import { enabled, WEB, withAgent } from "../../../../stack"
+import { openView } from "../../../../view"
 
 test.skipIf(!enabled)(
   "on a phone, the Menu button is clear of a long table's Try again button",
   async () => {
     await withAgent(async (agent) => {
-      // WHY: with no url, Bun would open its tabs in a Chrome that is already running here.
-      await using view = new Bun.WebView({
-        backend: { type: "chrome", url: false },
-        height: 844,
-        width: 390,
-      })
-      await view.navigate("about:blank")
-      await view.cdp("Network.enable", {})
-      await view.cdp("Network.setCookies", {
-        cookies: [...agent.cookies].map(([name, value]) => ({ name, url: WEB, value })),
-      })
+      await using view = await openView({ client: agent, height: 844, width: 390 })
       await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
         source: `{
           const send = window.fetch
