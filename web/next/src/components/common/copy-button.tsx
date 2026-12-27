@@ -4,7 +4,6 @@ import { RiCheckLine, RiFileCopyLine } from "@remixicon/react"
 import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { copyToClipboard } from "@/lib/clipboard"
 
@@ -25,15 +24,11 @@ export const CopyButton = ({
     clearTimeout(timer.current)
     setCopied(false)
     setPending(true)
-    try {
-      if (!(await copyToClipboard(typeof value === "string" ? value : await value()))) return
-      setCopied(true)
-      timer.current = setTimeout(() => setCopied(false), 2000)
-    } catch {
-      toast.add({ title: "Copy failed", type: "error" })
-    } finally {
-      setPending(false)
-    }
+    const done = await copyToClipboard(value)
+    setPending(false)
+    if (!done) return
+    setCopied(true)
+    timer.current = setTimeout(() => setCopied(false), 2000)
   }
 
   const name = copied ? "Copied" : `Copy ${label}`

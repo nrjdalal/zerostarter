@@ -13,11 +13,12 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { errorText, UserError } from "@/lib/error-text"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
 
 const formSchema = z.object({
-  name: z.string().check(z.minLength(2), z.maxLength(32)),
+  name: z.string().check(z.trim(), z.minLength(2), z.maxLength(32)),
 })
 
 export const CreateOrgDialog = ({
@@ -40,22 +41,24 @@ export const CreateOrgDialog = ({
       try {
         const name = value.name.trim()
         const slug = slugify(name, 4)
-        const result = await authClient.organization.create({ name, slug }).catch(() => null)
-
-        if (!result || result.error) {
-          throw new Error(result?.error.message || "Failed to create organization")
+        const result = await authClient.organization
+          .create({ name, slug })
+          .catch((error) => ({ data: null, error }))
+        if (result.error) {
+          throw new UserError(errorText(result.error, "Organization not created. Try again."))
         }
 
         if (result.data) {
           const switched = await authClient.organization
             .setActive({ organizationId: result.data.id })
-            .catch(() => null)
+            .catch((error) => ({ data: null, error }))
           setOpen(false)
           form.reset()
-          if (!switched?.data) {
+          if (!switched.data) {
+            // oxlint-disable-next-line no-console
+            console.error(switched.error)
             toast.add({
-              title:
-                "Organization created, but switching to it failed. Reload the page, then select it in the sidebar.",
+              title: "Your organization is ready. Reload to open it.",
               type: "error",
             })
             return

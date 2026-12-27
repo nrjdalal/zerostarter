@@ -54,8 +54,8 @@ const GITHUB = "https://avatars.githubusercontent.com/made-up.png"
 const GOOGLE = "https://lh3.googleusercontent.com/a/x"
 const PROVIDER = "https://pictures.example.com/ada.png"
 
-const refusedHost = (host: string) => `Pictures from ${host} are not allowed.`
-const REFUSED_ADDRESS = "This picture address is not allowed."
+const refusedHost = (host: string) => `Can't use pictures from ${host}.`
+const REFUSED_ADDRESS = "Can't use this picture."
 
 type Rows = [name: string, picture: string | null][]
 type Post = [path: string, body: object]
@@ -162,6 +162,38 @@ test("an organization takes a logo address only from a listed host", async () =>
   expect(
     answers.map(([status, message, { organizations }]) => [status, message, organizations]),
   ).toEqual(cases.map(([, ...answer]) => answer))
+})
+
+test.each([
+  ["the first trusted origin that is not the API", "", "https://example.com/?error=state_mismatch"],
+  ["HONO_WEB_URL", "https://web.example.com", "https://web.example.com/?error=state_mismatch"],
+])("the library's error page sends a visitor home, to %s", async (_, webUrl, location) => {
+  const probe = `
+    import { auth } from "@packages/auth"
+    const url = "https://api.example.com/api/auth/error?error=state_mismatch"
+    const res = await auth.handler(new Request(url))
+    console.log(JSON.stringify([res.status, res.headers.get("location")]))
+  `
+  const proc = Bun.spawn([process.execPath, "-e", probe], {
+    cwd: fromRoot("packages/auth"),
+    env: {
+      ...process.env,
+      BETTER_AUTH_SECRET: "test-only-made-up-secret-0123456789abcdef",
+      HONO_APP_URL: "https://api.example.com",
+      HONO_TRUSTED_ORIGINS: "https://api.example.com,https://example.com",
+      HONO_WEB_URL: webUrl,
+      NODE_ENV: "test",
+      POSTGRES_URL: "postgres://localhost/none",
+    },
+    stderr: "pipe",
+    stdout: "pipe",
+  })
+  const [stdout, stderr] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ])
+  expect(await proc.exited, stderr).toBe(0)
+  expect(JSON.parse(stdout.trim().split("\n").at(-1)!)).toEqual([302, location])
 })
 
 // WHY: the app's own auth and driver, with the one call that reaches Postgres answering no rows and keeping its statement

@@ -11,7 +11,7 @@ const NotFound = () => {
         <RouteNotFound
           action="Back home"
           className="flex-1"
-          description="This page does not exist, or it moved. Check the address, or head back to the start."
+          description="Check the address, or go back to the start."
           href="/"
           title="Page not found"
         />

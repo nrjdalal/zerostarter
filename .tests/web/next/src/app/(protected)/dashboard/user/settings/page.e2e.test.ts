@@ -112,7 +112,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         await view.evaluate(typeEmail(SEEDED_EMAIL.toUpperCase()))
         await view.evaluate(
           until(
-            `document.querySelector("[role=dialog] [data-slot=alert]")?.textContent.includes("banned")`,
+            `document.querySelector("[role=dialog] [data-slot=alert]")?.textContent.includes("A blocked account")`,
           ),
         )
         expect(await accounts()).toBe(1)

@@ -8,7 +8,7 @@ import { logger } from "hono/logger"
 import { z } from "zod"
 
 import { addCodeSamples, apiReference } from "@/lib/api-reference"
-import { ApiError, errorHandler, globalErrorResponses, jsonError } from "@/lib/error"
+import { ApiError, errorHandler, globalErrorResponses, jsonError, MESSAGES } from "@/lib/error"
 import { route } from "@/lib/route"
 import { createServer, upgradeWebSocket } from "@/lib/server"
 import {
@@ -43,7 +43,7 @@ app.use(
 )
 
 app.onError(errorHandler)
-app.notFound((c) => jsonError(c, 404, "NOT_FOUND", "Not Found"))
+app.notFound((c) => jsonError(c, 404, "NOT_FOUND", MESSAGES.notFound))
 
 // The spec is the same for every caller and changes only on deploy, so it is serialized once, on its first request.
 let openApiSpec: string | undefined

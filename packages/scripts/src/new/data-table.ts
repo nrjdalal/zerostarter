@@ -255,7 +255,7 @@ export const admin${pascal}Router = new Hono<{
           })),
         )
         return targets.map((id): BatchOutcome =>
-          ids.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "${title} not found"),
+          ids.has(id) ? { id, ok: true } : refused(id, "NOT_FOUND", "${title} already removed."),
         )
       })
       return c.json({ data: { results } })
@@ -480,7 +480,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("api/hono/src/routers/admin-${kebab}.
         data: {
           results: [
             { id: ROW_ID, ok: true },
-            { id: "e2e-missing", code: "NOT_FOUND", message: "${title} not found", ok: false },
+            { id: "e2e-missing", code: "NOT_FOUND", message: "${title} already removed.", ok: false },
           ],
         },
       })

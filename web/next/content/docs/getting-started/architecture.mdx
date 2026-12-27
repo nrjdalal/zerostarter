@@ -22,7 +22,7 @@ Browser → Next.js (web) → typed RPC client → Hono (api) → Drizzle → Po
 
 - **`web/next`** renders the UI and calls the API through a client that infers its types from the backend.
 - **`api/hono`** owns the routes, validates input with Zod, and talks to the database.
-- **`packages/*`** hold the pieces both apps share: the Drizzle schema, the auth instance, validated env, and the brand config.
+- **`packages/*`** hold the pieces both apps share: the Drizzle schema, the auth instance, validated env, the brand config, and the error codes and sentences.
 
 Because it is one repository, there is one place to look, one version of every dependency (the Bun catalog), and one graph an agent or a new teammate can hold in their head.
 
@@ -47,7 +47,7 @@ You feel this most when you refactor: the compiler walks you from the database t
 
 - [Next.js 16](https://nextjs.org) (App Router, Turbopack) with [React 19](https://react.dev) and the React Compiler.
 - [Tailwind CSS v4](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com) primitives.
-- [TanStack Query](https://tanstack.com/query/latest) for server state, [TanStack Form](https://tanstack.com/form/latest) + [Zod Mini](https://zod.dev/packages/mini) for forms, imported from `@/lib/zod`, which keeps its messages English.
+- [TanStack Query](https://tanstack.com/query/latest) for server state, [TanStack Form](https://tanstack.com/form/latest) + [Zod Mini](https://zod.dev/packages/mini) for forms, imported from `@/lib/zod`, which gives each rule a short message.
 - [TanStack Table](https://tanstack.com/table) and [TanStack Virtual](https://tanstack.com/virtual) under the [data tables](/docs/manage/data-tables), with their state in the URL through [nuqs](https://nuqs.dev).
 - Browsers: we fix faults in versions from the last two years. Older ones, down to Chrome and Edge 111, Safari 16.4 and Firefox 128, usually work, since [Next.js](https://nextjs.org/docs/architecture/supported-browsers) and [Tailwind CSS](https://tailwindcss.com/docs/compatibility) support them.
 

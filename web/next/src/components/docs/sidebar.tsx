@@ -16,6 +16,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { toast } from "@/components/ui/toast"
+import { CANNOT_OPEN } from "@/lib/open-lazy"
 
 export const DocsFooter = () => {
   if (env.NEXT_PUBLIC_USERJOT_URL) {
@@ -68,7 +69,7 @@ export const DocsSearchDialog = (props: DefaultSearchDialogProps) => {
     loadSearchDialog().then(setDialog, () => {
       if (!open) return
       onOpenChange(false)
-      toast.add({ title: "Failed to load. Please try again, or reload the page.", type: "error" })
+      toast.add({ title: CANNOT_OPEN, type: "error" })
     })
   }, [onOpenChange, open])
 

@@ -71,6 +71,7 @@ import { features } from "@/lib/data-table-features"
 import type { Features } from "@/lib/data-table-features"
 import { applyColumnManager, growingColumnIds } from "@/lib/data-table-layout"
 import type { ColumnConfig } from "@/lib/data-table-layout"
+import { errorText } from "@/lib/error-text"
 
 // The whole data-table family as one module (the sidebar.tsx pattern: one file, many exports). Everything reading a table or column instance lives behind the module-level "use no memo": TanStack Table mutates one stable instance during render, and compiler-memoized consumers would freeze one render behind.
 // The layout math it composes (the column config contract, the font-metric widths, the slack rule) is pure and lives in @/lib/data-table-layout, and the registered features every table type is generic over live in @/lib/data-table-features; both are re-exported here so a table still has one import site.
@@ -368,8 +369,8 @@ export const useDataTable = <TRow extends RowData>({
     redraw({})
   }
   const drop = (ids: string[]) => {
-    const gone = new Set(ids)
-    patch((row) => (getRowId && gone.has(getRowId(row)) ? undefined : row))
+    const removed = new Set(ids)
+    patch((row) => (getRowId && removed.has(getRowId(row)) ? undefined : row))
     void refresh()
   }
   // WHY: fetchNextPage cancels a reload, and after a write that reload is what shows the change, so the next rows wait for it
@@ -407,6 +408,8 @@ export const useDataTable = <TRow extends RowData>({
     state: { columnFilters, globalFilter, rowSelection, sorting },
   })
 
+  const failure = query.error ? errorText(query.error) : undefined
+
   return {
     drop,
     error: query.error,
@@ -418,7 +421,7 @@ export const useDataTable = <TRow extends RowData>({
     selected: table.getFilteredSelectedRowModel().rows.map((row) => row.original),
     table,
     tableProps: {
-      errorMessage: query.error ? query.error.message : undefined,
+      errorMessage: query.isFetchNextPageError ? "Can't load more rows." : failure,
       hasMore: query.hasNextPage && !refreshing,
       isError: query.isError,
       // WHY: with every loaded row dropped and more on the server, the reload or a new view brings the next ones, so the table is loading and not empty
@@ -634,7 +637,7 @@ export const DataTable = <TData extends RowData>({
           rows.length === 0 &&
           // Error outranks both the consumer's empty and the default: a failed first load has no rows, and rendering "No results" for it would report an outage as an empty table with no way back.
           (isError ? (
-            <ErrorState description={errorMessage} onRetry={onRetry} />
+            <ErrorState description={errorMessage} onRetry={onRetry} title="Can't load this list" />
           ) : empty && !filtering ? (
             // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
             <Empty>
@@ -656,8 +659,9 @@ export const DataTable = <TData extends RowData>({
           </div>
         )}
         {isError && rows.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-2 text-sm text-destructive">
-            Something went wrong
+          // WHY: on a phone the Menu button floats over the end of the table, so the button stands under the text, clear of it.
+          <div className="flex flex-col items-center justify-center gap-2 py-2 text-sm text-destructive md:flex-row">
+            {errorMessage}
             {onRetry && <RetryButton onRetry={onRetry} />}
           </div>
         )}

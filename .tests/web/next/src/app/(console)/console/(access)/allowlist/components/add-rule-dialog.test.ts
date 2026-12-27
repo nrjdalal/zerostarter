@@ -28,7 +28,7 @@ test.each([
   { name: "254 characters passes", shown: undefined, value: `@${"a".repeat(249)}.com` },
   {
     name: "255 characters is refused, and the input never cuts it",
-    shown: "Enter a rule of at most 254 characters.",
+    shown: "Use 254 characters or fewer.",
     value: `@${"a".repeat(250)}.com`,
   },
 ])("an allowlist rule of $name", async ({ value, shown }) => {

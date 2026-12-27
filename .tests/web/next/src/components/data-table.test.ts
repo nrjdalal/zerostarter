@@ -60,7 +60,7 @@ describe("selection bar", () => {
 
 describe("error state", () => {
   test("a failed load shows ErrorState, which offers Try again", async () => {
-    expect(await read("components/data-table.tsx")).toMatch(/<ErrorState [^>]*onRetry=/)
+    expect(await read("components/data-table.tsx")).toMatch(/<ErrorState\s[^>]*onRetry=/)
   })
 })
 

@@ -25,7 +25,7 @@ const isOperational = (raw: unknown): boolean => {
 export const healthQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await unwrap(apiClient.health.$get())
-    if (error) throw new Error(error.message)
+    if (error) throw error
     return data
   },
   queryKey: ["api-health"],

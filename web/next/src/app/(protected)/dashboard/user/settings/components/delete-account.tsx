@@ -4,7 +4,7 @@ import { useForesight } from "@foresightjs/react"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/toast"
+import { openLazy } from "@/lib/open-lazy"
 
 const loadDeleteAccountDialog = () =>
   import("@/app/(protected)/dashboard/user/settings/components/delete-account-dialog")
@@ -28,16 +28,7 @@ export const DeleteAccount = (props: { email: string; signInAgain: boolean; user
       <Button
         ref={elementRef}
         variant="destructive"
-        onClick={() => {
-          setOpen(true)
-          loadDeleteAccountDialog().then(setDialog, () => {
-            setOpen(false)
-            toast.add({
-              title: "Failed to load. Please try again, or reload the page.",
-              type: "error",
-            })
-          })
-        }}
+        onClick={() => openLazy(loadDeleteAccountDialog, setDialog, setOpen)}
       >
         Delete account
       </Button>

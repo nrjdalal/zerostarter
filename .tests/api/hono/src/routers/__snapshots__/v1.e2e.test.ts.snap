@@ -4,7 +4,7 @@ exports[`api/hono/src/routers/v1.ts an anonymous caller is refused 1`] = `
 {
   "error": {
     "code": "UNAUTHORIZED",
-    "message": "Unauthorized",
+    "message": "Signed out. Sign in again.",
   },
 }
 `;

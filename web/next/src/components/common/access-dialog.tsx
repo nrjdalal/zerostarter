@@ -19,16 +19,17 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { config } from "@/lib/config"
-import { z } from "@/lib/zod"
+import { errorText, NO_CONNECTION, UserError } from "@/lib/error-text"
+import { EMAIL_SHAPE, z } from "@/lib/zod"
 
 const formSchema = z.object({
-  email: z.email({ error: "Please enter a valid email address." }),
+  email: z.email({ error: EMAIL_SHAPE }),
 })
 
 export const providersQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await unwrap(apiClient.auth.providers.$get())
-    if (error) throw new Error(error.message)
+    if (error) throw error
     return data
   },
   queryKey: ["auth-providers"],
@@ -62,16 +63,38 @@ export const AccessDialog = ({
     setLoader(null)
   }, [pathname])
 
+  const signInWith = async (provider: "github" | "google", name: string) => {
+    setLoader(provider)
+    const { error } = await authClient.signIn
+      .social({
+        callbackURL: `${config.app.url}/dashboard`,
+        errorCallbackURL: `${config.app.url}${pathname}`,
+        provider,
+      })
+      .catch(() => ({ error: new UserError(NO_CONNECTION) }))
+    if (!error) return
+    toast.add({
+      title: errorText(error, `${name} sign-in failed. Try again.`),
+      type: "error",
+    })
+    setLoader(null)
+  }
+
   const form = useForm({
     defaultValues: {
       email: "",
     },
     onSubmit: async ({ value }) => {
-      const result = await authClient.signIn
-        .magicLink({ callbackURL: `${config.app.url}/dashboard`, email: value.email })
-        .catch(() => null)
-      if (!result) throw new Error("Network request failed")
-      if (result.error) throw new Error(result.error.message || "Provider Not Found")
+      const { error } = await authClient.signIn
+        .magicLink({
+          callbackURL: `${config.app.url}/dashboard`,
+          email: value.email,
+          errorCallbackURL: `${config.app.url}${pathname}`,
+        })
+        .catch(() => {
+          throw new UserError(NO_CONNECTION)
+        })
+      if (error) throw new UserError(errorText(error, "Link not sent. Try again."))
       toast.add({ title: "Check your email for the magic link!", type: "success" })
       form.reset()
     },
@@ -133,21 +156,7 @@ export const AccessDialog = ({
                   variant="outline"
                   type="button"
                   className="w-full"
-                  onClick={async () => {
-                    setLoader("github")
-                    const res = await authClient.signIn.social({
-                      callbackURL: `${config.app.url}/dashboard`,
-                      errorCallbackURL: `${config.app.url}${pathname}`,
-                      provider: "github",
-                    })
-                    if (res.error) {
-                      toast.add({
-                        title: res.error.message || "Could not sign in with GitHub",
-                        type: "error",
-                      })
-                      setLoader(null)
-                    }
-                  }}
+                  onClick={() => signInWith("github", "GitHub")}
                   disabled={loader === "github"}
                   focusableWhenDisabled
                 >
@@ -160,21 +169,7 @@ export const AccessDialog = ({
                   variant="outline"
                   type="button"
                   className="w-full"
-                  onClick={async () => {
-                    setLoader("google")
-                    const res = await authClient.signIn.social({
-                      callbackURL: `${config.app.url}/dashboard`,
-                      errorCallbackURL: `${config.app.url}${pathname}`,
-                      provider: "google",
-                    })
-                    if (res.error) {
-                      toast.add({
-                        title: res.error.message || "Could not sign in with Google",
-                        type: "error",
-                      })
-                      setLoader(null)
-                    }
-                  }}
+                  onClick={() => signInWith("google", "Google")}
                   disabled={loader === "google"}
                   focusableWhenDisabled
                 >
@@ -194,11 +189,11 @@ export const AccessDialog = ({
               </div>
             ) : isError ? (
               <p className="text-center text-sm text-muted-foreground">
-                Could not load sign-in options. Refresh to try again.
+                Can't load sign-in options. Reload the page.
               </p>
             ) : (
               <p className="text-center text-sm text-muted-foreground">
-                No sign-in options are configured yet.
+                Sign-in is not open yet.
                 {isDev && " Set AGENT_SIGNIN_ENABLED=true in .env to enable local agent login."}
               </p>
             ))}

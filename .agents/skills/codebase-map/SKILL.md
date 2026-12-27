@@ -17,6 +17,7 @@ packages/db/      # Drizzle schema + client
 packages/env/     # type-safe env, one validated entry per consumer
 packages/config/  # app data: site.ts (brand identity), console, limits, feature flags
 packages/scripts/ # every build, CI and repo script, in bun TypeScript (codegen, sync-config, sync-ignore, deps-manager, skills-manager, clean); never bundled
+packages/shared/  # what both the API and the web app import: errors.ts, the error codes and the sentences both say
 packages/tooling/ # the TypeScript base every tsconfig extends and the tsdown factory; never bundled
 packages/cli/     # the zerostarter scaffolding CLI (canonical repo only; init strips it)
 .tests/           # the whole suite, mirroring each subject's path; *.e2e.test.ts drive a running stack (a fork gets all but the starter's own)
@@ -46,7 +47,7 @@ Read `AGENTS.md` first for the rules; `curl "$(bunx portless get zerostarter)/ll
 | Change a `tsconfig.json`, or a package's type-check devDependencies or `check-types` | `packages/scripts/src/sync-config/template.json` for all, or the target's own patch beside it (`web-next.json`) → `bun run sync:config`; never the generated file | `add-package` skill |
 | Add or remove an ignore rule | `.gitignore` alone → `bun run sync:ignore` writes `.dockerignore` from it (the pre-commit hook runs it when `.gitignore` is staged); never the generated file | `sync-ignore` skill |
 | Gate by role | the ladder and every access decision live in `packages/auth/src/access.ts` (pure, unit-tested, imported as `@packages/auth/access`); `web/next/src/lib/auth/console.ts` gates the console's pages at member; `web/next/src/lib/auth/dashboard.ts` gates the dashboard at any session, awaited by the `(protected)` layout and by every page under it; a redirect and a `beforeFiles` rewrite in `web/next/next.config.ts` answer a request with no session cookie before either renders; `api/hono/src/middlewares/console.ts` requires admin for the whole console router via `requireConsoleRole` | - |
-| Change the error/response shape | `api/hono/src/lib/error.ts` (the `{ error: { code, message } }` handler) | - |
+| Change the error/response shape | `api/hono/src/lib/error.ts` (the `{ error: { code, message } }` handler); the codes and the sentences that both sides say are in `packages/shared/src/errors.ts` | - |
 | Change docs structure/sidebar | `web/next/docs.config.ts`, single source; `meta.json` is generated | - |
 | Add a feature flag | one entry in `packages/config/src/features.ts` (key, `forkDefault`, `help`, `label`, `name`, `off`, `surface`), then `bun run sync` writes `site.ts`'s keys, the features docs, the CLI flag list and the README line; then gate the surface in code | - |
 

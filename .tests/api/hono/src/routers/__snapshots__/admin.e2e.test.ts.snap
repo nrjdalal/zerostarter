@@ -21,7 +21,7 @@ exports[`api/hono/src/routers/admin.ts an owner cannot change its own role 1`] =
       {
         "code": "FORBIDDEN",
         "id": "<id>",
-        "message": "You cannot change your own role.",
+        "message": "You can't change your own role.",
         "ok": false,
       },
     ],

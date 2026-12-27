@@ -51,7 +51,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       const response = await visitor.fetch("/dashboard")
       expect(response.status).toBe(200)
       const html = await response.text()
-      expect(html).toContain("NEXT_REDIRECT;replace;/;307;")
+      expect(html).toContain("NEXT_REDIRECT;replace;/?error=signed_out;307;")
       expect(html).not.toContain(HEADER)
       expect(html).not.toContain('data-slot="sidebar')
     }
@@ -63,7 +63,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/page.tsx", () 
       visitor.cookies.set(name, "made-up")
       const response = await visitor.fetch("/dashboard")
       expect(response.status).toBe(307)
-      expect(response.headers.get("location")).toBe("/")
+      expect(response.headers.get("location")).toBe("/?error=signed_out")
     }
   })
 

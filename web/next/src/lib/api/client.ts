@@ -2,6 +2,7 @@ import type { AppType, ErrorCode } from "@api/hono"
 import { hc } from "hono/client"
 
 import { config } from "@/lib/config"
+import { NO_CONNECTION, OUR_FAULT, UserError } from "@/lib/user-error"
 
 type Client = ReturnType<typeof hc<AppType>>
 
@@ -17,10 +18,9 @@ const honoClient = hcWithType(apiUrl, {
 
 export const apiClient = honoClient.api
 
-// Standard error shape, matching the jsonError envelope in api/hono/src/lib/error.ts; extras like the validation `issues` array are preserved. `code` is the API's ErrorCode union plus the transport codes unwrap itself produces.
-export type ApiError = {
+// Standard error shape, a UserError since the API writes each message for a person, matching the jsonError envelope in api/hono/src/lib/error.ts; extras like the validation `issues` array are preserved. `code` is the API's ErrorCode union plus the transport codes unwrap itself produces.
+export type ApiError = UserError & {
   code: ErrorCode | "NETWORK_ERROR" | "UNKNOWN_ERROR"
-  message: string
 } & Record<string, unknown>
 
 // Success payload from the { data } envelope; a body without `data` yields never and unwrap reports it as an error.
@@ -32,30 +32,30 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null
 }
 
+const failed = (code: ApiError["code"], message: string, extra?: Record<string, unknown>) => ({
+  data: null,
+  error: Object.assign(new UserError(message), extra, { code, message }),
+})
+
 type RpcResponse = { ok: boolean; json: () => Promise<unknown> }
 
 // Turn a Hono RPC call into a { data, error } result (exactly one is non-null); never throws.
 export const unwrap = async <R extends RpcResponse>(
   call: Promise<R>,
 ): Promise<ApiResult<Awaited<ReturnType<R["json"]>>>> => {
-  try {
-    const res = await call
-    const body: unknown = await res.json()
-    if (res.ok && isRecord(body) && "data" in body) {
-      return { data: body.data as SuccessData<Awaited<ReturnType<R["json"]>>>, error: null }
-    }
-    if (isRecord(body) && isRecord(body.error)) {
-      const code = (
-        typeof body.error.code === "string" && body.error.code ? body.error.code : "ERROR"
-      ) as ApiError["code"]
-      const message =
-        typeof body.error.message === "string" && body.error.message
-          ? body.error.message
-          : "Request failed"
-      return { data: null, error: { ...body.error, code, message } }
-    }
-    return { data: null, error: { code: "UNKNOWN_ERROR", message: "Unexpected response" } }
-  } catch {
-    return { data: null, error: { code: "NETWORK_ERROR", message: "Network request failed" } }
+  const res = await call.catch(() => null)
+  if (!res) return failed("NETWORK_ERROR", NO_CONNECTION)
+  const body: unknown = await res.json().catch(() => null)
+  if (res.ok && isRecord(body) && "data" in body) {
+    return { data: body.data as SuccessData<Awaited<ReturnType<R["json"]>>>, error: null }
   }
+  if (isRecord(body) && isRecord(body.error)) {
+    const { code, message } = body.error
+    // WHY: a host answers a crashed function in this same shape, with a number for its code and words of its own.
+    if (typeof code === "string" && /^[A-Z]/.test(code) && typeof message === "string" && message)
+      return failed(code as ApiError["code"], message, body.error)
+  }
+  // oxlint-disable-next-line no-console
+  console.error(res, body)
+  return failed("UNKNOWN_ERROR", OUR_FAULT)
 }
