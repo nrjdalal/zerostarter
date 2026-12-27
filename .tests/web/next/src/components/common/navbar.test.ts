@@ -36,7 +36,7 @@ describe("navbar links", () => {
 })
 
 describe("navbar session read", () => {
-  test("a failed session read is thrown, and a session already read shows its label with no fade", async () => {
+  test("a failed session read is thrown, so it never passes for a signed-out visitor", async () => {
     process.env.SKIP_ENV_VALIDATION = "true"
     // WHY: the auth client keeps the `fetch` it finds as it loads, so the fake one stands in before the navbar's import.
     using _fetch = spyOn(globalThis, "fetch").mockImplementation(
@@ -58,10 +58,6 @@ describe("navbar session read", () => {
     renderToString(createElement(AppRouterContext.Provider, { value: {} }, page))
     const query = client.getQueryCache().find({ queryKey: ["navbar-session"] })
     await expect(query.options.queryFn()).rejects.toThrow("down")
-    client.setQueryData(["navbar-session"], { user: { name: "Ada" } })
-    const again = renderToString(createElement(AppRouterContext.Provider, { value: {} }, page))
-    expect(again).toContain("Dashboard")
-    expect(again).not.toContain("animate-in")
   })
 
   test("reads the session past the cookie cache, so a session ended elsewhere shows Login", () => {

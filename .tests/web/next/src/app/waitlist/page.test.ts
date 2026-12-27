@@ -39,17 +39,25 @@ test.each([
   expect(error).toBe(shown)
 })
 
-test("the waitlist count fades in once, so Back does not play it again", async () => {
+test("the waitlist count fades in once, so neither Back nor a click on the logo plays it again", async () => {
   const container = document.createElement("div")
-  const root = createRoot(container)
   const client = new QueryClient()
-  flushSync(() =>
-    root.render(createElement(QueryClientProvider, { client }, createElement(WaitlistPage))),
-  )
+  const open = () => {
+    const root = createRoot(container)
+    flushSync(() =>
+      root.render(createElement(QueryClientProvider, { client }, createElement(WaitlistPage))),
+    )
+    return root
+  }
   const fading = () => container.querySelector(".fade-in")
+  const first = open()
   await waitFor(fading)
   flushSync(() => fading()!.dispatchEvent(new Event("animationend", { bubbles: true })))
   expect(fading()).toBeNull()
   expect(container.textContent).toContain("25")
-  flushSync(() => root.unmount())
+  flushSync(() => first.unmount())
+  const second = open()
+  expect(container.textContent).toContain("25")
+  expect(fading()).toBeNull()
+  flushSync(() => second.unmount())
 })

@@ -54,6 +54,7 @@ When a change establishes or alters a convention, update this file in the same c
 
 - Every looping or auto-playing animation is gated on reduced motion. For a Tailwind utility use the `motion-safe:` variant (`motion-safe:animate-pulse`). For a keyframe Tailwind does not ship, declare it next to the section that uses it and wrap the rule in `@media (prefers-reduced-motion: no-preference)`; marketing keyframes stay out of `globals.css`. A loop on the landing page also holds its place while nobody is there: pause it under `in-data-resting:`, which `watch-rest.ts` sets after 30 seconds with no input.
 - Anything that moves for more than five seconds also needs a pause affordance, on both hover and `focus-within`, so a keyboard user can stop it (WCAG 2.2.2).
+- What fades in as its data first arrives fades once: with the data already read it shows at once, and the class goes on `onAnimationEnd`, since Back would play it again. The navbar's label and the waitlist's count are the pattern.
 - An overlay (dialog, popover, menu) keeps its fade and drops its scale under reduced motion, through the one `prefers-reduced-motion: reduce` rule in `globals.css`'s base layer.
 
 ## Components

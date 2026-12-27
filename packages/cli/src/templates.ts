@@ -56,7 +56,7 @@ ${featuresBlock(features)}
 export const homeTemplate = (): string => `import { features, site } from "@packages/config/site"
 import type { Metadata } from "next"
 
-import WaitlistPage from "@/app/waitlist/page"
+import { WaitlistPage } from "@/app/waitlist/lazy"
 import { Navbar } from "@/components/common/navbar"
 
 export const metadata: Metadata = {

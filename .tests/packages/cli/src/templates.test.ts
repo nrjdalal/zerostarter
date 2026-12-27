@@ -47,8 +47,8 @@ test("siteTemplate honors an explicit feature set", () => {
 
 test("homeTemplate branches between the waitlist and a plain landing", () => {
   const out = homeTemplate()
-  expect(out).toContain('import WaitlistPage from "@/app/waitlist/page"')
-  expect(out).toMatch(/features\.waitlist \? \(\s*<WaitlistPage \/>/)
+  expect(out).toContain('import { WaitlistPage } from "@/app/waitlist/lazy"')
+  expect(out).toMatch(/\{features\.waitlist \? \(\s*<WaitlistPage \/>\s*\) : \(\s*<main /)
   // WHY: a redirect would drop the sign-in message in the address and blink on every click on the logo.
   expect(out).not.toContain("redirect")
   expect(out).toContain('alternates: { canonical: "/" }')
