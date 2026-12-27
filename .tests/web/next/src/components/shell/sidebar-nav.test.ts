@@ -66,9 +66,10 @@ describe("SidebarNav", () => {
     expect(await read("components/console/sidebar.tsx")).not.toMatch(/\bwarm\b/)
   })
 
-  test("opens a group that turns active during render", async () => {
+  test("opens a group that turns active during render, with no effect", async () => {
     const nav = await read("components/shell/sidebar-nav.tsx")
     expect(nav).toContain("if (active !== wasActive) {")
+    expect(nav).not.toContain("useEffect")
   })
 })
 

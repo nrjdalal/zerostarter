@@ -1,10 +1,18 @@
-import { afterEach, expect, spyOn, test } from "bun:test"
+import { afterAll, afterEach, expect, test } from "bun:test"
+import { createRequire } from "node:module"
 
-import { openDom, submit } from "../../../../../dom"
+import { GlobalRegistrator } from "@happy-dom/global-registrator"
+
 import { fromRoot } from "../../../../../root"
 
-const { createElement: h, createRoot, flushSync, typeInto } = await openDom()
+const web = createRequire(fromRoot("web/next/package.json"))
 
+// WHY: react-dom reads `window` as it loads, so the DOM is registered before anything imports it.
+GlobalRegistrator.register()
+
+const { createElement: h } = await import(web.resolve("react"))
+const { createRoot } = await import(web.resolve("react-dom/client"))
+const { flushSync } = await import(web.resolve("react-dom"))
 const { useForm } = await import(Bun.resolveSync("@tanstack/react-form", fromRoot("web/next")))
 const { CheckboxField } =
   await import("../../../../../../web/next/src/components/form/checkbox-field")
@@ -22,6 +30,12 @@ const { TextareaField } =
 const { toast } = await import("../../../../../../web/next/src/components/ui/toast")
 const { UserError } = await import("../../../../../../web/next/src/lib/error-text")
 const { z } = await import("../../../../../../web/next/src/lib/zod")
+
+// WHY: React's scheduler still has a task queued after the last render, and it reads `window`, so the DOM stays up until that task has run.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await GlobalRegistrator.unregister()
+})
 
 const formSchema = z.object({
   name: z.string().check(z.minLength(1, { error: "Enter a name." })),
@@ -119,8 +133,16 @@ const mount = ({
   return {
     alerts: () => [...host.querySelectorAll('[role="alert"]')].map((el) => el.textContent),
     find,
-    send: () => submit(find("form")),
-    type: (selector: string, text: string) => typeInto(find(selector), text),
+    send: () =>
+      find("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+    type: (selector: string, text: string) => {
+      const input = find(selector)
+      const { prototype } =
+        input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
+      // WHY: React replaces `value` on the input itself and skips an event whose value it already set, so the prototype's setter types it.
+      Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(input, text)
+      flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })))
+    },
   }
 }
 
@@ -314,8 +336,15 @@ test.each([
     "Something went wrong. Try again.",
   ],
 ])("a send that throws shows %s and lets nothing escape", async (_, thrown, words) => {
-  const add = spyOn(toast, "add").mockReturnValue("")
-  ends.push(() => add.mockRestore())
+  const shown: unknown[] = []
+  const { add } = toast
+  toast.add = (options: { title?: unknown }) => {
+    shown.push(options.title)
+    return ""
+  }
+  ends.push(() => {
+    toast.add = add
+  })
   const { find, send } = mount({
     onSubmit: () => {
       throw thrown
@@ -323,6 +352,6 @@ test.each([
   })
   send()
   await settle()
-  expect(add.mock.calls.map(([options]) => options.title)).toEqual([words])
+  expect(shown).toEqual([words])
   expect(find("[type=submit]").getAttribute("aria-disabled")).toBe("false")
 })

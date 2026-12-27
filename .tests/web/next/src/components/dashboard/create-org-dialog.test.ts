@@ -27,12 +27,12 @@ const send = (name: string, props: object = {}) => {
   return () => flushSync(() => root.unmount())
 }
 
-test("the switcher keeps loading until onCreated settles, which ends its refetch", async () => {
+test("the switcher gets the new one's id, and keeps loading until onCreated settles", async () => {
   create = ok
   setActive = ok
   const refetch = Promise.withResolvers<void>()
   const loading: boolean[] = []
-  const onCreated = mock(() => refetch.promise)
+  const onCreated = mock((_id: string) => refetch.promise)
   const end = send("Acme", {
     onCreated,
     setOrgTransitioning: (transitioning: boolean) => loading.push(transitioning),
@@ -42,6 +42,7 @@ test("the switcher keeps loading until onCreated settles, which ends its refetch
   refetch.resolve()
   await waitFor(() => !loading.at(-1))
   end()
+  expect(onCreated.mock.calls).toEqual([["org-1"]])
   expect({ during, loading }).toEqual({ during: [true], loading: [true, false] })
 })
 

@@ -184,6 +184,12 @@ describe("row selection", () => {
       ).rows,
     ).toEqual({})
   })
+
+  test("back then forward to the same search leaves it cleared, as the address changed twice", () => {
+    let selection: Selection = { key: at("ada"), rows: picked }
+    for (const search of ["bo", "ada"]) selection = keepSelection(selection, at(search))
+    expect(selection).toEqual({ key: at("ada"), rows: {} })
+  })
 })
 
 describe("how often a table asks for its rows", () => {
