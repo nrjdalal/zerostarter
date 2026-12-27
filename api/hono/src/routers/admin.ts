@@ -176,7 +176,7 @@ const consoleUserSchema = z.object({
   email: z.string().meta({ example: "user@example.com" }),
   emailVerified: z.boolean().meta({ example: true }),
   image: z.string().nullable().meta({ example: "https://example.com/avatar.png" }),
-  // Optional rather than nullable-and-always-present: only the list selects it, so a reader that does not ask for it gets no key rather than a null asserting never-seen.
+  // WHY: the list always sends it, null for an account never seen; it stays optional so the API's own document does not change
   lastActive: isoTimestamp("2026-01-21T13:06:25.712Z").nullable().optional(),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
   createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
@@ -536,6 +536,7 @@ export const adminRouter = new Hono<{
       const data = {
         rules: rows.map((row) => ({
           ...row,
+          kind: row.kind === "email" ? ("email" as const) : ("domain" as const),
           createdAt: row.createdAt.toISOString(),
         })),
         ...paging({ page, perPage, total: countedTotal(counted) }),
@@ -598,7 +599,8 @@ export const adminRouter = new Hono<{
             id: created.id,
             actorId: created.actorId,
             actor: actor.email,
-            kind: created.kind,
+            // Narrowed the way the GET narrows it: kind is a text column in the row type, and the declared schema says the union.
+            kind: created.kind === "email" ? ("email" as const) : ("domain" as const),
             value: created.value,
             createdAt: created.createdAt.toISOString(),
           },

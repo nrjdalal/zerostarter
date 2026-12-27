@@ -17,7 +17,6 @@ export const allowlist = pgTable("allowlist", {
   actor: text("actor"),
   // Derived, never written: the console filters and sorts on it in SQL, and generating it means it cannot disagree with the value it describes.
   kind: text("kind")
-    .$type<"domain" | "email">()
     .notNull()
     .generatedAlwaysAs(sql`case when "value" like '@%' then 'domain' else 'email' end`),
   value: text("value").notNull().unique(),
