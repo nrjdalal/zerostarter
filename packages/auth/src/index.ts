@@ -84,6 +84,14 @@ const listedPicture = (value: unknown) => {
   })
 }
 
+// WHY: these hosts send the visitor's address in a header of their own.
+const HOST_HEADERS = {
+  FLY_APP_NAME: "fly-client-ip",
+  RAILWAY_PROJECT_ID: "x-real-ip",
+  RENDER: "cf-connecting-ip",
+}
+const hostHeader = Object.entries(HOST_HEADERS).find(([name]) => process.env[name])?.[1]
+
 export const auth = betterAuth({
   baseURL: (isPrivate && webOrigin) || env.HONO_APP_URL,
   database: drizzleAdapter(db, {
@@ -105,7 +113,23 @@ export const auth = betterAuth({
       create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
       update: { after: recordLastActive },
     },
-    user: { delete: { before: deleteUser } },
+    user: {
+      create: {
+        // WHY: one answer for every address that the provider has not confirmed
+        before: async ({ emailVerified }, context) => {
+          if (emailVerified) return
+          if (context?.path === "/callback/:id") {
+            context.context.logger.error("account_not_linked")
+            throw new APIError("UNAUTHORIZED", { code: "account_not_linked" })
+          }
+          if (context?.path === "/sign-in/social") {
+            const refusal = { code: "OAUTH_LINK_ERROR", message: "account not linked" }
+            throw APIError.from("UNAUTHORIZED", refusal)
+          }
+        },
+      },
+      delete: { before: deleteUser },
+    },
   },
   hooks: {
     after: logOutOthers,
@@ -136,6 +160,11 @@ export const auth = betterAuth({
   trustedOrigins: env.HONO_TRUSTED_ORIGINS,
   ...schemaOptions,
   advanced: {
+    ipAddress: {
+      ipAddressHeaders: [env.HONO_CLIENT_IP_HEADER, "x-forwarded-for", hostHeader].filter(
+        (header) => header !== undefined,
+      ),
+    },
     // The environment name-prefix isolates cookie names across envs; it applies independent of the cookie-mode switch below (a private-suffix env would still want it).
     ...(cookiePrefix && { cookiePrefix }),
     // Cross-subdomain (custom domains, portless localhost) shares one Domain cookie. A public hosting suffix (isPrivate) and a bare host both stay host-only with SameSite=Lax: on a public suffix the client routes same-origin through the web proxy so the cookie is first-party to the web, and a bare host has no shareable parent to widen to.

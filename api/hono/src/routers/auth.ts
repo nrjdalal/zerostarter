@@ -1,5 +1,6 @@
 import { auth, enabledProviders } from "@packages/auth"
 import type { AuthProvider } from "@packages/auth"
+import type { Server } from "bun"
 import { Hono } from "hono"
 import { z } from "zod"
 
@@ -16,6 +17,13 @@ const SIGN_IN_PROVIDERS = {
 } as const satisfies { [P in AuthProvider | "agent"]: P }
 
 export const authRouter = new Hono()
+  .on("ALL", ["/callback/*", "/magic-link/*", "/sign-in/*"], async (c, next) => {
+    // WHY: Better Auth never sees the connection, so a visitor who comes with no header is counted by the connection's address.
+    const { headers } = c.req.raw
+    const peer = (c.env as Partial<Server<unknown>> | undefined)?.requestIP?.(c.req.raw)?.address
+    if (peer && !headers.get("x-forwarded-for")) headers.set("x-forwarded-for", peer)
+    await next()
+  })
   .get("/get-session", (c) => auth.handler(c.req.raw))
   .get(
     "/providers",
