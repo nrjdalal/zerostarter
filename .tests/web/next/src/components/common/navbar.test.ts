@@ -27,11 +27,11 @@ describe("navbar links", () => {
   })
 
   test("a signed-in user gets a link to the dashboard", () => {
-    expect(navbar).toMatch(/<Link href="\/dashboard"[^>]*>\s*<DashboardLabel \/>/)
+    expect(navbar).toMatch(/<Link href="\/dashboard"[^>]*>\s*<DashboardLabel /)
   })
 
   test("the Dashboard link shows a spinner while its page loads", () => {
-    expect(source).toMatch(/useLinkStatus\(\)\.pending \? \(\s*<Spinner \/>/)
+    expect(source).toMatch(/useLinkStatus\(\)\.pending \? <Spinner \/>/)
   })
 })
 

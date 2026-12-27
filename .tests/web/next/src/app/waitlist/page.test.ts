@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test"
 
-import { openDom, submit } from "../../../../../dom"
+import { openDom, submit, waitFor } from "../../../../../dom"
 import { fromRoot, web } from "../../../../../root"
 
 const { createElement, createRoot, flushSync, typeInto } = await openDom(async () =>
-  Response.json({ count: 0 }),
+  Response.json({ data: { count: 25 } }),
 )
 
 // WHY: require.resolve picks the CommonJS build, whose context the page does not read.
@@ -37,4 +37,27 @@ test.each([
   const error = container.querySelector("[role=alert]")?.textContent
   flushSync(() => root.unmount())
   expect(error).toBe(shown)
+})
+
+test("the waitlist count fades in once, so neither Back nor a click on the logo plays it again", async () => {
+  const container = document.createElement("div")
+  const client = new QueryClient()
+  const open = () => {
+    const root = createRoot(container)
+    flushSync(() =>
+      root.render(createElement(QueryClientProvider, { client }, createElement(WaitlistPage))),
+    )
+    return root
+  }
+  const fading = () => container.querySelector(".fade-in")
+  const first = open()
+  await waitFor(fading)
+  flushSync(() => fading()!.dispatchEvent(new Event("animationend", { bubbles: true })))
+  expect(fading()).toBeNull()
+  expect(container.textContent).toContain("25")
+  flushSync(() => first.unmount())
+  const second = open()
+  expect(container.textContent).toContain("25")
+  expect(fading()).toBeNull()
+  flushSync(() => second.unmount())
 })
