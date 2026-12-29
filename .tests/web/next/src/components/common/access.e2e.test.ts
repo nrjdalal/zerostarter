@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 import { features } from "../../../../../../packages/config/src/site"
-import { enabled, WEB, withAgent } from "../../../../../stack"
+import { dev, enabled, WEB, withAgent } from "../../../../../stack"
 import { hydrated, LOSE_CHUNKS, openView, SHOWN, until } from "../../../../../view"
 
 describe.skipIf(!enabled)("a dialog loaded on the first click", () => {
@@ -63,3 +63,46 @@ test.skipIf(!enabled)(
     expect(await view.evaluate<string | null>(`${SHOWN} ?? null`)).toBeNull()
   },
 )
+
+if (features.docs) {
+  // WHY: Chrome loads a page of next dev, and a not-found page, again on Back, so this needs a build and a page that exists.
+  test.skipIf(!enabled || dev)(
+    "Back from the provider frees the sign-in button that was pressed",
+    async () => {
+      await using view = await openView()
+      // WHY: a stack may have no provider, and none is ever called, so the page answers its own two requests.
+      await view.cdp("Page.addScriptToEvaluateOnNewDocument", {
+        source: `{
+      const { fetch } = window
+      window.fetch = async (input, init) => {
+        const { pathname } = new URL(input.url ?? input, location.href)
+        if (pathname.endsWith("/auth/providers")) return Response.json({ data: { providers: ["github"] } })
+        if (pathname.endsWith("/sign-in/social")) return Response.json({ redirect: true, url: "/robots.txt" })
+        return fetch(input, init)
+      }
+      addEventListener("pageshow", (event) => (window.restored = event.persisted))
+    }`,
+      })
+      const find = (label: string) =>
+        `[...document.querySelectorAll("button")].find((node) => node.textContent.includes(${JSON.stringify(label)}))`
+      await view.navigate(`${WEB}/docs`)
+      for (const label of ["Login", "Continue with GitHub"]) {
+        await view.evaluate(hydrated(find(label)))
+        await view.evaluate(`${find(label)}.click()`)
+      }
+      // WHY: a read that is under way while the page changes is lost, so each one is asked again.
+      const comes = async (condition: string) => {
+        while (!(await view.evaluate<boolean>(`!!(${condition})`).catch(() => false)))
+          await Bun.sleep(50)
+      }
+      await comes(`location.pathname === "/robots.txt" && document.readyState === "complete"`)
+      await view.evaluate("history.back()").catch(() => {})
+      // WHY: a page loaded again says so in its navigation, and a restored one keeps its first.
+      await comes(
+        `window.restored || performance.getEntriesByType("navigation")[0].type === "back_forward"`,
+      )
+      expect(await view.evaluate<boolean>("window.restored")).toBe(true)
+      await comes(`!${find("Continue with GitHub")}.querySelector("[data-slot=spinner]")`)
+    },
+  )
+}
