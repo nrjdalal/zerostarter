@@ -8,7 +8,6 @@ import { openView, until } from "../../../../../view"
 const find = (label: string) =>
   `[...document.querySelectorAll("button, [role=menuitem]")].find((node) => node.textContent.includes(${JSON.stringify(label)}))`
 
-// WHY: it holds no text while the switcher loads, so only a name counts.
 const NAME = `document.querySelector("[data-slot=dropdown-menu-trigger] .font-medium")?.textContent`
 
 const CLOSE = `document.querySelector("[data-slot=toast-close]")`

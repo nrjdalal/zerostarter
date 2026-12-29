@@ -30,8 +30,15 @@ test.each([
 })
 
 test("no cookie and a made-up one hold no name, even with no active organization", () => {
-  for (const value of [undefined, "", "%", "null", "{}", "sessionId=session-1"])
+  for (const value of [undefined, "", "%", "null", "{}", "name=Acme&sessionId=session-1&slug=acme"])
     expect(readOrgName(value, { id: "session-1" })).toBeUndefined()
+})
+
+test.each(["name", "slug"])("one with no %s holds nothing", (missing) => {
+  const saved = new URLSearchParams({ ...ORG, sessionId: "session-1" })
+  saved.delete(missing)
+  const session = { id: "session-1", activeOrganizationId: ORG.id }
+  expect(readOrgName(saved.toString(), session)).toBeUndefined()
 })
 
 test("it ends with the session, and a sign-out clears it", () => {

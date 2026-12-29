@@ -27,7 +27,7 @@ const send = (name: string, props: object = {}) => {
   return () => flushSync(() => root.unmount())
 }
 
-test("the switcher gets the new one's id, and keeps loading until onCreated settles", async () => {
+test("the switcher gets the new one's id, and stays in transition until onCreated settles", async () => {
   create = ok
   setActive = ok
   const refetch = Promise.withResolvers<void>()

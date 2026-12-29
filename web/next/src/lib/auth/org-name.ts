@@ -20,6 +20,7 @@ export const readOrgName = (
   session: { id: string; activeOrganizationId?: string | null },
 ): Org | undefined => {
   const { id, name, sessionId, slug } = Object.fromEntries(new URLSearchParams(value))
-  if (!id || id !== session.activeOrganizationId || sessionId !== session.id) return undefined
+  if (!id || !name || !slug) return undefined
+  if (id !== session.activeOrganizationId || sessionId !== session.id) return undefined
   return { id, name, slug }
 }

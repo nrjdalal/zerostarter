@@ -15,7 +15,6 @@ import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
 import { VersionLabel } from "@/components/shell/version-label"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
-import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { clearOrgName, writeOrgName } from "@/lib/auth/org-name"
@@ -72,22 +71,31 @@ export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slu
     refetch: refetchOrgs,
   } = authClient.useListOrganizations()
 
+  // WHY: a signed-out tab reads as pending again on each later read, and must not name the last person's organization again
+  const [sessionRead, setSessionRead] = useState(false)
+  if (!isPendingSession && !sessionRead) setSessionRead(true)
+  const isFirstRead = isPendingSession && !sessionRead
+
   // WHY: the session is read again a moment after a switch or a create, so this names the active one until that read lands
   const [switched, setSwitched] = useState<{ organizationId: string; session: typeof session }>()
+  // WHY: the server checked the saved one against the session it read, so its id stands in for that session's first read here
   const activeOrgId =
-    switched?.session === session ? switched?.organizationId : session?.session.activeOrganizationId
+    switched?.session === session
+      ? switched?.organizationId
+      : isFirstRead
+        ? saved?.id
+        : session?.session.activeOrganizationId
   const listedOrg = orgs?.find((org) => org.id === activeOrgId)
 
   // WHY: the list stops at 100 and misses one joined elsewhere since it loaded, and this read also clears an active organization that the person has left
   const { data: unlistedOrg, isFetching: isFetchingUnlistedOrg } = useQuery({
-    enabled: !!activeOrgId && !!orgs && !orgsError && !listedOrg && !orgTransitioning,
+    enabled: !!session && !!activeOrgId && !!orgs && !orgsError && !listedOrg && !orgTransitioning,
     queryFn: async () => (await authClient.organization.getFullOrganization()).data,
     queryKey: ["unlisted-org", activeOrgId],
     staleTime: Infinity,
   })
-  // WHY: the server checked the saved name against the session it read, so it stands in until the list answers, and never after that
-  const savedOrg =
-    isPendingSession || (isPendingOrgs && saved?.id === activeOrgId) ? saved : undefined
+  // WHY: the name may be old, so it stands in until the list answers, and never after that
+  const savedOrg = isPendingOrgs && saved?.id === activeOrgId ? saved : undefined
   const activeOrg = listedOrg ?? unlistedOrg ?? savedOrg
 
   // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
@@ -112,7 +120,7 @@ export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slu
   })
 
   useQuery({
-    enabled: !!session && !!orgs,
+    enabled: !!orgs,
     gcTime: 0,
     queryFn: () => {
       if (session && activeOrg) writeOrgName(session.session, activeOrg)
@@ -147,11 +155,11 @@ export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slu
   }
 
   const organizations = orgs ?? []
-  const isOrgLoading =
-    orgTransitioning ||
-    isRefreshingSession ||
-    isFetchingUnlistedOrg ||
-    (!savedOrg && (isPendingSession || (!!activeOrgId && isPendingOrgs)))
+  const isNameUnknown =
+    !activeOrg &&
+    (isFirstRead ||
+      isRefreshingSession ||
+      (!!activeOrgId && (isPendingOrgs || isFetchingUnlistedOrg || orgTransitioning)))
   const notLoaded = !activeOrg && orgsError && (
     <span className="block text-xs leading-tight whitespace-normal">
       Can't load. Reload the page.
@@ -166,13 +174,13 @@ export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slu
         mobileSide="bottom"
         trigger={{
           leading: orgIcon,
-          primary: isOrgLoading ? (
-            <Spinner aria-label="Loading organization" />
+          primary: isNameUnknown ? (
+            <span className="sr-only">Loading organization</span>
           ) : (
             notLoaded || (activeOrg?.name ?? "Select Organization")
           ),
           secondary:
-            isOrgLoading || notLoaded ? null : (activeOrg?.slug ?? "No organization selected"),
+            isNameUnknown || notLoaded ? null : (activeOrg?.slug ?? "No organization selected"),
           secondaryClassName: "text-muted-foreground",
         }}
         tooltip={activeOrg?.name ?? "Select Organization"}
