@@ -22,6 +22,19 @@ export const forgetOrgName = () => {
   document.cookie = `${SIGNED_OUT}; path=/; max-age=10; SameSite=Lax`
 }
 
+// WHY: Back must ask the server for this page. A browser that keeps it gets it back hidden, and loads it again, as does a second Back that stops the first one's load
+export const leaveSignedOut = () => {
+  forgetOrgName()
+  // WHY: a page with an unload listener is not kept. Chromium, the one with featurePolicy, retires that event and logs an error for it
+  if (!("featurePolicy" in document)) window.addEventListener("unload", () => {})
+  // WHY: the theme's background is the body's, so the empty page takes it over
+  document.documentElement.classList.add("bg-background")
+  document.body.hidden = true
+  for (const shown of ["pageshow", "popstate"])
+    window.addEventListener(shown, () => window.location.reload())
+  window.location.assign("/")
+}
+
 // WHY: a name saved by another session, or for an organization that is no longer the active one, is never shown
 export const readOrgName = (
   value: string | undefined,
