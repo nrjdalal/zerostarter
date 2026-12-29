@@ -63,7 +63,6 @@ export const OrgSwitcher = ({ saved }: { saved?: Org }) => {
   const {
     data: session,
     isPending: isPendingSession,
-    isRefetching: isReadingSession,
     refetch: refetchSession,
   } = authClient.useSession()
   const {
@@ -127,12 +126,8 @@ export const OrgSwitcher = ({ saved }: { saved?: Org }) => {
     staleTime: Infinity,
   })
 
-  // WHY: a phone's closed sidebar misses a log out in another tab, so the session it kept saves no name until it is read again
-  const [sessionChecked, setSessionChecked] = useState(false)
-  if (isReadingSession && !sessionChecked) setSessionChecked(true)
-
   useQuery({
-    enabled: !!session && !!orgs && sessionChecked && !isReadingSession,
+    enabled: !!session && !!orgs,
     gcTime: 0,
     queryFn: () => {
       if (session && activeOrg) writeOrgName(session.session, activeOrg)

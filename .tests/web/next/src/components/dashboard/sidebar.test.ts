@@ -158,7 +158,6 @@ const FAILED = "Can't load. Reload the page."
 const withSwitcher = async (
   step: (page: { press: (label: string) => Promise<void>; seen: string[] }) => Promise<void>,
   saved?: ReturnType<typeof org>,
-  again = false,
 ) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
@@ -182,11 +181,9 @@ const withSwitcher = async (
   // WHY: the auth client's stores outlive a page by a second, so each page empties them and has the ones still up read again.
   sent = []
   const { atoms, notify } = authClient.$store
-  if (!again) {
-    for (const store of [atoms.activeOrganization, atoms.listOrganizations, atoms.session])
-      store!.set({ ...store!.value, data: null, error: null, isPending: true, isRefetching: false })
-    for (const signal of ["$activeOrgSignal", "$listOrg", "$sessionSignal"]) notify(signal)
-  }
+  for (const store of [atoms.activeOrganization, atoms.listOrganizations, atoms.session])
+    store!.set({ ...store!.value, data: null, error: null, isPending: true, isRefetching: false })
+  for (const signal of ["$activeOrgSignal", "$listOrg", "$sessionSignal"]) notify(signal)
   flushSync(() =>
     root.render(
       createElement(
@@ -528,28 +525,6 @@ describe("org switcher's name", () => {
 })
 
 describe("org switcher's saved name", () => {
-  test("a sidebar opened again after a log out in another tab saves no name", async () => {
-    joined = [org("a")]
-    cookie = row = "a"
-    await withSwitcher(async () => {
-      expect(savedName()).toEqual(org("a"))
-    })
-    // WHY: the auth client keeps listening for a second after the last sidebar has gone, and keeps what it read for longer.
-    await Bun.sleep(1100)
-    sessionId = ""
-    slow = "get-session"
-    const cleared = `${ORG_NAME_COOKIE}=; path=/; max-age=0`
-    document.cookie = cleared
-    await withSwitcher(
-      async () => {
-        expect(sent).toContain("get-session")
-        expect(document.cookie).not.toContain(ORG_NAME_COOKIE)
-      },
-      undefined,
-      true,
-    )
-  })
-
   const SESSION = { id: "session-1", expiresAt: new Date(Date.now() + 60_000) }
 
   test("shows at once and stays while the session and the list are on their way", async () => {
