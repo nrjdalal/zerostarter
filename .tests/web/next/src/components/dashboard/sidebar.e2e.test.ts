@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 
 import { features } from "../../../../../../packages/config/src/site"
 import { enabled, signInAsAgent, signOut, WEB, withAgent } from "../../../../../stack"
+import type { Client } from "../../../../../stack"
 import { openView, until } from "../../../../../view"
 
 const find = (label: string) =>
@@ -122,6 +123,58 @@ if (features.organizations) {
             await agent.send("POST", "/api/auth/organization/delete", { organizationId })
         }
       })
+    },
+  )
+
+  test.skipIf(!enabled)(
+    "the next load's HTML names the organization, a rename made elsewhere shows on that same load, another session's HTML holds no name, and a log out clears it",
+    async () => {
+      const maker = await signInAsAgent()
+      const slug = `early-acme-${crypto.randomUUID().slice(0, 8)}`
+      const { body: org } = await maker.send<{ id: string }>(
+        "POST",
+        "/api/auth/organization/create",
+        { name: "Early Acme", slug },
+      )
+      const organizationId = org.id
+      const other = await signInAsAgent()
+      const agent = await signInAsAgent()
+      const named = async (client: Client) =>
+        /font-medium[^>]*>Early Acme</.test(await (await client.fetch(`${WEB}/dashboard`)).text())
+      try {
+        for (const client of [agent, other])
+          await client.send("POST", "/api/auth/organization/set-active", { organizationId })
+        expect(await named(agent)).toBe(false)
+
+        await using view = await openView({ client: agent, height: 844, width: 1280 })
+        const click = async (node: string) => {
+          await view.evaluate(until(node))
+          await view.evaluate(`${node}.click()`)
+        }
+        const saved = `document.cookie.split("; ").find((one) => one.startsWith("org-name="))`
+        await view.navigate(`${WEB}/dashboard`)
+        await view.evaluate(until(`${NAME} === "Early Acme" && ${saved}`))
+        const value = (await view.evaluate<string>(saved)).slice("org-name=".length)
+        for (const client of [agent, other]) client.cookies.set("org-name", value)
+        expect(await named(agent)).toBe(true)
+        expect(await named(other)).toBe(false)
+
+        await maker.send("POST", "/api/auth/organization/update", {
+          organizationId,
+          data: { name: "Renamed Acme" },
+        })
+        await view.reload()
+        await view.evaluate(until(`${NAME} === "Renamed Acme" && ${saved}.includes("Renamed")`))
+
+        await click(find("agent@local.host"))
+        await click(find("Log out"))
+        // WHY: the page load ends a wait that runs inside the page, so this one reads the address from outside.
+        while (view.url !== `${WEB}/`) await Bun.sleep(50)
+        expect(await view.evaluate<string>("document.cookie")).not.toContain("org-name")
+      } finally {
+        await maker.send("POST", "/api/auth/organization/delete", { organizationId })
+        for (const client of [maker, other]) await signOut(client)
+      }
     },
   )
 }

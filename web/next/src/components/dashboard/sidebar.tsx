@@ -18,6 +18,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import { clearOrgName, writeOrgName } from "@/lib/auth/org-name"
 import { errorText } from "@/lib/error-text"
 import { openLazy } from "@/lib/open-lazy"
 
@@ -49,7 +50,7 @@ const orgIcon = (
   </div>
 )
 
-export const OrgSwitcher = () => {
+export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slug: string } }) => {
   const [createDialog, setCreateDialog] =
     useState<Awaited<ReturnType<typeof loadCreateOrgDialog>>>()
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
@@ -84,7 +85,10 @@ export const OrgSwitcher = () => {
     queryKey: ["unlisted-org", activeOrgId],
     staleTime: Infinity,
   })
-  const activeOrg = listedOrg ?? unlistedOrg
+  // WHY: the server checked the saved name against the session it read, so it stands in until the list answers, and never after that
+  const savedOrg =
+    isPendingSession || (isPendingOrgs && saved?.id === activeOrgId) ? saved : undefined
+  const activeOrg = listedOrg ?? unlistedOrg ?? savedOrg
 
   // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
   const { isFetching: isRefreshingSession } = useQuery({
@@ -104,6 +108,18 @@ export const OrgSwitcher = () => {
     enabled: !!session?.user.id && !!orgs,
     queryFn: () => !!session && !!orgs && clearStaleLastOrgId(session.user.id, orgs),
     queryKey: ["stale-last-org", session?.user.id, orgs?.map((org) => org.id)],
+    staleTime: Infinity,
+  })
+
+  useQuery({
+    enabled: !!session && !!orgs,
+    gcTime: 0,
+    queryFn: () => {
+      if (session && activeOrg) writeOrgName(session.session, activeOrg)
+      else clearOrgName()
+      return true
+    },
+    queryKey: ["org-name", session?.session.id, activeOrg?.id, activeOrg?.name, activeOrg?.slug],
     staleTime: Infinity,
   })
 
@@ -132,11 +148,10 @@ export const OrgSwitcher = () => {
 
   const organizations = orgs ?? []
   const isOrgLoading =
-    isPendingSession ||
     orgTransitioning ||
     isRefreshingSession ||
     isFetchingUnlistedOrg ||
-    (!!activeOrgId && isPendingOrgs)
+    (!savedOrg && (isPendingSession || (!!activeOrgId && isPendingOrgs)))
   const notLoaded = !activeOrg && orgsError && (
     <span className="block text-xs leading-tight whitespace-normal">
       Can't load. Reload the page.

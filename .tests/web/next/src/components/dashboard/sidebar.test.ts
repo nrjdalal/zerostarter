@@ -4,7 +4,7 @@ import { openDom, submit, waitFor } from "../../../../../dom"
 import { fromRoot } from "../../../../../root"
 
 const source = await Bun.file(fromRoot("web/next/src/components/dashboard/sidebar.tsx")).text()
-const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
+const switcher = source.slice(source.indexOf("export const OrgSwitcher = ("))
 
 test("the sidebar imports none of the create-organization dialog's form code", () => {
   for (const mod of [
@@ -131,6 +131,14 @@ const { QueryClient, QueryClientProvider } = await import(
 const { SidebarProvider } = await import("../../../../../../web/next/src/components/ui/sidebar")
 const { authClient } = await import("../../../../../../web/next/src/lib/auth/client")
 const { OrgSwitcher } = await import("../../../../../../web/next/src/components/dashboard/sidebar")
+const { ORG_NAME_COOKIE, readOrgName, writeOrgName } =
+  await import("../../../../../../web/next/src/lib/auth/org-name")
+
+const savedName = () => {
+  const pair = document.cookie.split("; ").find((one) => one.startsWith(`${ORG_NAME_COOKIE}=`))
+  const value = pair && decodeURIComponent(pair.slice(ORG_NAME_COOKIE.length + 1))
+  return readOrgName(value, { id: "session-1", activeOrganizationId: cookie })?.name
+}
 
 // WHY: a read can start 10 ms after the last one ends, so the page has settled once nothing is on its way for 40 turns in a row.
 const settle = async () => {
@@ -146,12 +154,15 @@ beforeEach(() => {
   next = refused = slow = ""
   held.clear()
   document.cookie = `last-active-org_${USER.id}=; path=/; max-age=0`
+  document.cookie = `${ORG_NAME_COOKIE}=; path=/; max-age=0`
 })
 
 const LOADING = "(loading)"
+const FAILED = "Can't load. Reload the page."
 
 const withSwitcher = async (
   step: (page: { press: (label: string) => Promise<void>; seen: string[] }) => Promise<void>,
+  saved?: ReturnType<typeof org>,
 ) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
@@ -185,7 +196,7 @@ const withSwitcher = async (
       createElement(
         QueryClientProvider,
         { client },
-        createElement(SidebarProvider, null, createElement(OrgSwitcher)),
+        createElement(SidebarProvider, null, createElement(OrgSwitcher, { saved })),
       ),
     ),
   )
@@ -312,7 +323,6 @@ describe("org switcher's name", () => {
     })
   })
 
-  const failed = "Can't load. Reload the page."
   test.each([
     { name: "loads until a slow list has the new one's name", late: "organization/list" },
     { name: "shows the new one though another tab's switch lands meanwhile", elsewhere: "b" },
@@ -327,7 +337,7 @@ describe("org switcher's name", () => {
       early: true,
       late: "organization/set-active",
     },
-    { name: "says so when the list fails", refuse: "organization/list", shown: failed },
+    { name: "says so when the list fails", refuse: "organization/list", shown: FAILED },
   ])(
     "a create $name, with no whole organization",
     async ({
@@ -391,7 +401,7 @@ describe("org switcher's name", () => {
     cookie = row = "a"
     refused = "organization/list"
     await withSwitcher(async ({ seen }) => {
-      expect(seen).toEqual([LOADING, failed])
+      expect(seen).toEqual([LOADING, FAILED])
       expect(sent.toSorted()).toEqual(["get-session", "organization/list"])
     })
   })
@@ -415,6 +425,76 @@ describe("org switcher's name", () => {
       await settle()
       expect(seen).toEqual([LOADING, "Org 100"])
       expect(sent).not.toContain("organization/get-full-organization")
+    })
+  })
+})
+
+describe("org switcher's saved name", () => {
+  const SESSION = { id: "session-1", expiresAt: new Date(Date.now() + 60_000) }
+
+  test("shows at once and stays while the session and the list are on their way", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    slow = "organization/list"
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a"])
+    }, org("a"))
+  })
+
+  test("gives way to a new name as soon as the list has it, and the new one is saved", async () => {
+    joined = [{ ...org("a"), name: "Renamed" }]
+    cookie = row = "a"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", "Renamed"])
+      expect(savedName()).toBe("Renamed")
+    }, org("a"))
+  })
+
+  test("gives way to the active one once the session names another", async () => {
+    joined = [org("a"), org("b")]
+    cookie = row = "b"
+    slow = "organization/list"
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", LOADING, "Org b"])
+    }, org("a"))
+  })
+
+  test("is gone once the person has left the organization", async () => {
+    joined = [org("b")]
+    cookie = row = "a"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", LOADING, "Select Organization"])
+      expect(document.cookie).not.toContain(ORG_NAME_COOKIE)
+    }, org("a"))
+  })
+
+  test("gives way to the error when the list fails, and is kept for the next load", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    refused = "organization/list"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", FAILED])
+      expect(savedName()).toBe("Org a")
+    }, org("a"))
+  })
+
+  test("follows each switch, there and back", async () => {
+    joined = [org("a"), org("b")]
+    cookie = row = "a"
+    await withSwitcher(async ({ press }) => {
+      expect(savedName()).toBe("Org a")
+      for (const [from, to] of [
+        ["Org a", "Org b"],
+        ["Org b", "Org a"],
+      ]) {
+        await press(from)
+        await press(to)
+        await settle()
+        expect(savedName()).toBe(to)
+      }
     })
   })
 })
