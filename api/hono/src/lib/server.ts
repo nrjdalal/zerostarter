@@ -1,11 +1,21 @@
 import { upgradeWebSocket as bunUpgradeWebSocket, websocket } from "@hono/bun"
 import { createAdaptorServer, upgradeWebSocket as nodeUpgradeWebSocket } from "@hono/node-server"
 import { env } from "@packages/env/api-hono"
+import type { Server } from "bun"
 import type { Hono } from "hono"
 import { WebSocketServer } from "ws"
 
 // On Vercel we serve WebSockets through the Node adapter (@hono/node-server + ws), the setup Vercel documents for Hono; everywhere else (local, Docker/self-host) Bun.serve() owns the socket via @hono/bun.
 const onVercel = process.env.VERCEL === "1"
+
+// WHY: Bun is process 1 in the image, where a SIGTERM with no handler is ignored, so each stop took Docker's whole 10 s. Requests under way get their answer first; waiting for stop() itself would also wait for every open WebSocket.
+let server: Server<unknown> | undefined
+if (!onVercel)
+  process.once("SIGTERM", async () => {
+    server?.stop()
+    while (server?.pendingRequests) await Bun.sleep(50)
+    process.exit()
+  })
 
 // Both adapters accept the same handler factory; the cast collapses their otherwise non-unionable signatures to one callable type. Registered on a route in index.ts.
 export const upgradeWebSocket = onVercel
@@ -25,7 +35,10 @@ export const createServer = (
         websocket: { server: new WebSocketServer({ noServer: true }) },
       })
     : {
-        fetch: app.fetch,
+        fetch: (req: Request, self: Server<unknown>) => {
+          server = self
+          return app.fetch(req, self)
+        },
         hostname: env.HOST,
         port,
         routes,

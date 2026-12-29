@@ -62,3 +62,41 @@ test("off Vercel, the server binds the host HOST names, so the dev wrapper's 127
 test("off Vercel with no HOST, the server keeps Bun's default binding, as production and Docker do", async () => {
   expect(await hostnameFor({})).toBe(null)
 })
+
+const STOP_PROBE = `
+import { Hono } from "hono"
+import { createServer } from "./src/lib/server"
+
+const app = new Hono().get("/slow", async (c) => {
+  console.log("asked")
+  await Bun.sleep(500)
+  return c.text("done")
+})
+// WHY: the real API holds a database pool, so its process does not end by itself.
+setInterval(() => {}, 1000)
+console.log(Bun.serve(createServer(app) as Parameters<typeof Bun.serve>[0]).url.href)
+`
+
+test("off Vercel, a stop refuses a new request, answers the one under way, then ends the server", async () => {
+  const { HOST: _, VERCEL: __, ...rest } = process.env
+  const proc = Bun.spawn([process.execPath, "-e", STOP_PROBE], {
+    cwd: API,
+    env: { ...rest, HOST: "127.0.0.1", PORT: "0", SKIP_ENV_VALIDATION: "true" },
+    stdout: "pipe",
+  })
+  const out = proc.stdout.getReader()
+  const line = async () => new TextDecoder().decode((await out.read()).value).trim()
+  const url = await line()
+  const slow = fetch(url + "slow").then((r) => r.text())
+  expect(await line()).toBe("asked")
+  proc.kill("SIGTERM")
+  await Bun.sleep(200)
+  expect(
+    await fetch(url).then(
+      () => "taken",
+      () => "refused",
+    ),
+  ).toBe("refused")
+  expect(await slow).toBe("done")
+  expect(await proc.exited).toBe(0)
+})
