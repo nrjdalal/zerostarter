@@ -712,7 +712,7 @@ const form = useForm({
 </form.FormGroup>
 ```
 
-A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `Form` checks and sends the whole. So it does the rest of `Form`'s work itself: `group.validate("submit")` drops the old error of a rule across two fields, and the focus moves to the first error. Text typed before the page is ready is in its box alone, so `next` first puts it in the form, with one `setFieldValue` for each text field of the step. `dontRunListeners` is there because this runs on every press, also when nothing changed. React runs an Enter or a press on Next made before the page is ready through `action` alone. The last step's `onSubmit` catches its own failed request.
+A step's `<form>` is a plain one, because `group.handleSubmit()` checks that step alone where `Form` checks and sends the whole. So it does the rest of `Form`'s work itself: `group.validate("submit")` drops the old error of a rule across two fields, and the focus moves to the first error. Text typed before the page is ready is in its box alone, so `next` first puts it in the form, with one `setFieldValue` for each text field that the step always shows. A field that is hidden or disabled gets none: nobody types in it that early, and the form would hold the word "null". `dontRunListeners` keeps a listener from clearing another field on each press. React runs an Enter or a press on Next made before the page is ready through `action` alone. The last step's `onSubmit` catches its own failed request.
 
 The last step sends the whole form, and drops a second send while the first runs:
 
