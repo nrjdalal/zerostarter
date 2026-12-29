@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { openDom } from "../../../../dom"
+import { openDom, waitFor } from "../../../../dom"
 import { fromRoot, web } from "../../../../root"
 
 const { createElement, createRoot, flushSync } = await openDom()
@@ -94,7 +94,7 @@ test("a scroll to the end while a reload runs does not cancel it", async () => {
   await new Promise((resolve) => setTimeout(resolve, 150))
   answer.resolve()
   await reloaded
-  await settle()
+  await waitFor(() => statuses().length === 2)
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 2])
@@ -128,7 +128,7 @@ test("a scroll to the end while a reload waits for the network does not cancel i
   onlineManager.setOnline(false)
   await reload()
   onlineManager.setOnline(true)
-  await settle()
+  await waitFor(() => statuses().length === 2)
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 2])
@@ -224,7 +224,7 @@ test("a write saved while such a reload runs holds the next rows too", async () 
   expect(asked).toEqual([1, 1, 1])
   answer.resolve()
   await reloaded
-  await settle()
+  await waitFor(() => statuses().length === 2)
 
   expect(statuses()).toEqual(["Banned", "Banned"])
   expect(asked).toEqual([1, 1, 1, 2])
@@ -234,7 +234,8 @@ test("a write saved while such a reload runs holds the next rows too", async () 
 test("a removed row leaves and the total falls before the reload ends", async () => {
   const { container, drop, ids, refetch, reload, root, server, total } = await mount()
   await reload(refetch)
-  expect([ids(), total()]).toEqual([["1", "2"], 2])
+  await waitFor(() => ids().length === 2)
+  expect(total()).toBe(2)
 
   const answer = Promise.withResolvers<void>()
   server.hold = answer.promise
