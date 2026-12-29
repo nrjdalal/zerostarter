@@ -5,7 +5,9 @@ import { fromRoot } from "../../../../../root"
 const source = await Bun.file(fromRoot("web/next/src/app/(protected)/layout.tsx")).text()
 
 test("the dashboard header renders the org switcher only while features.organizations is on", () => {
-  expect(source).toContain("header={features.organizations ? <OrgSwitcher /> : undefined}")
+  expect(source).toContain(
+    "header={features.organizations ? <OrgSwitcher saved={saved} /> : undefined}",
+  )
 })
 
 test("the gate reads the session under a Suspense that draws the loading screen, never the shell", () => {

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
+import type { Org } from "@/lib/auth/org-name"
 import { errorText, UserError } from "@/lib/error-text"
 import { slugify } from "@/lib/utils"
 import { z } from "@/lib/zod"
@@ -27,7 +28,7 @@ export const CreateOrgDialog = ({
   setOpen,
   setOrgTransitioning,
 }: {
-  onCreated: (organizationId: string) => Promise<unknown>
+  onCreated: (organization: Org) => Promise<unknown>
   open: boolean
   setOpen: (open: boolean) => void
   setOrgTransitioning: (transitioning: boolean) => void
@@ -64,7 +65,7 @@ export const CreateOrgDialog = ({
             return
           }
           toast.add({ title: "Organization created!", type: "success" })
-          await onCreated(result.data.id)
+          await onCreated(result.data)
         }
       } finally {
         setOrgTransitioning(false)

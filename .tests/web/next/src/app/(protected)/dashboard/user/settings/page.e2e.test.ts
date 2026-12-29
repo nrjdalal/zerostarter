@@ -31,6 +31,8 @@ const openDialog = async (view: Bun.WebView) => {
   )
 }
 
+const SAVE_ORG_NAME = `document.cookie = "org-name=saved; path=/"`
+
 const sendEmail = (email: string) => send("[role=dialog] input[name=email]", email)
 
 const pressInDialog = (label: string) =>
@@ -90,6 +92,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         await sql`update "user" set banned = false where id = ${SEEDED_ID}`
         // WHY: the sidebar clears a saved organization the person is not in, so one is saved again just before the delete.
         await view.evaluate(`document.cookie = "last-active-org_${SEEDED_ID}=gone; path=/"`)
+        await view.evaluate(SAVE_ORG_NAME)
         // WHY: the held row keeps the delete running while the person tries to leave the dialog.
         await sql.begin(async (writer) => {
           await writer`select id from "user" where id = ${SEEDED_ID} for update`
@@ -104,7 +107,8 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         // WHY: the page load ends a wait that runs inside the page, so this one reads the address from outside.
         while (view.url !== `${WEB}/`) await Bun.sleep(50)
         expect(await accounts()).toBe(0)
-        expect(await view.evaluate<string>("document.cookie")).not.toContain("last-active-org")
+        const left = await view.evaluate<string>("document.cookie")
+        for (const name of ["last-active-org", "org-name=saved"]) expect(left).not.toContain(name)
       })
     },
   )
@@ -144,8 +148,10 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         )
         expect(dialog).toContain("Sign in again to delete your account.")
         expect(await view.evaluate(`document.querySelector("[role=dialog] input")`)).toBeNull()
+        await view.evaluate(SAVE_ORG_NAME)
         await view.evaluate(pressInDialog("Sign in again"))
         while (view.url !== `${WEB}/`) await Bun.sleep(50)
+        expect(await view.evaluate<string>("document.cookie")).not.toContain("org-name=saved")
         expect(await sql`select id from session where user_id = ${SEEDED_ID}`).toHaveLength(0)
         expect(await sql`select id from "user" where id = ${SEEDED_ID}`).toHaveLength(1)
       })
