@@ -17,9 +17,9 @@ export const clearOrgName = () => {
   document.cookie = `${ORG_NAME_COOKIE}=; path=/; max-age=0; SameSite=Lax`
 }
 
-// WHY: a list still on its way, here or in another tab, can answer after the log out and would save the name again, so a mark that every tab reads stands in its place for a minute
+// WHY: a list still on its way, here or in another tab, can answer after the log out and would save the name again, so a mark that every tab reads stands in its place for ten seconds
 export const forgetOrgName = () => {
-  document.cookie = `${SIGNED_OUT}; path=/; max-age=60; SameSite=Lax`
+  document.cookie = `${SIGNED_OUT}; path=/; max-age=10; SameSite=Lax`
 }
 
 // WHY: a name saved by another session, or for an organization that is no longer the active one, is never shown
