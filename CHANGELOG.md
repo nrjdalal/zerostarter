@@ -1,3 +1,19 @@
+## v0.1.74
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.73...v0.1.74)
+
+### 🚀 Enhancements
+
+- **web:** Leave account settings out of the console's user menu ([#1372](https://github.com/nrjdalal/zerostarter/pull/1372))
+
+### 🩹 Fixes
+
+- **web:** The logo no longer blinks on a new project's waitlist ([#1371](https://github.com/nrjdalal/zerostarter/pull/1371))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.73
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.72...v0.1.73)
