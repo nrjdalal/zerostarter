@@ -77,7 +77,7 @@ docker run -p 3000:3000 --env-file .env zerostarter-web
 
 `.env` does double duty here: `--secret` supplies it at build, `--env-file` supplies it at runtime.
 
-As its container stops, the API answers the requests under way, takes no new one, and ends.
+As its container stops, the API answers the requests under way, takes no new one, and ends. Docker gives it 10 seconds, then ends it.
 
 ## Named URLs with portless
 
