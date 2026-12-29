@@ -1,3 +1,15 @@
+## v0.1.75
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.74...v0.1.75)
+
+### ✅ Tests
+
+- **web:** Wait for the reloaded rows instead of 50 ms ([#1374](https://github.com/nrjdalal/zerostarter/pull/1374))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.74
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.73...v0.1.74)
