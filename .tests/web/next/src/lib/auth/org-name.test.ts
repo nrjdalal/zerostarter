@@ -3,7 +3,7 @@ import { beforeAll, expect, test } from "bun:test"
 import { openDom } from "../../../../../dom"
 
 await openDom(async () => Response.json(null))
-const { ORG_NAME_COOKIE, clearOrgName, readOrgName, writeOrgName } =
+const { ORG_NAME_COOKIE, clearOrgName, forgetOrgName, readOrgName, writeOrgName } =
   await import("../../../../../../web/next/src/lib/auth/org-name")
 
 const ORG = { id: "org-1", name: "Acme; & Söhne = 100% + 🚀", slug: "acme" }
@@ -47,4 +47,16 @@ test("it ends with the session, and a sign-out clears it", () => {
   writeOrgName(SESSION, ORG)
   clearOrgName()
   expect(read()).toBeFalsy()
+})
+
+test("a log out leaves no name, and no tab saves one until its mark is gone", () => {
+  writeOrgName(SESSION, ORG)
+  forgetOrgName()
+  expect(read()).toBe("signed-out")
+  expect(readOrgName(read(), { id: "session-1" })).toBeUndefined()
+  writeOrgName(SESSION, ORG)
+  expect(read()).toBe("signed-out")
+  clearOrgName()
+  writeOrgName(SESSION, ORG)
+  expect(read()).toContain("Acme")
 })

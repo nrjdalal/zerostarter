@@ -2,8 +2,11 @@ export const ORG_NAME_COOKIE = "org-name"
 
 export type Org = { id: string; name: string; slug: string }
 
+const SIGNED_OUT = `${ORG_NAME_COOKIE}=signed-out`
+
 // WHY: the cookie is for showing alone, and it ends with the session that it names
 export const writeOrgName = (session: { id: string; expiresAt: Date }, { id, name, slug }: Org) => {
+  if (document.cookie.includes(SIGNED_OUT)) return
   const value = encodeURIComponent(
     new URLSearchParams({ id, sessionId: session.id, name, slug }).toString(),
   )
@@ -12,6 +15,11 @@ export const writeOrgName = (session: { id: string; expiresAt: Date }, { id, nam
 
 export const clearOrgName = () => {
   document.cookie = `${ORG_NAME_COOKIE}=; path=/; max-age=0; SameSite=Lax`
+}
+
+// WHY: a list still on its way, here or in another tab, can answer after the log out and would save the name again, so a mark that every tab reads stands in its place for a minute
+export const forgetOrgName = () => {
+  document.cookie = `${SIGNED_OUT}; path=/; max-age=60; SameSite=Lax`
 }
 
 // WHY: a name saved by another session, or for an organization that is no longer the active one, is never shown

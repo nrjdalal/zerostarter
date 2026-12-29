@@ -16,7 +16,7 @@ const source = await Bun.file(
 
 test("log out leaves with a full page load, so Back shows no signed-in page, only once the server says so, and else says that the person is still signed in", () => {
   expect(source).toMatch(
-    /if \(data\) \{\s+clearOrgName\(\)\s+return window\.location\.assign\("\/"\)/,
+    /if \(data\) \{\s+forgetOrgName\(\)\s+return window\.location\.assign\("\/"\)/,
   )
   expect(source).toContain("errorText(error, STILL_SIGNED_IN)")
 })

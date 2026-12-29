@@ -108,7 +108,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         while (view.url !== `${WEB}/`) await Bun.sleep(50)
         expect(await accounts()).toBe(0)
         const left = await view.evaluate<string>("document.cookie")
-        for (const name of ["last-active-org", "org-name"]) expect(left).not.toContain(name)
+        for (const name of ["last-active-org", "org-name=saved"]) expect(left).not.toContain(name)
       })
     },
   )
@@ -151,7 +151,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         await view.evaluate(SAVE_ORG_NAME)
         await view.evaluate(pressInDialog("Sign in again"))
         while (view.url !== `${WEB}/`) await Bun.sleep(50)
-        expect(await view.evaluate<string>("document.cookie")).not.toContain("org-name")
+        expect(await view.evaluate<string>("document.cookie")).not.toContain("org-name=saved")
         expect(await sql`select id from session where user_id = ${SEEDED_ID}`).toHaveLength(0)
         expect(await sql`select id from "user" where id = ${SEEDED_ID}`).toHaveLength(1)
       })

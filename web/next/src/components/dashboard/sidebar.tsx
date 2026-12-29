@@ -99,9 +99,10 @@ export const OrgSwitcher = ({ saved }: { saved?: Org }) => {
   const [orgsRead, setOrgsRead] = useState(false)
   if (!isPendingOrgs && !orgsRead) setOrgsRead(true)
   const savedOrg = !orgsRead && saved?.id === activeOrgId ? saved : undefined
-  // WHY: a create answers with the new one, so its name shows while the list is read again
+  // WHY: a create answers with the new one, so its name shows while the list is read again, and while one that the list misses is read whole
   const [created, setCreated] = useState<Org>()
-  const createdOrg = orgTransitioning && created?.id === activeOrgId ? created : undefined
+  const createdOrg =
+    (orgTransitioning || isFetchingUnlistedOrg) && created?.id === activeOrgId ? created : undefined
   const activeOrg = listedOrg ?? unlistedOrg ?? savedOrg ?? createdOrg
 
   // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once

@@ -419,6 +419,20 @@ describe("org switcher's name", () => {
     },
   )
 
+  test("a create past the 100 the list holds shows its name while it is read whole", async () => {
+    joined = Array.from({ length: 101 }, (_, index) => org(String(index)))
+    joined[0] = org("a")
+    cookie = row = "a"
+    await withSwitcher(async ({ press, seen }) => {
+      await typeNew(press)
+      submit(document.querySelector("#create-org"))
+      await waitFor(() => cookie === "new")
+      await settle()
+      expect(sent).toContain("organization/get-full-organization")
+      expect(seen).toEqual([LOADING, "Org a", "Acme"])
+    })
+  })
+
   test("a create stays empty while the session names the new one before its name is known", async () => {
     joined = [org("a")]
     cookie = row = "a"

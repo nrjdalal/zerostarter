@@ -169,7 +169,7 @@ if (features.organizations) {
         await click(find("Log out"))
         // WHY: the page load ends a wait that runs inside the page, so this one reads the address from outside.
         while (view.url !== `${WEB}/`) await Bun.sleep(50)
-        expect(await view.evaluate<string>("document.cookie")).not.toContain("org-name")
+        expect(await view.evaluate<string>("document.cookie")).not.toContain("Renamed")
       } finally {
         await maker.send("POST", "/api/auth/organization/delete", { organizationId })
         for (const client of [maker, other]) await signOut(client)
