@@ -1,6 +1,6 @@
 export const ORG_NAME_COOKIE = "org-name"
 
-type Org = { id: string; name: string; slug: string }
+export type Org = { id: string; name: string; slug: string }
 
 // WHY: the cookie is for showing alone, and it ends with the session that it names
 export const writeOrgName = (session: { id: string; expiresAt: Date }, { id, name, slug }: Org) => {

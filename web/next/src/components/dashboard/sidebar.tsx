@@ -18,6 +18,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { clearOrgName, writeOrgName } from "@/lib/auth/org-name"
+import type { Org } from "@/lib/auth/org-name"
 import { errorText } from "@/lib/error-text"
 import { openLazy } from "@/lib/open-lazy"
 
@@ -49,7 +50,7 @@ const orgIcon = (
   </div>
 )
 
-export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slug: string } }) => {
+export const OrgSwitcher = ({ saved }: { saved?: Org }) => {
   const [createDialog, setCreateDialog] =
     useState<Awaited<ReturnType<typeof loadCreateOrgDialog>>>()
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
@@ -94,9 +95,14 @@ export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slu
     queryKey: ["unlisted-org", activeOrgId],
     staleTime: Infinity,
   })
-  // WHY: the name may be old, so it stands in until the list answers, and never after that
-  const savedOrg = isPendingOrgs && saved?.id === activeOrgId ? saved : undefined
-  const activeOrg = listedOrg ?? unlistedOrg ?? savedOrg
+  // WHY: the name may be old, so it stands in until the list answers, and never after that: a list that failed reads as pending again on its next read
+  const [orgsRead, setOrgsRead] = useState(false)
+  if (!isPendingOrgs && !orgsRead) setOrgsRead(true)
+  const savedOrg = !orgsRead && saved?.id === activeOrgId ? saved : undefined
+  // WHY: a create answers with the new one, so its name shows while the list is read again
+  const [created, setCreated] = useState<Org>()
+  const createdOrg = orgTransitioning && created?.id === activeOrgId ? created : undefined
+  const activeOrg = listedOrg ?? unlistedOrg ?? savedOrg ?? createdOrg
 
   // WHY: the server restores the saved org after sign-in wrote the session cookie cache, so the client re-reads the session past that cache once
   const { isFetching: isRefreshingSession } = useQuery({
@@ -120,7 +126,7 @@ export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slu
   })
 
   useQuery({
-    enabled: !!orgs,
+    enabled: !!session && !!orgs,
     gcTime: 0,
     queryFn: () => {
       if (session && activeOrg) writeOrgName(session.session, activeOrg)
@@ -214,8 +220,9 @@ export const OrgSwitcher = ({ saved }: { saved?: { id: string; name: string; slu
 
       {createDialog && (
         <createDialog.CreateOrgDialog
-          onCreated={async (organizationId) => {
-            showSwitched(organizationId)
+          onCreated={async (organization) => {
+            setCreated(organization)
+            showSwitched(organization.id)
             await refetchOrgs()
           }}
           open={createDialogOpen}

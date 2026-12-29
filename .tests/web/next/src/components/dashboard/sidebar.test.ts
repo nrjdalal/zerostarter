@@ -204,6 +204,19 @@ const withSwitcher = async (
   }
 }
 
+const typeNew = async (press: (label: string) => Promise<void>) => {
+  await press("Org a")
+  await press("Create organization")
+  const find = () => document.querySelector<HTMLInputElement>("#create-org input")
+  await waitFor(find)
+  typeInto(find()!, "Acme")
+}
+
+const readSession = async () => {
+  updatedAt++
+  await authClient.$store.atoms.session!.get().refetch()
+}
+
 describe("org switcher's name", () => {
   test.each([
     { name: "before the second is through", during: true },
@@ -347,29 +360,34 @@ describe("org switcher's name", () => {
   })
 
   test.each([
-    { name: "stays empty until a slow list has the new one's name", late: "organization/list" },
+    { name: "shows the new one's name while a slow list is read again", late: "organization/list" },
     {
       name: "shows the new one though another tab's switch lands meanwhile",
-      between: ["Org b", LOADING],
+      between: ["Org b"],
       elsewhere: "b",
     },
     {
       name: "gives way to a later switch in another tab",
+      between: ["Acme"],
       late: "organization/list",
       later: "b",
       shown: "Org b",
     },
     {
       name: "never shows the old one again when a read from before it lands late",
-      between: [],
       early: true,
       late: "organization/set-active",
     },
-    { name: "says so when the list fails", refuse: "organization/list", shown: FAILED },
+    {
+      name: "says so when the list fails",
+      between: ["Acme"],
+      refuse: "organization/list",
+      shown: FAILED,
+    },
   ])(
     "a create $name, with no whole organization",
     async ({
-      between = [LOADING],
+      between = [],
       early = false,
       elsewhere = "",
       late = "",
@@ -380,11 +398,7 @@ describe("org switcher's name", () => {
       joined = [org("a"), org("b")]
       cookie = row = "a"
       await withSwitcher(async ({ press, seen }) => {
-        await press("Org a")
-        await press("Create organization")
-        const find = () => document.querySelector<HTMLInputElement>("#create-org input")
-        await waitFor(find)
-        typeInto(find()!, "Acme")
+        await typeNew(press)
         next = later
         refused = refuse
         slow = late
@@ -404,6 +418,44 @@ describe("org switcher's name", () => {
       })
     },
   )
+
+  test("a create stays empty while the session names the new one before its name is known", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    await withSwitcher(async ({ press, seen }) => {
+      await typeNew(press)
+      const endSwitch = hold("organization/set-active")
+      const landList = hold("organization/list")
+      submit(document.querySelector("#create-org"))
+      await waitFor(() => sent.includes("organization/set-active"))
+      cookie = "new"
+      await readSession()
+      await waitFor(() => seen.at(-1) !== "Org a")
+      endSwitch()
+      landList()
+      await settle()
+      expect(seen).toEqual([LOADING, "Org a", LOADING, "Acme"])
+    })
+  })
+
+  test("a created one never shows again during a later switch", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    await withSwitcher(async ({ press, seen }) => {
+      await typeNew(press)
+      submit(document.querySelector("#create-org"))
+      await waitFor(() => cookie === "new")
+      await settle()
+      cookie = row = null
+      await readSession()
+      await settle()
+      await press("Select Organization")
+      await press("Org a")
+      await settle()
+      const none = [LOADING, "Select Organization"]
+      expect(seen).toEqual([LOADING, "Org a", "Acme", ...none, "Org a"])
+    })
+  })
 
   test("a restored one shows though the session's cookie is older than the restore", async () => {
     joined = [org("a"), org("b")]
@@ -524,6 +576,21 @@ describe("org switcher's saved name", () => {
     },
   )
 
+  test("never comes back once the list has failed, though the list is read again", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    refused = "organization/list"
+    await withSwitcher(
+      async ({ seen }) => {
+        refused = ""
+        await authClient.$store.atoms.listOrganizations!.get().refetch()
+        await settle()
+        expect(seen).toEqual(["Saved", FAILED, LOADING, "Org a"])
+      },
+      { ...org("a"), name: "Saved" },
+    )
+  })
+
   test("asks for no whole organization before the session names the active one", async () => {
     joined = [org("b")]
     cookie = row = "b"
@@ -546,7 +613,17 @@ describe("org switcher's saved name", () => {
       await read()
       await read()
       expect(seen).toEqual(["Org a", "Select Organization"])
-      expect(document.cookie).not.toContain(ORG_NAME_COOKIE)
+    }, org("a"))
+  })
+
+  test("is kept for the next load when the session's read fails", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    refused = "get-session"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", "Select Organization"])
+      expect(savedName()?.name).toBe("Org a")
     }, org("a"))
   })
 
