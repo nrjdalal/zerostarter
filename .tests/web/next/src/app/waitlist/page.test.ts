@@ -61,3 +61,25 @@ test("the waitlist count fades in once, so neither Back nor a click on the logo 
   expect(fading()).toBeNull()
   flushSync(() => second.unmount())
 })
+
+test("the joined sentence lands in a status region that was on the page before it", async () => {
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  flushSync(() =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(WaitlistPage),
+      ),
+    ),
+  )
+  const status = container.querySelector("[role=status]")
+  expect(status?.textContent).toBe("")
+  typeInto(container.querySelector("[name=email]")!, "ada@example.com")
+  submit(container.querySelector("form"))
+  await waitFor(() => container.textContent?.includes("on the list"))
+  expect(status?.textContent).toContain("You're on the list.")
+  expect(container.querySelector("form")).toBeNull()
+  flushSync(() => root.unmount())
+})
