@@ -540,8 +540,10 @@ describe("patchUseMobile", () => {
   test("reads the breakpoint through useSyncExternalStore in place of an effect, once", () => {
     const once = patch(patchUseMobile, raw)
     expect(once).toContain(
-      "React.useSyncExternalStore(subscribeMobile, () => window.innerWidth < MOBILE_BREAKPOINT, () => false)",
+      "React.useSyncExternalStore(subscribeMobile, () => !window.matchMedia(MOBILE_QUERY).matches, () => false)",
     )
+    expect(once).toContain("const MOBILE_QUERY = `(min-width: ${MOBILE_BREAKPOINT / 16}rem)`")
+    expect(once).toContain("const mql = window.matchMedia(MOBILE_QUERY)")
     expect(once).toContain('mql.addEventListener("change", onChange)')
     expect(once).not.toContain("useEffect")
     expect(once).not.toContain("useState")
@@ -557,6 +559,35 @@ describe("patchUseMobile", () => {
     expect(patch(patchUseMobile, text)).toBe(text)
     expect(text).toContain("useSyncExternalStore")
     expect(text).not.toContain("useEffect")
+  })
+
+  test("the hook calls a screen a phone where the CSS does, at any text size", async () => {
+    const text = await Bun.file(fromRoot("web/next/src/hooks/use-mobile.ts")).text()
+    const js = new Bun.Transpiler({ loader: "ts" }).transformSync(
+      text.replace(/^import .*$/m, "").replace("export const", "const"),
+    )
+    const isMobile = (width: number, textSize: number) => {
+      const asked = new Set<string>()
+      const matchMedia = (query: string) => {
+        asked.add(query)
+        const rem = Number(/^\(min-width: ([\d.]+)rem\)$/.exec(query)?.[1])
+        return { addEventListener() {}, matches: width >= rem * textSize, removeEventListener() {} }
+      }
+      const store = (subscribe: (run: () => void) => () => void, read: () => boolean) => {
+        subscribe(() => {})()
+        return read()
+      }
+      const answer = new Function("useSyncExternalStore", "window", `${js}\nreturn useIsMobile()`)(
+        store,
+        { innerWidth: width, matchMedia },
+      )
+      expect([...asked]).toEqual(["(min-width: 48rem)"])
+      return answer
+    }
+    for (const textSize of [12, 16, 20, 24]) {
+      expect(isMobile(48 * textSize - 1, textSize)).toBe(true)
+      expect(isMobile(48 * textSize, textSize)).toBe(false)
+    }
   })
 
   test("the hook renders false on the server, the width a first paint assumes", async () => {
