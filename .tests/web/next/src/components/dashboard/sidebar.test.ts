@@ -4,7 +4,7 @@ import { openDom, submit, waitFor } from "../../../../../dom"
 import { fromRoot } from "../../../../../root"
 
 const source = await Bun.file(fromRoot("web/next/src/components/dashboard/sidebar.tsx")).text()
-const switcher = source.slice(source.indexOf("export const OrgSwitcher = () =>"))
+const switcher = source.slice(source.indexOf("export const OrgSwitcher = ("))
 
 test("the sidebar imports none of the create-organization dialog's form code", () => {
   for (const mod of [
@@ -30,14 +30,6 @@ describe("org switcher's saved org", () => {
   })
 })
 
-test("the org switcher's loading state is a bare Spinner named Loading organization, read once", () => {
-  expect(switcher).not.toContain('isOrgLoading ? ""')
-  expect(switcher).toContain(
-    'isOrgLoading ? (\n            <Spinner aria-label="Loading organization" />\n',
-  )
-  expect(switcher).not.toContain("sr-only")
-})
-
 const org = (id: string) => ({ id, name: `Org ${id}`, slug: `org-${id}` })
 
 const USER = { id: "user-1", name: "Agent", email: "agent@local.host" }
@@ -48,6 +40,7 @@ let joined: ReturnType<typeof org>[] = []
 let refused = ""
 let row: string | null = null
 let sent: string[] = []
+let sessionId = ""
 let slow = ""
 // WHY: a held path answers what it read as the request came in, once the test lets it go, so a test picks the moment a late answer lands.
 const held = new Map<string, Promise<void>>()
@@ -66,9 +59,10 @@ let next = ""
 
 const answers: Record<string, (request: { body: any; url: URL }) => Response> = {
   "get-session": ({ url }) => {
+    if (!sessionId) return Response.json(null)
     if (url.searchParams.get("disableCookieCache")) cookie = row
     const session = {
-      id: "session-1",
+      id: sessionId,
       activeOrganizationId: cookie,
       updatedAt: new Date(updatedAt),
     }
@@ -131,6 +125,14 @@ const { QueryClient, QueryClientProvider } = await import(
 const { SidebarProvider } = await import("../../../../../../web/next/src/components/ui/sidebar")
 const { authClient } = await import("../../../../../../web/next/src/lib/auth/client")
 const { OrgSwitcher } = await import("../../../../../../web/next/src/components/dashboard/sidebar")
+const { ORG_NAME_COOKIE, readOrgName, writeOrgName } =
+  await import("../../../../../../web/next/src/lib/auth/org-name")
+
+const savedName = () => {
+  const pair = document.cookie.split("; ").find((one) => one.startsWith(`${ORG_NAME_COOKIE}=`))
+  const value = pair && decodeURIComponent(pair.slice(ORG_NAME_COOKIE.length + 1))
+  return readOrgName(value, { id: sessionId, activeOrganizationId: cookie })
+}
 
 // WHY: a read can start 10 ms after the last one ends, so the page has settled once nothing is on its way for 40 turns in a row.
 const settle = async () => {
@@ -144,14 +146,18 @@ beforeEach(() => {
   cookie = row = null
   joined = []
   next = refused = slow = ""
+  sessionId = "session-1"
   held.clear()
   document.cookie = `last-active-org_${USER.id}=; path=/; max-age=0`
+  document.cookie = `${ORG_NAME_COOKIE}=; path=/; max-age=0`
 })
 
-const LOADING = "(loading)"
+const LOADING = "Loading organization"
+const FAILED = "Can't load. Reload the page."
 
 const withSwitcher = async (
   step: (page: { press: (label: string) => Promise<void>; seen: string[] }) => Promise<void>,
+  saved?: ReturnType<typeof org>,
 ) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
@@ -160,9 +166,7 @@ const withSwitcher = async (
   const look = () => {
     const name = host.querySelector("button .font-medium")
     if (!name) return
-    const now = name.querySelector("[aria-label='Loading organization']")
-      ? LOADING
-      : name.textContent
+    const now = name.textContent
     if (seen.at(-1) !== now) seen.push(now)
   }
   const watch = setInterval(look, 1)
@@ -185,7 +189,7 @@ const withSwitcher = async (
       createElement(
         QueryClientProvider,
         { client },
-        createElement(SidebarProvider, null, createElement(OrgSwitcher)),
+        createElement(SidebarProvider, null, createElement(OrgSwitcher, { saved })),
       ),
     ),
   )
@@ -198,6 +202,19 @@ const withSwitcher = async (
     client.clear()
     host.remove()
   }
+}
+
+const typeNew = async (press: (label: string) => Promise<void>) => {
+  await press("Org a")
+  await press("Create organization")
+  const find = () => document.querySelector<HTMLInputElement>("#create-org input")
+  await waitFor(find)
+  typeInto(find()!, "Acme")
+}
+
+const readSession = async () => {
+  updatedAt++
+  await authClient.$store.atoms.session!.get().refetch()
 }
 
 describe("org switcher's name", () => {
@@ -232,7 +249,7 @@ describe("org switcher's name", () => {
           landFirstRead()
         }
         await settle()
-        expect(seen).toEqual([LOADING, "Org a", LOADING, "Org b", LOADING, "Org c"])
+        expect(seen).toEqual([LOADING, "Org a", "Org b", "Org c"])
         const each = ["organization/set-active", "get-session"]
         expect(sent).toEqual([...each, ...each])
       })
@@ -249,12 +266,42 @@ describe("org switcher's name", () => {
     })
   })
 
-  test("a session slower than the list keeps it loading until the name is there", async () => {
+  test("a session slower than the list keeps it empty until the name is there", async () => {
     joined = [org("a")]
     cookie = row = "a"
     slow = "get-session"
     await withSwitcher(async ({ seen }) => {
       expect(seen).toEqual([LOADING, "Org a"])
+    })
+  })
+
+  test("until a name is known it shows nothing at all, and a screen reader gets one label", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    slow = "organization/list"
+    const name = () => document.querySelector("[data-slot=dropdown-menu-trigger] .font-medium")
+    const empty = waitFor(() => name()?.textContent === LOADING).then(() => ({
+      name: name()!.innerHTML,
+      loaders: name()!.closest("button")!.querySelectorAll("[role=status], [data-slot=skeleton]")
+        .length,
+      slug: name()!.nextElementSibling!.innerHTML,
+    }))
+    await withSwitcher(async () => {
+      expect(await empty).toEqual({
+        name: `<span class="sr-only">${LOADING}</span>`,
+        loaders: 0,
+        slug: "",
+      })
+    })
+  })
+
+  test("a switch from none keeps saying so until the new one stands", async () => {
+    joined = [org("a")]
+    await withSwitcher(async ({ press, seen }) => {
+      await press("Select Organization")
+      await press("Org a")
+      await settle()
+      expect(seen).toEqual([LOADING, "Select Organization", "Org a"])
     })
   })
 
@@ -266,7 +313,7 @@ describe("org switcher's name", () => {
       await press("Org a")
       await press("Org b")
       await settle()
-      expect(seen).toEqual([LOADING, "Org a", LOADING, "Org b"])
+      expect(seen).toEqual([LOADING, "Org a", "Org b"])
     })
   })
 
@@ -278,7 +325,7 @@ describe("org switcher's name", () => {
       await press("Org a")
       await press("Org b")
       await settle()
-      expect(seen).toEqual([LOADING, "Org a", LOADING, "Org a"])
+      expect(seen).toEqual([LOADING, "Org a"])
     })
   })
 
@@ -312,12 +359,16 @@ describe("org switcher's name", () => {
     })
   })
 
-  const failed = "Can't load. Reload the page."
   test.each([
-    { name: "loads until a slow list has the new one's name", late: "organization/list" },
-    { name: "shows the new one though another tab's switch lands meanwhile", elsewhere: "b" },
+    { name: "shows the new one's name while a slow list is read again", late: "organization/list" },
+    {
+      name: "shows the new one though another tab's switch lands meanwhile",
+      between: ["Org b"],
+      elsewhere: "b",
+    },
     {
       name: "gives way to a later switch in another tab",
+      between: ["Acme"],
       late: "organization/list",
       later: "b",
       shown: "Org b",
@@ -327,10 +378,16 @@ describe("org switcher's name", () => {
       early: true,
       late: "organization/set-active",
     },
-    { name: "says so when the list fails", refuse: "organization/list", shown: failed },
+    {
+      name: "says so when the list fails",
+      between: ["Acme"],
+      refuse: "organization/list",
+      shown: FAILED,
+    },
   ])(
     "a create $name, with no whole organization",
     async ({
+      between = [],
       early = false,
       elsewhere = "",
       late = "",
@@ -341,11 +398,7 @@ describe("org switcher's name", () => {
       joined = [org("a"), org("b")]
       cookie = row = "a"
       await withSwitcher(async ({ press, seen }) => {
-        await press("Org a")
-        await press("Create organization")
-        const find = () => document.querySelector<HTMLInputElement>("#create-org input")
-        await waitFor(find)
-        typeInto(find()!, "Acme")
+        await typeNew(press)
         next = later
         refused = refuse
         slow = late
@@ -360,11 +413,63 @@ describe("org switcher's name", () => {
         await waitFor(() => cookie === (later || "new"))
         if (landFirstRead) landFirstRead()
         await settle()
-        expect(seen).toEqual([LOADING, "Org a", LOADING, shown])
+        expect(seen).toEqual([LOADING, "Org a", ...between, shown])
         expect(sent).not.toContain("organization/get-full-organization")
       })
     },
   )
+
+  test("a create past the 100 the list holds shows its name while it is read whole", async () => {
+    joined = Array.from({ length: 101 }, (_, index) => org(String(index)))
+    joined[0] = org("a")
+    cookie = row = "a"
+    await withSwitcher(async ({ press, seen }) => {
+      await typeNew(press)
+      submit(document.querySelector("#create-org"))
+      await waitFor(() => cookie === "new")
+      await settle()
+      expect(sent).toContain("organization/get-full-organization")
+      expect(seen).toEqual([LOADING, "Org a", "Acme"])
+    })
+  })
+
+  test("a create stays empty while the session names the new one before its name is known", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    await withSwitcher(async ({ press, seen }) => {
+      await typeNew(press)
+      const endSwitch = hold("organization/set-active")
+      const landList = hold("organization/list")
+      submit(document.querySelector("#create-org"))
+      await waitFor(() => sent.includes("organization/set-active"))
+      cookie = "new"
+      await readSession()
+      await waitFor(() => seen.at(-1) !== "Org a")
+      endSwitch()
+      landList()
+      await settle()
+      expect(seen).toEqual([LOADING, "Org a", LOADING, "Acme"])
+    })
+  })
+
+  test("a created one never shows again during a later switch", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    await withSwitcher(async ({ press, seen }) => {
+      await typeNew(press)
+      submit(document.querySelector("#create-org"))
+      await waitFor(() => cookie === "new")
+      await settle()
+      cookie = row = null
+      await readSession()
+      await settle()
+      await press("Select Organization")
+      await press("Org a")
+      await settle()
+      const none = [LOADING, "Select Organization"]
+      expect(seen).toEqual([LOADING, "Org a", "Acme", ...none, "Org a"])
+    })
+  })
 
   test("a restored one shows though the session's cookie is older than the restore", async () => {
     joined = [org("a"), org("b")]
@@ -376,7 +481,7 @@ describe("org switcher's name", () => {
     })
   })
 
-  test("a slow list keeps it loading until the name is there and asks for no whole organization", async () => {
+  test("a slow list keeps it empty until the name is there and asks for no whole organization", async () => {
     joined = [org("a")]
     cookie = row = "a"
     slow = "organization/list"
@@ -391,7 +496,7 @@ describe("org switcher's name", () => {
     cookie = row = "a"
     refused = "organization/list"
     await withSwitcher(async ({ seen }) => {
-      expect(seen).toEqual([LOADING, failed])
+      expect(seen).toEqual([LOADING, FAILED])
       expect(sent.toSorted()).toEqual(["get-session", "organization/list"])
     })
   })
@@ -415,6 +520,176 @@ describe("org switcher's name", () => {
       await settle()
       expect(seen).toEqual([LOADING, "Org 100"])
       expect(sent).not.toContain("organization/get-full-organization")
+    })
+  })
+})
+
+describe("org switcher's saved name", () => {
+  const SESSION = { id: "session-1", expiresAt: new Date(Date.now() + 60_000) }
+
+  test("shows at once and stays while the session and the list are on their way", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    slow = "organization/list"
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a"])
+    }, org("a"))
+  })
+
+  test("gives way to a new name as soon as the list has it, and the new one is saved", async () => {
+    joined = [{ ...org("a"), name: "Renamed" }]
+    cookie = row = "a"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", "Renamed"])
+      expect(savedName()?.name).toBe("Renamed")
+    }, org("a"))
+  })
+
+  test("gives way to the active one once the session names another", async () => {
+    joined = [org("a"), org("b")]
+    cookie = row = "b"
+    slow = "organization/list"
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", LOADING, "Org b"])
+    }, org("a"))
+  })
+
+  test("is gone once the person has left the organization", async () => {
+    joined = [org("b")]
+    cookie = row = "a"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", LOADING, "Select Organization"])
+      expect(document.cookie).not.toContain(ORG_NAME_COOKIE)
+    }, org("a"))
+  })
+
+  test.each([
+    { name: "to a new name", list: [{ ...org("a"), name: "Renamed" }], shown: ["Renamed"] },
+    {
+      name: "to nothing when the person has left",
+      list: [],
+      shown: [LOADING, "Select Organization"],
+    },
+    { name: "to the error when it fails", refuse: "organization/list", shown: [LOADING, FAILED] },
+  ])(
+    "gives way $name as the list answers, though the session is still on its way",
+    async ({ list = [], refuse = "", shown }) => {
+      joined = [...list]
+      cookie = row = "a"
+      refused = refuse
+      const landSession = hold("get-session")
+      // WHY: what shows between the two answers has to stay long enough to be seen.
+      void waitFor(() => sent.includes("organization/list") && inFlight === 1)
+        .then(() => Bun.sleep(10))
+        .then(landSession)
+      await withSwitcher(async ({ seen }) => {
+        expect(seen).toEqual(["Org a", ...shown])
+      }, org("a"))
+    },
+  )
+
+  test("never comes back once the list has failed, though the list is read again", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    refused = "organization/list"
+    await withSwitcher(
+      async ({ seen }) => {
+        refused = ""
+        await authClient.$store.atoms.listOrganizations!.get().refetch()
+        await settle()
+        expect(seen).toEqual(["Saved", FAILED, LOADING, "Org a"])
+      },
+      { ...org("a"), name: "Saved" },
+    )
+  })
+
+  test("asks for no whole organization before the session names the active one", async () => {
+    joined = [org("b")]
+    cookie = row = "b"
+    slow = "get-session"
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", LOADING, "Org b"])
+      expect(sent).not.toContain("organization/get-full-organization")
+    }, org("a"))
+  })
+
+  test("never comes back in a tab whose person signed out elsewhere", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    await withSwitcher(async ({ seen }) => {
+      const read = async () => {
+        await authClient.$store.atoms.session!.get().refetch()
+        await settle()
+      }
+      sessionId = ""
+      await read()
+      await read()
+      expect(seen).toEqual(["Org a", "Select Organization"])
+    }, org("a"))
+  })
+
+  test("is kept for the next load when the session's read fails", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    refused = "get-session"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", "Select Organization"])
+      expect(savedName()?.name).toBe("Org a")
+    }, org("a"))
+  })
+
+  test.each([
+    { name: "a new name", change: () => (joined = [{ ...org("a"), name: "Renamed" }]) },
+    { name: "a new slug", change: () => (joined = [{ ...org("a"), slug: "renamed" }]) },
+    { name: "a new session", change: () => (sessionId = "session-2") },
+    {
+      name: "a new organization of the same name and slug",
+      change: () => {
+        joined = [{ ...org("a"), id: "c" }]
+        cookie = row = "c"
+      },
+    },
+  ])("is saved again with $name read while the page is open", async ({ change }) => {
+    joined = [org("a")]
+    cookie = row = "a"
+    await withSwitcher(async () => {
+      expect(savedName()).toEqual(org("a"))
+      change()
+      const { listOrganizations, session } = authClient.$store.atoms
+      await Promise.all([listOrganizations!.get().refetch(), session!.get().refetch()])
+      await settle()
+      expect(savedName()).toEqual(joined[0])
+    })
+  })
+
+  test("gives way to the error when the list fails, and is kept for the next load", async () => {
+    joined = [org("a")]
+    cookie = row = "a"
+    refused = "organization/list"
+    writeOrgName(SESSION, org("a"))
+    await withSwitcher(async ({ seen }) => {
+      expect(seen).toEqual(["Org a", FAILED])
+      expect(savedName()?.name).toBe("Org a")
+    }, org("a"))
+  })
+
+  test("follows each switch, there and back", async () => {
+    joined = [org("a"), org("b")]
+    cookie = row = "a"
+    await withSwitcher(async ({ press }) => {
+      expect(savedName()?.name).toBe("Org a")
+      for (const [from, to] of [
+        ["Org a", "Org b"],
+        ["Org b", "Org a"],
+      ]) {
+        await press(from)
+        await press(to)
+        await settle()
+        expect(savedName()?.name).toBe(to)
+      }
     })
   })
 })
