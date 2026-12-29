@@ -76,7 +76,11 @@ export const AccessDialog = ({
         provider,
       })
       .catch(() => ({ error: new UserError(NO_CONNECTION) }))
-    if (!error) return
+    if (!error) {
+      // WHY: Back from the provider can restore this page as it was left, with the button still busy.
+      window.addEventListener("pageshow", () => setLoader(null), { once: true })
+      return
+    }
     toast.add({
       title: errorText(error, `${name} sign-in failed. Try again.`),
       type: "error",
