@@ -115,7 +115,8 @@ describe("cli-check-windows", () => {
     const publish = await import(join(root, ".github/workflows/cli-release.yml"))
     const commands = ({ steps }: { steps: { env?: object; run?: string }[] }) =>
       steps.filter(({ run }) => run).map(({ env, run }) => ({ env, run }))
-    expect(publish.jobs.test.strategy.matrix.os).toContain(jobs["cli-check-windows"]["runs-on"])
+    expect(jobs["cli-check-windows"]["runs-on"]).toBe("windows-latest")
+    expect(publish.jobs.test.strategy.matrix.os).toContain("windows-latest")
     expect(commands(jobs["cli-check-windows"])).toEqual(commands(publish.jobs.test))
   })
 })
