@@ -326,7 +326,16 @@ const patch = (step: (tree: Tree, path: string) => Edit[], text: string) =>
   splice(text, step(parse(PATH, text), PATH))
 
 const SIDEBAR = [
+  'import { useIsMobile } from "@/hooks/use-mobile"',
+  "type SidebarContextProps = { isMobile: boolean; toggleSidebar: () => void }",
+  "const SidebarContext = React.createContext<SidebarContextProps | null>(null)",
+  "function useSidebar() {",
+  "  const context = React.useContext(SidebarContext)",
+  "  return context",
+  "}",
   "function SidebarProvider({ ...props }: Props) {",
+  "  const toggleSidebar = React.useCallback(() => isMobile ? openSheet() : open(), [isMobile, open])",
+  "  const value = React.useMemo<SidebarContextProps>(() => ({ isMobile, toggleSidebar }), [isMobile, toggleSidebar])",
   '  return <div data-slot="sidebar-wrapper" {...props} />',
   "}",
   "function SidebarTrigger({ onClick, ...props }: Props) {",
@@ -416,12 +425,21 @@ describe("patches", () => {
     expect(() => patch(patchSpinner, raw.replace('"svg"', '"div"'))).toThrow("shape changed")
   })
 
-  test("patchSidebar gives SidebarTrigger a children label and makes the page inert behind the mobile sheet once", () => {
+  test("patchSidebar gives SidebarTrigger a children label, makes the page inert behind the mobile sheet and takes the width out of the context, once", () => {
     const raw = [...SIDEBAR, PASSING_LABEL].join("\n")
     const once = patch(patchSidebar, raw)
     expect(once).toBe(
       [
+        'import { useIsMobile, readIsMobile } from "@/hooks/use-mobile"',
+        "type SidebarContextProps = { toggleSidebar: () => void }",
+        "const SidebarContext = React.createContext<SidebarContextProps | null>(null)",
+        "function useSidebar() {",
+        "  const context = React.useContext(SidebarContext)",
+        "  return { ...context, isMobile: useIsMobile() }",
+        "}",
         "function SidebarProvider({ ...props }: Props) {",
+        "  const toggleSidebar = React.useCallback(() => readIsMobile() ? openSheet() : open(), [open])",
+        "  const value = React.useMemo<SidebarContextProps>(() => ({ toggleSidebar }), [toggleSidebar])",
         '  return <div data-slot="sidebar-wrapper" inert={isMobile && openMobile} {...props} />',
         "}",
         "function SidebarTrigger({ onClick, children, ...props }: Props) {",
@@ -438,6 +456,7 @@ describe("patches", () => {
     expect(() => patch(patchSidebar, raw.replace("sidebar-wrapper", "sidebar-shell"))).toThrow(
       "shape changed",
     )
+    expect(() => patch(patchSidebar, raw.replace("({ isMobile, ", "({ "))).toThrow("shape changed")
   })
 
   test("patchSidebar lets the pointer through a collapsed group label once", () => {
@@ -539,9 +558,7 @@ describe("patchUseMobile", () => {
 
   test("reads the breakpoint through useSyncExternalStore in place of an effect, once", () => {
     const once = patch(patchUseMobile, raw)
-    expect(once).toContain(
-      "React.useSyncExternalStore(subscribeMobile, () => !window.matchMedia(MOBILE_QUERY).matches, () => false)",
-    )
+    expect(once).toContain("React.useSyncExternalStore(subscribeMobile, readIsMobile, () => false)")
     expect(once).toContain("const MOBILE_QUERY = `(min-width: ${MOBILE_BREAKPOINT / 16}rem)`")
     expect(once).toContain("const mql = window.matchMedia(MOBILE_QUERY)")
     expect(once).toContain('mql.addEventListener("change", onChange)')
@@ -564,7 +581,7 @@ describe("patchUseMobile", () => {
   test("the hook calls a screen a phone where the CSS does, at any text size", async () => {
     const text = await Bun.file(fromRoot("web/next/src/hooks/use-mobile.ts")).text()
     const js = new Bun.Transpiler({ loader: "ts" }).transformSync(
-      text.replace(/^import .*$/m, "").replace("export const", "const"),
+      text.replace(/^import .*$/m, "").replaceAll("export const", "const"),
     )
     const isMobile = (width: number, textSize: number) => {
       const asked = new Set<string>()
