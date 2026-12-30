@@ -10,7 +10,7 @@ on:
 
 # WHY: when the publish workflow calls this, github.workflow and github.ref are the caller's, so a group made of them lets one publish cancel another's check
 concurrency:
-  group: cli-check-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-cli-check-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -83,7 +83,7 @@ jobs:
   cli-check-windows:
     name: cli-check-windows
     # WHY: a publish calls this file and runs these tests on Windows itself, and only a pull request has a base branch
-    if: github.base_ref == 'canary'
+    if: github.base_ref == 'canary' && github.workflow == 'cli-check'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
