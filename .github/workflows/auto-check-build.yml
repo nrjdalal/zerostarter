@@ -94,14 +94,3 @@ jobs:
         with:
           path: ${{ github.workspace }}/web/next/.next/cache
           key: ${{ steps.next-cache.outputs.cache-primary-key }}
-
-  trial-call:
-    uses: ./.github/workflows/cli-check.yml
-
-  trial-result:
-    needs: trial-call
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: The result a caller reads
-        run: test "${{ needs.trial-call.result }}" = success

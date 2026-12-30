@@ -80,29 +80,32 @@ console.log(Bun.serve(createServer(app) as Parameters<typeof Bun.serve>[0]).url.
 `
 
 // WHY: Windows has no SIGTERM to catch, so there the process ends at once.
-test("off Vercel, a stop refuses a new request, answers the one under way, then ends the server", async () => {
-  const { VERCEL: _, ...rest } = process.env
-  const proc = Bun.spawn([process.execPath, "-e", STOP_PROBE], {
-    cwd: API,
-    env: { ...rest, HOST: "127.0.0.1", PORT: "0", SKIP_ENV_VALIDATION: "true" },
-    stdout: "pipe",
-  })
-  const out = proc.stdout.getReader()
-  const line = async () => new TextDecoder().decode((await out.read()).value).trim()
-  const url = await line()
-  // WHY: an open WebSocket must not hold the stop.
-  const socket = new WebSocket(url.replace("http", "ws") + "ws")
-  await new Promise((resolve) => (socket.onopen = resolve))
-  const slow = fetch(url + "slow").then((r) => r.text())
-  expect(await line()).toBe("asked")
-  proc.kill("SIGTERM")
-  await Bun.sleep(200)
-  expect(
-    await fetch(url).then(
-      () => "taken",
-      () => "refused",
-    ),
-  ).toBe("refused")
-  expect(await slow).toBe("done")
-  expect(await proc.exited).toBe(0)
-})
+test.skipIf(process.platform === "win32")(
+  "off Vercel, a stop refuses a new request, answers the one under way, then ends the server",
+  async () => {
+    const { VERCEL: _, ...rest } = process.env
+    const proc = Bun.spawn([process.execPath, "-e", STOP_PROBE], {
+      cwd: API,
+      env: { ...rest, HOST: "127.0.0.1", PORT: "0", SKIP_ENV_VALIDATION: "true" },
+      stdout: "pipe",
+    })
+    const out = proc.stdout.getReader()
+    const line = async () => new TextDecoder().decode((await out.read()).value).trim()
+    const url = await line()
+    // WHY: an open WebSocket must not hold the stop.
+    const socket = new WebSocket(url.replace("http", "ws") + "ws")
+    await new Promise((resolve) => (socket.onopen = resolve))
+    const slow = fetch(url + "slow").then((r) => r.text())
+    expect(await line()).toBe("asked")
+    proc.kill("SIGTERM")
+    await Bun.sleep(200)
+    expect(
+      await fetch(url).then(
+        () => "taken",
+        () => "refused",
+      ),
+    ).toBe("refused")
+    expect(await slow).toBe("done")
+    expect(await proc.exited).toBe(0)
+  },
+)
