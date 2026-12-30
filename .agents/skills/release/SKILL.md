@@ -55,6 +55,15 @@ gh workflow run auto-canary-into-main.yml --ref canary
 
 ### 4. Merge to production
 
+In the canonical starter, first read the newest `Release Package` push run on `canary`, job by job, since a pull request's checks run on Ubuntu alone:
+
+```bash
+RUN=$(gh run list --workflow cli-release.yml --branch canary --event push -L 1 --json databaseId --jq '.[0].databaseId')
+gh run view "$RUN" --json jobs --jq '.jobs[] | "\(.name): \(.status) \(.conclusion), \(.steps | length) steps"'
+```
+
+A red or cancelled job, or one that has not finished, stops the ship. A macOS job that never got a machine does not: it has 0 steps, and it still waits, or GitHub cancelled it after 15 minutes in the queue. The publish run tests macOS again before npm.
+
 Mark it ready, let its build run, and merge with a **merge commit** (never squash). This is the production action; do it only on the user's explicit go-ahead.
 
 ```bash
