@@ -1,3 +1,30 @@
+## v0.1.76
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.75...v0.1.76)
+
+### 🔥 Performance
+
+- **web:** The sidebar names the organization as soon as the page shows, with no loader ([#1376](https://github.com/nrjdalal/zerostarter/pull/1376))
+
+### 🩹 Fixes
+
+- **api:** The container stops at once, after the requests under way ([#1378](https://github.com/nrjdalal/zerostarter/pull/1378))
+- **web:** The sidebar opens at every text size of the browser ([#1380](https://github.com/nrjdalal/zerostarter/pull/1380))
+- **web:** The sign-in button works again after Back from the provider ([#1381](https://github.com/nrjdalal/zerostarter/pull/1381))
+- **web:** The activity summaries show whole on a phone and a tablet ([#1382](https://github.com/nrjdalal/zerostarter/pull/1382))
+- **web:** A screen reader is told that a person joined the waitlist ([#1384](https://github.com/nrjdalal/zerostarter/pull/1384))
+- **web:** A letter key on the closed role menu no longer changes the role ([#1383](https://github.com/nrjdalal/zerostarter/pull/1383))
+- **web:** A page opened with Back after a log out loads again ([#1385](https://github.com/nrjdalal/zerostarter/pull/1385))
+- **web:** A table keeps its place on Back and Forward ([#1386](https://github.com/nrjdalal/zerostarter/pull/1386))
+
+### 📖 Documentation
+
+- **forms:** The steps sample keeps text typed before the page is ready ([#1377](https://github.com/nrjdalal/zerostarter/pull/1377))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.75
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.74...v0.1.75)
