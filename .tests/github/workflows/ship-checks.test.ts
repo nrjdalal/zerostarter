@@ -99,6 +99,27 @@ describe("cli-release", () => {
   })
 })
 
+describe("cli-check-windows", () => {
+  test.each([
+    ["a pull request into canary", "canary", true],
+    ["a pull request into main", "main", false],
+    ["a push, or a call from a publish", "", false],
+  ])("on %s", async (_, base_ref, expected) => {
+    const { jobs } = await import(join(root, ".github/workflows/cli-check.yml"))
+    const runs = new Function("github", `return ${jobs["cli-check-windows"].if}`)
+    expect(runs({ base_ref })).toBe(expected)
+  })
+
+  test("it runs the publish job's own tests", async () => {
+    const { jobs } = await import(join(root, ".github/workflows/cli-check.yml"))
+    const publish = await import(join(root, ".github/workflows/cli-release.yml"))
+    const commands = ({ steps }: { steps: { env?: object; run?: string }[] }) =>
+      steps.filter(({ run }) => run).map(({ env, run }) => ({ env, run }))
+    expect(publish.jobs.test.strategy.matrix.os).toContain(jobs["cli-check-windows"]["runs-on"])
+    expect(commands(jobs["cli-check-windows"])).toEqual(commands(publish.jobs.test))
+  })
+})
+
 test("a newer run cancels cli-check on the same pull request alone", async () => {
   const { concurrency } = await import(join(root, ".github/workflows/cli-check.yml"))
   const group = (run_id: number, number?: number) =>
