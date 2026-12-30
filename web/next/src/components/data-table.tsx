@@ -29,7 +29,7 @@ import type {
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { cn } from "cn"
 import { createParser, parseAsArrayOf, parseAsString, useQueryStates } from "nuqs"
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { ErrorState, RetryButton } from "@/components/common/error-state"
@@ -516,13 +516,21 @@ export const DataTable = <TData extends RowData>({
     loadMoreOnBottomReached(containerRef.current)
   }, [loadMoreOnBottomReached, rows.length])
 
-  // Back to the top whenever sorting, search, or filters reshape the list; these state slices keep stable identities between changes, so they work as deps directly. The virtualizer instance is stable and deliberately not a dep.
   const { columnFilters, globalFilter, sorting } = table.state
   // The consumer's empty says what the table is for when it holds nothing. A search or filter that matches nothing is a different fact, and saying "no rules yet" over a filtered result states the opposite of the truth.
   const unfilled = globalFilter || columnFilters.length > 0 ? undefined : empty
-  useEffect(() => {
-    if (rowVirtualizer.getVirtualItems().length) rowVirtualizer.scrollToIndex(0)
-  }, [columnFilters, globalFilter, sorting])
+  // WHY: Next keeps a page that a person leaves, runs its effects again on the return, and can move it, which puts its scroll back to the start. So Back and Forward, which return to the same history entry, go to the place that was kept, and a link, a new sort, search or filter to the top. An older browser never gives the entry's key, and Firefox at times not yet, so without one the place is kept.
+  const view = JSON.stringify([columnFilters, globalFilter, sorting])
+  const place = useRef({ entry: "", left: 0, top: 0, view })
+  useLayoutEffect(() => {
+    const { entry, top, view: last } = place.current
+    const key = window.navigation?.currentEntry?.key ?? entry
+    const kept = view === last && (key === entry || !entry)
+    Object.assign(place.current, { entry: key, top: kept ? top : 0, view })
+    // WHY: WebKit ignores a scrollTo with both values on a region that was hidden, so each is set alone.
+    containerRef.current!.scrollLeft = place.current.left
+    containerRef.current!.scrollTop = place.current.top
+  }, [view])
 
   const growing = growingColumnIds(
     table.getVisibleLeafColumns().map((column) => ({
@@ -556,7 +564,11 @@ export const DataTable = <TData extends RowData>({
         role="region"
         aria-label={ariaLabel}
         tabIndex={0}
-        onScroll={(event) => loadMoreOnBottomReached(event.currentTarget)}
+        onScroll={({ currentTarget }) => {
+          const { scrollLeft: left, scrollTop: top } = currentTarget
+          Object.assign(place.current, { left, top })
+          loadMoreOnBottomReached(currentTarget)
+        }}
         className={cn(
           "relative min-h-0 flex-1 overflow-auto rounded-md border outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&_[data-slot=table-container]]:overflow-visible",
           // Room to scroll the last rows clear of the floating bar, which otherwise sits over them for as long as anything is selected.

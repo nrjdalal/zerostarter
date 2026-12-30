@@ -511,15 +511,18 @@ export const patchToast = (tree: Tree, path: string) => {
   return edits
 }
 
-const SUBSCRIBE_MOBILE = `const subscribeMobile = (onChange: () => void) => {
-  const mql = window.matchMedia(\`(max-width: \${MOBILE_BREAKPOINT - 1}px)\`)
+const SUBSCRIBE_MOBILE = `// WHY: the CSS \`md:\` is 48rem, which follows the browser's text size, so a width in px hides the sidebar
+const MOBILE_QUERY = \`(min-width: \${MOBILE_BREAKPOINT / 16}rem)\`
+
+const subscribeMobile = (onChange: () => void) => {
+  const mql = window.matchMedia(MOBILE_QUERY)
   mql.addEventListener("change", onChange)
   return () => mql.removeEventListener("change", onChange)
 }
 
 `
 const READ_MOBILE =
-  "{\n  return React.useSyncExternalStore(subscribeMobile, () => window.innerWidth < MOBILE_BREAKPOINT, () => false)\n}"
+  "{\n  return React.useSyncExternalStore(subscribeMobile, () => !window.matchMedia(MOBILE_QUERY).matches, () => false)\n}"
 
 // WHY: use-mobile.ts: the registry copies the breakpoint into state from an effect; useSyncExternalStore reads the media query itself, with false as the server's answer, as the effect's first render gave.
 export const patchUseMobile = (tree: Tree, path: string): Edit[] => {

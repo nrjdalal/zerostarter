@@ -51,11 +51,13 @@ So a user returns to the same org context every session.
 
 What streams before that restore, the themed document and the loading screen, reads nothing in the browser, and the org switcher renders only after it: the dashboard and the console render no site navbar, so nothing there reads the session first. A read in the fallback would reach the API first and cache a session with no active org for the session cookie cache's 5 minutes.
 
-A fresh sign-in writes that cache itself, before the restore runs. So when the session in the browser has no active org and a saved one exists, the org switcher reads the session once more past the cache, takes the org's name from the list, and shows its loading state until the restored org arrives, never "No organization selected" first.
+A fresh sign-in writes that cache itself, before the restore runs. So when the session in the browser has no active org and a saved one exists, the org switcher reads the session once more past the cache, takes the org's name from the list, and shows no name until the restored org arrives, never "No organization selected" first.
+
+After the first load in a session, the org's name is in the page's HTML: the switcher saves it in an `org-name` cookie, and the layout hands it back while the session and the list are still on their way ([The active organization](/docs/manage/organizations#the-active-organization)). If you add a log out of your own, call `leaveSignedOut()` from `web/next/src/lib/auth/org-name.ts` once it succeeds, as the user menu does. It forgets the name and goes to the home page.
 
 ### User actions
 
-The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), a [Settings](#settings) link (not in the console's menu), an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out, which returns to the home page with a full page load, so the browser's Back button asks the server again rather than showing the signed-in page from the client cache.
+The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link with a version badge (only when the docs feature is on) and the shared `SidebarUserMenu`, which carries the cross-link to `/console` for anyone the ladder admits, meaning `member` and above (`canAccessConsole`) (`web/next/src/components/shell/sidebar-user-menu.tsx`): avatar, name, email, a Home link back to `/` (the sidebar brand stays inside the app, so this is the one way back to the landing page), a [Settings](#settings) link (not in the console's menu), an optional feedback link (only when `NEXT_PUBLIC_USERJOT_URL` is set), and sign-out, which leaves by `leaveSignedOut()`, so the browser's Back button loads the page again.
 
 ## Settings
 

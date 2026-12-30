@@ -22,7 +22,7 @@ export const activityColumnConfig: Record<string, ColumnConfig> = {
   actions: { align: "center", width: 12 },
   actor: { extra: 36 },
   select: { width: 12 },
-  summary: { extra: 48, flex: true },
+  summary: { extra: 48, flex: true, wrap: true },
   createdAt: { align: "right", extra: 15 },
 }
 

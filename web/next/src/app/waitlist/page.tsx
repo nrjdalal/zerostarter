@@ -84,12 +84,17 @@ const WaitlistPage = () => {
         <h1 className="mb-4 text-5xl font-bold tracking-tight sm:text-6xl">{site.name}</h1>
         <p className="mb-8 max-w-md text-lg text-muted-foreground">{site.tagline}</p>
 
-        {joined ? (
-          // matches the single-row form height so submitting never shifts the layout (sm+); on mobile the form stacks
-          <div className="flex min-h-12 w-full items-center justify-center text-lg text-success">
-            {"You're on the list. We'll be in touch soon."}
-          </div>
-        ) : (
+        {/* WHY: a screen reader tells only what changes in a region that was there before */}
+        <div role="status" className="w-full">
+          {joined && (
+            // matches the single-row form height so submitting never shifts the layout (sm+); on mobile the form stacks
+            <div className="flex min-h-12 w-full items-center justify-center text-lg text-success">
+              {"You're on the list. We'll be in touch soon."}
+            </div>
+          )}
+        </div>
+
+        {!joined && (
           // WHY: from sm up the error is out of the flow; on a phone it stays in it, so it never covers the button below.
           <Form
             form={form}

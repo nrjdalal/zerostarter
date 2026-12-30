@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test"
 
-import { AGENT_EMAIL, enabled, WEB, withAgent } from "../../../../../stack"
+import { features } from "../../../../../../packages/config/src/site"
+import { AGENT_EMAIL, dev, enabled, WEB, withAgent } from "../../../../../stack"
+import { hydrated, openView } from "../../../../../view"
 
 const SHEET = `document.querySelector("[data-mobile=true]")`
 const TRIGGER = `document.querySelector("[data-sidebar=trigger]")`
@@ -71,3 +73,29 @@ test.skipIf(!enabled)(
     })
   },
 )
+
+if (features.docs) {
+  test.skipIf(!enabled || dev)("a page opened with Back after a log out loads again", async () => {
+    await withAgent(async (agent) => {
+      await using view = await openView({ client: agent })
+      // WHY: a read that is under way while the page changes is lost, so each one is asked again.
+      const comes = async (condition: string) => {
+        while (!(await view.evaluate<boolean>(`!!(${condition})`).catch(() => false)))
+          await Bun.sleep(50)
+      }
+      // WHY: the browser may keep a visit that starts on the docs, and a page that it kept still says "navigate". At times it keeps none and asks the server, which is right too.
+      await view.navigate(`${WEB}/docs`)
+      for (const node of [
+        `document.querySelector("a[href='/dashboard']")`,
+        find(AGENT_EMAIL),
+        find("Log out"),
+      ]) {
+        await view.evaluate(hydrated(node))
+        await view.evaluate(`${node}.click()`)
+      }
+      await comes(`location.pathname === "/" && document.readyState === "complete"`)
+      await view.evaluate("history.back()").catch(() => {})
+      await comes(`performance.getEntriesByType("navigation")[0].type !== "navigate"`)
+    })
+  })
+}

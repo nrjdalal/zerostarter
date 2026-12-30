@@ -82,7 +82,10 @@ export const UserRoleSelect = ({
   return (
     <Select
       value={pending ? pending : role}
-      onValueChange={(next) => {
+      readOnly={mutation.isPending}
+      onValueChange={(next, { reason }) => {
+        // WHY: a letter typed on the closed trigger changes the value too, and only a press on an option may save one
+        if (reason !== "item-press") return
         // Matched against what this viewer was offered rather than cast: the value arrives as a string, and coercing an unrecognized one would send a rung nobody picked.
         const picked = options.find((option) => option === next)
         if (!picked || picked === role) return
@@ -93,8 +96,9 @@ export const UserRoleSelect = ({
       <SelectTrigger
         size="sm"
         aria-label={`Role for ${email}`}
-        className="capitalize"
-        disabled={mutation.isPending}
+        className="capitalize aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        // WHY: a disabled trigger drops focus to the page, so it stays focusable and readOnly holds the value
+        aria-disabled={mutation.isPending}
       >
         <SelectValue />
       </SelectTrigger>
