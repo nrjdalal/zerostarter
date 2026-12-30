@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
-import { forgetOrgName } from "@/lib/auth/org-name"
+import { leaveSignedOut } from "@/lib/auth/org-name"
 import { errorText, STILL_SIGNED_IN } from "@/lib/error-text"
 import { z } from "@/lib/zod"
 
@@ -61,8 +61,7 @@ export const DeleteAccountDialog = ({
       }
       // WHY: named here, since an import from the sidebar's file copies code into every page.
       document.cookie = `last-active-org_${userId}=; path=/; max-age=0; SameSite=Lax`
-      forgetOrgName()
-      window.location.assign("/")
+      leaveSignedOut()
       // WHY: the button stays busy until the home page takes over, since a second press would show an error for an account that is gone.
       await new Promise(() => {})
     },
@@ -131,10 +130,7 @@ export const DeleteAccountDialog = ({
                 const { data, error } = await authClient
                   .signOut()
                   .catch((error) => ({ data: null, error }))
-                if (data) {
-                  forgetOrgName()
-                  return window.location.assign("/")
-                }
+                if (data) return leaveSignedOut()
                 toast.add({
                   title: errorText(error, STILL_SIGNED_IN),
                   type: "error",

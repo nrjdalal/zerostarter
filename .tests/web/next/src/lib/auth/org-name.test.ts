@@ -1,9 +1,9 @@
-import { beforeAll, expect, test } from "bun:test"
+import { beforeAll, expect, spyOn, test } from "bun:test"
 
 import { openDom } from "../../../../../dom"
 
 await openDom(async () => Response.json(null))
-const { ORG_NAME_COOKIE, clearOrgName, forgetOrgName, readOrgName, writeOrgName } =
+const { ORG_NAME_COOKIE, clearOrgName, forgetOrgName, leaveSignedOut, readOrgName, writeOrgName } =
   await import("../../../../../../web/next/src/lib/auth/org-name")
 
 const ORG = { id: "org-1", name: "Acme; & Söhne = 100% + 🚀", slug: "acme" }
@@ -59,4 +59,32 @@ test("a log out leaves no name, and no tab saves one until its mark is gone", ()
   clearOrgName()
   writeOrgName(SESSION, ORG)
   expect(read()).toContain("Acme")
+})
+
+test("a page left by a log out hides before it leaves, and loads again at each Back that shows it", () => {
+  const assign = spyOn(window.location, "assign").mockImplementation(() =>
+    expect(document.body.hidden).toBe(true),
+  )
+  const reload = spyOn(window.location, "reload").mockImplementation(() => {})
+  const listen = spyOn(window, "addEventListener")
+  leaveSignedOut()
+  expect(listen).toHaveBeenCalledWith("unload", expect.any(Function))
+  expect(read()).toBe("signed-out")
+  expect(assign).toHaveBeenCalledWith("/")
+  expect(document.documentElement.className).toContain("bg-background")
+  expect(reload).not.toHaveBeenCalled()
+  window.dispatchEvent(new Event("pageshow"))
+  expect(reload).toHaveBeenCalledTimes(1)
+  window.dispatchEvent(new Event("popstate"))
+  expect(reload).toHaveBeenCalledTimes(2)
+})
+
+test("a browser that retires unload gets no listener for it", () => {
+  spyOn(window.location, "assign").mockImplementation(() => {})
+  const listen = spyOn(window, "addEventListener")
+  listen.mockClear()
+  Object.defineProperty(document, "featurePolicy", { configurable: true, value: {} })
+  leaveSignedOut()
+  Reflect.deleteProperty(document, "featurePolicy")
+  expect(listen.mock.calls.map(([name]) => name)).toEqual(["pageshow", "popstate"])
 })

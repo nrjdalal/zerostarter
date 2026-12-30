@@ -1,6 +1,7 @@
 import { afterAll, expect, spyOn, test } from "bun:test"
 
 import { openDom, submit } from "../../../../../../../../../dom"
+import { fromRoot } from "../../../../../../../../../root"
 
 let answer: () => Promise<Response>
 
@@ -52,6 +53,17 @@ test.each([
   )
   flushSync(() => root.unmount())
   expect(shown).toEqual(words)
+})
+
+// WHY: only leaveSignedOut makes the page that is left load again on Back.
+test("a deletion and Sign in again both leave by the shared way out", async () => {
+  const source = await Bun.file(
+    fromRoot(
+      "web/next/src/app/(protected)/dashboard/user/settings/components/delete-account-dialog.tsx",
+    ),
+  ).text()
+  expect(source.match(/leaveSignedOut\(\)/g)).toHaveLength(2)
+  expect(source).not.toContain("window.location")
 })
 
 test.each([
