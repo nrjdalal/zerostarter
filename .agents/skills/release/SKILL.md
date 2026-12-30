@@ -64,7 +64,7 @@ gh run view "$RUN" --json headSha,jobs,status --jq '"\(.headSha) \(.status)", (.
 
 A red or cancelled job, or one that has not finished, stops the ship. A macOS job that never got a machine does not: it has 0 steps, and it still waits, or GitHub cancelled it after 15 minutes in the queue. The publish run tests macOS again before npm.
 
-The commit it prints can be older than `canary`: only a push that changes `packages/cli`, `packages/scripts` or `.tests` starts this run, and the version bump starts none. It is the right run when `git diff --name-only <commit> origin/canary -- packages/cli packages/scripts .tests` prints nothing after a fetch.
+The commit it prints can be older than `canary`: only a push that changes `packages/cli`, `packages/scripts` or `.tests` starts this run, and the version bump starts none. It is the right run when `git diff --name-only <commit> origin/canary -- packages/cli packages/scripts .tests` prints nothing after a fetch. When it prints a file, a newer push has a run of its own: wait for that run, and read it in its place.
 
 Mark the release pull request ready, let its build run, and merge with a **merge commit** (never squash). This is the production action; do it only on the user's explicit go-ahead.
 
