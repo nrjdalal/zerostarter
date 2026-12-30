@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { readIsMobile, useIsMobile } from "@/hooks/use-mobile"
+import { useIsMobile, readIsMobile } from "@/hooks/use-mobile"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -36,11 +36,10 @@ type SidebarContextProps = {
   setOpen: (open: boolean) => void
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
-  isMobile: boolean
   toggleSidebar: () => void
 }
 
-const SidebarContext = createContext<Omit<SidebarContextProps, "isMobile"> | null>(null)
+const SidebarContext = createContext<SidebarContextProps | null>(null)
 
 const useSidebar = () => {
   const context = useContext(SidebarContext)
@@ -101,7 +100,7 @@ const SidebarProvider = ({
 
   const state = open ? "expanded" : "collapsed"
 
-  const contextValue = useMemo<Omit<SidebarContextProps, "isMobile">>(
+  const contextValue = useMemo<SidebarContextProps>(
     () => ({
       open,
       openMobile,

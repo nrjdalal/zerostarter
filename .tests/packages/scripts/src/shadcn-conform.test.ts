@@ -327,6 +327,7 @@ const patch = (step: (tree: Tree, path: string) => Edit[], text: string) =>
 
 const SIDEBAR = [
   'import { useIsMobile } from "@/hooks/use-mobile"',
+  "type SidebarContextProps = { isMobile: boolean; toggleSidebar: () => void }",
   "const SidebarContext = React.createContext<SidebarContextProps | null>(null)",
   "function useSidebar() {",
   "  const context = React.useContext(SidebarContext)",
@@ -430,14 +431,15 @@ describe("patches", () => {
     expect(once).toBe(
       [
         'import { useIsMobile, readIsMobile } from "@/hooks/use-mobile"',
-        'const SidebarContext = React.createContext<Omit<SidebarContextProps, "isMobile"> | null>(null)',
+        "type SidebarContextProps = { toggleSidebar: () => void }",
+        "const SidebarContext = React.createContext<SidebarContextProps | null>(null)",
         "function useSidebar() {",
         "  const context = React.useContext(SidebarContext)",
         "  return { ...context, isMobile: useIsMobile() }",
         "}",
         "function SidebarProvider({ ...props }: Props) {",
         "  const toggleSidebar = React.useCallback(() => readIsMobile() ? openSheet() : open(), [open])",
-        '  const value = React.useMemo<Omit<SidebarContextProps, "isMobile">>(() => ({ toggleSidebar }), [toggleSidebar])',
+        "  const value = React.useMemo<SidebarContextProps>(() => ({ toggleSidebar }), [toggleSidebar])",
         '  return <div data-slot="sidebar-wrapper" inert={isMobile && openMobile} {...props} />',
         "}",
         "function SidebarTrigger({ onClick, children, ...props }: Props) {",
