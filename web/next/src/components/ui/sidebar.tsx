@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { readIsMobile, useIsMobile } from "@/hooks/use-mobile"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -40,7 +40,7 @@ type SidebarContextProps = {
   toggleSidebar: () => void
 }
 
-const SidebarContext = createContext<SidebarContextProps | null>(null)
+const SidebarContext = createContext<Omit<SidebarContextProps, "isMobile"> | null>(null)
 
 const useSidebar = () => {
   const context = useContext(SidebarContext)
@@ -48,7 +48,7 @@ const useSidebar = () => {
     throw new Error("useSidebar must be used within a SidebarProvider.")
   }
 
-  return context
+  return { ...context, isMobile: useIsMobile() }
 }
 
 const SidebarProvider = ({
@@ -84,8 +84,8 @@ const SidebarProvider = ({
   )
 
   const toggleSidebar = useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
-  }, [isMobile, setOpen, setOpenMobile])
+    return readIsMobile() ? setOpenMobile((open) => !open) : setOpen((open) => !open)
+  }, [setOpen, setOpenMobile])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -101,9 +101,8 @@ const SidebarProvider = ({
 
   const state = open ? "expanded" : "collapsed"
 
-  const contextValue = useMemo<SidebarContextProps>(
+  const contextValue = useMemo<Omit<SidebarContextProps, "isMobile">>(
     () => ({
-      isMobile,
       open,
       openMobile,
       setOpen,
@@ -111,7 +110,7 @@ const SidebarProvider = ({
       state,
       toggleSidebar,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
+    [state, open, setOpen, openMobile, setOpenMobile, toggleSidebar],
   )
 
   return (
