@@ -457,10 +457,38 @@ export const patchSidebar = (tree: Tree, path: string) => {
   const spread = wrapper.attributes.find((a: Node) => a.type === "JSXSpreadAttribute")
   if (!inert && !spread) throw shapeChanged("a `{...props}` spread on the sidebar wrapper", path)
   return [
+    ...takeWidthOut(tree, path),
     ...(inert ? [] : [[spread.start, spread.start, "inert={isMobile && openMobile} "] as Edit]),
     ...addParam(tree, path, "SidebarTrigger", "children"),
     ...(already ? [] : [[icon.end, icon.end, "\n{children}"] as Edit]),
     ...passLabelPointer(tree, path),
+  ]
+}
+
+const WIDTH_READ = "{ ...context, isMobile: useIsMobile() }"
+
+// WHY: sidebar.tsx: the registry keeps isMobile in the sidebar's context. A phone's width is known only after the first render, so that context changes at once, and React drops a page inside it that is not ready yet and builds it again. Each reader asks the hook in its place, and the toggle reads the width as it runs.
+const takeWidthOut = (tree: Tree, path: string): Edit[] => {
+  if (tree.text.includes(WIDTH_READ)) return []
+  const reader = tree.nodes.find(
+    (n) => n.type === "ReturnStatement" && n.argument?.name === "context",
+  )?.argument
+  const test = tree.nodes.find(
+    (n) => n.type === "ConditionalExpression" && n.test.name === "isMobile",
+  )?.test
+  const listed = tree.nodes.flatMap((n) => {
+    if (n.type === "ObjectPattern") return []
+    const list: Node[] = n.elements ?? n.members ?? n.properties ?? []
+    const at = list.findIndex((item) => (item?.key ?? item)?.name === "isMobile")
+    return at < 0 || !list[at + 1] ? [] : [[list[at].start, list[at + 1].start, ""] as Edit]
+  })
+  if (!reader || !test || listed.length !== 4)
+    throw shapeChanged("isMobile in SidebarContext", path)
+  return [
+    ...addImport(tree, path, "@/hooks/use-mobile", "readIsMobile"),
+    [reader.start, reader.end, WIDTH_READ],
+    [test.start, test.end, "readIsMobile()"],
+    ...listed,
   ]
 }
 
@@ -520,9 +548,11 @@ const subscribeMobile = (onChange: () => void) => {
   return () => mql.removeEventListener("change", onChange)
 }
 
+export const readIsMobile = () => !window.matchMedia(MOBILE_QUERY).matches
+
 `
 const READ_MOBILE =
-  "{\n  return React.useSyncExternalStore(subscribeMobile, () => !window.matchMedia(MOBILE_QUERY).matches, () => false)\n}"
+  "{\n  return React.useSyncExternalStore(subscribeMobile, readIsMobile, () => false)\n}"
 
 // WHY: use-mobile.ts: the registry copies the breakpoint into state from an effect; useSyncExternalStore reads the media query itself, with false as the server's answer, as the effect's first render gave.
 export const patchUseMobile = (tree: Tree, path: string): Edit[] => {

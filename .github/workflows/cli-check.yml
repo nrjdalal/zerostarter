@@ -82,7 +82,7 @@ jobs:
 
   cli-check-windows:
     name: cli-check-windows
-    # WHY: a publish calls this file and runs these tests on Windows itself, and only a pull request has a base branch
+    # WHY: a publish calls this file too, and its own run or an earlier push run has these tests on Windows, so the job is for a pull request, the one event with a base branch
     if: github.base_ref == 'canary'
     runs-on: windows-latest
     timeout-minutes: 15

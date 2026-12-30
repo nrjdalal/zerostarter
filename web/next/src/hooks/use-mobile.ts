@@ -11,10 +11,8 @@ const subscribeMobile = (onChange: () => void) => {
   return () => mql.removeEventListener("change", onChange)
 }
 
+export const readIsMobile = () => !window.matchMedia(MOBILE_QUERY).matches
+
 export const useIsMobile = () => {
-  return useSyncExternalStore(
-    subscribeMobile,
-    () => !window.matchMedia(MOBILE_QUERY).matches,
-    () => false,
-  )
+  return useSyncExternalStore(subscribeMobile, readIsMobile, () => false)
 }

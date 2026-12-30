@@ -1,3 +1,19 @@
+## v0.1.77
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.76...v0.1.77)
+
+### 🚀 Enhancements
+
+- **ci:** A pull request runs the unit suite on Windows ([#1389](https://github.com/nrjdalal/zerostarter/pull/1389))
+
+### ✅ Tests
+
+- **api:** The stop test skips on Windows ([#1387](https://github.com/nrjdalal/zerostarter/pull/1387))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.76
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.75...v0.1.76)
