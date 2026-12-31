@@ -1,6 +1,7 @@
 import type { Session } from "@packages/auth"
+import type { InferResponseType } from "hono/client"
 
-import { apiClient, apiUrl } from "@/lib/api/client"
+import { apiClient } from "@/lib/api/client"
 import { forwardedHeaders } from "@/lib/auth/forwarded-headers"
 
 const read = async <T>(url: URL): Promise<T | null> => {
@@ -22,7 +23,7 @@ export const auth = {
       if (opts?.disableCookieCache) url.searchParams.set("disableCookieCache", "true")
       return read<Session>(url)
     },
-    // WHY: each session comes with its token, so a page picks what it shows before anything reaches the browser.
-    listSessions: () => read<Session["session"][]>(new URL("/api/auth/list-sessions", apiUrl)),
+    listSessions: () =>
+      read<InferResponseType<typeof apiClient.v1.sessions.$get, 200>>(apiClient.v1.sessions.$url()),
   },
 }

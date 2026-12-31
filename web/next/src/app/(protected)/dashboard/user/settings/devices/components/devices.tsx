@@ -18,19 +18,26 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { toast } from "@/components/ui/toast"
+import { apiClient, unwrap } from "@/lib/api/client"
 import { authClient } from "@/lib/auth/client"
 import { errorText } from "@/lib/error-text"
 
 type Device = { id: string; name: string; lastUsed: string }
 
-// WHY: the page holds no session's token, so the browser reads it at the press.
 const endSession = async (id: string) => {
-  const { data, error } = await authClient.listSessions()
-  const session = data?.find((one) => one.id === id)
-  return session ? authClient.revokeSession({ token: session.token }) : { data: null, error }
+  const { data, error } = await unwrap(apiClient.v1.sessions.$delete({ json: { id } }))
+  return { data: data?.ended, error }
 }
 
-export const Devices = ({ current, others }: { current: string; others: Device[] }) => {
+export const Devices = ({
+  current,
+  more,
+  others,
+}: {
+  current: string
+  more: boolean
+  others: Device[]
+}) => {
   const [ended, setEnded] = useState<string[]>([])
   const list = useRef<HTMLDivElement>(null)
   const router = useRouter()
@@ -45,7 +52,8 @@ export const Devices = ({ current, others }: { current: string; others: Device[]
     networkMode: "always",
     onError: (error) =>
       toast.add({
-        title: errorText(error, "Log out failed. Try again."),
+        // WHY: a copy is no UserError, so the page's own sentence shows in place of the API's general one.
+        title: errorText({ ...error }, "Log out failed. Try again."),
         type: "error",
       }),
     onSuccess: (done, { button, id }) => {
@@ -128,6 +136,11 @@ export const Devices = ({ current, others }: { current: string; others: Device[]
           </Item>
         ))}
       </ItemGroup>
+      {more && signedIn.length > 0 && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Older devices are not shown. Log out others ends them too.
+        </p>
+      )}
     </>
   )
 }
