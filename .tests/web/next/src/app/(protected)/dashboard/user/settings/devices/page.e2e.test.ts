@@ -115,26 +115,26 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
     })
 
     const pages = ["/docs", "/", "/waitlist"]
-    const there = features.docs && features.waitlist
-    test.skipIf(!there)("a logged-out device stays gone when Back returns later", async () => {
-      await withDevices(async ({ laptop }) => {
-        await using view = await openView({ client: laptop })
-        await view.navigate(`${WEB}${DEVICES}`)
-        const logOut = button("Log out Safari on iPhone")
-        await view.evaluate(hydrated(logOut))
-        await view.evaluate(`${logOut}.click()`)
-        await view.evaluate(until(`${ROWS}.length === 1`))
-        // WHY: Next keeps the last three sections with their state, so Back has to go past those.
-        for (const page of pages) {
-          await view.evaluate(`window.next.router.push("${page}")`)
-          await view.evaluate(until(`location.pathname === "${page}"`))
-        }
-        await view.evaluate(`history.go(-${pages.length})`)
-        await view.evaluate(until(`location.pathname === "${DEVICES}" && ${ROWS}.length > 0`))
-        const shown = await view.evaluate<string>(`document.querySelector("main").innerText`)
-        expect(shown).not.toContain("Safari on iPhone")
+    if (features.docs && features.waitlist)
+      test("a logged-out device stays gone when Back returns later", async () => {
+        await withDevices(async ({ laptop }) => {
+          await using view = await openView({ client: laptop })
+          await view.navigate(`${WEB}${DEVICES}`)
+          const logOut = button("Log out Safari on iPhone")
+          await view.evaluate(hydrated(logOut))
+          await view.evaluate(`${logOut}.click()`)
+          await view.evaluate(until(`${ROWS}.length === 1`))
+          // WHY: Next keeps the last three sections with their state, so Back has to go past those.
+          for (const page of pages) {
+            await view.evaluate(`window.next.router.push("${page}")`)
+            await view.evaluate(until(`location.pathname === "${page}"`))
+          }
+          await view.evaluate(`history.go(-${pages.length})`)
+          await view.evaluate(until(`location.pathname === "${DEVICES}" && ${ROWS}.length > 0`))
+          const shown = await view.evaluate<string>(`document.querySelector("main").innerText`)
+          expect(shown).not.toContain("Safari on iPhone")
+        })
       })
-    })
 
     test("Log out others ends one that came after the page opened too", async () => {
       await withDevices(async ({ laptop, sql }) => {
