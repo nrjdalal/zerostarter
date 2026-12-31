@@ -15,6 +15,12 @@ const userRateLimiter = createRateLimiter({
 })
 
 export const authMiddleware = createMiddleware<{ Variables: Session }>(async (c, next) => {
+  // WHY: a signed-in request is taken only from the app's own addresses; a phone app sends no Origin, and passes.
+  const origin = c.req.header("origin")
+  if (origin && !(await auth.$context).isTrustedOrigin(origin)) {
+    throw new ApiError(403, "FORBIDDEN", "untrusted Origin")
+  }
+
   const { headers, response: session } = await auth.api.getSession({
     headers: c.req.raw.headers,
     returnHeaders: true,

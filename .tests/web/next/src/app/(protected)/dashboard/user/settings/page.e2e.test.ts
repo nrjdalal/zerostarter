@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test"
+import { createRequire } from "node:module"
 
+import { join } from "pathe"
+
+import { fromRoot } from "../../../../../../../../root"
 import {
   AGENT_EMAIL,
   enabled,
@@ -15,7 +19,10 @@ import {
   withSql,
 } from "../../../../../../../../stack"
 import type { Client } from "../../../../../../../../stack"
-import { openView, send, until } from "../../../../../../../../view"
+import { tmpDir } from "../../../../../../../../tmp"
+import { hydrated, openView, send, until } from "../../../../../../../../view"
+
+const sharp = createRequire(fromRoot("api/hono/package.json"))("sharp")
 
 const PATH = "/dashboard/user/settings"
 
@@ -157,4 +164,30 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
       })
     },
   )
+
+  test("a photo over the size limit reaches the sidebar with no reload, and Remove takes it off", async () => {
+    const noise = { mean: 128, sigma: 40, type: "gaussian" }
+    const path = join(tmpDir("picture"), "photo.jpg")
+    await sharp({ create: { background: "#000", channels: 3, height: 3024, noise, width: 4032 } })
+      .jpeg({ quality: 90 })
+      .toFile(path)
+    expect(Bun.file(path).size).toBeGreaterThan(4 * 1024 * 1024)
+    await withAgent(async (agent) => {
+      await using view = await openView({ client: agent })
+      await view.navigate(`${WEB}${PATH}`)
+      // WHY: the input is painted before React hydrates it, and a photo set before that is lost.
+      await view.evaluate(hydrated(`document.querySelector("main input[type=file]")`))
+      await view.evaluate(`window.sameLoad = true`)
+      const { root } = await view.cdp<{ root: { nodeId: number } }>("DOM.getDocument")
+      const { nodeId } = await view.cdp<{ nodeId: number }>("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector: "input[type=file]",
+      })
+      await view.cdp("DOM.setFileInputFiles", { nodeId, files: [path] })
+      await view.evaluate(until(`${USER_MENU}?.querySelector("img")?.naturalHeight === 256`))
+      await view.evaluate(`document.querySelector("[aria-label='Remove picture']").click()`)
+      await view.evaluate(until(`${USER_MENU} && !${USER_MENU}.querySelector("img")`))
+      expect(await view.evaluate<boolean>(`window.sameLoad`)).toBe(true)
+    })
+  })
 })

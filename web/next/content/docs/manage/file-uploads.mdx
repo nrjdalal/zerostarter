@@ -1,0 +1,97 @@
+---
+slug: /docs/manage/file-uploads
+title: File Uploads
+description: One upload route, presets as plain data, and a folder or an S3 bucket to keep the files in.
+---
+
+On your own machine there is nothing to set: files go in `.uploads/`. [Docker Compose](/docs/deployment/docker) keeps them in a volume, also with nothing to set. Anywhere else, give your project a bucket or a folder in its `.env`.
+
+A person picks a photo in [Settings](/docs/manage/dashboard#settings) and sees it at once. The browser makes it small, the API crops it, and it is kept as AVIF and WebP. No original is kept.
+
+To let a signed-in person change their picture on another page, this is a whole upload:
+
+```tsx
+"use client"
+
+import { FILE_PRESETS } from "@packages/config/files"
+
+import { toast } from "@/components/ui/toast"
+import { apiClient, unwrap } from "@/lib/api/client"
+import { shrinkPicture } from "@/lib/files"
+
+export const PictureInput = () => (
+  <input
+    type="file"
+    aria-label="Your picture"
+    accept={FILE_PRESETS["user-avatar"].accept.join()}
+    onChange={async ({ target }) => {
+      const picked = target.files?.[0]
+      if (!picked) return
+      const file = await shrinkPicture(picked, FILE_PRESETS["user-avatar"]).catch(() => picked)
+      const { error } = await unwrap(
+        apiClient.v1.files.$post({ form: { file, preset: "user-avatar" } }),
+      )
+      if (error) toast.add({ title: error.message, type: "error" })
+    }}
+  />
+)
+```
+
+## Where files are kept
+
+`@packages/files` picks the place from your `.env`, and exports `files`, a [files-sdk](https://files-sdk.dev) client:
+
+| Set                                                     | Files are kept in                             |
+| ------------------------------------------------------- | --------------------------------------------- |
+| `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | That bucket                                   |
+| `FILES_DIR`                                             | That folder, for one server with its own disk |
+| Nothing, on your machine                                | `.uploads/` at the repo root                  |
+| Nothing, anywhere else                                  | Nowhere: `files` is `null`, with one log line |
+
+While `files` is `null`, uploads are off: every route under `/api/v1/files` answers 404, and Settings shows no picture field. Compose sets `FILES_DIR` to its volume. Vercel has no disk, so it needs a bucket.
+
+An AWS bucket outside `us-east-1` also needs `S3_REGION`, set to its region. For Cloudflare R2, also set `S3_ENDPOINT` to `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` and `S3_REGION` to `auto`. Keep the bucket private: `files` reads it with your keys.
+
+## Presets
+
+A preset in `packages/config/src/files.ts` says what a kind of file may be:
+
+```ts
+"user-avatar": {
+  accept: ["image/avif", "image/jpeg", "image/png", "image/webp"],
+  height: 256,
+  maxSize: 4 * 1024 * 1024,
+  mimeTypes: ["image/avif", "image/webp"],
+  width: 256,
+}
+```
+
+`accept` is what the web's file picker offers, and `mimeTypes` is what the API keeps. The API crops to `width` and `height`. The web reads them too, to make a photo small before it sends it. Keep `maxSize` under 4.5 MB, the most Vercel lets a request carry.
+
+To add a preset, write it here, then say in `api/hono/src/routers/files.ts` what an upload of that kind changes. Only `user-avatar` sets `user.image`. Each person keeps one file under each preset: a new upload deletes the one before it. The `file` table says only which person a file belongs to. When a new preset is for something else, such as an organization, add that column in the same pull request.
+
+Your own code on the API can use `files` too. Build the whole key on the server, from ids that your API made.
+
+## The API
+
+| Route                       | Who                | What it does                                                                      |
+| --------------------------- | ------------------ | --------------------------------------------------------------------------------- |
+| `GET /api/v1/files/presets` | Anyone             | Lists the presets; a 404 says uploads are off                                     |
+| `POST /api/v1/files`        | A signed-in person | Takes `preset` and `file` as multipart form data; `user-avatar` sets `user.image` |
+| `GET /api/v1/files/<id>`    | Anyone             | Answers AVIF or WebP, by the request's `Accept`                                   |
+| `DELETE /api/v1/files/<id>` | Its owner          | Deletes the file, and clears `user.image` if it was that file                     |
+
+A phone app sends the same request. The browser's shrinking saves time, and lets a photo over `maxSize` through. An app can send a photo under `maxSize`, up to 50 megapixels, as it is and get the same result.
+
+- **The server checks what a file really is**, by its bytes and never by its name. It takes AVIF, JPEG, PNG and WebP up to 50 megapixels, and drops all metadata, a photo's place included.
+- **A new picture gets a new id**, so a read is cached for good. The one before it is deleted in the same request. A browser that has shown a picture can still show its own copy after that.
+- **`user.image` holds a path**, `/api/v1/files/<id>`, so it outlives a change of domain. The web passes `/api` on to the API; an app on another host reads it with `new URL(image, apiUrl)`, which leaves a GitHub or Google address as it is.
+- **An upload is taken only from the app's own addresses**, `HONO_TRUSTED_ORIGINS`, `HONO_WEB_URL` and the API itself.
+- **Stored files go with the account** when a person deletes it. A storage that fails then never stops the deletion: the API writes one log line.
+- **Ten uploads in 10 minutes** is the most one person may send ([Rate Limiting](/docs/manage/rate-limiting)).
+
+## Next
+
+- [Environment Variables](/docs/manage/environment): every key on this page.
+- [Dashboard](/docs/manage/dashboard#settings): the page with the picture field.
+- [Delete account](/docs/manage/authentication#delete-account): what goes with an account.

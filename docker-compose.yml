@@ -9,9 +9,12 @@ services:
       - .env
     environment:
       - HOST=0.0.0.0
+      - FILES_DIR=/app/.uploads
       - INTERNAL_API_URL=http://api:4000
     ports:
       - "4000:4000"
+    volumes:
+      - uploads:/app/.uploads
 
   web:
     build:
@@ -29,3 +32,6 @@ services:
 secrets:
   dotenv:
     file: .env
+
+volumes:
+  uploads:

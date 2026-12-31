@@ -125,6 +125,13 @@ const docsConfig = {
         },
       },
       {
+        "/docs/manage/file-uploads": {
+          title: "File Uploads",
+          description:
+            "One upload route, presets as plain data, and a folder or an S3 bucket to keep the files in.",
+        },
+      },
+      {
         "/docs/manage/environment": {
           title: "Environment Variables",
           description:
