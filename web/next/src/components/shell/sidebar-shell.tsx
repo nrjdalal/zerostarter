@@ -82,7 +82,7 @@ export const SidebarShell = async ({
         <SidebarFooter>{footer}</SidebarFooter>
         <SidebarRail />
       </SidebarAdaptive>
-      <main className="flex min-h-svh min-w-0 flex-1 flex-col">
+      <main className="flex min-h-svh min-w-0 flex-1 flex-col outline-none" tabIndex={-1}>
         <SidebarAdaptiveTrigger />
         {children}
       </main>

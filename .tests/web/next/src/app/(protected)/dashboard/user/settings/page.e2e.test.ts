@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { dayAndTime } from "../../../../../../../../../web/next/src/lib/time"
 import {
   AGENT_EMAIL,
+  API,
   enabled,
   POSTGRES_URL,
   removeSeededUser,
@@ -22,15 +23,29 @@ const PATH = "/dashboard/user/settings"
 
 const USER_MENU = `[...document.querySelectorAll("button")].find((b) => b.textContent.includes("${AGENT_EMAIL}"))`
 
-// WHY: the button is painted before React hydrates it, so the press repeats until the dialog opens.
+const REQUEST = `document.querySelector("section[aria-labelledby=delete-account] button")`
+
+// WHY: the button is painted before React hydrates it, so the press repeats until the dialog opens. A real press also gives it the focus.
+const OPEN = until(
+  `document.querySelector("[role=dialog]") ?? void (${REQUEST}?.focus(), ${REQUEST}?.click())`,
+)
+
 const openDialog = async (view: Bun.WebView) => {
   await view.navigate(`${WEB}${PATH}`)
-  await view.evaluate(
-    until(
-      `document.querySelector("[role=dialog]") ?? void document.querySelector("section[aria-labelledby=delete-account] button")?.click()`,
-    ),
-  )
+  await view.evaluate(OPEN)
 }
+
+const SECTION = `(() => {
+  const section = document.querySelector("section[aria-labelledby=delete-account]")
+  const button = section.querySelector("button")
+  return {
+    button: button.textContent,
+    focused: document.activeElement === button,
+    height: section.offsetHeight,
+    text: [...section.querySelectorAll("h2, p")].map((node) => node.textContent),
+    width: button.offsetWidth,
+  }
+})()`
 
 const SAVE_ORG_NAME = `document.cookie = "org-name=saved; path=/"`
 
@@ -74,13 +89,17 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
   })
 
   test.skipIf(!POSTGRES_URL)(
-    "the dialog holds a wrong address and shows a refusal, then the request shows on each page until Keep my account",
+    "the dialog holds a wrong address and shows a refusal, then the request shows once on each page until Keep my account",
     async () => {
       await withPerson(async (sql, person) => {
         const time = async (): Promise<Date | null> =>
           (await sql`select delete_at from "user" where id = ${SEEDED_ID}`)[0].delete_at
         await using view = await openView({ client: person })
-        await openDialog(view)
+        await view.navigate(`${WEB}${PATH}`)
+        await view.evaluate(hydrated(REQUEST))
+        const section = await view.evaluate<Record<string, unknown>>(SECTION)
+        expect(section).toMatchObject({ button: "Request deletion", focused: false })
+        await view.evaluate(OPEN)
         await view.evaluate(sendEmail("someone@example.com"))
         await view.evaluate(
           until(`document.querySelector("[role=dialog] input[aria-invalid=true]")`),
@@ -105,11 +124,18 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
             await view.evaluate(`document.querySelector("[role=dialog]").matches("[data-open]")`),
           ).toBe(true)
         })
-        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 2`))
+        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 1`))
+        // WHY: the section stays as it was but for the words on its button, which holds the focus and its width.
+        await view.evaluate(until(`document.activeElement === ${REQUEST}`))
+        expect(await view.evaluate(SECTION)).toEqual({
+          ...section,
+          button: "Deletion requested",
+          focused: true,
+        })
         const zone = await view.evaluate<string>(`Intl.DateTimeFormat().resolvedOptions().timeZone`)
         const line = `Your account goes on ${dayAndTime((await time())!, zone)}.`
         const shown = `[...document.querySelectorAll("main p")].filter((p) => p.textContent === ${JSON.stringify(line)}).length`
-        expect(await view.evaluate<number>(shown)).toBe(2)
+        expect(await view.evaluate<number>(shown)).toBe(1)
         await view.navigate(`${WEB}/dashboard`)
         await view.evaluate(until(`${LINES} === 1`))
         expect(await view.evaluate<number>(shown)).toBe(1)
@@ -117,6 +143,45 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         await view.evaluate(`${KEEP}.click()`)
         await view.evaluate(until(`${LINES} === 0`))
         expect(await time()).toBeNull()
+        // WHY: on Settings, a request, a keep and a request again all work with no reload.
+        await openDialog(view)
+        await view.evaluate(`window.sameLoad = true`)
+        for (const _ of [1, 2]) {
+          await view.evaluate(sendEmail(SEEDED_EMAIL))
+          await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 1`))
+          await view.evaluate(`${KEEP}.focus()`)
+          await view.evaluate(`${KEEP}.click()`)
+          await view.evaluate(until(`${LINES} === 0`))
+          expect(await view.evaluate(`document.activeElement.tagName`)).toBe("MAIN")
+          expect(await view.evaluate(SECTION)).toEqual(section)
+          await view.evaluate(OPEN)
+        }
+        expect(await view.evaluate(`window.sameLoad`)).toBe(true)
+      })
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
+    "a request from another tab brings the line along, on a move with no reload",
+    async () => {
+      await withPerson(async (_sql, person) => {
+        await using view = await openView({ client: person })
+        await view.navigate(`${WEB}/dashboard`)
+        const menu = USER_MENU.replace(AGENT_EMAIL, SEEDED_EMAIL)
+        await view.evaluate(hydrated(menu))
+        // WHY: a tab shares its cookies with this one, so the call stands for a press there.
+        await view.evaluate(
+          `fetch("${API}/api/deletions", { credentials: "include", method: "POST" }).then((r) => r.status)`,
+        )
+        await view.evaluate(
+          until(`document.querySelector('[role="menu"]') ?? void ${menu}.click()`),
+        )
+        await view.evaluate(`window.sameLoad = true`)
+        await view.evaluate(`document.querySelector('[role="menu"] a[href="${PATH}"]').click()`)
+        await view.evaluate(
+          until(`${REQUEST}?.textContent === "Deletion requested" && ${LINES} === 1`),
+        )
+        expect(await view.evaluate(`window.sameLoad`)).toBe(true)
       })
     },
   )

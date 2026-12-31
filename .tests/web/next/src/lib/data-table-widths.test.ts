@@ -17,7 +17,7 @@ test("applies kerning, so a pair is not the sum of its parts", () => {
 
 test("reproduces the widths the console users table renders", () => {
   expect(autoWidthUnits("Name", 30)).toBe(42)
-  expect(autoWidthUnits("Email", 39)).toBe(48)
+  expect(autoWidthUnits("Email", 33)).toBe(42)
   expect(autoWidthUnits("Role", 10)).toBe(18)
   expect(autoWidthUnits("Status", 31)).toBe(42)
   // WHY: the cell keeps 8 px free on each side.

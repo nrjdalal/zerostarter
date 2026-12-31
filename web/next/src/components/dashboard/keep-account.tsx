@@ -11,7 +11,7 @@ import type { ApiError } from "@/lib/api/client"
 
 export const KeepAccount = ({ deleteAt }: { deleteAt: Date | string }) => {
   const router = useRouter()
-  const keep = useMutation<void, ApiError>({
+  const keep = useMutation<void, ApiError, HTMLButtonElement>({
     mutationFn: async () => {
       const { error } = await unwrap(apiClient.deletions.$delete())
       if (error) throw error
@@ -26,11 +26,15 @@ export const KeepAccount = ({ deleteAt }: { deleteAt: Date | string }) => {
         type: "error",
       })
     },
-    onSuccess: () => router.refresh(),
+    onSuccess: (_, button) => {
+      // WHY: the pressed button is about to go, and the focus with it.
+      if (document.activeElement === button) button.closest("main")?.focus({ preventScroll: true })
+      router.refresh()
+    },
   })
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div id="keep-account" className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <p className="text-sm">
         Your account goes on <LocalTime value={deleteAt} />.
       </p>
@@ -39,7 +43,7 @@ export const KeepAccount = ({ deleteAt }: { deleteAt: Date | string }) => {
         size="sm"
         disabled={keep.isPending || keep.isSuccess}
         focusableWhenDisabled
-        onClick={() => keep.mutate()}
+        onClick={(event) => keep.mutate(event.currentTarget)}
       >
         Keep my account
       </Button>

@@ -67,7 +67,7 @@ The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link w
 - **Name** saves through `updateUser`, then `router.refresh()` reads the layout again, so the sidebar shows the new name without a reload.
 - **Email** is shown only.
 - **Devices** leads to [the list of devices](#devices), a page of its own.
-- **Delete account** opens a dialog in which the person types their email address, then asks for the deletion (`POST /api/deletions`). The account goes 24 hours later. Until then, this section and the top of each dashboard page show one line, `KeepAccount` (`web/next/src/components/dashboard/keep-account.tsx`), with the time and **Keep my account**. [Delete account](/docs/manage/authentication#delete-account) says what goes, what stays, who is refused and how your own data goes along.
+- **Delete account** opens a dialog in which the person types their email address, then asks for the deletion (`POST /api/deletions`). The account goes 24 hours later. Until then the section's button is off and reads **Deletion requested**, and the top of each dashboard page shows one line, `KeepAccount` (`web/next/src/components/dashboard/keep-account.tsx`), with the time and **Keep my account**. [Delete account](/docs/manage/authentication#delete-account) says what goes, what stays, who is refused and how your own data goes along.
 
 The time in that line is the reader's own (`LocalTime` in `web/next/src/components/common/local-time.tsx`). The server cannot know the reader's time zone, so it writes the time in UTC and says so, and a small script right behind it writes the local time before the page is painted.
 

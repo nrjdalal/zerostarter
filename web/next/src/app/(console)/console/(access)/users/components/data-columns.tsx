@@ -25,11 +25,11 @@ export type ConsoleUser = InferResponseType<
   typeof apiClient.v1.admin.users.$get
 >["data"]["users"][number]
 
-// This table's layout, colocated with its columns and keyed by column id. Widthless columns size from their meta.label (the string the header renders); email floors at label + 39 units and grows; status holds `Goes 30 Nov 28, 20:08`, its longest words; select stays left so its box reads as the gap when it inherits growth.
+// This table's layout, colocated with its columns and keyed by column id. Widthless columns size from their meta.label (the string the header renders); email floors at label + 33 units and grows; status holds `Goes 30 Nov 28, 20:08`, its longest words; select stays left so its box reads as the gap when it inherits growth.
 export const usersColumnConfig: Record<string, ColumnConfig> = {
   name: { extra: 30 },
   actions: { align: "center", width: 12 },
-  email: { extra: 39, flex: true },
+  email: { extra: 33, flex: true },
   lastActive: { align: "right", extra: 15 },
   role: { align: "right", extra: 18 },
   select: { width: 12 },

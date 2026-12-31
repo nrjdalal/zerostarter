@@ -103,7 +103,7 @@ export const DeleteAccountDialog = ({
     >
       <DialogContent render={<Form form={form} />} showCloseButton={!isSubmitting}>
         <DialogHeader>
-          <DialogTitle>Delete your account?</DialogTitle>
+          <DialogTitle>Delete account</DialogTitle>
           <DialogDescription>
             It goes on <GoesOn />, with your name, sign-ins
             {features.organizations
@@ -151,7 +151,7 @@ export const DeleteAccountDialog = ({
               Sign in again
             </Button>
           ) : (
-            <SubmitButton form={form} variant="destructive">
+            <SubmitButton form={form} variant="destructive" className="sm:w-40">
               Request deletion
             </SubmitButton>
           )}
