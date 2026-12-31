@@ -1,11 +1,13 @@
 import { DELETE_ACCOUNT_SIGN_IN_AGE } from "@packages/config/limits"
+import { cn } from "cn"
 import type { Metadata } from "next"
+import Link from "next/link"
 
 import { DeleteAccount } from "@/app/(protected)/dashboard/user/settings/components/delete-account"
-import { Devices } from "@/app/(protected)/dashboard/user/settings/components/devices"
 import { NameForm } from "@/app/(protected)/dashboard/user/settings/components/name-form"
 import { PageHeader } from "@/components/shell/page-header"
 import { PageShell } from "@/components/shell/page-shell"
+import { buttonVariants } from "@/components/ui/button"
 import { Field, FieldTitle } from "@/components/ui/field"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 
@@ -29,7 +31,12 @@ const Page = async () => {
           <FieldTitle>Email</FieldTitle>
           <p className="text-sm break-all text-muted-foreground">{user.email}</p>
         </Field>
-        <Devices currentSessionId={session.id} />
+        <Link
+          href="/dashboard/user/settings/devices"
+          className={cn(buttonVariants({ variant: "outline" }), "w-fit")}
+        >
+          Devices
+        </Link>
         <DeleteAccount
           email={user.email}
           signInAgain={

@@ -1,7 +1,12 @@
 import type { Session } from "@packages/auth"
+import { auth } from "@packages/auth"
+import { isBanned } from "@packages/auth/access"
+import { db, session as sessionTable } from "@packages/db"
+import { and, desc, eq, gt, isNull, ne } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 
+import { ApiError, MESSAGES } from "@/lib/error"
 import { route } from "@/lib/route"
 import { isoTimestamp } from "@/lib/schema"
 import { authMiddleware } from "@/middlewares"
@@ -27,6 +32,31 @@ const userSchema = z.object({
   createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
   updatedAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
 })
+
+const sessionsSchema = z.object({
+  more: z.boolean().meta({ example: false }),
+  sessions: z.array(sessionSchema.pick({ id: true, userAgent: true, updatedAt: true })),
+})
+
+// WHY: the page that shows them stays light.
+const SESSIONS_SHOWN = 50
+
+// WHY: the cookie can name a session for 5 minutes after it ended, and a renewal here would lose its cookie.
+const otherSessions = async (headers: Headers) => {
+  const current = await auth.api.getSession({
+    headers,
+    query: { disableCookieCache: true, disableRefresh: true },
+  })
+  if (!current || isBanned(current.user)) {
+    throw new ApiError(401, "UNAUTHORIZED", MESSAGES.unauthorized)
+  }
+  return and(
+    eq(sessionTable.userId, current.user.id),
+    ne(sessionTable.id, current.session.id),
+    gt(sessionTable.expiresAt, new Date()),
+    isNull(sessionTable.impersonatedBy),
+  )
+}
 
 export const v1Router = new Hono<{
   Variables: Session
@@ -54,6 +84,51 @@ export const v1Router = new Hono<{
         updatedAt: session.updatedAt,
       }
       return c.json({ data })
+    },
+  )
+  .get(
+    "/sessions",
+    ...route({
+      description: "List your other sessions. `more` says that some are left out.",
+      errors: ["auth"],
+      ok: sessionsSchema,
+      tags: ["v1"],
+    }),
+    async (c) => {
+      const rows = await db
+        .select({
+          id: sessionTable.id,
+          userAgent: sessionTable.userAgent,
+          updatedAt: sessionTable.updatedAt,
+        })
+        .from(sessionTable)
+        .where(await otherSessions(c.req.raw.headers))
+        .orderBy(desc(sessionTable.updatedAt))
+        .limit(SESSIONS_SHOWN + 1)
+      const sessions = rows.slice(0, SESSIONS_SHOWN)
+      return c.json({ data: { more: rows.length > sessions.length, sessions } })
+    },
+  )
+  .delete(
+    "/sessions",
+    ...route({
+      description:
+        "End one of your other sessions. `ended` is false when you have no such session, so nothing ended.",
+      errors: ["auth"],
+      json: sessionSchema.pick({ id: true }),
+      ok: z.object({ ended: z.boolean().meta({ example: true }) }),
+      tags: ["v1"],
+    }),
+    async (c) => {
+      const { headers } = c.req.raw
+      const [found] = await db
+        .select({ token: sessionTable.token })
+        .from(sessionTable)
+        .where(and(await otherSessions(headers), eq(sessionTable.id, c.req.valid("json").id)))
+      if (!found) return c.json({ data: { ended: false } })
+      const { status } = await auth.api.revokeSession({ body: found, headers })
+      if (!status) throw new Error("the session did not end")
+      return c.json({ data: { ended: true } })
     },
   )
   .get(
