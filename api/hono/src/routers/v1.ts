@@ -2,7 +2,7 @@ import type { Session } from "@packages/auth"
 import { auth } from "@packages/auth"
 import { isBanned } from "@packages/auth/access"
 import { db, session as sessionTable } from "@packages/db"
-import { and, desc, eq, gt, ne } from "drizzle-orm"
+import { and, desc, eq, gt, isNull, ne } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 
@@ -54,6 +54,7 @@ const otherSessions = async (headers: Headers) => {
     eq(sessionTable.userId, current.user.id),
     ne(sessionTable.id, current.session.id),
     gt(sessionTable.expiresAt, new Date()),
+    isNull(sessionTable.impersonatedBy),
   )
 }
 
