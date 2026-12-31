@@ -154,7 +154,7 @@ export const auth = betterAuth({
       enabled: true,
       maxAge: 300,
     },
-    // WHY: Better Auth lists devices only for a sign-in younger than freshAge, a day by default, and a sign-in never gets younger, so the devices page would stop opening on its second day.
+    // WHY: by default Better Auth refuses to list a person's sessions or unlink a sign-in method a day after the sign-in, and a sign-in never gets younger.
     freshAge: 0,
   },
   trustedOrigins: env.HONO_TRUSTED_ORIGINS,
