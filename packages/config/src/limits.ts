@@ -13,5 +13,5 @@ export const DELETE_ACCOUNT_RUN_LIMIT = 200
 // WHY: the API refuses to take a deletion request on an older sign-in, and Settings asks for a new one before any typing, so both read this one age.
 export const DELETE_ACCOUNT_SIGN_IN_AGE = 24 * 60 * 60 * 1000
 
-// WHY: time for a change of mind, and to stop a mistake or fraud. Every text that names the wait is written from this, in whole hours.
+// WHY: time for a change of mind, and to stop a mistake or fraud. The dialog counts its time from this, and the docs write it out as 24 hours.
 export const DELETE_ACCOUNT_WAIT = 24 * 60 * 60 * 1000

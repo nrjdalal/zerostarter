@@ -5,7 +5,7 @@ import { features } from "@packages/config/site"
 import { SIGN_IN_AGAIN } from "@packages/shared/errors"
 import { useForm, useSelector } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
-import { startTransition, useState } from "react"
+import { startTransition, useEffect, useState } from "react"
 
 import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
@@ -89,6 +89,10 @@ export const DeleteAccountDialog = ({
     },
   })
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting)
+  // WHY: a keep in another tab, before the page comes back, leaves this dialog here with its button still busy.
+  useEffect(() => {
+    if (!open) form.reset()
+  }, [form, open])
 
   return (
     <Dialog
@@ -97,7 +101,6 @@ export const DeleteAccountDialog = ({
         // WHY: a request on its way has no way back here, so nothing closes the dialog until it ends.
         if (isSubmitting) return
         setOpen(next)
-        form.reset()
         if (error !== SIGN_IN_AGAIN) setError("")
       }}
     >

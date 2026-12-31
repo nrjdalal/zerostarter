@@ -196,6 +196,34 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
   )
 
   test.skipIf(!POSTGRES_URL)(
+    "a keep in another tab, before the page shows the request, leaves a dialog that works",
+    async () => {
+      await withPerson(async (_sql, person) => {
+        await using view = await openView({ client: person })
+        await openDialog(view)
+        await view.evaluate(`(() => {
+          const { fetch } = window
+          window.fetch = async (...call) => {
+            const answer = await fetch(...call)
+            if (!answer.url.endsWith("/api/deletions")) return answer
+            window.fetch = fetch
+            const kept = await fetch(answer.url, { credentials: "include", method: "DELETE" })
+            window.kept = kept.status
+            return answer
+          }
+        })()`)
+        await view.evaluate(sendEmail(SEEDED_EMAIL))
+        await view.evaluate(until(`window.kept && !document.querySelector("[role=dialog]")`))
+        expect(await view.evaluate(`window.kept`)).toBe(200)
+        expect(await view.evaluate<number>(LINES)).toBe(0)
+        await view.evaluate(OPEN)
+        await view.evaluate(sendEmail(SEEDED_EMAIL))
+        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 1`))
+      })
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
     "a sign-in that ended elsewhere is asked to sign in again, also after the dialog is opened anew",
     async () => {
       await withPerson(async (sql, person) => {
