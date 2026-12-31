@@ -363,6 +363,8 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
       const before = await sql`select * from "user" where id = ${SEEDED_ID}`
       for (const [method, path, body] of [
         ["GET", "/api/v1/user"],
+        ["GET", "/api/v1/sessions"],
+        ["DELETE", "/api/v1/sessions", { id: "golden-session" }],
         ["GET", "/api/v1/admin/users"],
         ["GET", "/api/auth/list-sessions"],
         ["GET", "/api/auth/organization/list"],
