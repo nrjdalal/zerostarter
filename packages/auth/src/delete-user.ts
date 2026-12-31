@@ -152,10 +152,14 @@ const finishDeletion = async (id: string) => {
       else await erase(tx, id, alone)
       return { email: self.email, refusal }
     })
-    if (!done?.refusal) return
-    const { code, message } = done.refusal
-    // WHY: the sentence can name an organization, and the log holds no names.
-    logError(`[finish-deletions] ${id} stays: ${code === "DELETE_REFUSED" ? message : code}`)
+    if (!done) return
+    if (done.refusal) {
+      const { code, message } = done.refusal
+      // WHY: the sentence can name an organization, and the log holds no names.
+      logError(`[finish-deletions] ${id} stays: ${code === "DELETE_REFUSED" ? message : code}`)
+      return
+    }
+    // WHY: only a deleted account gets this far, so a project's own cleanup and its last mail go here.
   } catch (error) {
     logError(`[finish-deletions] ${id} failed:`, error)
     // WHY: to the end of the line, so an account that always fails never holds up the ones behind it.

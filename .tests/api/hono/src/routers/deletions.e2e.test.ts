@@ -444,6 +444,24 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     expect(await waits(SEEDED_ID)).toBe(false)
   })
 
+  test("Keep my account a moment too late is refused, and the account stays closed", async () => {
+    const person = await signInAs(sql, SEEDED_ID)
+    await goesIn(3600, SEEDED_ID)
+    // WHY: the call reads an open account, then waits for the row, and its time passes in between.
+    const late = await sql.begin(async (writer) => {
+      await writer`update "user" set delete_at = now() at time zone 'utc' - interval '1 second' where id = ${SEEDED_ID}`
+      const answer = keep(person)
+      await waitForBlocked(sql, 1)
+      return { answer }
+    })
+    expect(await late.answer).toEqual({
+      message: "This account was deleted.",
+      status: 403,
+      deleteAt: undefined,
+    })
+    expect(await waits(SEEDED_ID)).toBe(true)
+  })
+
   test("a second run at the same moment does nothing, and a run that dies leaves nothing locked", async () => {
     await goesIn(-1, SEEDED_ID)
     await sql.begin(async (writer) => {

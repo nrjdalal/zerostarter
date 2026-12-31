@@ -9,6 +9,9 @@ import { toast } from "@/components/ui/toast"
 import { apiClient, unwrap } from "@/lib/api/client"
 import type { ApiError } from "@/lib/api/client"
 
+// WHY: the codes whose sentences say more than that the request was not cancelled.
+const OURS = ["DELETE_REFUSED", "TOO_MANY_REQUESTS"]
+
 export const KeepAccount = ({ deleteAt }: { deleteAt: Date | string }) => {
   const router = useRouter()
   const keep = useMutation<void, ApiError, HTMLButtonElement>({
@@ -22,7 +25,7 @@ export const KeepAccount = ({ deleteAt }: { deleteAt: Date | string }) => {
       // WHY: a closed account is signed out, and the page's own gate says so.
       if (code === "UNAUTHORIZED") return router.refresh()
       toast.add({
-        title: code === "DELETE_REFUSED" ? message : "Your request was not cancelled. Try again.",
+        title: OURS.includes(code) ? message : "Your request was not cancelled. Try again.",
         type: "error",
       })
     },

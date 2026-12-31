@@ -44,6 +44,20 @@ const call = async (secret: string, given: string) => {
   return { ...answer, ran: err.includes("[finish-deletions]") }
 }
 
+test("a secret that is too short stops the api at its start, and says why", async () => {
+  const start = (secret: string) =>
+    probe(`await import("./src/index"); console.log("true"); process.exit()`, {
+      CRON_SECRET: secret,
+      HONO_APP_URL: "http://localhost:4000",
+      HONO_TRUSTED_ORIGINS: "http://localhost:3000",
+      NODE_ENV: "local",
+      POSTGRES_URL: "postgres://nobody:made-up@127.0.0.1:1/none",
+      SKIP_ENV_VALIDATION: "",
+    })
+  expect((await start(SECRET)).answer).toBe(true)
+  await expect(start("short")).rejects.toThrow("CRON_SECRET needs 16 characters or more")
+})
+
 test("the schedule finish-deletions runs each hour", async () => {
   const { schedules } = await Bun.file(fromRoot("api/hono/vercel.json")).json()
   expect(schedules["finish-deletions"].schedule).toBe("0 * * * *")

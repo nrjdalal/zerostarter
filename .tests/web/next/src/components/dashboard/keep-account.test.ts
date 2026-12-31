@@ -38,6 +38,12 @@ test.each([
     ["Only this person can keep their account."],
     0,
   ],
+  [
+    "too many tries",
+    refused(429, "TOO_MANY_REQUESTS", "Too many tries. Wait a minute."),
+    ["Too many tries. Wait a minute."],
+    0,
+  ],
   ["a sign-in that ended", refused(401, "UNAUTHORIZED", "Signed out. Sign in again."), [], 1],
   [
     "a fault of ours",

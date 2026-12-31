@@ -162,7 +162,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
   )
 
   test.skipIf(!POSTGRES_URL)(
-    "a request from another tab brings the line along, on a move with no reload",
+    "a request and a keep in another tab reach the line above, on a move with no reload",
     async () => {
       await withPerson(async (_sql, person) => {
         await using view = await openView({ client: person })
@@ -170,9 +170,11 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         const menu = USER_MENU.replace(AGENT_EMAIL, SEEDED_EMAIL)
         await view.evaluate(hydrated(menu))
         // WHY: a tab shares its cookies with this one, so the call stands for a press there.
-        await view.evaluate(
-          `fetch("${API}/api/deletions", { credentials: "include", method: "POST" }).then((r) => r.status)`,
-        )
+        const inAnotherTab = (method: string) =>
+          view.evaluate(
+            `fetch("${API}/api/deletions", { credentials: "include", method: "${method}" }).then((r) => r.status)`,
+          )
+        expect(await inAnotherTab("POST")).toBe(200)
         await view.evaluate(
           until(`document.querySelector('[role="menu"]') ?? void ${menu}.click()`),
         )
@@ -180,6 +182,13 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         await view.evaluate(`document.querySelector('[role="menu"] a[href="${PATH}"]').click()`)
         await view.evaluate(
           until(`${REQUEST}?.textContent === "Deletion requested" && ${LINES} === 1`),
+        )
+        await view.evaluate(`document.querySelector('main a[href="${PATH}/devices"]').click()`)
+        await view.evaluate(until(`document.querySelector('main a[href="${PATH}"]')`))
+        expect(await inAnotherTab("DELETE")).toBe(200)
+        await view.evaluate(`document.querySelector('main a[href="${PATH}"]').click()`)
+        await view.evaluate(
+          until(`${REQUEST}?.textContent === "Request deletion" && ${LINES} === 0`),
         )
         expect(await view.evaluate(`window.sameLoad`)).toBe(true)
       })

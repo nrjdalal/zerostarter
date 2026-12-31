@@ -22,9 +22,9 @@ export const DeleteAccount = ({
   const [open, setOpen] = useState(false)
   const router = useRouter()
   const requested = !!deleteAt
-  // WHY: a move between pages keeps the layout as it was, so a request from another tab shows here with no line above until the page is read again.
+  // WHY: a move between pages keeps the layout as it was, so after a request or a keep in another tab the line above and this section differ until the page is read again.
   useEffect(() => {
-    if (requested && !document.getElementById("keep-account")) router.refresh()
+    if (requested !== !!document.getElementById("keep-account")) router.refresh()
   }, [requested, router])
   const { elementRef } = useForesight<HTMLButtonElement>({
     name: "delete-account",
