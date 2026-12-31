@@ -61,7 +61,7 @@ The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link w
 
 ## Settings
 
-`/dashboard/user/settings` (`web/next/src/app/(protected)/dashboard/user/settings/page.tsx`) is where a signed-in person looks after their own account. It runs on Better Auth's client calls, so it has no table or API route of its own:
+`/dashboard/user/settings` (`web/next/src/app/(protected)/dashboard/user/settings/page.tsx`) is where a signed-in person looks after their own account. It runs on Better Auth's client calls, so it has no table of its own, and only [Devices](#devices) has an API route:
 
 - **Name** saves through `updateUser`, then `router.refresh()` reads the layout again, so the sidebar shows the new name without a reload.
 - **Email** is shown only.
@@ -70,7 +70,7 @@ The footer (`web/next/src/components/dashboard/sidebar.tsx`) holds a docs link w
 
 ### Devices
 
-`/dashboard/user/settings/devices` lists the person's sessions, this device first, each named from the browser and system in its stored user agent. The server reads the list (`GET /api/v1/sessions`, through `auth.api.listSessions()` in `web/next/src/lib/auth/index.ts`), so it comes with the page and nothing moves after it. The list has a fixed length (`SESSIONS_SHOWN` in `api/hono/src/routers/v1.ts`), and one line under it says when older devices are left out. The time beside another device is right to about a day, since Better Auth moves a session's `updatedAt` once a day.
+`/dashboard/user/settings/devices` lists the person's sessions, this device first, each named from the browser and system in its stored user agent. The server reads the list (`GET /api/v1/sessions`, through `auth.api.listSessions()` in `web/next/src/lib/auth/index.ts`), so it comes with the page and nothing moves after it. The list has a maximum length (`SESSIONS_SHOWN` in `api/hono/src/routers/v1.ts`), and one line under it says when older devices are left out. The time beside another device is right to about a day, since Better Auth moves a session's `updatedAt` once a day.
 
 A session's token is its secret, so neither the route nor the page sends it: each row holds the session's id, its name and its time. **Log out** ends one session by that id (`DELETE /api/v1/sessions`), only where it is the person's own, and the answer says whether it ended one. When it did not, the session was already gone, and the page reads the list again. **Log out others** ends all but this one (`revokeOtherSessions`), those the list leaves out too.
 

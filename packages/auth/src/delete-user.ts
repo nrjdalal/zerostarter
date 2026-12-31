@@ -19,7 +19,7 @@ export const deleteUser = async (
       message: "Only this person can delete their account.",
     })
   }
-  // WHY: freshAge is 0 for the device list, which turns off Better Auth's own check of the sign-in's age here.
+  // WHY: freshAge is 0, which turns off Better Auth's own check of the sign-in's age here.
   if (
     session?.userId === id &&
     Date.now() - new Date(session.createdAt).getTime() > DELETE_ACCOUNT_SIGN_IN_AGE
