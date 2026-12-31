@@ -15,9 +15,9 @@ When a change establishes or alters a convention, update this file in the same c
 
 ## Cursor
 
-Everything a click acts on shows the pointer: links, buttons, menu items, options, tabs, checkboxes, radios and switches. A disabled control does not.
+Every control shows the pointer: links, buttons, menu items, options, tabs, checkboxes, radios and switches. A disabled control does not.
 
-- Two rules in `globals.css` do it by element and role, so a call site or a new component needs no `cursor-pointer` class. The base-layer rule covers buttons and toggles, and a primitive's own cursor (the sidebar rail's resize arrow) wins over it. The rule outside the layers covers menu items and options, since shadcn hard-codes `cursor-default` on them.
+- Two rules in `globals.css` do it by element and role, so a call site or a new component needs no `cursor-pointer` class. The base-layer rule covers buttons and toggles, and a primitive's own cursor (the sidebar rail's resize arrow) wins over it. The rule outside the layers covers menu items and options, since shadcn hard-codes `cursor-default` on them; it also wins over a cursor class on a single item.
 - Build a clickable part from a `<button>`, a link or a primitive with a role: a `<div onClick>` gets no pointer, and no keyboard either.
 
 ## Spacing

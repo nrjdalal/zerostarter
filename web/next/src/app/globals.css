@@ -152,15 +152,10 @@
       --tw-exit-scale: 1 !important;
     }
   }
-  :is(
-    button,
-    select,
-    summary,
-    [role="button"],
-    [role="checkbox"],
-    [role="radio"],
-    [role="switch"]
-  ):not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  :is(button, [role="button"], [role="checkbox"], [role="radio"], [role="switch"]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
     cursor: pointer;
   }
   [data-slot="toast"] {
@@ -169,7 +164,7 @@
 }
 
 /* WHY: outside the layers, so it wins over the arrow shadcn sets on each menu item and option. */
-:is([role^="menuitem"], [role="option"]):not([data-disabled], [aria-disabled="true"]) {
+:is([role^="menuitem"], [role="option"]):not([aria-disabled="true"]) {
   cursor: pointer;
 }
 
