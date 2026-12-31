@@ -60,14 +60,12 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         mobileSide="top"
       >
         {/* The sidebar brand stays inside the app, so this is the one way back to the landing page. */}
-        <DropdownMenuItem render={<Link href="/" className="cursor-pointer" onClick={close} />}>
+        <DropdownMenuItem render={<Link href="/" onClick={close} />}>
           <RiHome4Line />
           Home
         </DropdownMenuItem>
         {crossLink && (
-          <DropdownMenuItem
-            render={<Link href={crossLink.href} className="cursor-pointer" onClick={close} />}
-          >
+          <DropdownMenuItem render={<Link href={crossLink.href} onClick={close} />}>
             {crossLink.icon}
             {crossLink.label}
           </DropdownMenuItem>
@@ -75,11 +73,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         <DropdownMenuSeparator />
         {/* WHY: the page is the person's own account in the dashboard, and in the console "Settings" reads as the site's */}
         {area !== "console" && (
-          <DropdownMenuItem
-            render={
-              <Link href="/dashboard/user/settings" className="cursor-pointer" onClick={close} />
-            }
-          >
+          <DropdownMenuItem render={<Link href="/dashboard/user/settings" onClick={close} />}>
             <RiSettings3Line />
             Settings
           </DropdownMenuItem>
@@ -87,12 +81,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
         {env.NEXT_PUBLIC_USERJOT_URL && (
           <DropdownMenuItem
             render={
-              <a
-                href={env.NEXT_PUBLIC_USERJOT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cursor-pointer"
-              />
+              <a href={env.NEXT_PUBLIC_USERJOT_URL} target="_blank" rel="noopener noreferrer" />
             }
           >
             <RiMessage2Line />

@@ -15,11 +15,10 @@ When a change establishes or alters a convention, update this file in the same c
 
 ## Cursor
 
-`cursor-pointer` is for navigation only: links, anchors, a link styled with `buttonVariants`, a `router.push`. It signals "this changes the route."
+Everything a click acts on shows the pointer: links, buttons, menu items, options, tabs, checkboxes, radios and switches. A disabled control does not.
 
-- Action controls (form submit, dialog/menu triggers, toggles, mutation buttons, sign-in, sign-out) keep the native arrow even when the action eventually navigates: classify by element, not by side effect.
-- In practice you need no `cursor-pointer` class: `<a href>` shows the pointer natively, `<button>` shows the arrow natively, and `buttonVariants` sets no cursor.
-- Exception: some primitives set their own cursor (`DropdownMenuItem` hard-codes `cursor-default`). A navigation item inside one (a `render={<Link/>}` menu item) needs an explicit `cursor-pointer` to restore the pointer the base overrode.
+- Two rules in `globals.css` do it by element and role, so a call site or a new component needs no `cursor-pointer` class. The base-layer rule covers buttons and toggles, and a primitive's own cursor (the sidebar rail's resize arrow) wins over it. The rule outside the layers covers menu items and options, since shadcn hard-codes `cursor-default` on them.
+- Build a clickable part from a `<button>`, a link or a primitive with a role: a `<div onClick>` gets no pointer, and no keyboard either.
 
 ## Spacing
 
