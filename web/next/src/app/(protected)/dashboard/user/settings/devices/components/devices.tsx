@@ -26,9 +26,8 @@ type Device = { id: string; name: string; lastUsed: string }
 // WHY: the page holds no session's token, so the browser reads it at the press.
 const endSession = async (id: string) => {
   const { data, error } = await authClient.listSessions()
-  if (error) return error
-  const session = data.find((one) => one.id === id)
-  return session && (await authClient.revokeSession({ token: session.token })).error
+  const session = data?.find((one) => one.id === id)
+  return session ? authClient.revokeSession({ token: session.token }) : { data: null, error }
 }
 
 export const Devices = ({ current, others }: { current: string; others: Device[] }) => {
@@ -38,8 +37,9 @@ export const Devices = ({ current, others }: { current: string; others: Device[]
 
   const logOut = useMutation({
     mutationFn: async ({ id }: { button: HTMLButtonElement; id?: string }) => {
-      const error = id ? await endSession(id) : (await authClient.revokeOtherSessions()).error
+      const { data, error } = id ? await endSession(id) : await authClient.revokeOtherSessions()
       if (error) throw error
+      return data
     },
     // WHY: with no connection the default mode holds the write and says nothing, so it runs and fails at once instead.
     networkMode: "always",
@@ -48,7 +48,7 @@ export const Devices = ({ current, others }: { current: string; others: Device[]
         title: errorText(error, "Log out failed. Try again."),
         type: "error",
       }),
-    onSuccess: (_, { button, id }) => {
+    onSuccess: (done, { button, id }) => {
       // WHY: the pressed button is about to go, and the focus with it.
       if (document.activeElement === button) {
         const buttons = [...(list.current?.querySelectorAll("button") ?? [])]
@@ -57,7 +57,7 @@ export const Devices = ({ current, others }: { current: string; others: Device[]
         const target = next ?? list.current
         target?.focus()
       }
-      setEnded([...ended, ...(id ? [id] : others.map((device) => device.id))])
+      if (done) setEnded([...ended, ...(id ? [id] : others.map((device) => device.id))])
       // WHY: Next keeps this page for the browser's Back, and the copy it holds still lists the ended session.
       router.refresh()
     },
