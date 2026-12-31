@@ -1,3 +1,15 @@
+## v0.1.78
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.77...v0.1.78)
+
+### 🩹 Fixes
+
+- **web:** A phone builds the page beside the sidebar once ([#1390](https://github.com/nrjdalal/zerostarter/pull/1390))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.77
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.76...v0.1.77)
