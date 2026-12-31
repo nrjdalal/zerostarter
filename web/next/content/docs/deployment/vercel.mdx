@@ -47,6 +47,10 @@ Because migrations run during the build, production and `canary` deploys need a 
 
 </Callout>
 
+## The hourly schedule
+
+`api/hono/vercel.json` holds one [schedule](https://vercel.com/docs/schedules), `finish-deletions`: each hour, production calls `POST /api/deletions/finish`, which deletes the accounts whose time has passed ([Delete account](/docs/manage/authentication#delete-account)). It needs no setup. Set the optional `CRON_SECRET` on the backend project, and Vercel sends it with each call, while the route refuses a call without it.
+
 ## Backend project (deploy first)
 
 1. **Add New Project** and select your repository.
