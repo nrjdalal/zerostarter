@@ -1,4 +1,4 @@
-import { isBanned } from "@packages/auth/access"
+import { isBanned, isClosed } from "@packages/auth/access"
 import { features } from "@packages/config/site"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
@@ -14,6 +14,7 @@ export const assertDashboardAccess = cache(async () => {
 
   if (!session?.user) redirect("/?error=signed_out")
   if (isBanned(session.user)) redirect("/?error=BANNED_USER")
+  if (isClosed(session.user)) redirect("/?error=ACCOUNT_DELETED")
 
   if (features.organizations && !session.session.activeOrganizationId) {
     const cookieStore = await cookies()

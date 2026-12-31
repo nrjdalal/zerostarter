@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { dayAndTime } from "../../../../../../../../../web/next/src/lib/time"
 import {
   AGENT_EMAIL,
   enabled,
@@ -15,7 +16,7 @@ import {
   withSql,
 } from "../../../../../../../../stack"
 import type { Client } from "../../../../../../../../stack"
-import { openView, send, until } from "../../../../../../../../view"
+import { hydrated, openView, send, until } from "../../../../../../../../view"
 
 const PATH = "/dashboard/user/settings"
 
@@ -37,6 +38,9 @@ const sendEmail = (email: string) => send("[role=dialog] input[name=email]", ema
 
 const pressInDialog = (label: string) =>
   `[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent === "${label}").click()`
+
+const KEEP = `[...document.querySelectorAll("main button")].find((b) => b.textContent === "Keep my account")`
+const LINES = `[...document.querySelectorAll("main p")].filter((p) => p.textContent.startsWith("Your account goes on ")).length`
 
 const withPerson = async (step: (sql: Bun.SQL, person: Client) => Promise<void>) => {
   await seedUser()
@@ -70,11 +74,11 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
   })
 
   test.skipIf(!POSTGRES_URL)(
-    "the dialog holds a wrong address, shows a refusal, then deletes the account",
+    "the dialog holds a wrong address and shows a refusal, then the request shows on each page until Keep my account",
     async () => {
       await withPerson(async (sql, person) => {
-        const accounts = async () =>
-          (await sql`select id from "user" where id = ${SEEDED_ID}`).length
+        const time = async (): Promise<Date | null> =>
+          (await sql`select delete_at from "user" where id = ${SEEDED_ID}`)[0].delete_at
         await using view = await openView({ client: person })
         await openDialog(view)
         await view.evaluate(sendEmail("someone@example.com"))
@@ -88,12 +92,9 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
             `document.querySelector("[role=dialog] [data-slot=alert]")?.textContent.includes("A blocked account")`,
           ),
         )
-        expect(await accounts()).toBe(1)
+        expect(await time()).toBeNull()
         await sql`update "user" set banned = false where id = ${SEEDED_ID}`
-        // WHY: the sidebar clears a saved organization the person is not in, so one is saved again just before the delete.
-        await view.evaluate(`document.cookie = "last-active-org_${SEEDED_ID}=gone; path=/"`)
-        await view.evaluate(SAVE_ORG_NAME)
-        // WHY: the held row keeps the delete running while the person tries to leave the dialog.
+        // WHY: the held row keeps the request running while the person tries to leave the dialog.
         await sql.begin(async (writer) => {
           await writer`select id from "user" where id = ${SEEDED_ID} for update`
           await view.evaluate(sendEmail(SEEDED_EMAIL))
@@ -104,11 +105,18 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
             await view.evaluate(`document.querySelector("[role=dialog]").matches("[data-open]")`),
           ).toBe(true)
         })
-        // WHY: the page load ends a wait that runs inside the page, so this one reads the address from outside.
-        while (view.url !== `${WEB}/`) await Bun.sleep(50)
-        expect(await accounts()).toBe(0)
-        const left = await view.evaluate<string>("document.cookie")
-        for (const name of ["last-active-org", "org-name=saved"]) expect(left).not.toContain(name)
+        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 2`))
+        const zone = await view.evaluate<string>(`Intl.DateTimeFormat().resolvedOptions().timeZone`)
+        const line = `Your account goes on ${dayAndTime((await time())!, zone)}.`
+        const shown = `[...document.querySelectorAll("main p")].filter((p) => p.textContent === ${JSON.stringify(line)}).length`
+        expect(await view.evaluate<number>(shown)).toBe(2)
+        await view.navigate(`${WEB}/dashboard`)
+        await view.evaluate(until(`${LINES} === 1`))
+        expect(await view.evaluate<number>(shown)).toBe(1)
+        await view.evaluate(hydrated(KEEP))
+        await view.evaluate(`${KEEP}.click()`)
+        await view.evaluate(until(`${LINES} === 0`))
+        expect(await time()).toBeNull()
       })
     },
   )

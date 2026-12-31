@@ -1,7 +1,7 @@
 "use client"
 
 import type { Session } from "@packages/auth"
-import { isBanned } from "@packages/auth/access"
+import { isBanned, isClosed } from "@packages/auth/access"
 import { features, site } from "@packages/config/site"
 import type { Feature } from "@packages/config/site"
 import {
@@ -165,7 +165,7 @@ export const Navbar = ({ active }: { active?: string }) => {
               aria-hidden
               tabIndex={-1}
             />
-          ) : session?.user && !isBanned(session.user) ? (
+          ) : session?.user && !isBanned(session.user) && !isClosed(session.user) ? (
             <Link href="/dashboard" className={cn(buttonVariants({ variant: "outline" }), "w-24")}>
               <DashboardLabel className={fade} />
             </Link>

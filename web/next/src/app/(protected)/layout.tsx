@@ -5,7 +5,9 @@ import { Suspense } from "react"
 import type { ReactNode } from "react"
 
 import { LoadingScreen } from "@/components/common/loading-screen"
+import { KeepAccount } from "@/components/dashboard/keep-account"
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
+import { PageShell } from "@/components/shell/page-shell"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
 import { ORG_NAME_COOKIE, readOrgName } from "@/lib/auth/org-name"
@@ -32,6 +34,11 @@ const Gate = async ({ children }: { children: ReactNode }) => {
         <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
       }
     >
+      {session.user.deleteAt && (
+        <PageShell className="pb-0 sm:pb-0">
+          <KeepAccount deleteAt={session.user.deleteAt} />
+        </PageShell>
+      )}
       {children}
     </SidebarShell>
   )

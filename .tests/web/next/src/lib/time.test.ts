@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { relativeTime } from "../../../../../web/next/src/lib/time"
+import { dayAndTime, relativeTime } from "../../../../../web/next/src/lib/time"
 
 // Fixed so the assertions describe the function rather than the moment the suite ran.
 const NOW = new Date("2026-07-26T12:00:00.000Z")
@@ -9,6 +9,17 @@ const SECOND = 1000
 const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
+
+test.each([
+  ["2027-01-02T00:05:00Z", "UTC", "02 Jan 27, 00:05"],
+  ["2027-01-02T12:00:00Z", "UTC", "02 Jan 27, 12:00"],
+  ["2027-01-02T10:10:00Z", "Asia/Kolkata", "02 Jan 27, 15:40"],
+  ["2027-09-30T18:30:00Z", "Asia/Kolkata", "01 Oct 27, 00:00"],
+  ["2027-09-05T21:07:00Z", "America/New_York", "05 Sep 27, 17:07"],
+])("%s in %s reads %s", (time, zone, words) => {
+  expect(dayAndTime(time, zone)).toBe(words)
+  expect(dayAndTime(new Date(time), zone)).toBe(words)
+})
 
 describe("relativeTime", () => {
   test("anything inside a minute reads as now, so seconds never render", () => {
