@@ -161,6 +161,21 @@ describe.skipIf(!enabled)("api/hono/src/routers/v1.ts", () => {
       })
     })
 
+    test("the list holds the person's own sessions, as before", async () => {
+      await withSeeded(async (sql) => {
+        const person = await signInAs(sql, SEEDED_ID)
+        const other = await idOf(await signInAs(sql, SEEDED_ID, SEEDED_ID))
+        await addSessions(sql, 1)
+        const { body } = await person.json<Sessions>("/api/v1/sessions")
+        const { data } = (await endSession(person, other)).body
+        expect({
+          ended: data.ended,
+          left: await left(sql, other),
+          listed: body.data.sessions.map(({ id }) => id),
+        }).toEqual({ ended: false, left: 1, listed: ["golden-1"] })
+      })
+    })
+
     test("somebody who acts as the person reads and ends the same ones", async () => {
       await withSeeded(async (sql) => {
         const acting = await signInAs(sql, SEEDED_ID, SEEDED_ID)
