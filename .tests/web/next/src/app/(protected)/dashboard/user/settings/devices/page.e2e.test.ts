@@ -73,7 +73,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
         await view.navigate(`${WEB}${SETTINGS}`)
         const link = `document.querySelector('main a[href="${DEVICES}"]')`
         await view.evaluate(hydrated(link))
-        const asked = `performance.getEntriesByType("resource").filter(({ name }) => name.includes("list-sessions")).length`
+        const asked = `performance.getEntriesByType("resource").filter(({ name }) => name.includes("sessions")).length`
         expect(await view.evaluate<number>(asked)).toBe(0)
         await view.evaluate(`${link}.click()`)
         await view.evaluate(until(`${ROWS}.length === 2`))
@@ -135,6 +135,25 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
           expect(shown).not.toContain("Safari on iPhone")
         })
       })
+
+    test("a cut list says so under it, and Log out others ends those too", async () => {
+      await withDevices(async ({ laptop, sql }) => {
+        await sql`insert into session (id, token, user_id, created_at, updated_at, expires_at)
+          select 'golden-' || n, 'golden-token-' || n, ${SEEDED_ID}, now(), now() - interval '3 days', now() + interval '1 day'
+          from generate_series(1, 60) n`
+        const line = "Older devices are not shown. Log out others ends them too."
+        expect(await (await laptop.fetch(`${WEB}${DEVICES}`)).text()).toContain(line)
+        await using view = await openView({ client: laptop })
+        await view.navigate(`${WEB}${DEVICES}`)
+        await view.evaluate(hydrated(button("Log out others")))
+        const shown = `document.querySelector("main").innerText`
+        expect(await view.evaluate<string>(shown)).toContain("This device")
+        await view.evaluate(`${button("Log out others")}.click()`)
+        await view.evaluate(until(`${ROWS}.length === 1`))
+        expect(await view.evaluate<string>(shown)).not.toContain(line)
+        expect(await sql`select id from session where user_id = ${SEEDED_ID}`).toHaveLength(1)
+      })
+    })
 
     test("Log out others ends one that came after the page opened too", async () => {
       await withDevices(async ({ laptop, sql }) => {

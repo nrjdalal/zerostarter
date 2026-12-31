@@ -26,14 +26,17 @@ process.env.SKIP_ENV_VALIDATION = "true"
 const { default: Page } =
   await import("../../../../../../../../../../web/next/src/app/(protected)/dashboard/user/settings/devices/page")
 
+const listed = (sessions: ReturnType<typeof session>[], more = false) =>
+  Response.json({ data: { more, sessions } })
+
 let gate = session("current", 0)
-let list: () => Response = () => Response.json([])
+let list: () => Response = () => listed([])
 const realFetch = globalThis.fetch
 
 beforeEach(() => {
   gate = session("current", 0)
   globalThis.fetch = (async (url: string | URL) =>
-    String(url).includes("/list-sessions")
+    String(url).includes("/api/v1/sessions")
       ? list()
       : Response.json({
           session: gate,
@@ -47,15 +50,11 @@ afterEach(() => {
 
 const sentToTheBrowser = async () => (await Page()).props.children.props
 
-test("only the id, the name and the time of a session reach the browser, the last used first", async () => {
-  list = () =>
-    Response.json([
-      session("old", 5),
-      session("current", 0),
-      session("phone", 2, "iPhone Safari/604.1"),
-    ])
+test("only the id, the name and the time of a session reach the browser", async () => {
+  list = () => listed([session("phone", 2, "iPhone Safari/604.1"), session("old", 5)])
   expect(await sentToTheBrowser()).toEqual({
     current: "Chrome on macOS",
+    more: false,
     others: [
       { id: "phone", name: "Safari on iPhone", lastUsed: "2 days ago" },
       { id: "old", name: "Chrome on macOS", lastUsed: "5 days ago" },
@@ -76,14 +75,15 @@ test.each([
   [null, "Unknown device"],
 ])("%s reads as %s", async (userAgent, name) => {
   gate = session("current", 0, userAgent)
-  list = () => Response.json([gate])
-  expect(await sentToTheBrowser()).toEqual({ current: name, others: [] })
+  list = () => listed([])
+  expect(await sentToTheBrowser()).toEqual({ current: name, more: false, others: [] })
 })
 
-test("this device comes from the current session", async () => {
-  list = () => Response.json([session("phone", 2, "iPhone Safari/604.1")])
+test("this device comes from the current session, and a cut list says so", async () => {
+  list = () => listed([session("phone", 2, "iPhone Safari/604.1")], true)
   expect(await sentToTheBrowser()).toEqual({
     current: "Chrome on macOS",
+    more: true,
     others: [{ id: "phone", name: "Safari on iPhone", lastUsed: "2 days ago" }],
   })
 })

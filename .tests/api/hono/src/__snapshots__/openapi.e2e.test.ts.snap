@@ -4617,6 +4617,539 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
         ],
       },
     },
+    "/api/v1/sessions": {
+      "delete": {
+        "description": "End one of your other sessions. \`ended\` is false when you have no such session, so nothing ended.",
+        "operationId": "deleteApiV1Sessions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "id": {
+                    "example": "<id>",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "id",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ended": {
+                          "example": true,
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "ended",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "issues": [
+                      {
+                        "message": "Invalid email address",
+                        "path": [
+                          "email",
+                        ],
+                      },
+                    ],
+                    "message": "Some details are wrong.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "type": "string",
+                              },
+                              "path": {
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                  ],
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "message",
+                              "path",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Some details are wrong.",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Signed out. Sign in again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Signed out. Sign in again.",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too many tries. Wait a minute.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too many tries. Wait a minute.",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Something went wrong. Try again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Something went wrong. Try again.",
+          },
+        },
+        "tags": [
+          "v1",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.v1.sessions.$delete({ json: { id: "6kpGKXeJAKfB4MERWrfdyFdKd1ZB0Czo" } }))"
+,
+          },
+        ],
+      },
+      "get": {
+        "description": "List your other sessions. \`more\` says that some are left out.",
+        "operationId": "getApiV1Sessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "more": {
+                          "example": false,
+                          "type": "boolean",
+                        },
+                        "sessions": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "example": "<id>",
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "example": "<timestamp>",
+                                "format": "date-time",
+                                "type": "string",
+                              },
+                              "userAgent": {
+                                "example": "Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36",
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
+                            },
+                            "required": [
+                              "id",
+                              "userAgent",
+                              "updatedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                      },
+                      "required": [
+                        "more",
+                        "sessions",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Signed out. Sign in again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Signed out. Sign in again.",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too many tries. Wait a minute.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too many tries. Wait a minute.",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Something went wrong. Try again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Something went wrong. Try again.",
+          },
+        },
+        "tags": [
+          "v1",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.v1.sessions.$get())"
+,
+          },
+        ],
+      },
+    },
     "/api/v1/user": {
       "get": {
         "description": "Get current user only",

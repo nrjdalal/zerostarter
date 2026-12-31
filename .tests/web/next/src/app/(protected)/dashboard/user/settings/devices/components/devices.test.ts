@@ -8,7 +8,7 @@ const tablet = { id: "tablet", name: "Safari on iPad", lastUsed: "3 days ago" }
 const old = { id: "old", name: "Firefox on Windows", lastUsed: "5 days ago" }
 const OTHERS = [phone, tablet, old]
 
-let live: string[] = []
+let ended = true
 let offline = false
 let refreshed = 0
 let refuse: Record<string, number> = {}
@@ -16,12 +16,15 @@ let sent: { body?: unknown; path: string }[] = []
 
 const { createElement, createRoot, flushSync } = await openDom(async (url, init) => {
   const path = new URL(url).pathname.split("/").pop()!
-  if (path === "list-sessions" || path.startsWith("revoke-"))
+  if (path === "sessions" || path.startsWith("revoke-"))
     sent.push(init?.body ? { body: JSON.parse(String(init.body)), path } : { path })
   if (offline) throw new TypeError("Failed to fetch")
-  if (path in refuse) return Response.json({ message: "no" }, { status: refuse[path] })
-  if (path === "list-sessions")
-    return Response.json(live.map((id) => ({ id, token: `token-${id}` })))
+  if (path in refuse)
+    return Response.json(
+      { error: { code: "ERROR", message: "Not the page's words." }, message: "no" },
+      { status: refuse[path] },
+    )
+  if (path === "sessions") return Response.json({ data: { ended } })
   return Response.json(path.startsWith("revoke-") ? { status: true } : null)
 })
 
@@ -37,7 +40,7 @@ const { Devices } =
   await import("../../../../../../../../../../../web/next/src/app/(protected)/dashboard/user/settings/devices/components/devices")
 
 beforeEach(() => {
-  live = ["current", ...OTHERS.map(({ id }) => id)]
+  ended = true
   offline = false
   refreshed = 0
   refuse = {}
@@ -47,6 +50,7 @@ beforeEach(() => {
 const withDevices = async (
   step: (host: HTMLElement) => Promise<void> | void,
   others: typeof OTHERS = OTHERS,
+  more = false,
 ) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
@@ -59,7 +63,7 @@ const withDevices = async (
         createElement(
           QueryClientProvider,
           { client },
-          createElement(Devices, { current: "Chrome on macOS", others }),
+          createElement(Devices, { current: "Chrome on macOS", more, others }),
         ),
       ),
     ),
@@ -123,27 +127,43 @@ test("each Log out says which device it is and when that was last used", async (
   })
 })
 
-test("a log out reads the token at the press, and the row leaves", async () => {
+test("a log out names the session by its id, and the row leaves", async () => {
   await withDevices(async (host) => {
     press(host, "Log out Safari on iPad")
     await waitFor(() => names(host).length === 3)
     expect(names(host)).toEqual(["Chrome on macOS", "Safari on iPhone", "Firefox on Windows"])
-    expect(sent).toEqual([
-      { path: "list-sessions" },
-      { body: { token: "token-tablet" }, path: "revoke-session" },
-    ])
+    expect(sent).toEqual([{ body: { id: "tablet" }, path: "sessions" }])
     expect(refreshed).toBe(1)
   })
 })
 
-test("a session the browser does not find is left to the page's next read", async () => {
-  live = ["current", "tablet", "old"]
+test("a session that was already gone is left to the page's next read, with no error", async () => {
+  ended = false
+  const add = spyOn(toast, "add")
   await withDevices(async (host) => {
     press(host, "Log out Safari on iPhone")
     await waitFor(() => refreshed)
     expect(names(host)).toHaveLength(4)
-    expect(sent).toEqual([{ path: "list-sessions" }])
+    expect(sent).toEqual([{ body: { id: "phone" }, path: "sessions" }])
   })
+  const toasts = add.mock.calls.length
+  add.mockRestore()
+  expect(toasts).toBe(0)
+})
+
+test("a cut list says so in one line, until Log out others has ended them", async () => {
+  const line = "Older devices are not shown. Log out others ends them too."
+  await withDevices((host) => expect(host.textContent).not.toContain(line))
+  await withDevices(
+    async (host) => {
+      expect(host.textContent).toContain(line)
+      press(host, "Log out others")
+      await waitFor(() => names(host).length === 1)
+      expect(host.textContent).not.toContain(line)
+    },
+    OTHERS,
+    true,
+  )
 })
 
 test("Log out others leaves this device alone", async () => {
@@ -186,15 +206,9 @@ test("the focus stays where the person has moved it meanwhile", async () => {
 
 test.each([
   [
-    "the read is refused",
-    "Log out Safari on iPhone",
-    { "list-sessions": 500 },
-    "Log out failed. Try again.",
-  ],
-  [
     "the end is refused",
     "Log out Safari on iPhone",
-    { "revoke-session": 500 },
+    { sessions: 500 },
     "Log out failed. Try again.",
   ],
   [
@@ -206,7 +220,7 @@ test.each([
   [
     "this device was logged out",
     "Log out Safari on iPhone",
-    { "list-sessions": 401 },
+    { sessions: 401 },
     "Signed out. Sign in again.",
   ],
 ])(
