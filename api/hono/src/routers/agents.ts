@@ -2,7 +2,7 @@ import { auth } from "@packages/auth"
 import { site } from "@packages/config/site"
 import { db, logError, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
 import { env } from "@packages/env/api-hono"
-import { ACCOUNT_BLOCKED } from "@packages/shared/errors"
+import { ACCOUNT_BLOCKED, ACCOUNT_DELETED } from "@packages/shared/errors"
 import { isAPIError } from "better-auth/api"
 import { makeSignature } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
@@ -78,6 +78,9 @@ export const agentsRouter = new Hono()
     const session = await ctx.internalAdapter.createSession(user.id).catch((err: unknown) => {
       if (isAPIError(err) && err.body?.code === "BANNED_USER") {
         throw new ApiError(403, "FORBIDDEN", ACCOUNT_BLOCKED)
+      }
+      if (isAPIError(err) && err.body?.code === "ACCOUNT_DELETED") {
+        throw new ApiError(403, "FORBIDDEN", ACCOUNT_DELETED)
       }
       throw err
     })

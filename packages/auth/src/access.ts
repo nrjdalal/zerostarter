@@ -22,12 +22,17 @@ export const isBanned = (user: { banned?: boolean | null }): boolean => {
   return !!user.banned
 }
 
+// WHY: the account closes at its time, and a job erases it later, so every gate that refuses a ban asks this too. A cached session holds the time as text.
+export const isClosed = (user: { deleteAt?: Date | string | null }): boolean => {
+  return !!user.deleteAt && new Date(user.deleteAt).getTime() <= Date.now()
+}
+
 // The rung and the ban together. A ban written straight to the database leaves the rung intact, so anything asking the rung alone opens a door the gates refuse.
 export const reachesConsole = (
-  user: { banned?: boolean | null; role?: string | null },
+  user: { banned?: boolean | null; deleteAt?: Date | string | null; role?: string | null },
   minimum: ConsoleRole = "member",
 ): boolean => {
-  return roleAtLeast(user.role, minimum) && !isBanned(user)
+  return roleAtLeast(user.role, minimum) && !isBanned(user) && !isClosed(user)
 }
 
 // The rung that may change who reaches the console, named once because six surfaces assert it.

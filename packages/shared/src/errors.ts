@@ -3,10 +3,13 @@ export const ERROR_CODES = [
   "AGENT_LOGIN_FAILED",
   "BAD_REQUEST",
   "CONFLICT",
+  "DELETE_REFUSED",
   "ERROR",
   "FORBIDDEN",
   "INTERNAL_SERVER_ERROR",
   "NOT_FOUND",
+  "ONLY_ORGANIZATION_OWNER",
+  "SESSION_NOT_FRESH",
   "TOO_MANY_REQUESTS",
   "UNAUTHORIZED",
   "VALIDATION_ERROR",
@@ -16,6 +19,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 
 // WHY: only a sentence that the API answers with, and that the web also has to say by itself, is here. A page loads a file whole, so each one has a file of its own.
 export { ACCOUNT_BLOCKED } from "./errors/account-blocked"
+export { ACCOUNT_DELETED } from "./errors/account-deleted"
 export { EMAIL_OR_DOMAIN } from "./errors/email-or-domain"
 export { OUR_FAULT } from "./errors/our-fault"
 export { SIGNED_OUT } from "./errors/signed-out"

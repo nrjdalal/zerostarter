@@ -6,6 +6,7 @@ import {
   findAllowlistRule,
   grantableRoles,
   isBanned,
+  isClosed,
   parseAllowlistRule,
   reachesConsole,
   refuseBan,
@@ -32,6 +33,21 @@ describe("consoleRole", () => {
     expect(consoleRole("toString")).toBe("user")
     expect(consoleRole("__proto__")).toBe("user")
   })
+})
+
+test("an account is closed from its time on, also when a cached session holds the time as text", () => {
+  for (const [late, closed] of [
+    [1000, true],
+    [-60_000, false],
+  ] as const) {
+    const deleteAt = new Date(Date.now() - late)
+    for (const user of [{ deleteAt }, { deleteAt: deleteAt.toISOString() }]) {
+      expect(isClosed(user)).toBe(closed)
+      expect(reachesConsole({ ...user, role: "owner" })).toBe(!closed)
+    }
+  }
+  expect(isClosed({ deleteAt: null })).toBe(false)
+  expect(isClosed({})).toBe(false)
 })
 
 describe("roleAtLeast", () => {

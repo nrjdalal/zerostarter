@@ -4,6 +4,7 @@ exports[`api/hono/src/routers/admin.ts the users list holds the agent as owner 1
 {
   "banned": false,
   "createdAt": "<timestamp>",
+  "deleteAt": null,
   "email": "agent@local.host",
   "emailVerified": true,
   "id": "<id>",
