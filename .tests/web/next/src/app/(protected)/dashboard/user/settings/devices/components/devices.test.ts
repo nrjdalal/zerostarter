@@ -136,12 +136,12 @@ test("a log out reads the token at the press, and the row leaves", async () => {
   })
 })
 
-test("a session that ended in between just leaves the list", async () => {
+test("a session the browser does not find is left to the page's next read", async () => {
   live = ["current", "tablet", "old"]
   await withDevices(async (host) => {
     press(host, "Log out Safari on iPhone")
-    await waitFor(() => names(host).length === 3)
-    expect(names(host)).toEqual(["Chrome on macOS", "Safari on iPad", "Firefox on Windows"])
+    await waitFor(() => refreshed)
+    expect(names(host)).toHaveLength(4)
     expect(sent).toEqual([{ path: "list-sessions" }])
   })
 })

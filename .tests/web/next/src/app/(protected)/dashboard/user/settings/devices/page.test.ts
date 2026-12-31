@@ -26,15 +26,17 @@ process.env.SKIP_ENV_VALIDATION = "true"
 const { default: Page } =
   await import("../../../../../../../../../../web/next/src/app/(protected)/dashboard/user/settings/devices/page")
 
+let gate = session("current", 0)
 let list: () => Response = () => Response.json([])
 const realFetch = globalThis.fetch
 
 beforeEach(() => {
+  gate = session("current", 0)
   globalThis.fetch = (async (url: string | URL) =>
     String(url).includes("/list-sessions")
       ? list()
       : Response.json({
-          session: session("current", 0),
+          session: gate,
           user: { id: "ada" },
         })) as unknown as typeof fetch
 })
@@ -73,16 +75,21 @@ test.each([
   ["curl/8.16.0", "Unknown device"],
   [null, "Unknown device"],
 ])("%s reads as %s", async (userAgent, name) => {
-  list = () => Response.json([session("current", 0, userAgent)])
+  gate = session("current", 0, userAgent)
+  list = () => Response.json([gate])
   expect(await sentToTheBrowser()).toEqual({ current: name, others: [] })
 })
 
-test.each([
-  ["is refused, since this session ended in between", () => new Response("", { status: 401 })],
-  ["does not hold this device", () => Response.json([session("phone", 2)])],
-  ["is empty", () => Response.json([])],
-])("a list that %s sends the person to sign in", async (_, answer) => {
-  list = answer
+test("this device comes from the current session", async () => {
+  list = () => Response.json([session("phone", 2, "iPhone Safari/604.1")])
+  expect(await sentToTheBrowser()).toEqual({
+    current: "Chrome on macOS",
+    others: [{ id: "phone", name: "Safari on iPhone", lastUsed: "2 days ago" }],
+  })
+})
+
+test("a session that ended before the list was read sends the person to sign in", async () => {
+  list = () => new Response("", { status: 401 })
   await expect(Page()).rejects.toMatchObject({
     digest: expect.stringContaining("/?error=signed_out"),
   })

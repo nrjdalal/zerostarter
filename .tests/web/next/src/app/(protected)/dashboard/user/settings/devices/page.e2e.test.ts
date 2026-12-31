@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
+import { features } from "../../../../../../../../../../packages/config/src/site"
 import {
   enabled,
   POSTGRES_URL,
@@ -92,12 +93,30 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
         expect(await view.evaluate<string>(`document.activeElement.role`)).toBe("list")
         const left = await sql`select token from session where user_id = ${SEEDED_ID}`
         expect(left.map(({ token }: { token: string }) => token)).toEqual([secretOf(laptop)])
-        const { headers } = await phone.fetch(`${WEB}${DEVICES}`)
-        expect(headers.get("location") ?? "signed_out").toContain("signed_out")
+        const sentHome = await phone.fetch(`${WEB}${DEVICES}`)
+        const answer = `${sentHome.headers.get("location")} ${await sentHome.text()}`
+        expect(answer).toContain("/?error=signed_out")
+        expect(answer).not.toContain("This device")
       })
     })
 
-    test("a logged-out device stays gone when Back returns after many pages", async () => {
+    test("a session that ended in between leaves too, with the focus on the list", async () => {
+      await withDevices(async ({ laptop, phone, sql }) => {
+        await using view = await openView({ client: laptop })
+        await view.navigate(`${WEB}${DEVICES}`)
+        const logOut = button("Log out Safari on iPhone")
+        await view.evaluate(hydrated(logOut))
+        await sql`delete from session where token = ${secretOf(phone)}`
+        await view.evaluate(`${logOut}.focus()`)
+        await view.press("Enter")
+        await view.evaluate(until(`${ROWS}.length === 1`))
+        expect(await view.evaluate<string>(`document.activeElement.role`)).toBe("list")
+      })
+    })
+
+    const pages = ["/docs", "/", "/waitlist"]
+    const there = features.docs && features.waitlist
+    test.skipIf(!there)("a logged-out device stays gone when Back returns later", async () => {
       await withDevices(async ({ laptop }) => {
         await using view = await openView({ client: laptop })
         await view.navigate(`${WEB}${DEVICES}`)
@@ -105,8 +124,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)(
         await view.evaluate(hydrated(logOut))
         await view.evaluate(`${logOut}.click()`)
         await view.evaluate(until(`${ROWS}.length === 1`))
-        // WHY: Next keeps the last few pages with their state, so Back has to go past those.
-        const pages = ["/docs", "/", "/blog", "/hire", "/waitlist"]
+        // WHY: Next keeps the last three sections with their state, so Back has to go past those.
         for (const page of pages) {
           await view.evaluate(`window.next.router.push("${page}")`)
           await view.evaluate(until(`location.pathname === "${page}"`))
