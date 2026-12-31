@@ -7,7 +7,10 @@ const nextHeaders = { ...(await import(web.resolve("next/headers"))) }
 const client = { ...(await import("../../../../../../web/next/src/lib/api/client")) }
 const session = { "get-session": { $url: () => new URL("http://api.test/api/auth/get-session") } }
 
-mock.module("next/headers", () => ({ ...nextHeaders, headers: async () => new Headers() }))
+mock.module("next/headers", () => ({
+  ...nextHeaders,
+  headers: async () => new Headers({ cookie: "session=s", host: "app.test" }),
+}))
 mock.module("@/lib/api/client", () => ({
   ...client,
   apiClient: new Proxy(client.apiClient, {
@@ -40,6 +43,17 @@ describe("auth.api.getSession", () => {
       session: { id: "s" },
       user: { id: "u" },
     } as never)
+  })
+
+  test("the read carries the page's cookie and not its host, which another site's certificate refuses", async () => {
+    let sent = new Headers()
+    globalThis.fetch = (async (_url: URL, init?: RequestInit) => {
+      sent = new Headers(init?.headers)
+      return new Response("null")
+    }) as unknown as typeof fetch
+    await auth.api.getSession()
+    expect(sent.get("cookie")).toBe("session=s")
+    expect(sent.get("host")).toBeNull()
   })
 
   test("an API that is down throws instead of reading as signed out", async () => {

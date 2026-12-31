@@ -1,11 +1,12 @@
 import { isBanned } from "@packages/auth/access"
 import { features } from "@packages/config/site"
-import { cookies, headers } from "next/headers"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 
 import { apiUrl } from "@/lib/api/client"
 import { auth } from "@/lib/auth"
+import { forwardedHeaders } from "@/lib/auth/forwarded-headers"
 import { config } from "@/lib/config"
 
 export const assertDashboardAccess = cache(async () => {
@@ -19,11 +20,13 @@ export const assertDashboardAccess = cache(async () => {
     const lastOrgId = cookieStore.get(`last-active-org_${session.user.id}`)?.value
     if (lastOrgId) {
       const url = `${apiUrl}/api/auth/organization/set-active`
-      const reqHeaders = Object.fromEntries((await headers()).entries())
+      const reqHeaders = await forwardedHeaders()
+      reqHeaders.set("content-type", "application/json")
+      reqHeaders.set("origin", config.app.url)
       try {
         const response = await fetch(url, {
           body: JSON.stringify({ organizationId: lastOrgId }),
-          headers: { ...reqHeaders, "content-type": "application/json", origin: config.app.url },
+          headers: reqHeaders,
           method: "POST",
         })
         if (!response.ok) {
