@@ -18,7 +18,7 @@ type Refusal = { code: ErrorCode; message: string }
 type Checked = {
   alone: string[]
   refusal?: Refusal
-  self?: Pick<typeof user.$inferSelect, "banned" | "deleteAt" | "id" | "role">
+  self?: Pick<typeof user.$inferSelect, "banned" | "deleteAt" | "email" | "id" | "role">
 }
 
 const refused = (code: ErrorCode, message: string): { refusal: Refusal } => ({
@@ -29,7 +29,13 @@ const refused = (code: ErrorCode, message: string): { refusal: Refusal } => ({
 const check = async (tx: Transaction, id: string): Promise<Checked> => {
   // WHY: the owners and the account lock in id order, as the console's own writes do, so of the last two owners the second one waits and then reads the first one gone.
   const accounts = await tx
-    .select({ id: user.id, banned: user.banned, role: user.role, deleteAt: user.deleteAt })
+    .select({
+      id: user.id,
+      banned: user.banned,
+      email: user.email,
+      role: user.role,
+      deleteAt: user.deleteAt,
+    })
     .from(user)
     .where(or(eq(user.role, "owner"), eq(user.id, id)))
     .orderBy(asc(user.id))
@@ -138,16 +144,18 @@ export const keepAccount = async ({ impersonatedBy, userId }: Asker) => {
 
 const finishDeletion = async (id: string) => {
   try {
-    await db.transaction(async (tx) => {
+    const done = await db.transaction(async (tx) => {
       const { alone, refusal, self } = await check(tx, id)
       // WHY: read again under the lock, so Keep my account and a ban in the last second both count.
       if (!self || !isClosed(self)) return
-      if (!refusal) return erase(tx, id, alone)
-      // WHY: the sentence can name an organization, and the log holds no names.
-      const reason = refusal.code === "DELETE_REFUSED" ? refusal.message : refusal.code
-      logError(`[finish-deletions] ${id} stays: ${reason}`)
-      await tx.update(user).set({ deleteAt: null }).where(eq(user.id, id))
+      if (refusal) await tx.update(user).set({ deleteAt: null }).where(eq(user.id, id))
+      else await erase(tx, id, alone)
+      return { email: self.email, refusal }
     })
+    if (!done?.refusal) return
+    const { code, message } = done.refusal
+    // WHY: the sentence can name an organization, and the log holds no names.
+    logError(`[finish-deletions] ${id} stays: ${code === "DELETE_REFUSED" ? message : code}`)
   } catch (error) {
     logError(`[finish-deletions] ${id} failed:`, error)
     // WHY: to the end of the line, so an account that always fails never holds up the ones behind it.

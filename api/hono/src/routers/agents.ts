@@ -1,7 +1,6 @@
 import { auth } from "@packages/auth"
 import { site } from "@packages/config/site"
 import { db, logError, recordActivity, roleChangeSummary, user as userTable } from "@packages/db"
-import { env } from "@packages/env/api-hono"
 import { ACCOUNT_BLOCKED, ACCOUNT_DELETED } from "@packages/shared/errors"
 import { isAPIError } from "better-auth/api"
 import { makeSignature } from "better-auth/crypto"
@@ -11,6 +10,7 @@ import { setCookie } from "hono/cookie"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
 import { ApiError } from "@/lib/error"
+import { trustedOrigin } from "@/lib/origin"
 import { requireFeature } from "@/middlewares"
 
 const AGENT_EMAIL = site.agent.email
@@ -23,12 +23,7 @@ export const agentsRouter = new Hono()
       throw new ApiError(500, "AGENT_LOGIN_FAILED", message)
     }
 
-    const origin = c.req.header("origin")
-    if (!origin) throw new ApiError(403, "FORBIDDEN", "missing Origin header")
-    if (!env.HONO_TRUSTED_ORIGINS.includes(origin)) {
-      throw new ApiError(403, "FORBIDDEN", "untrusted Origin")
-    }
-    const dashboardUrl = `${origin}/dashboard`
+    const dashboardUrl = `${trustedOrigin(c)}/dashboard`
 
     const ctx = await auth.$context
     const existing = await ctx.internalAdapter.findUserByEmail(AGENT_EMAIL)

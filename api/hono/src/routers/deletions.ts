@@ -8,6 +8,7 @@ import type { Context } from "hono"
 import { z } from "zod"
 
 import { ApiError, MESSAGES } from "@/lib/error"
+import { trustedOrigin } from "@/lib/origin"
 import { route } from "@/lib/route"
 import { isoTimestamp } from "@/lib/schema"
 import { authMiddleware } from "@/middlewares"
@@ -18,6 +19,8 @@ const change = async (
   c: Context<{ Variables: Session }>,
   write: typeof keepAccount | typeof requestDeletion,
 ) => {
+  // WHY: these two take requests from the app's own pages.
+  trustedOrigin(c)
   const { headers } = c.req.raw
   // WHY: a change to an account reads the session from the database, and a renewal here would lose its cookie.
   const session = await auth.api.getSession({

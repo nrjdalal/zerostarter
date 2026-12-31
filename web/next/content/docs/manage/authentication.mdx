@@ -183,7 +183,7 @@ A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no ses
 
 ## Delete account
 
-A person asks for the deletion of their own account at the end of [Settings](/docs/manage/dashboard#settings), and the account goes 24 hours later (`DELETE_ACCOUNT_WAIT` in `packages/config/src/limits.ts`, which the texts read too). The wait leaves time for a change of mind, and to stop a mistake or fraud. Until then the person works on as before, and each dashboard page shows when the account goes, with **Keep my account**.
+A person asks for the deletion of their own account at the end of [Settings](/docs/manage/dashboard#settings), and the account goes 24 hours later (`DELETE_ACCOUNT_WAIT` in `packages/config/src/limits.ts`, which the dialog reads too). The wait leaves time for a change of mind, and to stop a mistake or fraud. Until then the person works on as before, and each dashboard page shows when the account goes, with **Keep my account**.
 
 One nullable column holds all of it, `delete_at` on `user`: empty for everybody else, and the time for a person who asked.
 
@@ -194,9 +194,11 @@ One nullable column holds all of it, `delete_at` on `user`: empty for everybody 
 | The time passes         | The account is closed at once: the API refuses it, and a page or a sign-in says "This account was deleted." |
 | The next run            | Asks every question of the request again, then deletes the account                                          |
 
+The two routes take requests from the app's own pages.
+
 They type their email address first. That guards against a slip, not against an attacker, since only the browser checks the typed address. The API checks the sign-in instead: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE`) is refused, and the dialog then asks the person to sign in again before they type. Better Auth's own `deleteUser`, which deletes at once, stays off.
 
-`packages/auth/src/delete-user.ts` holds the request and the deletion. Each runs in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. Both refuse the people below. The dialog shows the sentence (only one whose code is `DELETE_REFUSED` or `ONLY_ORGANIZATION_OWNER`, so give one of your own the first), and a refusal at the end keeps the account, clears the time and leaves a line in the API's log:
+`packages/auth/src/delete-user.ts` holds the request and the deletion. Each runs in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. Both refuse the people below. The dialog shows the sentence (only one whose code is `DELETE_REFUSED` or `ONLY_ORGANIZATION_OWNER`, so give one of your own the first), and a refusal at the end drops the request: the account opens again, the API's log gets a line, and the person asks again:
 
 - **The last console owner** who can still sign in. An owner who waits for their own deletion counts as gone, here and when the console changes a role or bans.
 - **The only owner of an organization with other members.** Another owner who can sign in is needed. The sentence names the organization. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
@@ -218,7 +220,13 @@ The request alone also refuses:
 
 **Your own data** goes along when its `user_id` column cascades (`references(() => user.id, { onDelete: "cascade" })`). For what no foreign key reaches, such as a stored file or a customer at a payment service, add the call to `finishDeletion` in `packages/auth/src/delete-user.ts`, after its transaction. Read what the call needs before `erase`, since the row is gone afterwards.
 
-**Emails.** The starter sends none. Once your project does, tell the person at both ends: in `requestDeletion` after its transaction, with the time and how to keep the account, and in `finishDeletion` after its transaction, to the address you read before `erase`.
+**Emails.** The starter sends none. Once your project does, there are three, all in `packages/auth/src/delete-user.ts` and each after its transaction, so that a mail that fails changes nothing:
+
+| Mail    | Where                                   | What is at hand                                   |
+| ------- | --------------------------------------- | ------------------------------------------------- |
+| Asked   | `requestDeletion`                       | The time. Say how to keep the account             |
+| Gone    | `finishDeletion`, with no `refusal`     | `done.email`, read before the row went            |
+| Refused | `finishDeletion`, beside the log's line | `done.email`, and the reason in `refusal.message` |
 
 **Other devices** see the line on their next page load, and are sent home once the account is closed.
 

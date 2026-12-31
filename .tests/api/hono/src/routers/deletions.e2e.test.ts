@@ -302,6 +302,28 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     expect(await waits(SEEDED_ID)).toBe(false)
   })
 
+  test("the two routes take requests from the app's own pages", async () => {
+    const person = await signInAs(sql, SEEDED_ID)
+    for (const method of ["DELETE", "POST"]) {
+      if (method === "DELETE") await goesIn(3600, SEEDED_ID)
+      else await sql`update "user" set delete_at = null where id = ${SEEDED_ID}`
+      const before = await waits(SEEDED_ID)
+      for (const origin of [
+        undefined,
+        "null",
+        "https://example.com",
+        "http://other.localhost:3000",
+      ]) {
+        const headers: HeadersInit = origin ? { origin } : {}
+        const { status } = await person.json("/api/deletions", { headers, method })
+        expect({ method, origin, status }).toEqual({ method, origin, status: 403 })
+        expect(await waits(SEEDED_ID)).toBe(before)
+      }
+      expect((await send(method, person)).status).toBe(200)
+      expect(await waits(SEEDED_ID)).toBe(!before)
+    }
+  })
+
   test("nobody else's answer holds the time, and the console's list does", async () => {
     await join("golden-shared", { [SEEDED_ID]: "member", [SEEDED_OWNER_ID]: "owner" })
     await sql`insert into invitation (id, inviter_id, organization_id, email, role, expires_at) values ('golden-sent', ${SEEDED_ID}, 'golden-shared', ${AGENT_EMAIL}, 'member', now() + interval '1 day')`
