@@ -44,13 +44,12 @@ const deviceName = (userAgent?: string | null) =>
 const Page = async () => {
   const { session } = await assertDashboardAccess()
   const sessions = await auth.api.listSessions()
-  const current = sessions?.find(({ id }) => id === session.id)
-  if (!sessions || !current) redirect("/?error=signed_out")
+  if (!sessions) redirect("/?error=signed_out")
 
   const now = new Date()
   // WHY: a session's token is its secret, so only the id and what the page shows reach the browser.
   const others = sessions
-    .filter((one) => one !== current)
+    .filter(({ id }) => id !== session.id)
     .toSorted((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
     .map(({ id, updatedAt, userAgent }) => ({
       id,
@@ -60,7 +59,7 @@ const Page = async () => {
 
   return (
     <PageShell>
-      <Devices current={deviceName(current.userAgent)} others={others} />
+      <Devices current={deviceName(session.userAgent)} others={others} />
     </PageShell>
   )
 }
