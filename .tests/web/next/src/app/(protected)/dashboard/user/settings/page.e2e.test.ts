@@ -9,6 +9,7 @@ import {
   removeSeededUser,
   SEEDED_EMAIL,
   SEEDED_ID,
+  SEEDED_OWNER_EMAIL,
   seedUser,
   signInAs,
   waitForBlocked,
@@ -47,6 +48,9 @@ const SECTION = `(() => {
   }
 })()`
 
+const call = (method: string) =>
+  `fetch("${API}/api/deletions", { body: JSON.stringify({ email: "${SEEDED_EMAIL}" }), credentials: "include", headers: { "content-type": "application/json" }, method: "${method}" }).then((r) => r.status)`
+
 // WHY: a press in another tab whose call lands after this tab's own, and before this tab reads the page again.
 const OVERTAKE = (method: string) => `(() => {
   const { fetch } = window
@@ -55,7 +59,7 @@ const OVERTAKE = (method: string) => `(() => {
     const answer = await fetch(...call)
     if (!answer.url.endsWith("/api/deletions")) return answer
     window.fetch = fetch
-    window.overtaken = (await fetch(answer.url, { credentials: "include", method: "${method}" })).status
+    window.overtaken = await ${call(method)}
     return answer
   }
 })()`
@@ -184,10 +188,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         const menu = USER_MENU.replace(AGENT_EMAIL, SEEDED_EMAIL)
         await view.evaluate(hydrated(menu))
         // WHY: a tab shares its cookies with this one, so the call stands for a press there.
-        const inAnotherTab = (method: string) =>
-          view.evaluate(
-            `fetch("${API}/api/deletions", { credentials: "include", method: "${method}" }).then((r) => r.status)`,
-          )
+        const inAnotherTab = (method: string) => view.evaluate(call(method))
         expect(await inAnotherTab("POST")).toBe(200)
         await view.evaluate(
           until(`document.querySelector('[role="menu"]') ?? void ${menu}.click()`),
@@ -260,6 +261,21 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
       })
     },
   )
+
+  test.skipIf(!POSTGRES_URL)("a request with another email is refused", async () => {
+    await withPerson(async (sql, person) => {
+      await using view = await openView({ client: person })
+      await openDialog(view)
+      await view.evaluate(`window.sameLoad = true`)
+      await sql`update "user" set email = ${SEEDED_OWNER_EMAIL} where id = ${SEEDED_ID}`
+      await view.evaluate(sendEmail(SEEDED_EMAIL))
+      const anew = `!window.sameLoad && document.querySelector("main")?.innerText.includes("${SEEDED_OWNER_EMAIL}")`
+      while (!(await view.evaluate(anew).catch(() => false))) await Bun.sleep(50)
+      const [{ waits }] =
+        await sql`select delete_at is not null as waits from "user" where id = ${SEEDED_ID}`
+      expect(waits).toBe(false)
+    })
+  })
 
   test.skipIf(!POSTGRES_URL)(
     "a sign-in that ended elsewhere is asked to sign in again, also after the dialog is opened anew",

@@ -114,23 +114,29 @@ const erase = async (tx: Transaction, id: string, alone: string[]) => {
   await tx.delete(user).where(eq(user.id, id))
 }
 
-export const requestDeletion = async ({ createdAt, impersonatedBy, userId }: Asker) => {
-  if (impersonatedBy) {
-    return refused("DELETE_REFUSED", "Only this person can delete their account.")
-  }
-  if (Date.now() - new Date(createdAt).getTime() > DELETE_ACCOUNT_SIGN_IN_AGE) {
-    return refused("SESSION_NOT_FRESH", SIGN_IN_AGAIN)
-  }
-  return db.transaction(async (tx) => {
+export const requestDeletion = async (
+  { createdAt, impersonatedBy, userId }: Asker,
+  typedEmail: string,
+) =>
+  db.transaction(async (tx) => {
     const { refusal, self } = await check(tx, userId)
+    // WHY: the server checks the typed email too, before any other answer.
+    if (typedEmail.trim().toLowerCase() !== self?.email.toLowerCase()) {
+      return refused("EMAIL_MISMATCH", "Type your own email address.")
+    }
+    if (impersonatedBy) {
+      return refused("DELETE_REFUSED", "Only this person can delete their account.")
+    }
+    if (Date.now() - new Date(createdAt).getTime() > DELETE_ACCOUNT_SIGN_IN_AGE) {
+      return refused("SESSION_NOT_FRESH", SIGN_IN_AGAIN)
+    }
     if (refusal) return { refusal }
     // WHY: a second request leaves the time of the first one.
-    if (self?.deleteAt) return { deleteAt: self.deleteAt }
+    if (self.deleteAt) return { deleteAt: self.deleteAt }
     const deleteAt = new Date(Date.now() + DELETE_ACCOUNT_WAIT)
     await tx.update(user).set({ deleteAt }).where(eq(user.id, userId))
     return { deleteAt }
   })
-}
 
 export const keepAccount = async ({ impersonatedBy, userId }: Asker) => {
   if (impersonatedBy) return refused("DELETE_REFUSED", "Only this person can keep their account.")

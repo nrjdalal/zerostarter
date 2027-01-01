@@ -56,11 +56,16 @@ export const DeleteAccountDialog = ({
   const [onlyOwner, setOnlyOwner] = useState(false)
   const form = useForm({
     defaultValues: { email: "" },
-    onSubmit: async () => {
+    onSubmit: async ({ value }) => {
       setError("")
-      const { error } = await unwrap(apiClient.deletions.$post())
+      const { error } = await unwrap(apiClient.deletions.$post({ json: value }))
       if (error) {
         const { code, message } = error
+        if (code === "EMAIL_MISMATCH") {
+          location.reload()
+          // WHY: the button stays busy until the page is gone.
+          return new Promise(() => {})
+        }
         setOnlyOwner(code === "ONLY_ORGANIZATION_OWNER")
         setError(
           code === "SESSION_NOT_FRESH" || code === "UNAUTHORIZED"

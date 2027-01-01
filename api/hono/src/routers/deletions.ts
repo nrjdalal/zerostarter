@@ -15,9 +15,15 @@ import { authMiddleware } from "@/middlewares"
 
 const answer = z.object({ deleteAt: isoTimestamp("2026-01-22T13:06:25.712Z").nullable() })
 
+const requestSchema = z.object({
+  email: z
+    .string()
+    .meta({ description: "The account's own email address", example: "jane@example.com" }),
+})
+
 const change = async (
   c: Context<{ Variables: Session }>,
-  write: typeof keepAccount | typeof requestDeletion,
+  write: (session: Session["session"]) => ReturnType<typeof keepAccount | typeof requestDeletion>,
 ) => {
   // WHY: these two take requests from the app's own pages.
   trustedOrigin(c)
@@ -52,12 +58,13 @@ export const deletionsRouter = new Hono<{ Variables: Session }>()
     "/",
     ...route({
       description:
-        "Ask for the deletion of your own account. It closes at the time in the answer, and until then you can keep it. A second request leaves the first time as it is.",
+        "Ask for the deletion of your own account, with its email address. It closes at the time in the answer, and until then you can keep it. A second request leaves the first time as it is.",
       errors: ["auth", "forbidden"],
+      json: requestSchema,
       ok: answer,
       tags: ["Deletions"],
     }),
-    (c) => change(c, requestDeletion),
+    (c) => change(c, (session) => requestDeletion(session, c.req.valid("json").email)),
   )
   .delete(
     "/",

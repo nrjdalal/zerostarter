@@ -31,15 +31,16 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
   let agentId = ""
   let sql: Bun.SQL
 
-  const send = async (method: string, client: Client) => {
-    const { body, status } = await client.send<{
+  const send = async (method: string, client: Client, body?: object) => {
+    const answer = await client.send<{
       data?: { deleteAt: string | null }
       error?: { code: string; message: string }
-    }>(method, "/api/deletions")
-    return { message: body.error?.message, status, deleteAt: body.data?.deleteAt }
+    }>(method, "/api/deletions", body)
+    const { data, error } = answer.body
+    return { message: error?.message, status: answer.status, deleteAt: data?.deleteAt }
   }
 
-  const ask = (client: Client) => send("POST", client)
+  const ask = (client: Client, email = SEEDED_EMAIL) => send("POST", client, { email })
   const keep = (client: Client) => send("DELETE", client)
 
   // WHY: nobody is signed in on this call, as on the schedule's own.
@@ -56,7 +57,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
 
   // WHY: the whole way of one account, with the wait taken out.
   const deleteAccount = async (client: Client, id: string) => {
-    const { message, status } = await ask(client)
+    const { message, status } = await ask(client, id === agentId ? AGENT_EMAIL : SEEDED_EMAIL)
     if (status === 200) {
       await goesIn(-1, id)
       await finish()
@@ -85,12 +86,13 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
   }
 
   const raceBothOwners = async () => {
-    const owners = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
+    const [one, two] = await Promise.all([signInAs(sql, SEEDED_ID), signInAs(sql, SEEDED_OWNER_ID)])
     const answers = await racing(
       sql,
       (writer) =>
         writer`select id from "user" where id in (${SEEDED_ID}, ${SEEDED_OWNER_ID}) order by id for update`,
-      ...owners.map((owner) => () => ask(owner)),
+      () => ask(one),
+      () => ask(two, SEEDED_OWNER_EMAIL),
     )
     expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 403])
     await goesIn(-1, SEEDED_ID, SEEDED_OWNER_ID)
@@ -149,7 +151,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
 
   test("the last owner who can sign in is refused", async () => {
     await sql`update "user" set role = 'owner', banned = true where id = ${SEEDED_ID}`
-    const { message, status } = await ask(agent)
+    const { message, status } = await ask(agent, AGENT_EMAIL)
     expect(status).toBe(403)
     expect(message).toBe("Make someone else a console owner first.")
     await goesIn(-1, agentId)
@@ -161,7 +163,11 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     await sql`update "user" set role = 'owner' where id = ${SEEDED_ID}`
     await goesIn(3600, SEEDED_ID)
     const last = "Make someone else a console owner first."
-    expect(await ask(agent)).toEqual({ message: last, status: 403, deleteAt: undefined })
+    expect(await ask(agent, AGENT_EMAIL)).toEqual({
+      message: last,
+      status: 403,
+      deleteAt: undefined,
+    })
     const waiting = await signInAs(sql, SEEDED_ID)
     for (const [path, change] of [
       ["role", { role: "user" }],
@@ -302,6 +308,28 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
     expect(await waits(SEEDED_ID)).toBe(false)
   })
 
+  test("a request with another email is refused", async () => {
+    const person = await signInAs(sql, SEEDED_ID)
+    const other = { message: "Type your own email address.", status: 403, deleteAt: undefined }
+    for (const email of ["", SEEDED_OWNER_EMAIL, `${SEEDED_EMAIL}.example`]) {
+      expect(await ask(person, email)).toEqual(other)
+    }
+    for (const body of [undefined, {}, { email: null }, { email: [SEEDED_EMAIL] }]) {
+      expect((await send("POST", person, body)).status).toBe(400)
+    }
+    // WHY: the email counts before every other answer.
+    await sql`delete from "user" where id = ${SEEDED_OWNER_ID}`
+    await sql`update "user" set email = ${SEEDED_OWNER_EMAIL}, banned = true where id = ${SEEDED_ID}`
+    expect(await ask(person)).toEqual(other)
+    await sql`update "user" set banned = false where id = ${SEEDED_ID}`
+    await sql`update session set created_at = now() - interval '2 days' where user_id = ${SEEDED_ID}`
+    expect(await ask(person)).toEqual(other)
+    expect(await waits(SEEDED_ID)).toBe(false)
+    await sql`update session set created_at = now() at time zone 'utc' where user_id = ${SEEDED_ID}`
+    expect((await ask(person, ` ${SEEDED_OWNER_EMAIL.toUpperCase()} `)).status).toBe(200)
+    expect(await waits(SEEDED_ID)).toBe(true)
+  })
+
   test("the two routes take requests from the app's own pages", async () => {
     const person = await signInAs(sql, SEEDED_ID)
     for (const method of ["DELETE", "POST"]) {
@@ -314,12 +342,17 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
         "https://example.com",
         "http://other.localhost:3000",
       ]) {
-        const headers: HeadersInit = origin ? { origin } : {}
-        const { status } = await person.json("/api/deletions", { headers, method })
+        const headers = new Headers({ "content-type": "application/json" })
+        if (origin) headers.set("origin", origin)
+        const { status } = await person.json("/api/deletions", {
+          body: JSON.stringify({ email: SEEDED_EMAIL }),
+          headers,
+          method,
+        })
         expect({ method, origin, status }).toEqual({ method, origin, status: 403 })
         expect(await waits(SEEDED_ID)).toBe(before)
       }
-      expect((await send(method, person)).status).toBe(200)
+      expect((await send(method, person, { email: SEEDED_EMAIL })).status).toBe(200)
       expect(await waits(SEEDED_ID)).toBe(!before)
     }
   })
@@ -370,7 +403,7 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
         ["GET", "/api/auth/organization/list"],
         ["POST", "/api/auth/organization/create", { name: "Golden New", slug: "golden-new" }],
         ["POST", "/api/auth/update-user", { name: "Golden New" }],
-        ["POST", "/api/deletions"],
+        ["POST", "/api/deletions", { email: SEEDED_EMAIL }],
         ["DELETE", "/api/deletions"],
       ] as const) {
         const { status } = await person.send(method, path, body)
