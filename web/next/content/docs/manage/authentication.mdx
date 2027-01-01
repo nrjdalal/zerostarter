@@ -196,7 +196,7 @@ One nullable column holds all of it, `delete_at` on `user`: empty for everybody 
 
 The two routes take requests from the app's own pages.
 
-They type their email address first, and the request carries it (`{ "email": "jane@example.com" }`). The server checks the typed email too. That guards against a slip. The API also checks the sign-in: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE`) is refused, and the dialog then asks the person to sign in again before they type. Better Auth's own `deleteUser`, which deletes at once, stays off.
+The person types their email address first, and the request carries it (`{ "email": "jane@example.com" }`). The server checks the typed email too. That guards against a slip. The API also checks the sign-in: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE`) is refused, and the dialog then asks the person to sign in again before they type. Better Auth's own `deleteUser`, which deletes at once, stays off.
 
 `packages/auth/src/delete-user.ts` holds the request and the deletion. Each runs in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. Both refuse the people below. The dialog shows the sentence (only one whose code is `DELETE_REFUSED`, `ONLY_ORGANIZATION_OWNER` or `TOO_MANY_REQUESTS`, so give one of your own the first), and a refusal at the end drops the request: the account opens again, the API's log gets a line, and the person asks again:
 
