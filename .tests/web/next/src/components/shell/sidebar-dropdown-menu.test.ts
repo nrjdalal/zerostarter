@@ -10,7 +10,7 @@ test("a collapsed sidebar names each dropdown and the dashboard's Documentation 
   const dashboard = await read("components/dashboard/sidebar.tsx")
   expect(dashboard).toContain('tooltip={activeOrg?.name ?? "Select Organization"}')
   expect(dashboard).toContain('tooltip="Documentation"')
-  expect(await read("components/shell/sidebar-user-menu.tsx")).toContain("tooltip={user.name}")
+  expect(await read("components/shell/sidebar-user-menu.tsx")).toContain("tooltip={shown}")
 })
 
 test("the sidebar dropdown unmounts its popup at once on a link item press, so a page kept hidden after the click cannot replay the close on return", async () => {

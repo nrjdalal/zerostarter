@@ -27,7 +27,9 @@ import {
 
 type Outcome = { id: string; ok: boolean; code?: string; message?: string }
 type Batch = { data: { results: Outcome[] } }
-type Users = { data: { users: { banned: boolean; email: string; id: string; role: string }[] } }
+type Users = {
+  data: { users: { banned: boolean; email: string; id: string; name: string; role: string }[] }
+}
 type Activity = { data: { events: unknown[]; total: number } }
 type Rules = { data: { rules: { id: string; value: string }[] } }
 type Signups = { data: { signups: { email: string; id: string }[] } }
@@ -100,6 +102,34 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
     expect(me && me.role).toBe("owner")
     expect(normalize(me)).toMatchSnapshot()
   })
+
+  test.skipIf(!POSTGRES_URL)(
+    "a person with no name is sorted and found by their email, in the users and as the author of a rule",
+    async () => {
+      await seedUser()
+      try {
+        await withSql(async (sql) => {
+          // WHY: an empty name would stand before LocalAgent, and this email stands after it
+          await sql`update "user" set name = '', email = 'zoe@example.com' where id = ${SEEDED_ID}`
+          const sorted = await agent.json<Users>("/api/v1/admin/users?sort=name&dir=asc")
+          await sql`update "user" set email = ${SEEDED_EMAIL} where id = ${SEEDED_ID}`
+          expect(sorted.body.data.users.at(-1)!.id).toBe(SEEDED_ID)
+          const found = await agent.json<Users>(`/api/v1/admin/users?q=${SEEDED_EMAIL}`)
+          expect(found.body.data.users.map(({ id, name }) => [id, name])).toEqual([[SEEDED_ID, ""]])
+          if (!features.allowlist) return
+          await sql`insert into allowlist (id, value, actor_id) values ('golden-by-seed', 'golden.rule@example.com', ${SEEDED_ID})`
+          try {
+            const rules = await agent.json<Rules>(`/api/v1/admin/allowlist?q=${SEEDED_EMAIL}`)
+            expect(rules.body.data.rules.map(({ id }) => id)).toEqual(["golden-by-seed"])
+          } finally {
+            await sql`delete from allowlist where id = 'golden-by-seed'`
+          }
+        })
+      } finally {
+        await removeSeededUser()
+      }
+    },
+  )
 
   test("an owner cannot change its own role", async () => {
     const { status, body } = await memberSet([agentId])

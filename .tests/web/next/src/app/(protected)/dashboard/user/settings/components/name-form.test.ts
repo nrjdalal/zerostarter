@@ -22,7 +22,7 @@ const { toast } = await import("../../../../../../../../../../web/next/src/compo
 const { NameForm } =
   await import("../../../../../../../../../../web/next/src/app/(protected)/dashboard/user/settings/components/name-form")
 
-const mount = (refresh = () => {}) => {
+const mount = (refresh = () => {}, props: object = { name: "Jane Doe" }) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
   flushSync(() =>
@@ -30,7 +30,7 @@ const mount = (refresh = () => {}) => {
       createElement(
         AppRouterContext.Provider,
         { value: { refresh } },
-        createElement(NameForm, { name: "Jane Doe" }),
+        createElement(NameForm, props),
       ),
     ),
   )
@@ -120,6 +120,41 @@ test.each([
   end()
   add.mockRestore()
   expect(result).toEqual({ ...expected, text: typed })
+})
+
+test("a first name is saved with no word of an update, since the page itself follows", async () => {
+  status = 200
+  names.length = 0
+  const add = spyOn(toast, "add")
+  const refresh = mock(() => {})
+  const { end, host, send, type } = mount(refresh, {
+    name: "",
+    label: "Your name",
+    submit: "Continue",
+  })
+  const words = [
+    host.querySelector("label")!.textContent,
+    host.querySelector("button")!.textContent,
+  ]
+  type(" Jane Roe")
+  send()
+  await settle()
+  const toasts = add.mock.calls.length
+  end()
+  add.mockRestore()
+  expect({ names, refreshes: refresh.mock.calls.length, toasts, words }).toEqual({
+    names: ["Jane Roe"],
+    refreshes: 1,
+    toasts: 0,
+    words: ["Your name", "Continue"],
+  })
+})
+
+test("PostHog records nothing of the field", () => {
+  const { end, input } = mount()
+  const isLeftOut = input.classList.contains("ph-no-capture")
+  end()
+  expect(isLeftOut).toBe(true)
 })
 
 test("an error waits for the first send", async () => {

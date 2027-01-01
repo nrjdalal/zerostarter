@@ -41,7 +41,10 @@ export const usersColumns = (
   onSetStatus: (users: ConsoleUser[], banned: boolean) => void,
 ): ColumnDef<Features, ConsoleUser, unknown>[] => [
   selectColumn((row) => row.email),
-  textColumn("name", "Name", { className: "font-medium" }),
+  textColumn("name", "Name", {
+    className: "font-medium",
+    value: (row) => row.name || row.email,
+  }),
   textColumn("email", "Email", { className: "text-muted-foreground" }),
   textColumn("banned", "Status", {
     id: "status",

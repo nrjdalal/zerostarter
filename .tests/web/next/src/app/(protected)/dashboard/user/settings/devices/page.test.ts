@@ -40,7 +40,7 @@ beforeEach(() => {
       ? list()
       : Response.json({
           session: gate,
-          user: { id: "ada" },
+          user: { id: "ada", name: "Ada" },
         })) as unknown as typeof fetch
 })
 
