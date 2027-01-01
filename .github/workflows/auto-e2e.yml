@@ -36,6 +36,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Start Chrome once
+        id: chrome
+        # WHY: a new machine reads Chrome from a slow disk at its first start, often for 10 s, and the first test that opens a page would pay that out of its own 30 s
+        background: true
+        run: timeout -s KILL 60 google-chrome --headless --disable-gpu --dump-dom about:blank || true
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
@@ -56,8 +62,8 @@ jobs:
       - name: Migrate
         run: bun run db:migrate
 
-      - name: Wait for the images
-        wait: images
+      - name: Wait for the images and Chrome
+        wait: [chrome, images]
 
       - name: Start the stack
         run: $COMPOSE up -d --wait api web
