@@ -1,6 +1,7 @@
 import type { Session } from "@packages/auth"
 import { auth, finishDeletions, keepAccount, requestDeletion } from "@packages/auth"
 import { isClosed } from "@packages/auth/access"
+import { MAX_EMAIL_LENGTH } from "@packages/config/limits"
 import { env } from "@packages/env/api-hono"
 import { constantTimeEqual } from "better-auth/crypto"
 import { Hono } from "hono"
@@ -18,6 +19,7 @@ const answer = z.object({ deleteAt: isoTimestamp("2026-01-22T13:06:25.712Z").nul
 const requestSchema = z.object({
   email: z
     .string()
+    .max(MAX_EMAIL_LENGTH)
     .meta({ description: "The account's own email address", example: "jane@example.com" }),
 })
 

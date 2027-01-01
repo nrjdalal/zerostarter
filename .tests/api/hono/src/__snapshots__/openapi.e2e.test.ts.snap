@@ -471,6 +471,7 @@ const { data, error } = await unwrap(apiClient.deletions.$delete())"
                   "email": {
                     "description": "The account's own email address",
                     "example": "jane@example.com",
+                    "maxLength": 254,
                     "type": "string",
                   },
                 },
