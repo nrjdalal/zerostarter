@@ -1,3 +1,21 @@
+## v0.1.80
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.79...v0.1.80)
+
+### 🚀 Enhancements
+
+- **auth:** Deleting an account becomes a request that waits 24 hours ([#1397](https://github.com/nrjdalal/zerostarter/pull/1397))
+
+### 🩹 Fixes
+
+- **auth:** Stop sending the page's host to the api with a session read ([#1394](https://github.com/nrjdalal/zerostarter/pull/1394))
+- **web:** The devices have a page of their own, so Settings no longer jumps ([#1396](https://github.com/nrjdalal/zerostarter/pull/1396))
+- **ci:** Start chrome once while the images build ([#1398](https://github.com/nrjdalal/zerostarter/pull/1398))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.79
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.78...v0.1.79)
