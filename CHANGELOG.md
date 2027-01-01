@@ -1,3 +1,15 @@
+## v0.1.81
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.80...v0.1.81)
+
+### 🚀 Enhancements
+
+- **web:** Open tabs follow the signed-in person ([#1399](https://github.com/nrjdalal/zerostarter/pull/1399))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.80
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.79...v0.1.80)
