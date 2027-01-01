@@ -18,7 +18,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api"
 import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
-import { deleteUser } from "@/delete-user"
+import { finishOnSignIn } from "@/delete-user"
 import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
@@ -56,6 +56,8 @@ if (isPrivate && !env.HONO_WEB_URL && nonApiOrigins.length === 0) {
     `[auth] inferred the web origin as the first non-api HONO_TRUSTED_ORIGINS entry (${webOrigin}), but ${nonApiOrigins.length} distinct non-api origins are trusted. Set HONO_WEB_URL to pin it explicitly.`,
   )
 }
+
+export { finishDeletions, keepAccount, requestDeletion } from "@/delete-user"
 
 export type SocialProvider = "github" | "google"
 export type AuthProvider = SocialProvider | "magic-link"
@@ -110,7 +112,13 @@ export const auth = betterAuth({
   }),
   databaseHooks: {
     session: {
-      create: { after: recordLastActive, before: grantConsoleAccessOnSignIn },
+      create: {
+        after: recordLastActive,
+        before: async (session) => {
+          await finishOnSignIn(session.userId)
+          return grantConsoleAccessOnSignIn(session)
+        },
+      },
       update: { after: recordLastActive },
     },
     user: {
@@ -128,7 +136,6 @@ export const auth = betterAuth({
           }
         },
       },
-      delete: { before: deleteUser },
     },
   },
   hooks: {
@@ -154,7 +161,7 @@ export const auth = betterAuth({
       enabled: true,
       maxAge: 300,
     },
-    // WHY: Better Auth lists devices only for a sign-in younger than freshAge, a day by default, and a sign-in never gets younger, so the settings page would lose the list on its second day.
+    // WHY: by default Better Auth refuses to list a person's sessions or unlink a sign-in method a day after the sign-in, and a sign-in never gets younger.
     freshAge: 0,
   },
   trustedOrigins: env.HONO_TRUSTED_ORIGINS,
@@ -187,7 +194,6 @@ export const auth = betterAuth({
       ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
       : {}),
   },
-  user: { ...schemaOptions.user, deleteUser: { enabled: true } },
 })
 
 // Magic-link sign-in shows in the UI only when its server plugin is registered; add `magicLink({ sendMagicLink })` to `plugins` in @/schema (and implement the sender) to enable it.

@@ -1,3 +1,15 @@
+## v0.1.79
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.78...v0.1.79)
+
+### 🩹 Fixes
+
+- **web:** Buttons, menu items and switches show the pointer ([#1392](https://github.com/nrjdalal/zerostarter/pull/1392))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.78
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.77...v0.1.78)

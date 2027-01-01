@@ -81,10 +81,14 @@ exports[`the OpenAPI document is the contract 1`] = `
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -131,10 +135,14 @@ exports[`the OpenAPI document is the contract 1`] = `
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -173,6 +181,875 @@ exports[`the OpenAPI document is the contract 1`] = `
 "import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(apiClient.auth.providers.$get())"
+,
+          },
+        ],
+      },
+    },
+    "/api/deletions": {
+      "delete": {
+        "description": "Take the request back and keep your own account",
+        "operationId": "deleteApiDeletions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleteAt": {
+                          "anyOf": [
+                            {
+                              "example": "<timestamp>",
+                              "format": "date-time",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                      },
+                      "required": [
+                        "deleteAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Signed out. Sign in again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Signed out. Sign in again.",
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Your role can't do this.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Your role can't do this.",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too many tries. Wait a minute.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too many tries. Wait a minute.",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Something went wrong. Try again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Something went wrong. Try again.",
+          },
+        },
+        "tags": [
+          "Deletions",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.deletions.$delete())"
+,
+          },
+        ],
+      },
+      "post": {
+        "description": "Ask for the deletion of your own account, with its email address. It closes at the time in the answer, and until then you can keep it. A second request leaves the first time as it is.",
+        "operationId": "postApiDeletions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "description": "The account's own email address",
+                    "example": "jane@example.com",
+                    "maxLength": 254,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "email",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleteAt": {
+                          "anyOf": [
+                            {
+                              "example": "<timestamp>",
+                              "format": "date-time",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                      },
+                      "required": [
+                        "deleteAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "issues": [
+                      {
+                        "message": "Invalid email address",
+                        "path": [
+                          "email",
+                        ],
+                      },
+                    ],
+                    "message": "Some details are wrong.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "type": "string",
+                              },
+                              "path": {
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                  ],
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "message",
+                              "path",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Some details are wrong.",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Signed out. Sign in again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Signed out. Sign in again.",
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Your role can't do this.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Your role can't do this.",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too many tries. Wait a minute.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too many tries. Wait a minute.",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Something went wrong. Try again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Something went wrong. Try again.",
+          },
+        },
+        "tags": [
+          "Deletions",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.deletions.$post({ json: { email: "jane@example.com" } }))"
+,
+          },
+        ],
+      },
+    },
+    "/api/deletions/finish": {
+      "post": {
+        "description": "Delete the accounts whose time has passed. The hourly schedule calls it. It takes no input, and with CRON_SECRET set it answers 401 without it.",
+        "operationId": "postApiDeletionsFinish",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "example": "ok",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Signed out. Sign in again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Signed out. Sign in again.",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too many tries. Wait a minute.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too many tries. Wait a minute.",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Something went wrong. Try again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Something went wrong. Try again.",
+          },
+        },
+        "tags": [
+          "Deletions",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.deletions.finish.$post())"
 ,
           },
         ],
@@ -249,10 +1126,14 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -299,10 +1180,14 @@ const { data, error } = await unwrap(apiClient.auth.providers.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -552,10 +1437,14 @@ socket.addEventListener("message", (event) => {
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -627,10 +1516,14 @@ socket.addEventListener("message", (event) => {
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -677,10 +1570,14 @@ socket.addEventListener("message", (event) => {
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -727,10 +1624,14 @@ socket.addEventListener("message", (event) => {
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -777,10 +1678,14 @@ socket.addEventListener("message", (event) => {
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -971,10 +1876,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1046,10 +1955,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1096,10 +2009,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1146,10 +2063,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1196,10 +2117,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1443,10 +2368,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1518,10 +2447,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1568,10 +2501,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1618,10 +2555,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1668,10 +2609,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1843,10 +2788,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1918,10 +2867,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -1968,10 +2921,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2018,10 +2975,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2068,10 +3029,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2118,10 +3083,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2282,6 +3251,18 @@ const { data, error } = await unwrap(
                                 "format": "date-time",
                                 "type": "string",
                               },
+                              "deleteAt": {
+                                "anyOf": [
+                                  {
+                                    "example": "<timestamp>",
+                                    "format": "date-time",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "email": {
                                 "example": "user@example.com",
                                 "type": "string",
@@ -2337,6 +3318,7 @@ const { data, error } = await unwrap(
                               "image",
                               "role",
                               "createdAt",
+                              "deleteAt",
                             ],
                             "type": "object",
                           },
@@ -2390,10 +3372,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2465,10 +3451,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2515,10 +3505,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2565,10 +3559,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2615,10 +3613,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2820,10 +3822,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2895,10 +3901,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2945,10 +3955,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -2995,10 +4009,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3045,10 +4063,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3244,10 +4266,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3319,10 +4345,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3369,10 +4399,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3419,10 +4453,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3469,10 +4507,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3663,10 +4705,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3738,10 +4784,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3788,10 +4838,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3838,10 +4892,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -3888,10 +4946,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4098,10 +5160,14 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4173,10 +5239,14 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4223,10 +5293,14 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4273,10 +5347,14 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4323,10 +5401,14 @@ const { data, error } = await unwrap(apiClient.v1.admin.waitlist.$delete({ json:
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4470,10 +5552,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4520,10 +5606,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4570,10 +5660,14 @@ const { data, error } = await unwrap(
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4612,6 +5706,567 @@ const { data, error } = await unwrap(
 "import { apiClient, unwrap } from "@/lib/api/client"
 
 const { data, error } = await unwrap(apiClient.v1.session.$get())"
+,
+          },
+        ],
+      },
+    },
+    "/api/v1/sessions": {
+      "delete": {
+        "description": "End one of your other sessions. \`ended\` is false when you have no such session, so nothing ended.",
+        "operationId": "deleteApiV1Sessions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "id": {
+                    "example": "<id>",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "id",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ended": {
+                          "example": true,
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "ended",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "issues": [
+                      {
+                        "message": "Invalid email address",
+                        "path": [
+                          "email",
+                        ],
+                      },
+                    ],
+                    "message": "Some details are wrong.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "type": "string",
+                              },
+                              "path": {
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                  ],
+                                },
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "message",
+                              "path",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Some details are wrong.",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Signed out. Sign in again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Signed out. Sign in again.",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too many tries. Wait a minute.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too many tries. Wait a minute.",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Something went wrong. Try again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Something went wrong. Try again.",
+          },
+        },
+        "tags": [
+          "v1",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.v1.sessions.$delete({ json: { id: "6kpGKXeJAKfB4MERWrfdyFdKd1ZB0Czo" } }))"
+,
+          },
+        ],
+      },
+      "get": {
+        "description": "List your other sessions. \`more\` says that some are left out.",
+        "operationId": "getApiV1Sessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "more": {
+                          "example": false,
+                          "type": "boolean",
+                        },
+                        "sessions": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "example": "<id>",
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "example": "<timestamp>",
+                                "format": "date-time",
+                                "type": "string",
+                              },
+                              "userAgent": {
+                                "example": "Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36",
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
+                            },
+                            "required": [
+                              "id",
+                              "userAgent",
+                              "updatedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                      },
+                      "required": [
+                        "more",
+                        "sessions",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "OK",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Signed out. Sign in again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Signed out. Sign in again.",
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Too many tries. Wait a minute.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Too many tries. Wait a minute.",
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Something went wrong. Try again.",
+                  },
+                },
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AGENT_LOGIN_FAILED",
+                            "BAD_REQUEST",
+                            "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
+                            "ERROR",
+                            "FORBIDDEN",
+                            "INTERNAL_SERVER_ERROR",
+                            "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
+                            "TOO_MANY_REQUESTS",
+                            "UNAUTHORIZED",
+                            "VALIDATION_ERROR",
+                          ],
+                          "type": "string",
+                        },
+                        "message": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Something went wrong. Try again.",
+          },
+        },
+        "tags": [
+          "v1",
+        ],
+        "x-codeSamples": [
+          {
+            "label": "hono/client",
+            "lang": "typescript",
+            "source": 
+"import { apiClient, unwrap } from "@/lib/api/client"
+
+const { data, error } = await unwrap(apiClient.v1.sessions.$get())"
 ,
           },
         ],
@@ -4706,10 +6361,14 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4756,10 +6415,14 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4806,10 +6469,14 @@ const { data, error } = await unwrap(apiClient.v1.session.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4907,10 +6574,14 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -4957,10 +6628,14 @@ const { data, error } = await unwrap(apiClient.v1.user.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -5087,10 +6762,14 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -5162,10 +6841,14 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",
@@ -5212,10 +6895,14 @@ const { data, error } = await unwrap(apiClient.waitlist.$get())"
                             "AGENT_LOGIN_FAILED",
                             "BAD_REQUEST",
                             "CONFLICT",
+                            "DELETE_REFUSED",
+                            "EMAIL_MISMATCH",
                             "ERROR",
                             "FORBIDDEN",
                             "INTERNAL_SERVER_ERROR",
                             "NOT_FOUND",
+                            "ONLY_ORGANIZATION_OWNER",
+                            "SESSION_NOT_FRESH",
                             "TOO_MANY_REQUESTS",
                             "UNAUTHORIZED",
                             "VALIDATION_ERROR",

@@ -6,7 +6,7 @@ import type { Hono } from "hono"
 import { WebSocketServer } from "ws"
 
 // On Vercel we serve WebSockets through the Node adapter (@hono/node-server + ws), the setup Vercel documents for Hono; everywhere else (local, Docker/self-host) Bun.serve() owns the socket via @hono/bun.
-const onVercel = process.env.VERCEL === "1"
+export const onVercel = process.env.VERCEL === "1"
 
 // WHY: Bun is process 1 in the image, where a SIGTERM with no handler is ignored, so each stop took Docker's whole 10 s. Requests under way get their answer first; waiting for stop() itself would also wait for every open WebSocket.
 let server: Server<unknown> | undefined

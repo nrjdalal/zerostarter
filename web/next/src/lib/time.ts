@@ -1,3 +1,19 @@
+// WHY: LocalTime sends this function's own text to the browser, so it uses nothing from outside itself, and the parts are joined by hand, since a browser's own order and month names change with its language.
+export const dayAndTime = (value: Date | string, timeZone?: string): string => {
+  const format = new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+    minute: "2-digit",
+    month: "short",
+    timeZone,
+    year: "2-digit",
+  })
+  const parts = format.formatToParts(new Date(value)).map(({ type, value }) => [type, value])
+  const { day, hour, minute, month, year } = Object.fromEntries(parts)
+  return `${day} ${month} ${year}, ${hour}:${minute}`
+}
+
 // How long ago, in the reader's own words. Locale-aware through Intl rather than hand-built strings, so a non-English reader gets their own phrasing for free.
 // `now` is a parameter rather than read inside, which keeps it pure and testable and stops a clock from leaking into a render.
 const UNITS: [Intl.RelativeTimeFormatUnit, number, number][] = [

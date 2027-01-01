@@ -7,5 +7,11 @@ export const AVATAR_ORIGINS = [
   "https://lh3.googleusercontent.com",
 ]
 
-// WHY: the API refuses to delete an account on an older sign-in, and Settings asks for a new one before any typing, so both read this one age.
+// WHY: more accounts than a normal day closes, and few enough for one run of the hourly job.
+export const DELETE_ACCOUNT_RUN_LIMIT = 200
+
+// WHY: the API refuses to take a deletion request on an older sign-in, and Settings asks for a new one before any typing, so both read this one age.
 export const DELETE_ACCOUNT_SIGN_IN_AGE = 24 * 60 * 60 * 1000
+
+// WHY: time for a change of mind, and to stop a mistake or fraud. The dialog counts its time from this, and the docs write it out as 24 hours.
+export const DELETE_ACCOUNT_WAIT = 24 * 60 * 60 * 1000

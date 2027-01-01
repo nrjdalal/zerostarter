@@ -117,18 +117,22 @@ The codes are the `ErrorCode` union in `packages/shared/src/errors.ts`: the sing
 
 A sentence is exported from there too, each from a small file of its own in `packages/shared/src/errors/`, only when the API answers with it and the web also says it by itself: a page broke, a form checks before it sends, a sign-in comes back with only a code in the address, or Better Auth answered in its own words. The web shows any other sentence as the API sent it, so it holds no copy.
 
-| Code                    | Status   | When                                                         |
-| ----------------------- | -------- | ------------------------------------------------------------ |
-| `AGENT_LOGIN_FAILED`    | 500      | Local agent sign-in failed (`agents.ts`)                     |
-| `BAD_REQUEST`           | 400      | Malformed JSON / form-data body (Hono `HTTPException`)       |
-| `CONFLICT`              | 409      | The value already exists, or the row changed mid-request     |
-| `ERROR`                 | (varies) | `HTTPException` whose status isn't mapped to a code          |
-| `FORBIDDEN`             | 403      | Insufficient permissions (e.g. `/headers` outside local/dev) |
-| `INTERNAL_SERVER_ERROR` | 500      | Unhandled server error                                       |
-| `NOT_FOUND`             | 404      | The route or the addressed resource does not exist           |
-| `TOO_MANY_REQUESTS`     | 429      | Rate limit exceeded                                          |
-| `UNAUTHORIZED`          | 401      | Missing or invalid session                                   |
-| `VALIDATION_ERROR`      | 400      | Zod schema validation failed                                 |
+| Code                      | Status   | When                                                          |
+| ------------------------- | -------- | ------------------------------------------------------------- |
+| `AGENT_LOGIN_FAILED`      | 500      | Local agent sign-in failed (`agents.ts`)                      |
+| `BAD_REQUEST`             | 400      | Malformed JSON / form-data body (Hono `HTTPException`)        |
+| `CONFLICT`                | 409      | The value already exists, or the row changed mid-request      |
+| `DELETE_REFUSED`          | 403      | An account that can't be deleted or kept, in the message      |
+| `EMAIL_MISMATCH`          | 403      | A deletion with an email address other than the account's own |
+| `ERROR`                   | (varies) | `HTTPException` whose status isn't mapped to a code           |
+| `FORBIDDEN`               | 403      | Insufficient permissions (e.g. `/headers` outside local/dev)  |
+| `INTERNAL_SERVER_ERROR`   | 500      | Unhandled server error                                        |
+| `NOT_FOUND`               | 404      | The route or the addressed resource does not exist            |
+| `ONLY_ORGANIZATION_OWNER` | 403      | A deletion by the only owner of an organization with others   |
+| `SESSION_NOT_FRESH`       | 403      | A deletion by a person who signed in more than a day ago      |
+| `TOO_MANY_REQUESTS`       | 429      | Rate limit exceeded                                           |
+| `UNAUTHORIZED`            | 401      | Missing or invalid session                                    |
+| `VALIDATION_ERROR`        | 400      | Zod schema validation failed                                  |
 
 ### Validation errors
 
@@ -166,7 +170,7 @@ The limiter keys each request by user id, then API key, then IP, and gives authe
 
 ### Auth
 
-`authMiddleware` (on `/api/v1/*`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter.
+`authMiddleware` (on `/api/v1/*` and `DELETE /api/deletions`) reads the session from request headers via Better Auth, returns `401 UNAUTHORIZED` when there is none, and otherwise sets `session` and `user` on the context (typed by the `{ Variables: Session }` generic) for downstream handlers. It also swaps in the 2× per-user rate limiter.
 
 ### The console gate
 

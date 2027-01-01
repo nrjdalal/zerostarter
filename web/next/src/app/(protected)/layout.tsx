@@ -5,6 +5,7 @@ import { Suspense } from "react"
 import type { ReactNode } from "react"
 
 import { LoadingScreen } from "@/components/common/loading-screen"
+import { PendingDeletionContext } from "@/components/dashboard/pending-deletion"
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
@@ -26,14 +27,16 @@ const Gate = async ({ children }: { children: ReactNode }) => {
   const saved = readOrgName((await cookies()).get(ORG_NAME_COOKIE)?.value, session.session)
 
   return (
-    <SidebarShell
-      header={features.organizations ? <OrgSwitcher saved={saved} /> : undefined}
-      footer={
-        <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
-      }
-    >
-      {children}
-    </SidebarShell>
+    <PendingDeletionContext value={!!session.user.deleteAt}>
+      <SidebarShell
+        header={features.organizations ? <OrgSwitcher saved={saved} /> : undefined}
+        footer={
+          <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
+        }
+      >
+        {children}
+      </SidebarShell>
+    </PendingDeletionContext>
   )
 }
 

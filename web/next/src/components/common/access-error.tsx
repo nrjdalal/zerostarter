@@ -1,4 +1,4 @@
-import { ACCOUNT_BLOCKED, OUR_FAULT, SIGNED_OUT } from "@packages/shared/errors"
+import { ACCOUNT_BLOCKED, ACCOUNT_DELETED, OUR_FAULT, SIGNED_OUT } from "@packages/shared/errors"
 import { RiCloseCircleLine, RiCloseLine } from "@remixicon/react"
 import type { ReactNode } from "react"
 
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 // WHY: the code in the address only picks a sentence from here, so a person never reads a code.
 const signInWords = new Map([
   ["access_denied", "Sign-in stopped. Try again."],
+  ["ACCOUNT_DELETED", ACCOUNT_DELETED],
   ["BANNED_USER", ACCOUNT_BLOCKED],
   // KEEP ORDER: a code, then its words
   ["email_not_found", "Use an account with an email."],

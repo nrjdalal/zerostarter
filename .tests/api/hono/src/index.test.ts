@@ -121,6 +121,7 @@ test("the OpenAPI spec documents the query params and the body of every validate
   expect((await run(SPEC_PROBE)).answer).toMatchObject({
     "DELETE /api/v1/admin/allowlist": json,
     "DELETE /api/v1/admin/waitlist": json,
+    "DELETE /api/v1/sessions": json,
     "GET /api/v1/admin/activity": query("dir", "page", "perPage", "q", "action"),
     "GET /api/v1/admin/allowlist": query("dir", "page", "perPage", "q", "kind", "sort"),
     "GET /api/v1/admin/users": query("dir", "page", "perPage", "q", "role", "sort"),

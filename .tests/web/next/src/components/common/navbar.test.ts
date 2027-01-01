@@ -65,7 +65,9 @@ describe("navbar session read", () => {
     expect(navbar).not.toContain("useSession")
   })
 
-  test("shows Login to a banned account, whose session a ban written by hand keeps", () => {
-    expect(navbar).toContain("session?.user && !isBanned(session.user) ?")
+  test("shows Login to a banned or closed account, whose session is still there", () => {
+    expect(navbar).toContain(
+      "session?.user && !isBanned(session.user) && !isClosed(session.user) ?",
+    )
   })
 })
