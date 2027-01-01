@@ -1,10 +1,17 @@
 "use client"
 
 import { site } from "@packages/config/site"
+import dynamic from "next/dynamic"
 
-import { NameForm } from "@/app/(protected)/dashboard/user/settings/components/name-form"
 import { Button } from "@/components/ui/button"
 import { useLogOut } from "@/hooks/use-log-out"
+
+// WHY: the layout of every dashboard page brings this file along, so the form loads only for a person who is asked.
+const NameForm = dynamic(async () => {
+  const { NameForm } =
+    await import("@/app/(protected)/dashboard/user/settings/components/name-form")
+  return NameForm
+})
 
 export const AskName = () => {
   const { isLoggingOut, logOut } = useLogOut()

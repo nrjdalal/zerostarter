@@ -75,11 +75,11 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
   describe.skipIf(!POSTGRES_URL)("a person with no name", () => {
     test("gets the field in place of each page, and nothing of the page is in the answer", async () => {
       await withNameless(async (person, sql) => {
-        expect(await load(person, "/dashboard")).toMatch(ASKS)
+        expect(await load(person, "/dashboard")).toContain("Your name")
         for (const read of [load, navigate])
           for (const [path, shown] of PAGES) {
             const answer = await read(person, path)
-            expect(answer).toMatch(ASKS)
+            expect(answer).toContain(read === load ? "Your name" : "AskName")
             for (const part of [shown, "page-header", SEEDED_EMAIL])
               expect(answer).not.toContain(part)
           }
