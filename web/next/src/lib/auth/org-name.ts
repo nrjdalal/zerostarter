@@ -1,4 +1,4 @@
-import { tellOpenTabs } from "@/lib/auth/open-tabs"
+import { hidePage, tellOpenTabs } from "@/lib/auth/open-tabs"
 
 export const ORG_NAME_COOKIE = "org-name"
 
@@ -30,11 +30,7 @@ export const leaveSignedOut = () => {
   tellOpenTabs(null)
   // WHY: a page with an unload listener is not kept. Chromium, the one with featurePolicy, retires that event and logs an error for it
   if (!("featurePolicy" in document)) window.addEventListener("unload", () => {})
-  // WHY: the theme's background is the body's, so the empty page takes it over
-  document.documentElement.classList.add("bg-background")
-  document.body.hidden = true
-  for (const shown of ["pageshow", "popstate"])
-    window.addEventListener(shown, () => window.location.reload())
+  hidePage()
   window.location.assign("/")
 }
 
