@@ -400,8 +400,13 @@ describe.skipIf(!enabled || !POSTGRES_URL)("deleting your own account", () => {
         ["DELETE", "/api/v1/sessions", { id: "golden-session" }],
         ["GET", "/api/v1/admin/users"],
         ["GET", "/api/auth/list-sessions"],
-        ["GET", "/api/auth/organization/list"],
-        ["POST", "/api/auth/organization/create", { name: "Golden New", slug: "golden-new" }],
+        // WHY: with organizations off, these answer 404 to everybody.
+        ...(features.organizations
+          ? ([
+              ["GET", "/api/auth/organization/list"],
+              ["POST", "/api/auth/organization/create", { name: "Golden New", slug: "golden-new" }],
+            ] as const)
+          : []),
         ["POST", "/api/auth/update-user", { name: "Golden New" }],
         ["POST", "/api/deletions", { email: SEEDED_EMAIL }],
         ["DELETE", "/api/deletions"],
