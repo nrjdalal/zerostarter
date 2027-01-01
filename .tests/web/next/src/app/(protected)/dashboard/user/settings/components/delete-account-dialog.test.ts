@@ -25,7 +25,8 @@ const refresh = mock(() => {})
 
 const open = (more: object) => {
   const root = createRoot(document.createElement("div"))
-  const props = { email: "jane@example.com", open: true, setOpen: () => {}, signInAgain: false }
+  const note = { current: null }
+  const props = { email: "jane@example.com", note, open: true, setOpen() {}, signInAgain: false }
   const dialog = createElement(DeleteAccountDialog, { ...props, ...more })
   flushSync(() =>
     root.render(createElement(AppRouterContext.Provider, { value: { refresh } }, dialog)),

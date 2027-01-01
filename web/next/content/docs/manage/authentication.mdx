@@ -183,7 +183,7 @@ A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no ses
 
 ## Delete account
 
-A person asks for the deletion of their own account at the end of [Settings](/docs/manage/dashboard#settings), and the account goes 24 hours later (`DELETE_ACCOUNT_WAIT` in `packages/config/src/limits.ts`, which the dialog reads too). The wait leaves time for a change of mind, and to stop a mistake or fraud. Until then the person works on as before, and each dashboard page shows when the account goes, with **Keep my account**. The console's users table shows the time as the person's Status.
+A person asks for the deletion of their own account at the end of [Settings](/docs/manage/dashboard#settings), and the account goes 24 hours later (`DELETE_ACCOUNT_WAIT` in `packages/config/src/limits.ts`, which the dialog reads too). The wait leaves time for a change of mind, and to stop a mistake or fraud. Until then the person works on as before. The side menu says **Account pending deletion** on each dashboard page, and Settings shows when the account goes, with **Keep my account**. The console's users table shows the time as the person's Status.
 
 One nullable column holds all of it, `delete_at` on `user`: empty for everybody else, and the time for a person who asked.
 

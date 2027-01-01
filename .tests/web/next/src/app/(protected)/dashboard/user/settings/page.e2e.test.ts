@@ -47,6 +47,19 @@ const SECTION = `(() => {
   }
 })()`
 
+// WHY: a press in another tab whose call lands after this tab's own, and before this tab reads the page again.
+const OVERTAKE = (method: string) => `(() => {
+  const { fetch } = window
+  window.overtaken = 0
+  window.fetch = async (...call) => {
+    const answer = await fetch(...call)
+    if (!answer.url.endsWith("/api/deletions")) return answer
+    window.fetch = fetch
+    window.overtaken = (await fetch(answer.url, { credentials: "include", method: "${method}" })).status
+    return answer
+  }
+})()`
+
 const SAVE_ORG_NAME = `document.cookie = "org-name=saved; path=/"`
 
 const sendEmail = (email: string) => send("[role=dialog] input[name=email]", email)
@@ -54,8 +67,10 @@ const sendEmail = (email: string) => send("[role=dialog] input[name=email]", ema
 const pressInDialog = (label: string) =>
   `[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent === "${label}").click()`
 
-const KEEP = `[...document.querySelectorAll("main button")].find((b) => b.textContent === "Keep my account")`
-const LINES = `[...document.querySelectorAll("main p")].filter((p) => p.textContent.startsWith("Your account goes on ")).length`
+// WHY: a person's own page streams in hidden, so a notice counts once it has a size.
+const NOTICE = `[...document.querySelectorAll("[data-sidebar=footer] a")].find((a) => a.textContent === "Account pending deletion" && a.offsetHeight)`
+const WAITS = `${REQUEST}?.textContent === "Keep my account" && !!${NOTICE}`
+const KEPT = `${REQUEST}?.textContent === "Request deletion" && !${NOTICE}`
 
 const withPerson = async (step: (sql: Bun.SQL, person: Client) => Promise<void>) => {
   await seedUser()
@@ -89,7 +104,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
   })
 
   test.skipIf(!POSTGRES_URL)(
-    "the dialog holds a wrong address and shows a refusal, then the request shows once on each page until Keep my account",
+    "the dialog holds a wrong address and shows a refusal, then the menu shows the request on each page until Keep my account",
     async () => {
       await withPerson(async (sql, person) => {
         const time = async (): Promise<Date | null> =>
@@ -124,37 +139,36 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
             await view.evaluate(`document.querySelector("[role=dialog]").matches("[data-open]")`),
           ).toBe(true)
         })
-        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 1`))
-        // WHY: the section stays as it was but for the words on its button, which holds the focus and its width.
-        await view.evaluate(until(`document.activeElement === ${REQUEST}`))
-        expect(await view.evaluate(SECTION)).toEqual({
-          ...section,
-          button: "Deletion requested",
-          focused: true,
-        })
+        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${WAITS}`))
         const zone = await view.evaluate<string>(`Intl.DateTimeFormat().resolvedOptions().timeZone`)
         const line = `Your account goes on ${dayAndTime((await time())!, zone)}.`
-        const shown = `[...document.querySelectorAll("main p")].filter((p) => p.textContent === ${JSON.stringify(line)}).length`
-        expect(await view.evaluate<number>(shown)).toBe(1)
+        // WHY: the section keeps its height and its button's width, and changes its words alone.
+        expect(await view.evaluate(SECTION)).toEqual({
+          ...section,
+          button: "Keep my account",
+          text: ["Delete account", line],
+        })
+        // WHY: the sentence with the time holds the focus, so a second Enter does not take the request back.
+        await view.evaluate(until(`document.activeElement.textContent === ${JSON.stringify(line)}`))
+        await view.press("Enter")
+        expect(await view.evaluate(`${REQUEST}.ariaDisabled`)).not.toBe("true")
+        expect(await time()).not.toBeNull()
         await view.navigate(`${WEB}/dashboard`)
-        await view.evaluate(until(`${LINES} === 1`))
-        expect(await view.evaluate<number>(shown)).toBe(1)
-        await view.evaluate(hydrated(KEEP))
-        await view.evaluate(`${KEEP}.click()`)
-        await view.evaluate(until(`${LINES} === 0`))
-        expect(await time()).toBeNull()
-        // WHY: on Settings, a request, a keep and a request again all work with no reload.
-        await openDialog(view)
+        await view.evaluate(hydrated(NOTICE))
+        expect(await view.evaluate(`document.querySelector("main").innerText`)).not.toContain(line)
         await view.evaluate(`window.sameLoad = true`)
+        await view.evaluate(`${NOTICE}.click()`)
+        await view.evaluate(until(WAITS))
+        // WHY: on Settings, a keep and a request again work with no reload, and the button keeps the focus after a keep.
         for (const _ of [1, 2]) {
-          await view.evaluate(sendEmail(SEEDED_EMAIL))
-          await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 1`))
-          await view.evaluate(`${KEEP}.focus()`)
-          await view.evaluate(`${KEEP}.click()`)
-          await view.evaluate(until(`${LINES} === 0`))
-          expect(await view.evaluate(`document.activeElement.tagName`)).toBe("MAIN")
-          expect(await view.evaluate(SECTION)).toEqual(section)
+          await view.evaluate(`${REQUEST}.focus()`)
+          await view.evaluate(`${REQUEST}.click()`)
+          await view.evaluate(until(KEPT))
+          expect(await time()).toBeNull()
+          expect(await view.evaluate(SECTION)).toEqual({ ...section, focused: true })
           await view.evaluate(OPEN)
+          await view.evaluate(sendEmail(SEEDED_EMAIL))
+          await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${WAITS}`))
         }
         expect(await view.evaluate(`window.sameLoad`)).toBe(true)
       })
@@ -162,7 +176,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
   )
 
   test.skipIf(!POSTGRES_URL)(
-    "a request and a keep in another tab reach the line above, on a move with no reload",
+    "a request and a keep in another tab reach the menu, on a move to Settings with no reload",
     async () => {
       await withPerson(async (_sql, person) => {
         await using view = await openView({ client: person })
@@ -180,45 +194,69 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
         )
         await view.evaluate(`window.sameLoad = true`)
         await view.evaluate(`document.querySelector('[role="menu"] a[href="${PATH}"]').click()`)
-        await view.evaluate(
-          until(`${REQUEST}?.textContent === "Deletion requested" && ${LINES} === 1`),
-        )
+        await view.evaluate(until(WAITS))
         await view.evaluate(`document.querySelector('main a[href="${PATH}/devices"]').click()`)
         await view.evaluate(until(`document.querySelector('main a[href="${PATH}"]')`))
         expect(await inAnotherTab("DELETE")).toBe(200)
         await view.evaluate(`document.querySelector('main a[href="${PATH}"]').click()`)
-        await view.evaluate(
-          until(`${REQUEST}?.textContent === "Request deletion" && ${LINES} === 0`),
-        )
+        await view.evaluate(until(KEPT))
         expect(await view.evaluate(`window.sameLoad`)).toBe(true)
       })
     },
   )
 
   test.skipIf(!POSTGRES_URL)(
-    "a keep in another tab, before the page shows the request, leaves a dialog that works",
+    "a keep or a request in another tab, before the page is read again, leaves a dialog and a button that work",
     async () => {
       await withPerson(async (_sql, person) => {
         await using view = await openView({ client: person })
         await openDialog(view)
-        await view.evaluate(`(() => {
-          const { fetch } = window
-          window.fetch = async (...call) => {
-            const answer = await fetch(...call)
-            if (!answer.url.endsWith("/api/deletions")) return answer
-            window.fetch = fetch
-            const kept = await fetch(answer.url, { credentials: "include", method: "DELETE" })
-            window.kept = kept.status
-            return answer
-          }
-        })()`)
+        await view.evaluate(OVERTAKE("DELETE"))
         await view.evaluate(sendEmail(SEEDED_EMAIL))
-        await view.evaluate(until(`window.kept && !document.querySelector("[role=dialog]")`))
-        expect(await view.evaluate(`window.kept`)).toBe(200)
-        expect(await view.evaluate<number>(LINES)).toBe(0)
+        await view.evaluate(until(`window.overtaken && !document.querySelector("[role=dialog]")`))
+        expect(await view.evaluate(`window.overtaken`)).toBe(200)
+        expect(await view.evaluate(KEPT)).toBe(true)
         await view.evaluate(OPEN)
         await view.evaluate(sendEmail(SEEDED_EMAIL))
-        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${LINES} === 1`))
+        await view.evaluate(until(`!document.querySelector("[role=dialog]") && ${WAITS}`))
+        // WHY: the same the other way round, a new request before the page shows the keep.
+        await view.evaluate(OVERTAKE("POST"))
+        await view.evaluate(`${REQUEST}.click()`)
+        await view.evaluate(until(`window.overtaken && ${REQUEST}.ariaDisabled !== "true"`))
+        expect(await view.evaluate(WAITS)).toBe(true)
+        await view.evaluate(`${REQUEST}.click()`)
+        await view.evaluate(until(KEPT))
+      })
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
+    "the folded menu keeps the notice's height and names it, and a phone's Menu holds it",
+    async () => {
+      await withPerson(async (sql, person) => {
+        await sql`update "user" set delete_at = now() at time zone 'utc' + interval '1 day' where id = ${SEEDED_ID}`
+        const box = `[${NOTICE}.offsetWidth, ${NOTICE}.offsetHeight]`
+        await using view = await openView({ client: person })
+        await view.navigate(`${WEB}/dashboard`)
+        await view.evaluate(hydrated(NOTICE))
+        const height = (await view.evaluate<number[]>(box))[1]
+        await view.evaluate(`document.querySelector("[data-sidebar=trigger]").click()`)
+        await view.evaluate(until(`${NOTICE}.offsetWidth === ${height}`))
+        expect(await view.evaluate<number[]>(box)).toEqual([height, height])
+        await view.evaluate(`${NOTICE}.focus()`)
+        await view.evaluate(
+          until(
+            `document.querySelector("[data-slot=tooltip-content]")?.textContent === "Account pending deletion"`,
+          ),
+        )
+        await using phone = await openView({ client: person, height: 896, width: 414 })
+        await phone.navigate(`${WEB}/dashboard`)
+        const menu = `[...document.querySelectorAll("button")].find((b) => b.textContent.includes("Menu") && b.offsetHeight)`
+        await phone.evaluate(hydrated(menu))
+        await phone.evaluate(`${menu}.click()`)
+        await phone.evaluate(until(NOTICE))
+        await phone.evaluate(`${NOTICE}.click()`)
+        await phone.evaluate(until(`${REQUEST}?.textContent === "Keep my account"`))
       })
     },
   )

@@ -6,6 +6,7 @@ import { SIGN_IN_AGAIN } from "@packages/shared/errors"
 import { useForm, useSelector } from "@tanstack/react-form"
 import { useRouter } from "next/navigation"
 import { startTransition, useEffect, useState } from "react"
+import type { RefObject } from "react"
 
 import { Form, SubmitButton } from "@/components/form/form"
 import { TextField } from "@/components/form/text-field"
@@ -39,11 +40,13 @@ const GoesOn = () => {
 
 export const DeleteAccountDialog = ({
   email,
+  note,
   open,
   setOpen,
   signInAgain,
 }: {
   email: string
+  note: RefObject<HTMLElement | null>
   open: boolean
   setOpen: (open: boolean) => void
   signInAgain: boolean
@@ -104,7 +107,12 @@ export const DeleteAccountDialog = ({
         if (error !== SIGN_IN_AGAIN) setError("")
       }}
     >
-      <DialogContent render={<Form form={form} />} showCloseButton={!isSubmitting}>
+      <DialogContent
+        // WHY: after a request the pressed button says Keep my account, and a second Enter there would cancel it.
+        finalFocus={() => (form.state.isSubmitting ? note.current : true)}
+        render={<Form form={form} />}
+        showCloseButton={!isSubmitting}
+      >
         <DialogHeader>
           <DialogTitle>Delete account</DialogTitle>
           <DialogDescription>
