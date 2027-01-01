@@ -165,6 +165,9 @@ const lockTargets = async (tx: Transaction, actorId: string, targets: string[]) 
   }
 }
 
+// WHY: an owner who waits for their own deletion counts as gone, so nobody becomes the last owner while they wait.
+const stays = (owner: typeof user.$inferSelect) => !owner.banned && !owner.deleteAt
+
 const alreadyListed = (value: string) => `Already on the list: ${value}.`
 
 const consoleUserSchema = z.object({
@@ -178,6 +181,7 @@ const consoleUserSchema = z.object({
   lastActive: isoTimestamp("2026-01-21T13:06:25.712Z").nullable().optional(),
   role: z.enum(CONSOLE_ROLES).meta({ example: "user" }),
   createdAt: isoTimestamp("2025-12-17T14:33:40.317Z"),
+  deleteAt: isoTimestamp("2026-01-22T13:06:25.712Z").nullable(),
 })
 
 const userSortColumns = {
@@ -247,6 +251,7 @@ export const adminRouter = new Hono<{
             lastActive: user.lastActiveAt,
             role: user.role,
             createdAt: user.createdAt,
+            deleteAt: user.deleteAt,
           })
           .from(user)
           .where(where)
@@ -267,6 +272,7 @@ export const adminRouter = new Hono<{
           lastActive: row.lastActive ? row.lastActive.toISOString() : null,
           role: consoleRole(row.role),
           createdAt: row.createdAt.toISOString(),
+          deleteAt: row.deleteAt?.toISOString() ?? null,
         })),
         ...paging({ page, perPage, total }),
       }
@@ -294,7 +300,7 @@ export const adminRouter = new Hono<{
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
         // Counted once under the lock, then kept in step as the loop passes each person. The single-row route can ask "is this the last owner" per request and be right; a batch holding two of the three owners would otherwise pass both guards on the same stale count and leave the install with none.
-        let owners = locked.owners.filter((owner) => !owner.banned).length
+        let owners = locked.owners.filter(stays).length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: ActivityEvent[] = []
@@ -310,7 +316,7 @@ export const adminRouter = new Hono<{
             actorRole: actor.role,
             isSelf: actor.id === target.id,
             nextRole,
-            targetIsLastOwner: target.role === "owner" && !target.banned && owners <= 1,
+            targetIsLastOwner: target.role === "owner" && stays(target) && owners <= 1,
             targetRole: target.role,
           })
           if (refusal) {
@@ -318,7 +324,7 @@ export const adminRouter = new Hono<{
             continue
           }
           changed.push(id)
-          if (target.role === "owner" && !target.banned && nextRole !== "owner") owners -= 1
+          if (target.role === "owner" && stays(target) && nextRole !== "owner") owners -= 1
           records.push({
             action: "role.change",
             actor,
@@ -360,7 +366,7 @@ export const adminRouter = new Hono<{
       const results = await db.transaction(async (tx) => {
         const locked = await lockTargets(tx, actor.id, targets)
         // Owners who can still sign in, counted under the lock and kept in step as the loop passes each person, for the same reason the role route counts: banning two of the three in one set must not pass both guards on one stale count.
-        let active = locked.owners.filter((owner) => !owner.banned).length
+        let active = locked.owners.filter(stays).length
 
         const outcomes = new Map<string, BatchOutcome>()
         const records: {
@@ -385,12 +391,12 @@ export const adminRouter = new Hono<{
             outcomes.set(id, refused(id, "FORBIDDEN", BAN_MESSAGES[refusal]))
             continue
           }
-          if (banned && target.role === "owner" && !target.banned && active <= 1) {
+          if (banned && target.role === "owner" && stays(target) && active <= 1) {
             outcomes.set(id, refused(id, "FORBIDDEN", ROLE_CHANGE_MESSAGES["last-owner"]))
             continue
           }
           changed.push(id)
-          if (banned && target.role === "owner" && !target.banned) active -= 1
+          if (banned && target.role === "owner" && stays(target)) active -= 1
           records.push({
             action: banned ? "user.ban" : "user.unban",
             actor,
@@ -402,7 +408,15 @@ export const adminRouter = new Hono<{
           await tx
             .update(user)
             // Both directions clear the expiry and the reason: the plugin auto-unbans once banExpires is in the past, so a ban that left a stale one would undo itself on the next session check.
-            .set({ banExpires: null, banned, banReason: null })
+            // WHY: a ban stops a waiting deletion for good, so after an unban the person asks again; an unban leaves the request of someone who was not banned.
+            .set({
+              banExpires: null,
+              banned,
+              banReason: null,
+              deleteAt: banned
+                ? null
+                : sql`case when ${user.banned} then null else ${user.deleteAt} end`,
+            })
             .where(inArray(user.id, changed))
         }
         // A ban has to end the person's sessions, not only flag the row: the flag alone leaves them signed in everywhere until each gate happens to re-read it. Same two writes Better Auth's own banUser makes, done here because this route owns the rank rule the plugin has no notion of.

@@ -32,6 +32,7 @@ test("envKeys reads every slice's server and client keys", () => {
   expect(keys.server).toEqual([
     "AGENT_SIGNIN_ENABLED",
     "BETTER_AUTH_SECRET",
+    "CRON_SECRET",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
     "GOOGLE_CLIENT_ID",

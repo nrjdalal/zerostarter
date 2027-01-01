@@ -38,11 +38,11 @@ const Page = async () => {
           Devices
         </Link>
         <DeleteAccount
+          deleteAt={user.deleteAt}
           email={user.email}
           signInAgain={
             Date.now() - new Date(session.createdAt).getTime() > DELETE_ACCOUNT_SIGN_IN_AGE
           }
-          userId={user.id}
         />
       </div>
     </PageShell>

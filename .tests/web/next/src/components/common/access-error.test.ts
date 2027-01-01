@@ -11,6 +11,7 @@ const FAILED = "Sign-in failed. Try again."
 
 test.each([
   ["access_denied", "Sign-in stopped. Try again."],
+  ["ACCOUNT_DELETED", "This account was deleted."],
   ["BANNED_USER", "This account is blocked."],
   ["email_not_found", "Use an account with an email."],
   ["internal_server_error", "Something went wrong. Try again."],

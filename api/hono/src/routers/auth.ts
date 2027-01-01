@@ -1,10 +1,12 @@
 import { auth, enabledProviders } from "@packages/auth"
 import type { AuthProvider } from "@packages/auth"
+import { isClosed } from "@packages/auth/access"
 import type { Server } from "bun"
 import { Hono } from "hono"
 import { z } from "zod"
 
 import { agentSignInEnabled } from "@/lib/agent-signin"
+import { ApiError, MESSAGES } from "@/lib/error"
 import { route } from "@/lib/route"
 import { requireFeature } from "@/middlewares"
 
@@ -15,6 +17,9 @@ const SIGN_IN_PROVIDERS = {
   google: "google",
   "magic-link": "magic-link",
 } as const satisfies { [P in AuthProvider | "agent"]: P }
+
+// WHY: a person whose account is closed can still sign out and in.
+const OPEN_TO_CLOSED = /\/auth\/(callback|error|magic-link|sign-in|sign-out)(\/|$)/
 
 export const authRouter = new Hono()
   .on("ALL", ["/callback/*", "/magic-link/*", "/sign-in/*"], async (c, next) => {
@@ -44,7 +49,17 @@ export const authRouter = new Hono()
   .use("/open-api/*", requireFeature("apiDocs"))
   .use("/organization/*", requireFeature("organizations"))
   .use("/reference/*", requireFeature("apiDocs"))
-  .on(["GET", "POST"], "/*", (c) => {
+  .on(["GET", "POST"], "/*", async (c) => {
+    if (!OPEN_TO_CLOSED.test(c.req.path)) {
+      const session = await auth.api.getSession({
+        headers: c.req.raw.headers,
+        // WHY: a renewal here would lose its cookie.
+        query: { disableRefresh: true },
+      })
+      if (session && isClosed(session.user)) {
+        throw new ApiError(401, "UNAUTHORIZED", MESSAGES.unauthorized)
+      }
+    }
     if (c.req.method === "GET" && !c.req.path.endsWith("/list-sessions")) {
       return auth.handler(c.req.raw)
     }

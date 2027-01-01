@@ -237,6 +237,11 @@ export const removeSeededUser = async (): Promise<void> => {
   await sql.end()
 }
 
+export const clearGolden = async (sql: Bun.SQL) => {
+  await removeSeededUser()
+  await sql`delete from organization where id like 'golden-%' or slug = 'golden-new'`
+}
+
 export const waitForBlocked = async (sql: Bun.SQL, count: number) => {
   let waiting = 0
   for (let tries = 0; waiting < count && tries < 200; tries++) {

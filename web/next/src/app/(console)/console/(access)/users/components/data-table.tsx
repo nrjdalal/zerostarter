@@ -115,7 +115,9 @@ export const UsersDataTable = () => {
       verb: banned ? "banned" : "unbanned",
     }),
     onDone: (ids, banned) => {
-      patch((row) => (ids.includes(row.id) ? { ...row, banned } : row))
+      patch((row) =>
+        ids.includes(row.id) ? { ...row, banned, deleteAt: banned ? null : row.deleteAt } : row,
+      )
       void refresh()
     },
     run: (ids, banned) => unwrap(apiClient.v1.admin.users.status.$patch({ json: { banned, ids } })),

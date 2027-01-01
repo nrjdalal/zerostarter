@@ -130,7 +130,7 @@ Both live at **Console > Access > Users**, on a row or across a selection, and b
 
 Every one of these writes leaves a line in [Console > History > Activity](/docs/manage/activity), inside the same transaction as the change, because `user.role` is overwritten in place and otherwise nothing would record that it used to say something else.
 
-A ban deletes the person's sessions as well as flagging the account, so they are signed out everywhere rather than staying in until each gate next re-reads the flag. An unban clears the flag, the reason and any expiry, and touches nothing else: their role is untouched, so it restores exactly the access they had. Because the guard runs per account, a selection is partly refusable by design and the result says so (`3 banned, 1 not: role too high.`) instead of reporting the batch as done.
+A ban deletes the person's sessions as well as flagging the account, so they are signed out everywhere rather than staying in until each gate next re-reads the flag. A ban also ends a [deletion](#delete-account) that waits. An unban clears the flag, the reason and any expiry, and touches nothing else: their role is untouched, so it restores exactly the access they had. Because the guard runs per account, a selection is partly refusable by design and the result says so (`3 banned, 1 not: role too high.`) instead of reporting the batch as done.
 
 Bootstrap the first owner from the CLI, which is also how a fresh install gets its first way in:
 
@@ -163,9 +163,9 @@ The cookie's scope is derived at build time from `HONO_APP_URL`'s public-suffix 
 
 Better Auth caches the session in a cookie for `maxAge: 300` (~5 minutes), so a role change or a log-out made elsewhere can lag by that much.
 
-Five reads deliberately skip that cache: the console page gate, the API's console middleware, the site navbar's Login or Dashboard button (`web/next/src/components/common/navbar.tsx`), `assertDashboardAccess()`, which each dashboard page and the dashboard layout share through React `cache()`, so a request makes it once, and the [device list](/docs/manage/dashboard#devices) with its log out (`/api/v1/sessions`). Each is correctness, since a demotion, a ban or a sign-out elsewhere has to land on the next request rather than at the end of a window. The dashboard's read also draws the Console cross-link, and there the direction that matters is promotion: on a cached read someone you just lifted to `member` cannot see the console for up to five minutes, even though `/console` already admits them, and that link is how they would find it. The cost is a session lookup per dashboard render, on the API side of a round trip that happens anyway. The navbar's read is what lets someone signed out elsewhere see Login at once: on a cached read it would show Dashboard for up to five minutes, and the button would send them to `/dashboard` and straight back home, signed out. It runs through TanStack Query (`useQuery` around `authClient.getSession({ query: { disableCookieCache: true } })`), since Better Auth's `useSession()` has no option to skip the cache on its first read. That uncached read also clears the dead session cookies, which a server-side read cannot do. A ban written straight to the database keeps the session, so the navbar shows Login when the session's user is `banned`, as the dashboard gate redirects one home.
+These reads deliberately skip that cache: the console page gate, the API's console middleware, the site navbar's Login or Dashboard button (`web/next/src/components/common/navbar.tsx`), `assertDashboardAccess()`, which each dashboard page and the dashboard layout share through React `cache()`, so a request makes it once, the [device list](/docs/manage/dashboard#devices) with its log out (`/api/v1/sessions`), and the two [deletion routes](#delete-account). Each is correctness, since a demotion, a ban or a sign-out elsewhere has to land on the next request rather than at the end of a window. The dashboard's read also draws the Console cross-link, and there the direction that matters is promotion: on a cached read someone you just lifted to `member` cannot see the console for up to five minutes, even though `/console` already admits them, and that link is how they would find it. The cost is a session lookup per dashboard render, on the API side of a round trip that happens anyway. The navbar's read is what lets someone signed out elsewhere see Login at once: on a cached read it would show Dashboard for up to five minutes, and the button would send them to `/dashboard` and straight back home, signed out. It runs through TanStack Query (`useQuery` around `authClient.getSession({ query: { disableCookieCache: true } })`), since Better Auth's `useSession()` has no option to skip the cache on its first read. That uncached read also clears the dead session cookies, which a server-side read cannot do. A ban written straight to the database keeps the session, so the navbar shows Login when the session's user is `banned`, as the dashboard gate redirects one home. A [closed account](#delete-account) reads the same way.
 
-`freshAge: 0` turns off Better Auth's session age check. By default it refuses to list a person's devices (`listSessions`) or unlink a sign-in method (`unlinkAccount`) once the sign-in is a day old, and a sign-in never gets younger. [Deleting an account](#delete-account) has its own check of the sign-in's age, since this turns Better Auth's off there too.
+`freshAge: 0` turns off Better Auth's session age check. By default it refuses to list a person's devices (`listSessions`) or unlink a sign-in method (`unlinkAccount`) once the sign-in is a day old, and a sign-in never gets younger. [Deleting an account](#delete-account) has its own check of the sign-in's age.
 
 Reading the session is one call on either side:
 
@@ -183,14 +183,30 @@ A redirect in `web/next/next.config.ts` sends a `/dashboard` request with no ses
 
 ## Delete account
 
-A person deletes their own account at the end of [Settings](/docs/manage/dashboard#settings), through Better Auth's `deleteUser`. They type their email address first. That guards against a slip, not against an attacker, since only the browser checks the typed address. The API checks the sign-in instead: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE` in `packages/config/src/limits.ts`) is refused, and the dialog then asks the person to sign in again before they type. The starter sends no email to confirm a delete. Once your project sends email, add [`sendDeleteAccountVerification`](https://better-auth.com/docs/concepts/users-accounts#delete-user) to `user.deleteUser` in `packages/auth/src/index.ts`, and an account goes only after a click in that email. The dialog must then say that an email is on its way: Better Auth answers before anything is deleted, and today the dialog takes that answer for a finished delete.
+A person asks for the deletion of their own account at the end of [Settings](/docs/manage/dashboard#settings), and the account goes 24 hours later (`DELETE_ACCOUNT_WAIT` in `packages/config/src/limits.ts`, which the dialog reads too). The wait leaves time for a change of mind, and to stop a mistake or fraud. Until then the person works on as before. The side menu says **Account pending deletion** on each dashboard page, and Settings shows when the account goes, with **Keep my account**. The console's users table shows the time as the person's Status.
 
-`packages/auth/src/delete-user.ts` runs the delete in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. It refuses, with a sentence the dialog shows (the dialog shows only a refusal whose code is `DELETE_REFUSED` or `ONLY_ORGANIZATION_OWNER`, so give one of your own the first):
+One nullable column holds all of it, `delete_at` on `user`: empty for everybody else, and the time for a person who asked.
 
-- **The last console owner** who can still sign in.
+| Step                    | What happens                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `POST /api/deletions`   | Sets the time. A second request leaves the first time as it is                                              |
+| `DELETE /api/deletions` | **Keep my account**: clears the time                                                                        |
+| The time passes         | The account is closed at once: the API refuses it, and a page or a sign-in says "This account was deleted." |
+| The next run            | Asks every question of the request again, then deletes the account                                          |
+
+The two routes take requests from the app's own pages.
+
+The person types their email address first, and the request carries it (`{ "email": "jane@example.com" }`). The server checks the typed email too. That guards against a slip. The API also checks the sign-in: one older than a day (`DELETE_ACCOUNT_SIGN_IN_AGE`) is refused, and the dialog then asks the person to sign in again before they type. Better Auth's own `deleteUser`, which deletes at once, stays off.
+
+`packages/auth/src/delete-user.ts` holds the request and the deletion. Each runs in one transaction and locks the console owners, the account and its organizations. The other members' rows are not locked, so an organization can lose its last owner when the other one steps down or leaves at the same moment. Both refuse the people below. The dialog shows the sentence (only one whose code is `DELETE_REFUSED`, `ONLY_ORGANIZATION_OWNER` or `TOO_MANY_REQUESTS`, so give one of your own the first), and a refusal at the end drops the request: the account opens again, the API's log gets a line, and the person asks again:
+
+- **The last console owner** who can still sign in. An owner who waits for their own deletion counts as gone, here and when the console changes a role or bans.
 - **The only owner of an organization with other members.** Another owner who can sign in is needed. The sentence names the organization. The starter has no members page, so build one on `organization.updateMemberRole`, which makes another member an owner.
-- **A banned person**, since a new sign-up would clear the ban.
-- **An admin acting as that person** (a session with `impersonatedBy` set).
+- **A banned person**, since a new sign-up would clear the ban. A ban also ends a request that waits, so after an unban the person asks again.
+
+The request alone also refuses:
+
+- **An admin acting as that person** (a session with `impersonatedBy` set), who cannot press **Keep my account** either.
 - **A person who signed in more than a day ago.** Signing in again is all it takes.
 
 | Goes with the account                        | Stays                                                                                   |
@@ -200,22 +216,19 @@ A person deletes their own account at the end of [Settings](/docs/manage/dashboa
 | Memberships, team seats and invitations sent | A [waitlist](/docs/manage/waitlist) signup with their address                           |
 | Every organization that has no other member  | Every organization that has one, and an invitation sent to their address                |
 
-**Your own data** goes along when its `user_id` column cascades (`references(() => user.id, { onDelete: "cascade" })`). For what no foreign key reaches, such as a stored file or a customer at a payment service, use Better Auth's `afterDelete`:
+**The run.** On Vercel, a [schedule](/docs/deployment/vercel#the-hourly-schedule) calls `POST /api/deletions/finish` each hour. Everywhere else, the API process does the same work every 10 minutes by itself. The route takes no input, deletes only what is due, and always gives the same answer, so a stranger's call does no harm. Set `CRON_SECRET` and it refuses a call without it. One run goes at a time over all your servers. It takes up to 200 accounts (`DELETE_ACCOUNT_RUN_LIMIT`), and the next run takes the rest. An account that fails is logged and goes to the end of the line. A person who signs in between the closing and the run is refused once, which finishes the deletion, and their next sign-in starts a new account. Where the last check refuses, the account opens again and that first sign-in goes through. Where the deletion fails, each sign-in is refused until one run or sign-in finishes it.
 
-```ts
-// packages/auth/src/index.ts
-user: {
-  ...schemaOptions.user,
-  deleteUser: {
-    afterDelete: async (user) => {
-      await deleteFiles(user.id)
-    },
-    enabled: true,
-  },
-},
-```
+**Your own data** goes along when its `user_id` column cascades (`references(() => user.id, { onDelete: "cascade" })`). For what no foreign key reaches, such as a stored file or a customer at a payment service, add the call at the end of `finishDeletion`'s `try` in `packages/auth/src/delete-user.ts`, under the comment that says so. Only a deleted account gets that far. Read what the call needs before `erase`, since the row is gone afterwards, and return it from the transaction, as `email` is.
 
-**Other devices** are sent home on their next page load. An API call that reads the cached session, such as `/api/v1/user`, can still answer one for up to 5 minutes. A write that stores the person's `user_id` fails, since the account is gone. A change to an account reads the session from the database.
+**Emails.** The starter sends none. Once your project does, there are three, all in `packages/auth/src/delete-user.ts` and each after its transaction, so that a mail that fails changes nothing in the database. Catch the first one's error there, or the person reads that the request was not sent, though it was:
+
+| Mail    | Where                                                                                                                                          | What is at hand                                         |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Asked   | `requestDeletion`, for a new request alone. A refusal and a second request come out of the transaction too, so return from it which one it was | The time, and `self.email`. Say how to keep the account |
+| Gone    | `finishDeletion`, at the end of its `try`, where only a deleted account gets                                                                   | `done.email`, read before the row went                  |
+| Refused | `finishDeletion`, beside the log's line                                                                                                        | `done.email`, and the reason in `done.refusal`          |
+
+**Other devices** see the notice on their next page load, and are sent home once the account is closed.
 
 ## Next
 

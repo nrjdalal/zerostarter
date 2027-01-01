@@ -4,5 +4,11 @@
   "bunVersion": "1.4.x",
   "framework": "hono",
   "installCommand": "cd ../.. && bun install --frozen-lockfile --ignore-scripts",
-  "outputDirectory": "vercel-bundle"
+  "outputDirectory": "vercel-bundle",
+  "schedules": {
+    "finish-deletions": {
+      "path": "/api/deletions/finish",
+      "schedule": "0 * * * *"
+    }
+  }
 }

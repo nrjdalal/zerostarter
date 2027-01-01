@@ -9,6 +9,7 @@ import type { Route } from "next"
 import { useState } from "react"
 
 import { ForesightLink } from "@/components/common/foresight-link"
+import { PendingDeletion } from "@/components/dashboard/pending-deletion"
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { SidebarUserMenu } from "@/components/shell/sidebar-user-menu"
@@ -257,6 +258,7 @@ export const DashboardFooter = ({
           </SidebarMenuButton>
         </SidebarMenuItem>
       )}
+      <PendingDeletion />
       <SidebarUserMenu user={user} area={canAccessConsole ? "dashboard" : undefined} />
     </SidebarMenu>
   )

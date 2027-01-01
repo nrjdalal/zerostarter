@@ -1,3 +1,4 @@
+import { finishDeletions } from "@packages/auth"
 import { site } from "@packages/config/site"
 import { getBuildVersion } from "@packages/env"
 import { env } from "@packages/env/api-hono"
@@ -10,14 +11,14 @@ import { z } from "zod"
 import { addCodeSamples, apiReference } from "@/lib/api-reference"
 import { ApiError, errorHandler, globalErrorResponses, jsonError, MESSAGES } from "@/lib/error"
 import { route } from "@/lib/route"
-import { createServer, upgradeWebSocket } from "@/lib/server"
+import { createServer, onVercel, upgradeWebSocket } from "@/lib/server"
 import {
   rateLimiterMiddleware,
   requireFeature,
   securityHeaderMap,
   securityHeadersMiddleware,
 } from "@/middlewares"
-import { agentsRouter, authRouter, v1Router, waitlistRouter } from "@/routers"
+import { agentsRouter, authRouter, deletionsRouter, v1Router, waitlistRouter } from "@/routers"
 
 const BUILD_VERSION = getBuildVersion()
 
@@ -41,6 +42,9 @@ app.use(
   ),
   rateLimiterMiddleware,
 )
+
+// WHY: on Vercel the schedule in vercel.json calls the same work. The timer alone keeps no process alive.
+if (!onVercel && env.NODE_ENV !== "test") Bun.cron("*/10 * * * *", finishDeletions).unref()
 
 app.onError(errorHandler)
 app.notFound((c) => jsonError(c, 404, "NOT_FOUND", MESSAGES.notFound))
@@ -118,6 +122,7 @@ socket.addEventListener("message", (event) => {
   )
   .route("/agents", agentsRouter)
   .route("/auth", authRouter)
+  .route("/deletions", deletionsRouter)
   .route("/v1", v1Router)
   .route("/waitlist", waitlistRouter)
   // Gate both the OpenAPI document and the Scalar UI on apiDocs; the UI fetches the spec, so gating only the UI would leave the full spec public.
