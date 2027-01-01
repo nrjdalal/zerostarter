@@ -180,6 +180,26 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/dashboard/user/settings/
   )
 
   test.skipIf(!POSTGRES_URL)(
+    "on a narrow phone the button keeps its place after a request",
+    async () => {
+      await withPerson(async (_sql, person) => {
+        await using view = await openView({ client: person, width: 390 })
+        const place = async () => {
+          await view.navigate(`${WEB}${PATH}`)
+          await view.evaluate(hydrated(REQUEST))
+          // WHY: a fallback font wraps the sentence elsewhere.
+          await view.evaluate(`document.fonts.ready.then(() => true)`)
+          return view.evaluate(`${REQUEST}.getBoundingClientRect().top`)
+        }
+        const before = await place()
+        expect(await view.evaluate(call("POST"))).toBe(200)
+        expect(await place()).toBe(before)
+        expect(await view.evaluate(`${REQUEST}.textContent`)).toBe("Keep my account")
+      })
+    },
+  )
+
+  test.skipIf(!POSTGRES_URL)(
     "a request and a keep in another tab reach the menu, on a move to Settings with no reload",
     async () => {
       await withPerson(async (_sql, person) => {

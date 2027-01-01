@@ -64,7 +64,12 @@ export const DeleteAccount = ({
       <h2 id="delete-account" className="text-sm font-medium">
         Delete account
       </h2>
-      <p ref={note} className="text-sm text-muted-foreground outline-none" tabIndex={-1}>
+      {/* WHY: on a narrower phone the first sentence takes two lines, so the shorter one keeps their height and the button stays in place. */}
+      <p
+        ref={note}
+        className="text-sm text-muted-foreground outline-none max-[25.125rem]:min-h-10"
+        tabIndex={-1}
+      >
         {deleteAt ? (
           <>
             Your account goes on <LocalTime value={deleteAt} />.
