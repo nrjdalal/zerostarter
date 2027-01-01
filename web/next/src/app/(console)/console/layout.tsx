@@ -8,6 +8,7 @@ import { ConsoleRoleProvider } from "@/components/console/role"
 import { ConsoleFooter, ConsoleHeader, ConsoleNav } from "@/components/console/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertConsoleAccess, consoleMetadata } from "@/lib/auth/console"
+import { SignedInPerson } from "@/lib/auth/open-tabs"
 import { resolveDocsNav } from "@/lib/docs"
 
 // Allowed to block: the access check reads the session on every request and gets no shell of its own yet.
@@ -40,6 +41,7 @@ const Gate = async ({ children }: { children: ReactNode }) => {
         nav={<ConsoleNav docsGroups={resolveDocsNav("console")} />}
         footer={<ConsoleFooter user={session.user} />}
       >
+        <SignedInPerson id={session.user.id} />
         {children}
       </SidebarShell>
     </ConsoleRoleProvider>

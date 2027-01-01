@@ -9,6 +9,7 @@ import { PendingDeletionContext } from "@/components/dashboard/pending-deletion"
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
 import { assertDashboardAccess } from "@/lib/auth/dashboard"
+import { SignedInPerson } from "@/lib/auth/open-tabs"
 import { ORG_NAME_COOKIE, readOrgName } from "@/lib/auth/org-name"
 
 // WHY: allowed to block, since the gate streams under its Suspense fallback and gets no instant shell of its own yet.
@@ -34,6 +35,7 @@ const Gate = async ({ children }: { children: ReactNode }) => {
           <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
         }
       >
+        <SignedInPerson id={session.user.id} />
         {children}
       </SidebarShell>
     </PendingDeletionContext>

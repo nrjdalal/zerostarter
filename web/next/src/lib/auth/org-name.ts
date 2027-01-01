@@ -1,3 +1,5 @@
+import { tellOpenTabs } from "@/lib/auth/open-tabs"
+
 export const ORG_NAME_COOKIE = "org-name"
 
 export type Org = { id: string; name: string; slug: string }
@@ -25,6 +27,7 @@ export const forgetOrgName = () => {
 // WHY: Back must ask the server for this page. A browser that keeps it gets it back hidden, and loads it again, as does a second Back that stops the first one's load
 export const leaveSignedOut = () => {
   forgetOrgName()
+  tellOpenTabs(null)
   // WHY: a page with an unload listener is not kept. Chromium, the one with featurePolicy, retires that event and logs an error for it
   if (!("featurePolicy" in document)) window.addEventListener("unload", () => {})
   // WHY: the theme's background is the body's, so the empty page takes it over
