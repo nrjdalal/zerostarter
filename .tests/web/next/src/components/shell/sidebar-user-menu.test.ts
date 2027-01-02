@@ -10,13 +10,30 @@ const { SidebarProvider } = await import("../../../../../../web/next/src/compone
 const { SidebarUserMenu } =
   await import("../../../../../../web/next/src/components/shell/sidebar-user-menu")
 
-const source = await Bun.file(
-  fromRoot("web/next/src/components/shell/sidebar-user-menu.tsx"),
-).text()
+const read = (path: string) => Bun.file(fromRoot(`web/next/src/${path}`)).text()
+const hook = await read("hooks/use-log-out.ts")
 
 test("log out leaves by the function that makes Back load the page again, only once the server says so, and else says that the person is still signed in", () => {
-  expect(source).toContain("if (data) return leaveSignedOut()")
-  expect(source).toContain("errorText(error, STILL_SIGNED_IN)")
+  expect(hook).toContain("if (data) return leaveSignedOut()")
+  expect(hook).toContain("errorText(error, STILL_SIGNED_IN)")
+})
+
+test.each([
+  ["Ada", ["Ada", "ada@example.com"], "AD"],
+  ["", ["ada.l@example.com", ""], "AD"],
+])("with the name %j the menu shows %j", (name, lines, initials) => {
+  const user = { id: "ada", name, email: lines.find((line) => line.includes("@")) }
+  const root = createRoot(document.body.appendChild(document.createElement("div")))
+  flushSync(() =>
+    root.render(createElement(SidebarProvider, null, createElement(SidebarUserMenu, { user }))),
+  )
+  const trigger = document.querySelector("[data-sidebar=menu-button]")!
+  expect([...trigger.querySelectorAll(".grid > span")].map((node) => node.textContent)).toEqual(
+    lines,
+  )
+  expect(trigger.querySelector("[data-slot=avatar-fallback]")!.textContent).toBe(initials)
+  flushSync(() => root.unmount())
+  document.body.replaceChildren()
 })
 
 test.each([

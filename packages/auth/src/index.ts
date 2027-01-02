@@ -19,6 +19,7 @@ import { betterAuth } from "better-auth/minimal"
 
 import { grantConsoleAccessOnSignIn } from "@/allowlist"
 import { finishOnSignIn } from "@/delete-user"
+import { takeGoogleName } from "@/google-name"
 import { recordLastActive } from "@/last-active"
 import { cookieConfig, localhostHost } from "@/lib/utils"
 import type { ParsedHost } from "@/lib/utils"
@@ -113,7 +114,10 @@ export const auth = betterAuth({
   databaseHooks: {
     session: {
       create: {
-        after: recordLastActive,
+        after: async (session) => {
+          await recordLastActive(session)
+          await takeGoogleName(session)
+        },
         before: async (session) => {
           await finishOnSignIn(session.userId)
           return grantConsoleAccessOnSignIn(session)

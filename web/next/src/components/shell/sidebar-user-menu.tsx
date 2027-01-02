@@ -12,17 +12,13 @@ import {
 } from "@remixicon/react"
 import type { User } from "better-auth/types"
 import Link from "next/link"
-import { useState } from "react"
 
 import { SidebarDropdownMenu } from "@/components/shell/sidebar-dropdown-menu"
 import { useSidebarClose } from "@/components/shell/sidebar-nav"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { SidebarMenuItem } from "@/components/ui/sidebar"
-import { toast } from "@/components/ui/toast"
-import { authClient } from "@/lib/auth/client"
-import { leaveSignedOut } from "@/lib/auth/org-name"
-import { errorText, STILL_SIGNED_IN } from "@/lib/error-text"
+import { useLogOut } from "@/hooks/use-log-out"
 
 const getInitials = (name: string) => {
   const words = name.trim().split(/\s+/)
@@ -33,7 +29,8 @@ const getInitials = (name: string) => {
 // Shared sidebar user dropdown. Used by every sidebar footer so the menu and `getInitials` live in one place.
 export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard" | "console" }) => {
   const close = useSidebarClose()
-  const [signingOut, setSigningOut] = useState(false)
+  const { isLoggingOut, logOut } = useLogOut()
+  const shown = user.name || user.email
 
   const crossLink =
     area === "dashboard"
@@ -44,17 +41,17 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
 
   const avatar = (
     <Avatar className="size-8 rounded-md after:hidden">
-      <AvatarImage src={user.image ?? ""} alt={user.name} className="rounded-md" />
-      <AvatarFallback className="rounded-md">{getInitials(user.name)}</AvatarFallback>
+      <AvatarImage src={user.image ?? ""} alt={shown} className="rounded-md" />
+      <AvatarFallback className="rounded-md">{getInitials(shown)}</AvatarFallback>
     </Avatar>
   )
-  const identity = { leading: avatar, primary: user.name, secondary: user.email }
+  const identity = { leading: avatar, primary: shown, secondary: user.name && user.email }
 
   return (
     <SidebarMenuItem>
       <SidebarDropdownMenu
         trigger={identity}
-        tooltip={user.name}
+        tooltip={shown}
         header={identity}
         align="end"
         mobileSide="top"
@@ -89,21 +86,7 @@ export const SidebarUserMenu = ({ user, area }: { user: User; area?: "dashboard"
             <RiExternalLinkLine className="ml-auto size-4 text-muted-foreground" />
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem
-          disabled={signingOut}
-          onClick={async () => {
-            setSigningOut(true)
-            const { data, error } = await authClient
-              .signOut()
-              .catch((error) => ({ data: null, error }))
-            if (data) return leaveSignedOut()
-            toast.add({
-              title: errorText(error, STILL_SIGNED_IN),
-              type: "error",
-            })
-            setSigningOut(false)
-          }}
-        >
+        <DropdownMenuItem disabled={isLoggingOut} onClick={logOut}>
           <RiLogoutBoxLine />
           Log out
         </DropdownMenuItem>

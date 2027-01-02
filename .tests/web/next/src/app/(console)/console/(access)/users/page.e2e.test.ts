@@ -7,9 +7,15 @@ import {
   openDisposable,
   POSTGRES_URL,
   PRIVATE_DIRECTIVES,
+  removeSeededUser,
+  SEEDED_EMAIL,
+  SEEDED_ID,
+  seedUser,
   WEB,
   withAgent,
+  withSql,
 } from "../../../../../../../../stack"
+import { openView, until } from "../../../../../../../../view"
 
 describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/page.tsx", () => {
   test("the owner gets the users page with the agent listed", async () => {
@@ -21,6 +27,24 @@ describe.skipIf(!enabled)("web/next/src/app/(console)/console/(access)/users/pag
       expect(html).toContain("agent@local.host")
     })
   })
+
+  test.skipIf(!POSTGRES_URL)("a person with no name has their email in the Name column", () =>
+    withAgent(async (agent) => {
+      await seedUser()
+      try {
+        await withSql(async (sql) => {
+          await sql`update "user" set name = '' where id = ${SEEDED_ID}`
+          await using view = await openView({ client: agent })
+          await view.navigate(`${WEB}/console/users`)
+          await view.evaluate(
+            until(`document.body.innerText.split("${SEEDED_EMAIL}").length === 3`),
+          )
+        })
+      } finally {
+        await removeSeededUser()
+      }
+    }),
+  )
 
   test.skipIf(!POSTGRES_URL)(
     "below the rung the page answers as a missing path does, under a 200 with noindex and no console data",
