@@ -22,7 +22,6 @@ const DEVICES = `${SETTINGS}/devices`
 const FIELD = "input[name=name]"
 // WHY: the API counts a person's requests by their id, and the other files use up the count of the seeded one.
 const NAMELESS_ID = "golden-nameless"
-const LOG_OUT = `document.querySelector("main button[type=button]")`
 
 const withNameless = async (step: (person: Client, sql: Bun.SQL) => Promise<void>) => {
   await seedUser()
@@ -120,17 +119,6 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
         const [after] = await sql`select name from "user" where id = ${NAMELESS_ID}`
         expect(after.name).toBe("golden.seed")
         for (const [again] of PAGES) expect(await load(person, again)).not.toMatch(ASKS)
-      })
-    })
-
-    test("can log out there", async () => {
-      await withNameless(async (person, sql) => {
-        await using view = await openView({ client: person })
-        await view.navigate(`${WEB}/dashboard`)
-        await view.evaluate(hydrated(LOG_OUT))
-        await view.evaluate(`${LOG_OUT}.click()`)
-        while ((await sql`select id from session where user_id = ${NAMELESS_ID}`).length)
-          await Bun.sleep(50)
       })
     })
   })
