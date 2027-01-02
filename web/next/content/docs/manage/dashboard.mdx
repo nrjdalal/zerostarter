@@ -18,7 +18,7 @@ Two checks guard the group, split the way [Next's authentication guide](https://
 
 The optimistic check is Next's own routing table in `web/next/next.config.ts`: a [redirect](https://nextjs.org/docs/app/api-reference/config/next-config-js/redirects#header-cookie-and-query-matching) and a `beforeFiles` [rewrite](https://nextjs.org/docs/app/api-reference/config/next-config-js/rewrites), which Next applies before anything renders, with no session lookup and no code of the app's running. With no session cookie, `/dashboard` redirects to `/?error=signed_out` (a `307`), where the [sign-in alert](/docs/manage/authentication#sign-in-methods) says so, and `/console` answers the `404` page. Each rule's `missing` item tests the whole `Cookie` header for this site's own session cookie, `<prefix>.session_token` with or without `__Secure-`, where the prefix is the one Better Auth uses for this API host (`canary` for `api.canary.example.com`, else `better-auth`). `packages/scripts/src/generate-env.ts` derives it at build into `.generated/web-env.json`. Another site's cookie on a shared parent domain, such as production's on `.example.com` reaching `canary.example.com`, is answered as signed out.
 
-The real check is `assertDashboardAccess()` in `web/next/src/lib/auth/dashboard.ts`, which reads the session and redirects anyone without one, or whose account is banned or [closed](/docs/manage/authentication#delete-account):
+The real check is `assertSignedIn()` in `web/next/src/lib/auth/dashboard.ts`, which the layout awaits, and each page through `assertDashboardAccess()`. It reads the session and redirects anyone without one, or whose account is banned or [closed](/docs/manage/authentication#delete-account):
 
 ```ts
 const session = await auth.api.getSession({ disableCookieCache: true })
@@ -39,7 +39,7 @@ The chrome is not inlined in the layout. It lives in `SidebarShell` (`web/next/s
 - **Content**: a caller `nav` node. Empty for the dashboard; add your navigation items here.
 - **Footer**: a caller node: for the dashboard, the user actions.
 
-The console layout is the same shell with two props flipped: a `badge` ("Console") and `homeHref="/console"`; both default to dashboard values. A `SidebarRail` gives the sidebar edge a click target that toggles it, and open/closed state persists in a `sidebar_state` cookie. Collapsed to its icon rail, each control names itself on hover: every nav link, the org switcher (the active organization), the docs link and the user menu (the user's name).
+The console layout is the same shell with two props flipped: a `badge` ("Console") and `homeHref="/console"`; both default to dashboard values. A `SidebarRail` gives the sidebar edge a click target that toggles it, and open/closed state persists in a `sidebar_state` cookie. Collapsed to its icon rail, each control names itself on hover: every nav link, the org switcher (the active organization), the docs link and the user menu (the user's name, or the email while there is none).
 
 ### Org switcher and active-org persistence
 

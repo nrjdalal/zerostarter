@@ -1,7 +1,7 @@
 // WHY: RFC 5321 caps an email address at 254 characters, and a waitlist email, an allowlist rule and a console search can each hold one, so the API and the web read this one cap.
 export const MAX_EMAIL_LENGTH = 254
 
-// WHY: the name form counts it, and a provider's longer name is not taken over.
+// WHY: the name form counts it, and a provider's longer name does not fill an empty one.
 export const MAX_ACCOUNT_NAME = 64
 
 // WHY: where GitHub and Google keep a profile picture, so the web's image policy and the check on a picture address read one list; a new provider's picture host goes here.
