@@ -138,8 +138,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
       for (const cookie of ["", "made-up"]) {
         const visitor = new Client(WEB)
         if (cookie) visitor.cookies.set("better-auth.session_token", cookie)
-        for (const headers of [{}, { rsc: "1" }] as HeadersInit[])
-          expect(await (await visitor.fetch(path, { headers })).text()).not.toMatch(ASKS)
+        for (const read of [load, navigate]) expect(await read(visitor, path)).not.toMatch(ASKS)
       }
   })
 

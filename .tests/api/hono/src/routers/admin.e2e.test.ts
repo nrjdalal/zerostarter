@@ -111,9 +111,12 @@ describe.skipIf(!enabled)("api/hono/src/routers/admin.ts", () => {
         await withSql(async (sql) => {
           // WHY: an empty name would stand before LocalAgent, and this email stands after it
           await sql`update "user" set name = '', email = 'zoe@example.com' where id = ${SEEDED_ID}`
-          const sorted = await agent.json<Users>("/api/v1/admin/users?sort=name&dir=asc")
-          await sql`update "user" set email = ${SEEDED_EMAIL} where id = ${SEEDED_ID}`
-          expect(sorted.body.data.users.at(-1)!.id).toBe(SEEDED_ID)
+          try {
+            const sorted = await agent.json<Users>("/api/v1/admin/users?sort=name&dir=asc")
+            expect(sorted.body.data.users.at(-1)!.id).toBe(SEEDED_ID)
+          } finally {
+            await sql`update "user" set email = ${SEEDED_EMAIL} where id = ${SEEDED_ID}`
+          }
           const found = await agent.json<Users>(`/api/v1/admin/users?q=${SEEDED_EMAIL}`)
           expect(found.body.data.users.map(({ id, name }) => [id, name])).toEqual([[SEEDED_ID, ""]])
           if (!features.allowlist) return
