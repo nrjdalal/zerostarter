@@ -54,7 +54,7 @@ What streams before that restore, the themed document and the loading screen, re
 
 A fresh sign-in writes that cache itself, before the restore runs. So when the session in the browser has no active org and a saved one exists, the org switcher reads the session once more past the cache, takes the org's name from the list, and shows no name until the restored org arrives, never "No organization selected" first.
 
-After the first load in a session, the org's name is in the page's HTML: the switcher saves it in an `org-name` cookie, and the layout hands it back while the session and the list are still on their way ([The active organization](/docs/manage/organizations#the-active-organization)). If you add a log out of your own, call `leaveSignedOut()` from `web/next/src/lib/auth/org-name.ts` once it succeeds, as the user menu does. It forgets the name, has the other open tabs load again and goes to the home page.
+After the first load in a session, the org's name is in the page's HTML: the switcher saves it in an `org-name` cookie, and the layout hands it back while the session and the list are still on their way ([The active organization](/docs/manage/organizations#the-active-organization)). If you add a log out of your own, take `useLogOut()` from `web/next/src/hooks/use-log-out.ts`, as the user menu does. Once the log out succeeds, it forgets the name, has the other open tabs load again and goes to the home page.
 
 ### User actions
 
