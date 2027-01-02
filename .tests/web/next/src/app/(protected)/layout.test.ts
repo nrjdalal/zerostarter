@@ -13,6 +13,6 @@ test("the dashboard header renders the org switcher only while features.organiza
 test("the gate reads the session under a Suspense that draws the loading screen, never the shell", () => {
   const layout = source.slice(source.indexOf("const Layout = "), source.indexOf("const Gate = "))
   expect(layout).toContain("<Suspense fallback={<LoadingScreen />}>")
-  expect(layout).not.toContain("assertDashboardAccess")
+  expect(layout).not.toContain("assert")
   expect(layout).not.toContain("SidebarShell")
 })

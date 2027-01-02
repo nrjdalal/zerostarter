@@ -185,7 +185,7 @@ const consoleUserSchema = z.object({
 })
 
 const userSortColumns = {
-  name: user.name,
+  name: sql`coalesce(nullif(${user.name}, ''), ${user.email})`,
   // status sorts by the backing flag; null means never banned
   banned: sql`coalesce(${user.banned}, false)`,
   email: user.email,
@@ -510,7 +510,7 @@ export const adminRouter = new Hono<{
     async (c) => {
       const { dir, kind, page, perPage, q, sort } = c.req.valid("query")
       const where = and(
-        search(q, allowlist.value, user.name),
+        search(q, allowlist.value, user.name, user.email),
         kind.length ? or(...kind.map((value) => eq(allowlist.kind, value))) : undefined,
       )
 

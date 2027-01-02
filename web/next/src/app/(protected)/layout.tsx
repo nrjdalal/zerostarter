@@ -4,11 +4,12 @@ import { cookies } from "next/headers"
 import { Suspense } from "react"
 import type { ReactNode } from "react"
 
+import { AskName } from "@/app/(protected)/components/ask-name"
 import { LoadingScreen } from "@/components/common/loading-screen"
 import { PendingDeletionContext } from "@/components/dashboard/pending-deletion"
 import { DashboardFooter, OrgSwitcher } from "@/components/dashboard/sidebar"
 import { SidebarShell } from "@/components/shell/sidebar-shell"
-import { assertDashboardAccess } from "@/lib/auth/dashboard"
+import { assertSignedIn } from "@/lib/auth/dashboard"
 import { SignedInPerson } from "@/lib/auth/open-tabs"
 import { ORG_NAME_COOKIE, readOrgName } from "@/lib/auth/org-name"
 
@@ -24,7 +25,15 @@ const Layout = ({ children }: { children: ReactNode }) => {
 }
 
 const Gate = async ({ children }: { children: ReactNode }) => {
-  const session = await assertDashboardAccess()
+  const session = await assertSignedIn()
+  const tabs = <SignedInPerson id={session.user.id} />
+  if (!session.user.name)
+    return (
+      <>
+        {tabs}
+        <AskName />
+      </>
+    )
   const saved = readOrgName((await cookies()).get(ORG_NAME_COOKIE)?.value, session.session)
 
   return (
@@ -35,7 +44,7 @@ const Gate = async ({ children }: { children: ReactNode }) => {
           <DashboardFooter user={session.user} canAccessConsole={reachesConsole(session.user)} />
         }
       >
-        <SignedInPerson id={session.user.id} />
+        {tabs}
         {children}
       </SidebarShell>
     </PendingDeletionContext>

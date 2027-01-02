@@ -97,7 +97,7 @@ test("Sign in again leaves by the shared way out", async () => {
       "web/next/src/app/(protected)/dashboard/user/settings/components/delete-account-dialog.tsx",
     ),
   ).text()
-  expect(source.match(/leaveSignedOut\(\)/g)).toHaveLength(1)
+  expect(source).toContain("onClick={logOut}")
   expect(source).not.toContain("window.location")
 })
 

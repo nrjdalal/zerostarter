@@ -21,11 +21,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "@/components/ui/toast"
+import { useLogOut } from "@/hooks/use-log-out"
 import { apiClient, unwrap } from "@/lib/api/client"
-import { authClient } from "@/lib/auth/client"
-import { leaveSignedOut } from "@/lib/auth/org-name"
-import { errorText, STILL_SIGNED_IN } from "@/lib/error-text"
 import { dayAndTime } from "@/lib/time"
 import { z } from "@/lib/zod"
 
@@ -54,6 +51,7 @@ export const DeleteAccountDialog = ({
   const router = useRouter()
   const [error, setError] = useState(signInAgain ? SIGN_IN_AGAIN : "")
   const [onlyOwner, setOnlyOwner] = useState(false)
+  const { isLoggingOut, logOut } = useLogOut()
   const form = useForm({
     defaultValues: { email: "" },
     onSubmit: async ({ value }) => {
@@ -151,19 +149,7 @@ export const DeleteAccountDialog = ({
             Cancel
           </DialogClose>
           {error === SIGN_IN_AGAIN ? (
-            <Button
-              type="button"
-              onClick={async () => {
-                const { data, error } = await authClient
-                  .signOut()
-                  .catch((error) => ({ data: null, error }))
-                if (data) return leaveSignedOut()
-                toast.add({
-                  title: errorText(error, STILL_SIGNED_IN),
-                  type: "error",
-                })
-              }}
-            >
+            <Button type="button" disabled={isLoggingOut} focusableWhenDisabled onClick={logOut}>
               Sign in again
             </Button>
           ) : (
