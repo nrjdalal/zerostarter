@@ -20,14 +20,16 @@ import { hydrated, openView, send, until } from "../../../../../view"
 const SETTINGS = "/dashboard/user/settings"
 const DEVICES = `${SETTINGS}/devices`
 const FIELD = "input[name=name]"
+// WHY: the API counts a person's requests by their id, and the other files use up the count of the seeded one.
+const NAMELESS_ID = "golden-nameless"
 const LOG_OUT = `document.querySelector("main button[type=button]")`
 
 const withNameless = async (step: (person: Client, sql: Bun.SQL) => Promise<void>) => {
   await seedUser()
   try {
     await withSql(async (sql) => {
-      await sql`update "user" set name = '' where id = ${SEEDED_ID}`
-      await step(await signInAs(sql, SEEDED_ID), sql)
+      await sql`update "user" set id = ${NAMELESS_ID}, name = '' where id = ${SEEDED_ID}`
+      await step(await signInAs(sql, NAMELESS_ID), sql)
     })
   } finally {
     await removeSeededUser()
@@ -83,7 +85,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
             for (const part of [shown, "page-header", SEEDED_EMAIL])
               expect(answer).not.toContain(part)
           }
-        await sql`update "user" set name = 'golden.seed' where id = ${SEEDED_ID}`
+        await sql`update "user" set name = 'golden.seed' where id = ${NAMELESS_ID}`
         for (const read of [load, navigate])
           for (const [path, shown] of PAGES) {
             const answer = await read(person, path)
@@ -108,14 +110,14 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
             until(`document.querySelector("[role=alert]")?.textContent === "${error}"`),
           )
         }
-        const [before] = await sql`select name from "user" where id = ${SEEDED_ID}`
+        const [before] = await sql`select name from "user" where id = ${NAMELESS_ID}`
         expect(before.name).toBe("")
         await view.evaluate(send(FIELD, " golden.seed "))
         await view.evaluate(until(`document.body.innerText.includes("${shown}")`))
         expect(await view.evaluate<string>("location.pathname + location.search")).toBe(
           `${path}?from=mail`,
         )
-        const [after] = await sql`select name from "user" where id = ${SEEDED_ID}`
+        const [after] = await sql`select name from "user" where id = ${NAMELESS_ID}`
         expect(after.name).toBe("golden.seed")
         for (const [again] of PAGES) expect(await load(person, again)).not.toMatch(ASKS)
       })
@@ -127,7 +129,7 @@ describe.skipIf(!enabled)("web/next/src/app/(protected)/layout.tsx", () => {
         await view.navigate(`${WEB}/dashboard`)
         await view.evaluate(hydrated(LOG_OUT))
         await view.evaluate(`${LOG_OUT}.click()`)
-        while ((await sql`select id from session where user_id = ${SEEDED_ID}`).length)
+        while ((await sql`select id from session where user_id = ${NAMELESS_ID}`).length)
           await Bun.sleep(50)
       })
     })
