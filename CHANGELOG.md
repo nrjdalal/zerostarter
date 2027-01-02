@@ -1,3 +1,15 @@
+## v0.1.82
+
+[compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.81...v0.1.82)
+
+### 🚀 Enhancements
+
+- **auth:** The dashboard asks a person with no name for one ([#1401](https://github.com/nrjdalal/zerostarter/pull/1401))
+
+### ❤️ Contributors
+
+- Neeraj Dalal @nrjdalal
+
 ## v0.1.81
 
 [compare changes](https://github.com/nrjdalal/zerostarter/compare/v0.1.80...v0.1.81)
